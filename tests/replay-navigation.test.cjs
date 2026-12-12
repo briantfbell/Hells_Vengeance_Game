@@ -97,10 +97,29 @@ test('party hit and miss labels clear tall enemy intentions at each canvas scale
    assert.equal(label.x,50+i*180);
   }
   assert.equal(show(2).y,214,'unobstructed third member keeps the original anchor');
-  assert.equal(show(-1).y,122,'enemy readout remains in place');
+  assert.equal(show(-1).y,166,'short statues keep their heads and the impact visible');
   panel.hidden=true;assert.equal(show(0).y,214);
   panel.hidden=false;panel.getBoundingClientRect=()=>({right:24+227*scale,bottom:48+158*scale});
   assert.equal(show(0).y,214,'short panel leaves the original anchor clear');
+ }
+});
+
+test('desktop enemy feedback leaves the face clear and separates a quick second result',()=>{
+ const world=campaign();
+ const sample=vm.runInContext(`(count,id)=>{
+  fx=[];units=[];
+  battle={kind:'nicolo_gray_men',enemies:Array.from({length:count},()=>({id,hp:12}))};
+  const target=battle.enemies[count-1],v=battlePosition(target);
+  flash(target,'MISS');flash(target,'−6');
+  return {v,first:fx[0],second:fx[1]};
+ }`,world);
+ for(const [count,id] of [[1,'parnoneryx'],[3,'gray_man'],[5,'ilnius_archon_statue']]){
+  const {v,first,second}=sample(count,id);
+  assert.equal(first.x,v.x);assert.equal(second.x,v.x);
+  assert.ok(first.y-32>v.y-v.height+25,'full rise stays below the face');
+  assert.ok(first.y-17>v.y-v.height*.55+8,'impact remains visible on contact');
+  assert.ok(second.y-first.y>=20 && second.y<190,'second value clears the first and the party');
+  assert.equal(first.life,.9);assert.equal(second.life,.9);
  }
 });
 

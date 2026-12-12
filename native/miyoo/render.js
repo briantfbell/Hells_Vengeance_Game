@@ -154,7 +154,7 @@ function drawCombatActor(u) {
 function drawIlniusArrow(g,a,p,from,to){
  p=reduce.matches?.6:p;const x=to.x,y=to.y-to.height*.55,flight=clamp((p-.38)/.24,0,1),sx=from.x-22,sy=from.y-from.height*.6,ax=sx+(x-sx)*flight,ay=sy+((a.hit?y:y+24)-sy)*flight,angle=Math.atan2(y-sy,x-sx);if(p<=.38||p>=.72)return;g.save();g.translate(ax,ay);g.rotate(angle);g.globalAlpha=1;g.fillStyle='#dccba2';g.fillRect(-13,-1,20,2);g.fillStyle='#a5b4c0';g.fillRect(6,-2,4,4);g.fillStyle='#745949';g.fillRect(-14,-3,4,6);g.restore();
 }
-function drawAction() {
+function drawAction(enemyLabels) {
   const a = battle?.animation;
   if (a) {
     const p = combatPresentationPhase(a),
@@ -233,13 +233,26 @@ function drawAction() {
       impactPixels(a,p,from,to,nativeScenePixel);
   }
   for (const f of floatingTexts) {
-    // Numbers float inside the target silhouette, clear of both label rows.
+    // Rise below the contact flash and face. Leave the ground clear for a
+    // prone sprite, and give a quick follow-up its own line for its whole life.
     const v = battlePosition(f.target), label = ascii(f.value), w = label.length*11;
-    const lift = reduce.matches ? 0 : Math.round((clock-f.start)*22);
-    const y = clamp(v.y - v.height + 16 - lift, units.includes(f.target) ? 168 : 64, v.y-22);
+    const ally = units.includes(f.target);
+    const prone = ally ? hp[f.target.id]===0 : f.target.hp===0 &&
+      (f.target.id==='viggo'||nativeEnemyModel(f.target.id)?.proneRow!==undefined);
+    const short = v.height<90 || f.target.id==='whisper_spider';
+    const lift = reduce.matches ? 0 : Math.round((clock-f.start)*(short ? 12 : 22));
+    const base = v.y - (prone ? 85 : ally ? 39 : short ? 31 : 37) + (f.second ? 19 : 0);
+    // The 1.13x outlined glyphs sit two pixels left of their cells' midpoint.
+    // Clear the full travel path against sparse side labels to avoid jitter.
+    let x = v.x-w/2+2;
+    if(!ally && enemyLabels)for(const r of enemyLabels){
+      if(!r.side||r.y+r.h+3<base-22||r.y-3>base+14)continue;
+      if(r.x>v.x)x=Math.min(x,r.x-w-8);
+      else if(r.x+r.w<v.x)x=Math.max(x,r.x+r.w+9);
+    }
     const color = /^\+/.test(label) ? '#a9ecb6' : label === 'MISS' ? '#c9d2ec' :
-      units.includes(f.target) && /^-/.test(label) ? '#ffab92' : '#ffe2a4';
-    text(clamp(v.x-w/2,10,625-w),y,label,color,'#100913',1.13,2);
+      ally && /^-/.test(label) ? '#ffab92' : '#ffe2a4';
+    text(clamp(x,10,625-w),base-lift,label,color,'#100913',1.13,2);
   }
 }
 function nativeScenePixel(x,y,w,h,color,alpha) {
@@ -624,7 +637,7 @@ function drawBattle() {
   });
   drawChurchSupport();
   NativeCombatUI.drawCues(focus);
-  drawAction();
+  drawAction(enemyLabels);
   if(enemyLabels)battle.enemies.forEach((e,i)=>{if(enemyLabels[i].side)drawEnemyLabel(e,enemyLabels[i],focus===e);});
   if (battle.reveal) {
     drawInitiative();

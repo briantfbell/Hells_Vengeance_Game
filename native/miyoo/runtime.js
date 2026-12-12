@@ -97,6 +97,8 @@ function flash(target, value, color = "#f0d5a0") {
   target.flash = 0.18;
   floatingTexts.push({
     target,
+    // A support hit or heal can follow a miss before its text expires.
+    second: floatingTexts.some(f => f.target === target && !f.second),
     value: String(value),
     color,
     start: clock,

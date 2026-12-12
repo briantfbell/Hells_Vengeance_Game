@@ -131,6 +131,32 @@ test('damage and recovery numbers stay outlined and off the enemy and party labe
   }
 });
 
+test('combat text clears heads and contact and keeps a follow-up on its own line',async()=>{
+  const a=await church();
+  const result=(label)=>frame(a).find(r=>r[2]===label&&r[4]==='#100913');
+  for(const reduced of [false,true]){
+    a.evaluate("reduce.matches="+reduced+";floatingTexts=[];flash(units.find(u=>u.id==='jamal'),'−3');flash(battle.enemies[0],'MISS')");
+    const allyX=a.evaluate("battlePosition(units.find(u=>u.id==='jamal')).x"),enemyX=a.evaluate('battlePosition(battle.enemies[0]).x');
+    const damage=result('-3'),miss=result('MISS');
+    // The 1.13x glyphs with 2px stroke span y-3 to y+14 in the native font.
+    assert.ok(damage[1]-3>230 && damage[1]+14<283);
+    assert.ok(miss[1]-3>108 && miss[1]+14<160);
+    assert.ok(Math.abs(damage[0]+9-allyX)<=1);
+    assert.ok(Math.abs(miss[0]+20-enemyX)<=1);
+    a.evaluate("clock+=.30;flash(battle.enemies[0],'+5')");
+    const second=result('+5'),prior=result('MISS');
+    assert.ok(second[1]-3>prior[1]+14 && second[1]+14<=160);
+    assert.ok(Math.abs(second[0]+9-enemyX)<=1);
+    a.evaluate('clock+=.54');
+    assert.equal(result('-3')[1],damage[1]-(reduced?0:18));
+    assert.equal(result('MISS')[1],miss[1]-(reduced?0:18));
+    assert.ok(result('+5')[1]-3>result('MISS')[1]+14);
+    a.evaluate('Port.tick(.04)');
+    assert.equal(result('MISS'),undefined);
+    assert.ok(result('+5')[1]>miss[1],'remaining heal does not jump up when the miss expires');
+  }
+});
+
 test('the command points to the proposed recipient with matching brackets, footing and instructions',async()=>{
   const a=await church();
   a.evaluate("for(const u of units)hp[u.id]=STATS[u.id].hp; battle.ally='freya';Math.random=()=>{throw Error('unexpected roll')}");

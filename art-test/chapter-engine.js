@@ -1348,7 +1348,16 @@ function activeUnit(){if(!battle)return null;if(battle.scripted)return units.fin
 function livingEnemy(){return battle?.enemies.find(e=>e.hp>0);}
 function flash(target,value,color='#f0d5a0'){
  const position=battle?battlePosition(target):{x:target.x,y:target.y,height:55};
- let y=position.y-position.height+(battle?.enemies.includes(target)?24:0);
+ let y=position.y-position.height;
+ if(battle?.enemies.includes(target)){
+  // The enemy badge occupies the usual space above the head. Use the lower
+  // tunic instead, leaving the contact effect and the defeated pose visible.
+  const id=fallenCombatId(target.id,battle.kind);
+  const prone=target.hp===0&&(id==='viggo'||FALLEN_ENCOUNTERS[id]||FALLEN_DEFENDERS.combat[id]);
+  y=prone?y+24:position.y-(position.height<90?14:24);
+  // A support strike or heal can land while MISS is still rising.
+  if(fx.some(f=>f.x===position.x&&f.y===y))y+=20;
+ }
  if(battle&&units.includes(target)&&!$('enemy-intents').hidden){
   // A five-enemy panel can hide the left party members’ numbers. Allow
   // for the widest MISS label, its stroke and the full 14 px of rise.
