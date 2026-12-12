@@ -308,7 +308,7 @@ function sortWorldActors(actors){return actors.sort((a,b)=>a.y-b.y||Number(!!a.p
 function openingWorldActors(){
  const actors=units.map(u=>({...u,party:true}));
  if(scene==='temple')actors.push({id:'viggo',x:312,y:136,frame:2,hp:quest.victory?0:undefined});
- if(scene==='street')actors.push({id:'guard',x:472,y:184,frame:0});
+ if(scene==='street')actors.push({id:'guard',x:472,y:184,frame:0},...townsfolk());
  if(scene==='tavern')actors.push({id:'barkeep',x:264,y:120,frame:1});
  return sortWorldActors(actors);
 }
@@ -325,6 +325,7 @@ function drawWorld() {
       walkingShadow(u,scenes[scene]?.lights,nativeScenePixel,40);
       sprite(u.id,u.x,u.y+40,u.dir,u.step?u.anim:null);
     }
+    else if(u.id.startsWith('citizen-'))drawCitizen(u);
     else if(!NativeArtParity.world(u))Native.blit('walking',u.x-32,u.y+40-64,u.frame*64,320,64,64);
   }
   const walls=NATIVE_ART.foregroundWalls?.[scene];
@@ -993,7 +994,8 @@ function drawCitizen(u){
  }
  if(u.pose==='prone'&&NATIVE_ART.citizenProne){Native.blit(NATIVE_ART.citizenProne,Math.round(u.x-32),Math.round(u.y+40-32),(u.variant%8)*64,0,64,64);return;}
  const row=u.variant%8,frame=u.dir==='up'?3:['left','right'].includes(u.dir)?4:u.step?1+Math.floor((u.anim||0)*2)%2:0;
- const left=u.dir==='left'&&NATIVE_ART.citizenLeft;Native.blit(left||'citizen-world',Math.round(u.x-32),Math.round(u.y+40-64),left?0:frame*64,row*64,64,64,Math.round((u.sermonOpacity??1)*255));
+ const lift=citizenFooting(u,nativeScenePixel,40);
+ const left=u.dir==='left'&&NATIVE_ART.citizenLeft;Native.blit(left||'citizen-world',Math.round(u.x-32),Math.round(u.y+40-64)-lift,left?0:frame*64,row*64,64,64,Math.round((u.sermonOpacity??1)*255));
 }
 function drawChapterThreeProps(){
  const state=NextArc.nativeStage(),ss=state.sermonStage;

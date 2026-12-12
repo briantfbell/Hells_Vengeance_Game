@@ -75,7 +75,7 @@ const functions = [
   "actionPose",
   "reeseAim",
   "advance",
-  "townsfolk", "citizenLine", "storyPointAvailable",
+  "townsfolk", "updateCitizens", "citizenFooting", "citizenLine", "storyPointAvailable",
 ];
 const modules = ["inventory.js", "initiative.js", "enemy-tactics.js", "progression.js", "quest-guide.js"];
 let code = "// GENERATED from browser sources. Rebuild with generate.cjs.\n";

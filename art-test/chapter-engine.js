@@ -837,6 +837,7 @@ function reset(resume=false,selected=null){
   }
  }
  TitleScreen.hide();Handheld.close();
+ citizenCache.clear();
  epoch++;$('initiative-reveal').hidden=true;cancelJourney();cancelLevel();briefingOpen=false;$('dice-panel').hidden=true;$('dice-panel').classList.remove('rolling');clearDialog();battle=null;$('combat-log').replaceChildren();showCombatMessage('');taskBusy=false;fx=[];path=[];keys.clear();$('battle').hidden=true;$('character').disabled=false;syncBattleView();
  if(!resume&&!selected){showIntro();return;}
  introOpen=false;$('intro').hidden=true;document.body.classList.remove('is-intro');canvas.height=SCREEN.height;ctx.imageSmoothingEnabled=false;
@@ -1417,7 +1418,7 @@ function followTrail(f,i){
  const p=findPath(from,desired);
  return !!p?.length&&stepUnit(f,...p[0]);
 }
-function update(dt){if(campaignLoading||Handheld.isOpen()||$('save-import-dialog').open)return;if(ready&&!introOpen&&!journeyOpen&&!levelOpen&&!briefingOpen&&!dialogOpen&&!taskBusy&&!battle)updateCitizens(dt);
+function update(dt){if(campaignLoading||Handheld.isOpen()||$('save-import-dialog').open)return;if(ready&&!introOpen&&!journeyOpen&&!levelOpen&&!briefingOpen&&!dialogOpen&&!taskBusy&&!battle)updateCitizens(dt,null,path.length>0);
  for(const u of units){u.flash=Math.max(0,(u.flash||0)-dt);u.lunge=Math.max(0,(u.lunge||0)-dt);}for(const e of battle?.enemies||[]){e.flash=Math.max(0,(e.flash||0)-dt);e.lunge=Math.max(0,(e.lunge||0)-dt);}
  fx=fx.filter(f=>(f.life-=dt)>0);if(!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle)return;
  const u=units[0],speed=keys.has('run')?8:5;
@@ -1565,7 +1566,8 @@ function updateFieldHUD(){
  const point=nearPoint(),key=$('prompt-key');
  if(key.hidden!==!point)key.hidden=!point;
  if(point)set('prompt-key',GameInput.hint('A','E'));
- set('prompt-text',point?.label||scenes[scene].name);
+ const person=point?.id?.startsWith('citizen-')&&townsfolk().find(u=>u.id===point.id);
+ set('prompt-text',person?'Speak to the '+citizenLabels[person.variant].toLowerCase():point?.label||scenes[scene].name);
 }
 function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio.tick();t=Handheld.time(t);
  updateFieldHUD();
@@ -1724,17 +1726,60 @@ function citizenLine(id){
  const lines=scene==='street'?['Keep your head down. The guards have enough trouble tonight.','I saw smoke across the river. I’m going home.']:scene==='remesiana'?['Ships bring news from everywhere. Most of it is bad.','Mind your purse in the market.','The tide will turn before evening.']:scene==='longacre_square'&&!quest.sermonDispersed?['Quiet, please. Allamar is speaking.','I came to hear what she has to say.','That helm has everyone talking.']:['I have work to finish. I don’t want trouble.','Things were quieter before all these orders.','Best keep moving.'];
  return lines[i%lines.length];
 }
-function updateCitizens(dt){for(const u of townsfolk()){
- if(u.crowd||reduce.matches)continue;
- if(u.step){u.anim+=dt;const st=u.step;st.progress=Math.min(1,st.progress+dt/3);u.x=st.sx+(st.tx-st.sx)*st.progress;u.y=st.sy+(st.ty-st.sy)*st.progress;if(st.progress===1){u.step=null;u.wait=9+u.variant*3;}continue;}
- u.wait-=dt;if(u.wait>0)continue;u.wait=8;
- const options=u.x!==u.homeX||u.y!==u.homeY?[[u.homeX,u.homeY]]:[[u.x+16,u.y],[u.x-16,u.y],[u.x,u.y+16],[u.x,u.y-16]];
- const dest=options.find(([x,y])=>passable(...cell(x,y))&&visiblePoints().filter(p=>!p.id.startsWith('citizen-')).every(p=>Math.hypot(x-p.x,y-p.y)>36)&&units.every(p=>Math.hypot(x-p.x,y-p.y)>24));
- if(dest){u.dir=dest[0]>u.x?'right':dest[0]<u.x?'left':dest[1]<u.y?'up':'down';u.step={sx:u.x,sy:u.y,tx:dest[0],ty:dest[1],progress:0};}
-}}
+function updateCitizens(dt,canStand=null,routing=false){
+ if(reduce.matches||!units.length||!['street','remesiana','longacre_jail','last_stand','longacre_square'].includes(scene))return;
+ const people=townsfolk(),lead=units[0];
+ for(const u of people){
+  if(u.crowd||!Number.isFinite(u.homeX))continue;
+  if(u.step){
+   const st=u.step;
+   st.progress=Math.min(1,st.progress+dt/.4);
+   u.x=st.sx+(st.tx-st.sx)*st.progress;
+   u.y=st.sy+(st.ty-st.sy)*st.progress;
+   u.anim=st.progress;
+   if(st.progress===1){u.step=null;u.wait=9+u.variant*3;}
+   continue;
+  }
+  const dx=lead.x-u.x,dy=lead.y-u.y,range=Math.hypot(dx,dy);
+  if(!lead.step&&range>4&&range<56){
+   u.dir=Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';
+  }
+  // Do not change a target while the party is approaching. The pause
+  // also covers the short stationary gap between directional taps.
+  if(lead.step||routing){u.wait=Math.max(u.wait,1);continue;}
+  u.wait-=dt;
+  if(u.wait>0)continue;
+  // Leave the entire speaking radius clear even at a sprint. A selected
+  // resident stays put while the desktop player is following a click route.
+  u.wait=2;
+  if(range<112)continue;
+  const returning=u.x!==u.homeX||u.y!==u.homeY;
+  const options=returning?[[u.homeX,u.homeY]]:[[u.x+16,u.y],[u.x-16,u.y],[u.x,u.y+16],[u.x,u.y-16]];
+  const markers=visiblePoints().filter(p=>!p.id.startsWith('citizen-'));
+  const dest=options.find(([x,y])=>
+   Math.hypot(x-lead.x,y-lead.y)>=112&&
+   units.every(p=>Math.hypot(x-p.x,y-p.y)>24)&&
+   people.every(p=>p===u||Math.hypot(x-(p.step?.tx??p.x),y-(p.step?.ty??p.y))>=32)&&
+   markers.every(p=>Math.hypot(x-p.x,y-p.y)>36)&&
+   (canStand?canStand(x,y):passable(...cell(x,y))));
+  u.wait=8;
+  if(!dest)continue;
+  u.dir=dest[0]>u.x?'right':dest[0]<u.x?'left':dest[1]<u.y?'up':'down';
+  u.step={sx:u.x,sy:u.y,tx:dest[0],ty:dest[1],progress:0};
+ }
+}
+function citizenFooting(u,paint,top=0){
+ if(!Number.isFinite(u.homeX)||u.crowd||u.pose)return 0;
+ const x=Math.round(u.x),y=top+Math.round(u.y);
+ paint(x-9,y-2,18,3,'#0b0814',.27);
+ paint(x-6,y-2,12,3,'#080715',.4);
+ const p=u.step?.progress;
+ return !reduce.matches&&p>=.25&&p<.75?1:0;
+}
 function drawCitizen(u){
  if(!art.citizens)return;const meta=PresentationPolish.citizenMeta(u.variant),row=u.dir==='up'?3:['left','right'].includes(u.dir)?4:u.step?1+Math.floor(u.anim*2)%2:0,f=meta.frames[row],scale=(u.height??43)/meta.maxHeight;
- ctx.save();ctx.globalAlpha*=u.sermonOpacity??1;ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(u.x),Math.round(u.y));if(u.dir==='left')ctx.scale(-1,1);ctx.drawImage(u.variant<4?art.citizens:art['townsfolk-sheet-v2.png'],f.x,f.y,f.w,f.h,Math.round(-f.w*scale/2),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));ctx.restore();
+ ctx.save();const lift=citizenFooting(u,paintScenePixel);ctx.restore();
+ ctx.save();ctx.globalAlpha*=u.sermonOpacity??1;ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(u.x),Math.round(u.y)-lift);if(u.dir==='left')ctx.scale(-1,1);ctx.drawImage(u.variant<4?art.citizens:art['townsfolk-sheet-v2.png'],f.x,f.y,f.w,f.h,Math.round(-f.w*scale/2),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));ctx.restore();
 }
 const REPLAY_BACKUP=SAVE+'-before-section-replay';
 function replaySections(){

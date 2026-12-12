@@ -449,7 +449,7 @@ function nativeBaseStoryPoints() {
   const debts=DebtsRumors.points();if(debts)return debts.filter(Boolean);
   const stand=LastStand.points();if(stand)return stand.filter(Boolean).concat(nativeCitizenPoints());
   if(quest.chapter3Complete&&!quest.chapter4)return [point("lastStandRoad")].filter(Boolean);
-  if(quest.chapter3)return scenes[scene].points.filter(nativeSourcePointAvailable).concat(townsfolk().map(u=>({id:u.id,x:u.x,y:u.y,label:"Speak to townsfolk"})));
+  if(quest.chapter3)return scenes[scene].points.filter(nativeSourcePointAvailable).concat(nativeCitizenPoints());
   if(quest.chapter2Complete)return [{id:"chapterThree",x:328,y:160,label:"Chapter Two complete"}];
   if(quest.done&&!quest.chapter2)return [{id:"nextChapter",x:units[0].x,y:units[0].y,label:"Continue to Chapter Two"}];
   if(quest.chapter2){
@@ -472,7 +472,7 @@ function nativeBaseStoryPoints() {
     ];
   return scenes[scene].points;
 }
-function nativeCitizenPoints(){return townsfolk().map(u=>({id:u.id,x:u.x,y:u.y,label:"Speak to townsfolk"}));}
+function nativeCitizenPoints(){return townsfolk().map(u=>({id:u.id,x:u.x,y:u.y,label:"Speak to the "+NATIVE_ART.dialogueCitizenNames[u.variant].toLowerCase()}));}
 function visiblePoints(){
  const base=nativeBaseStoryPoints();
  const early=!quest.chapter2&&!quest.chapter3&&!quest.chapter4&&!quest.chapter5&&!quest.chapter6&&!quest.chapter7;
@@ -517,6 +517,7 @@ async function campaignInteraction(p){
  await openingInteraction(p);
 }
 function resetCampaignInteraction() {
+  citizenCache.clear();
   window.NativeCombatUI?.reset();
   epoch++;
   held = 0;
@@ -1401,6 +1402,9 @@ function followerStep(from, to) {
   }
   return null;
 }
+function nativeTownFloor(x,y){
+  return passable(Math.floor(x/16)*16+8,Math.floor(y/16)*16+8);
+}
 function updateWalking(dt) {
   const speed = held & (1 << 5) ? 8 : 5,
     u = units[0];
@@ -1474,6 +1478,7 @@ function tick(dt) {
     (quest.done&&!quest.chapter2)
   )
     return;
+  updateCitizens(dt,nativeTownFloor);
   updateWalking(dt);
   if(!units[0]?.step&&window.DinyarRecon?.canSensePostern())run(()=>DinyarRecon.sensePostern());
 }
