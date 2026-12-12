@@ -45,12 +45,13 @@ test('disguised Jason walks in four directions, attacks and falls in the correct
  assert.equal(manifest.combat.find(e=>e.dx===dx&&e.dy===dy).src,'egorian-jason-disguise-v1.png');
  assert.equal(app.evaluate('errors.length'),0);
 });
-test('Sethic, Malix and Parnoneryx use the desktop quarter-opacity defeat pose',()=>{
+test('Sethic rests while Malix and Parnoneryx keep their desktop quarter-opacity poses',()=>{
  const app=session('58-v60');
  for(const id of ['sethic','luthon_malix','parnoneryx']){
   app.evaluate("battle={kind:'down-check',enemies:[{id:'"+id+"',hp:0,max:20}]}");
   const [call]=paint(app,'drawCombatActor(battle.enemies[0])');
-  assert.equal(call[7],64,id);
+  assert.equal(call[7],id==='sethic'?170:64,id);
+  if(id==='sethic')assert.equal(call[0],'subdued');
  }
 });
 test('all affected action, combat and world rows have clear margins in the baked bitmaps',()=>{

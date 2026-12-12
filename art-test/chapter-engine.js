@@ -681,11 +681,12 @@ const FALLEN_COMPANY={
 };
 const FALLEN_DEFENDERS={
  src:'fallen-defenders-v1.png',
- // Keep low, earth-toned cloaks readable against the dark combat floor.
- opacity:{heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8},
+ // Keep low, dark silhouettes readable against the combat floor.
+ opacity:{heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8,ovinnik:.8},
  combat:{kantaria_guard:90,fastness_paladin:94,fastness_cleric:92,
   fastness_mage:88,fastness_warpriest:94,lencia:92,
-  armory_bo:76,armory_dent:76,heist_ranger:76,court_rhona:92,lamashtu_sentry:94,lamashtu_adept:94,egorian_bodyguard:90,efisio:90},
+  armory_bo:76,armory_dent:76,heist_ranger:76,court_rhona:92,lamashtu_sentry:94,lamashtu_adept:94,egorian_bodyguard:90,efisio:90,
+  deputy1:48,deputy2:66,deputy3:53,deputy4:60,jonas:78,jalila:58,bolgart:94,ovinnik:84,sethic:90},
  variants:{
   heist_ranger:['rangerCloak','rangerBelt','rangerSlump'],lamashtu_sentry:['sentryProne','sentrySupine'],
   egorian_bodyguard:['guardBack','guardFold']
@@ -696,6 +697,14 @@ const FALLEN_DEFENDERS={
   oppian:[14,598,556,152],fastness_archon:[635,553,533,201],
   lencia:[38,809,520,198],kantaria_guard:[617,822,549,159],
   cimri:[49,1089,492,168],bob:[624,1070,533,184]
+ }
+};
+// Disarmed deputies and defenders who break away from battle alive.
+const SUBDUED={
+ src:'subdued-v1.png',
+ frames:{
+  deputy1:[106,43,340,453],deputy2:[504,72,502,434],deputy3:[1064,62,391,439],
+  deputy4:[29,560,451,433],jonas:[516,541,518,453],jalila:[1075,537,420,460]
  }
 };
 const FALLEN_ARMORY={
@@ -796,7 +805,7 @@ function fallenPose(id,combat,slot=0,collected=false,scripted=false){
  const group=FALLEN_ENCOUNTERS[id]||(!combat&&FALLEN_FIELD[id]);
  const variants=combat&&FALLEN_DEFENDERS.variants[id];
  const key=variants?variants[slot]:group?.poses?(collected?group.collected:group.poses)[slot]:id;
- const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY].find(s=>s.frames[key]);
+ const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY,SUBDUED].find(s=>s.frames[key]);
  if(!sheet)return null;
  const [x,y,w,h]=sheet.frames[key];
  let width=combat?(FALLEN_DEFENDERS.combat[id]||80):id==='bob'?46:54;
@@ -2970,7 +2979,7 @@ async function loadLongacreArt(){
   'ghast_riley','mantis_master','celestial_wolf','accuser','armory_bo','armory_dent','heist_ranger'];
  const chapters=[window.NextArc,LastStand,DebtsRumors,PoliticalMovement,ChurchArc,ArmoryArc];
  await Promise.all([
-  loadFallenDefenders(),loadFallenSheet(FALLEN_PATROL),loadFallenSheet(FALLEN_ARMORY),
+  loadFallenDefenders(),loadFallenSheet(FALLEN_PATROL),loadFallenSheet(FALLEN_ARMORY),loadFallenSheet(SUBDUED),
   ...chapters.map(chapter=>chapter.load(imageLoad)),
   loadCastArt(cast),
   (async()=>{art['reese-portrait']=await imageLoad('reese-early-portrait.png');})()

@@ -107,6 +107,38 @@ test('twelve bottom-aligned cells cover the armory, Court, shrine and city witho
  }
 });
 
+test('survivors take nine separate poses at zero HP and keep their live field appearances',()=>{
+ const app=createSession(),sheet='subdued';
+ const atlas=manifest.extraAtlases.find(a=>a.name===sheet);
+ assert.deepEqual([atlas.w,atlas.h,atlas.cellHeight,atlas.entries.length],[288,288,96,9]);
+ const cases=[
+  ['deputy1','deputies'],['deputy2','deputies'],['deputy3','deputies'],['deputy4','deputies'],
+  ['jonas','disruption_docks'],['jalila','kantaria_hall'],
+  ['bolgart','bolgart','last_stand'],['ovinnik','ovinnik','gate_watch'],['sethic','sethic_mansion_duel','egorian_sethic_mansion']
+ ];
+ for(const [i,[id,kind,scene]] of cases.entries()){
+  app.evaluate("battle={kind:'"+kind+"',enemies:[{id:'"+id+"',hp:0}]}");
+  const low=draw(app,'drawCombatActor(battle.enemies[0])');
+  assert.equal(low.name,sheet);assert.equal(low.alpha,id==='ovinnik'?204:170);
+  assert.deepEqual([low.frame.dx,low.frame.dy],[i%3*96,Math.floor(i/3)*96]);
+  assert.equal(low.frame.rotate,undefined);assert.equal(low.frame.centered,false);
+  const b=app.context.Native.spriteBounds(sheet,low.frame.dy/96,96,3);
+  assert(b.left>0&&b.top>0&&b.right<96&&b.bottom<96,id+' fits');
+  assert(Math.abs(low.y+b.bottom-160)<=3,id+' touches ground');
+  const up=draw(app,'battle.enemies[0].hp=1;drawCombatActor(battle.enemies[0])');
+  assert.notEqual(up.name,sheet);assert.equal(up.alpha,255);
+  if(!scene){
+   assert.equal(low.frame.src,'subdued-v1.png');
+   continue;
+  }
+  const rest=draw(app,"battle=null;scene='"+scene+"';drawChapterNPC({id:'"+id+"',x:320,y:180,pose:'prone'})");
+  for(const key of ['src','x','y','w','h'])assert.equal(rest.frame[key],low.frame[key],id);
+  assert.equal(rest.alpha,255);
+ }
+ app.evaluate("battle={kind:'wereboar',enemies:[{id:'bolgart_wereboar',hp:0}]}");
+ assert.notEqual(draw(app,'drawCombatActor(battle.enemies[0])').name,sheet,'the scripted charge comes first');
+});
+
 test('adversary artwork fits inside the two three-column combat rows and the six reused field cells',()=>{
  const app=createSession();
  let rows=0;

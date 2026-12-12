@@ -361,7 +361,7 @@ for (const [i, f] of diceFrames.entries()) {
 }
 // Bake the same independent poses as the desktop game into existing cells.
 // Combat uses a common foot baseline. Scripted scenes center on the ground.
-for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
+for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "SUBDUED", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
   vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
@@ -547,9 +547,9 @@ assets.extraAtlases.push(defenderAtlas);
 // silhouette's height without changing the point where it meets the floor.
 const ranks={name:"fallen-ranks",w:288,h:384,cellHeight:96,entries:[]};
 const defenderOpacity=vm.runInContext("FALLEN_DEFENDERS.opacity",sandbox);
-function rankPoses(id,row,col,count=1){
-  for(let i=0;i<count;i++)ranks.entries.push(sandbox.fallenCell(id,(col+i)*96,row*96,96,true,i));
-  const down={proneAtlas:ranks.name,proneCell:96,proneRow:row,proneLift:48,
+function rankPoses(id,row,col,count=1,atlas=ranks){
+  for(let i=0;i<count;i++)atlas.entries.push(sandbox.fallenCell(id,(col+i)*96,row*96,96,true,i));
+  const down={proneAtlas:atlas.name,proneCell:96,proneRow:row,proneLift:48,
     ...(count===1?{proneCol:col}:{proneCount:count})};
   if(defenderOpacity[id]!==undefined)down.proneAlpha=Math.round(defenderOpacity[id]*255);
   Object.assign(nativeArt.enemies[id],down);
@@ -563,7 +563,11 @@ rankPoses("efisio",2,2);
 rankPoses("armory_dent",3,0);
 rankPoses("armory_bo",3,1);
 rankPoses("court_rhona",3,2);
-assets.extraAtlases.push(ranks);
+// The last row reuses the three matching rest poses from the field.
+const subdued={name:"subdued",w:288,h:288,cellHeight:96,entries:[]};
+const survivors=["deputy1","deputy2","deputy3","deputy4","jonas","jalila","bolgart","ovinnik","sethic"];
+for(const [i,id] of survivors.entries())rankPoses(id,Math.floor(i/3),i%3,1,subdued);
+assets.extraAtlases.push(ranks,subdued);
 // Eight visible inventory rows and the item view share this 36 KiB sheet.
 assets.extraAtlases.push({name:"inventory-icons",w:384,h:24,cellHeight:24,entries:[
   {src:"inventory-icons.png",x:0,y:0,w:384,h:24,size:384,dx:0,dy:0,centered:true,height:24,basis:24}

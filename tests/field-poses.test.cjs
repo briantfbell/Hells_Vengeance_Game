@@ -33,7 +33,7 @@ function harness(){
   assert.equal(draws.length,1,id);
   return draws.pop();
  };
- return {w,draw,loads};
+ return {w,draw,loads,draws};
 }
 test('first voyage, Longacre and direct Barrowood entry load only their required pose sheets',async()=>{
  const {w,draw,loads}=harness();
@@ -123,6 +123,45 @@ test('the armory, Court, shrine and church keep distinct fallen costumes without
  const cult=line('supply_cult',['lamashtu_sentry','lamashtu_sentry','lamashtu_adept']);
  assert(cult.every(p=>p.src===shrine&&p.alpha===.8));
  assert.equal(new Set(cult.map(p=>p.crop.join())).size,3);
+});
+
+test('subdued survivors keep their costumes, and the tavern, gate and mansion rest poses match the field',async()=>{
+ const {w,draw,loads,draws}=harness(),sheet='subdued-v1.png';
+ await w.loadVoyageArt();assert(!loads.includes(sheet));
+ await w.loadLongacreArt();assert(loads.includes(sheet));
+ vm.runInNewContext(fragment('function drawCombatIdle(','// Pixel rows instead'),w);
+ Object.assign(w,{CORE:[],unarmedWeapon:()=>false,CombatArt:{actor:()=>false}});
+ const seen=new Set();
+ for(const [kind,ids] of [
+  ['deputies',['deputy1','deputy2','deputy3','deputy4']],
+  ['kantaria_hall',['jalila']],['disruption_docks',['jonas']],
+  ['bolgart',['bolgart']],['ovinnik',['ovinnik']],['sethic_mansion_duel',['sethic']]
+ ]){
+  w.battle={kind,enemies:ids.map(id=>Object.freeze({id,hp:0}))};
+  for(const [i,u] of w.battle.enemies.entries()){
+   const pos={x:275+105*i,y:180};
+   assert(w.drawCombatIdle(w.ctx,u,pos,0));
+   assert.equal(draws.length,1);
+   const f=draws.pop();
+   assert.equal(f.top+f.height,pos.y-1);
+   assert(Math.abs(f.left+f.width/2-pos.x)<=.5);
+   assert(f.left>=0&&f.left+f.width<=640);
+   assert.equal(f.alpha,u.id==='ovinnik'?.8:2/3);
+   assert.equal(w.ctx.globalAlpha,1);
+   if(['sethic','ovinnik','bolgart'].includes(u.id)){
+    const field=draw(u.id);
+    assert.deepEqual(f.crop,field.crop);assert.equal(f.src,field.src);
+    assert.equal(field.alpha,1);
+   }else{
+    assert.equal(f.src,sheet);
+    seen.add(f.crop.join());
+   }
+   assert.equal(w.drawCombatIdle(w.ctx,{id:u.id,hp:1},pos,0),false);
+  }
+ }
+ assert.equal(seen.size,6);
+ w.battle={kind:'wereboar',enemies:[{id:'bolgart_wereboar',hp:0}]};
+ assert.equal(w.drawCombatIdle(w.ctx,w.battle.enemies[0],{x:480,y:180},0),false);
 });
 
 test('field variants preserve the river fade and use clear, distinct placements on the bridge and at the dais',async()=>{
