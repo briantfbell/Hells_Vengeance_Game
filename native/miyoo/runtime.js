@@ -1160,6 +1160,9 @@ function startBoot() {
 }
 let walkPriority = 0;
 function press(b) {
+  // SDL drains all queued taps before the next frame. Never confirm a response
+  // on the same frame that reveals it, changes the selection or turns its page.
+  if (b === 4 && !overlay && dialog?.choosing && !dialog.responseReady) return;
   // A menu selection or held dialogue button must not carry into exploration.
   if (mode === "game" && !overlay && !dialog && !journey && !battle && !taskBusy) {
     held |= 1 << b;
@@ -1289,6 +1292,7 @@ function press(b) {
     return;
   }
   if (dialog) {
+    if (dialog.choices) dialog.responseReady = false;
     if(dialog.choosing){
       if(b===5){if(dialog.choicePage>0)dialog.choicePage--;else dialog.choosing=false;return;}
       if(b<4){dialog.choice=(dialog.choice+(b===0||b===2?-1:1)+dialog.choices.length)%dialog.choices.length;dialog.choicePage=0;}
@@ -1467,6 +1471,7 @@ function updateWalking(dt) {
 function tick(dt) {
   wallClock += dt;
   const frozen = overlay || mode !== "game";
+  if (dialog?.choosing) dialog.responseReady = !frozen;
   if (!frozen) clock += dt;
   const due = pending.filter((p) => p.at <= (p.test ? wallClock : clock));
   pending = pending.filter((p) => p.at > (p.test ? wallClock : clock));

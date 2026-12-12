@@ -31,6 +31,33 @@ test('D-pad ignores unseen responses, selects visible responses, and preserves b
   assert.equal(app.evaluate('errors.length'), 0);
 });
 
+test('queued A taps cannot confirm an unseen response during a single SDL frame or behind Settings', async () => {
+  const app = await start();
+  app.evaluate("globalThis.qaAnswer=null;say('freya','Your answer?', ['First.',Array(18).fill('Read every line.').join(' ')]).then(v=>qaAnswer=v)");
+  const tap = (...buttons) => {
+    for (const b of buttons) app.evaluate('Port.press('+b+');Port.release('+b+')');
+  };
+  const frame = () => app.evaluate('Port.tick(1/30);Port.render()');
+  tap(4,4);
+  assert.equal(app.evaluate('dialog?.choosing && dialog.choice===0'),true,'two buffered taps reveal the choices without taking the first answer');
+  frame();
+  tap(1,4);
+  assert.equal(app.evaluate('dialog?.choice===1 && dialog.choicePage===0'),true,'selected response starts on its first page');
+  frame();
+  tap(4,4,4,4);
+  assert.equal(app.evaluate('dialog?.choicePage'),1,'one response page per frame');
+  tap(8,7);
+  frame();
+  assert.equal(app.evaluate('overlay.kind'),'storage-home');
+  tap(5,5,4);
+  assert.equal(app.evaluate('!overlay && dialog?.choicePage===1'),true,'leaving Settings and Pause returns to the current page');
+  frame();
+  for(let i=0;i<8 && app.evaluate('!!dialog');i++){ tap(4);frame(); }
+  await app.run('Promise.resolve()');
+  assert.equal(app.evaluate('qaAnswer'),1,'A confirms normally on the visible final page');
+  assert.equal(app.evaluate('errors.length'),0);
+});
+
 test('shared chapter button helper chooses only after the response phase becomes visible', async () => {
   const app = await start(), state = app.evaluate('JSON.stringify(capture())');
   const answer = await app.run(`(async()=>{

@@ -42,7 +42,7 @@ test("dialogue, responses and illustrated journeys retain all text in one fixed 
  while(!app.evaluate('dialog.choosing'))app.evaluate('Port.press(4);Port.release(4)');
  for(let i=0;i<choices.length;i++){
   while(app.evaluate('dialog.choice')!==i)app.evaluate('Port.press(1);Port.release(1)');const rendered=[];let guard=0;
-  while(guard++<40){app.evaluate('Port.render()');const rows=app.drawing().filter(c=>c.op==='text'&&[388,408,428].includes(c.args[1])&&c.args[3]==='#f1ede7').map(c=>c.args[2]);rendered.push(...rows);const l=app.evaluate('textPanelLayout(dialog.speaker,wrap(dialog.choices[dialog.choice]),dialog.choicePage)');assert.equal(l.height,116);assert.equal(l.y,356);if(l.last)break;app.evaluate('Port.press(4);Port.release(4)');}
+  while(guard++<40){app.evaluate('Port.tick(1/30);Port.render()');const rows=app.drawing().filter(c=>c.op==='text'&&[388,408,428].includes(c.args[1])&&c.args[3]==='#f1ede7').map(c=>c.args[2]);rendered.push(...rows);const l=app.evaluate('textPanelLayout(dialog.speaker,wrap(dialog.choices[dialog.choice]),dialog.choicePage)');assert.equal(l.height,116);assert.equal(l.y,356);if(l.last)break;app.evaluate('Port.press(4);Port.release(4)');}
   assert.equal(rendered.join(' '),choices[i]);assert.equal(app.evaluate('answer'),null,'reading a response does not confirm it');
  }
  app.evaluate('Port.press(4);Port.release(4)');await app.run('Promise.resolve()');assert.equal(app.evaluate('answer'),2);
