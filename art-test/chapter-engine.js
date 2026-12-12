@@ -966,7 +966,6 @@ function update(dt){if(campaignLoading||Handheld.isOpen()||$('save-import-dialog
   run(()=>DinyarRecon.sensePostern());
   return;
  }
- const p=nearPoint();$('prompt').hidden=!p;if(p)$('prompt').textContent=GameInput.hint('A','E')+' · '+p.label;
 }
 // A low contact shadow and a short cast shadow follow a walking companion.
 // Use the nearest authored lamp and leave airborne, hidden and staged poses alone.
@@ -1067,8 +1066,27 @@ function drawMapLights(t){
  }
  ctx.restore();
 }
-function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio.tick();t=Handheld.time(t);$('pause-toggle').hidden=!ready||introOpen||dialogOpen||journeyOpen||levelOpen||briefingOpen||taskBusy;
- $('quest-task').hidden=!ready||introOpen||briefingOpen||journeyOpen||levelOpen||!!battle;
+// Use the two 40px margins outside the world. Never leave a stale
+// interaction or active Menu control over dialogue, travel or a modal.
+function updateFieldHUD(){
+ const blocked=!ready||introOpen||dialogOpen||journeyOpen||levelOpen||briefingOpen||
+  taskBusy||!!battle||campaignLoading||Handheld.isOpen()||!!$('save-import-dialog').open;
+ const menu=$('pause-toggle'),task=$('quest-task'),prompt=$('prompt');
+ const hideTask=blocked||finished();
+ if(menu.hidden!==blocked)menu.hidden=blocked;
+ if(task.hidden!==hideTask)task.hidden=hideTask;
+ if(prompt.hidden!==hideTask)prompt.hidden=hideTask;
+ if(blocked)return;
+ const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
+ set('pause-key',GameInput.backLabel());
+ if(hideTask)return;
+ const point=nearPoint(),key=$('prompt-key');
+ if(key.hidden!==!point)key.hidden=!point;
+ if(point)set('prompt-key',GameInput.hint('A','E'));
+ set('prompt-text',point?.label||scenes[scene].name);
+}
+function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio.tick();t=Handheld.time(t);
+ updateFieldHUD();
  rect(0,0,640,canvas.height,'#0b1018');if(ready&&TitleScreen.draw(ctx,t))return;if(!ready||introOpen)return;if(battle){renderBattle(t);return;}ctx.save();ctx.translate(0,SCREEN.mapTop);try{if(briefingOpen){renderBriefing(t);return;}window.SceneLayers.draw(ctx,window.MAP_LAYERS[scene],window.BarleybridgeScout?.mapImage()||window.IlniusFountain?.mapImage()||window.DinyarRecon?.mapImage()||window.MolthuneCoffin?.mapImage()||window.SkadiParley?.mapImage()||window.DarkRain?.mapImage()||window.TathlumHunt?.mapImage()||window.Menador?.mapImage()||window.BarrowCovenant?.mapImage()||window.BarrowTrail?.mapImage()||window.VyreWish?.mapImage()||window.SethicMansion?.mapImage()||window.BellflowerBarn?.mapImage()||window.BellflowerBarge?.mapImage()||window.Pezzack?.mapImage()||window.Rachikan?.mapImage()||window.Ballerina?.mapImage()||window.HinjiTavern?.mapImage()||window.Belde?.mapImage()||window.PaleBall?.mapImage()||window.NicoloArc?.mapImage()||window.SethicLedgers?.mapImage()||window.SethicFarm?.mapImage()||window.EgorianFeud?.mapImage()||window.EgorianSting?.mapImage()||window.EfisioArc?.mapImage()||window.Hinji?.mapImage()||window.Westcrown?.mapImage()||window.RemesianaMarket?.mapImage()||window.EgorianFountain?.mapImage()||window.EgorianDischarge?.mapImage()||window.AregoExit?.mapImage()||window.AregoAmbush?.mapImage()||window.InfernoGate?.mapImage()||window.FortArego?.mapImage()||window.SenaraGraveyard?.mapImage()||window.SenaraWagon?.mapImage()||window.WhisperwoodGlade?.mapImage()||window.WhisperwoodCamp?.mapImage()||window.SenaraCitadel?.mapImage()||window.SenaraDaggers?.mapImage()||window.SenaraCover?.mapImage()||window.SenaraArrival?.mapImage()||window.EgorianExecution?.mapImage()||window.EgorianMort?.mapImage()||window.EgorianTrial?.mapImage()||window.EgorianNight?.mapImage()||window.EgorianArrival?.mapImage()||window.SouthRoad?.mapImage()||window.KantariaAftermath?.mapImage()||window.FastnessArc?.mapImage()||window.SupplyArc?.mapImage()||window.CovertArc?.mapImage()||DisruptionArc.mapImage()||KantariaArc.mapImage()||CourtArc.mapImage()||FortArc.mapImage()||ArmoryArc.mapImage()||ChurchArc.mapImage(),t,{reduced:reduce.matches,top:-SCREEN.mapTop,bottom:SCREEN.height-SCREEN.mapTop});window.AregoAmbush?.effects(ctx,t);window.InfernoGate?.effects(ctx,t);window.AregoExit?.effects(ctx);window.EgorianDischarge?.effects(ctx);window.RemesianaMarket?.effects(ctx,t);window.SethicFarm?.effects(ctx,t);window.PaleBall?.effects(ctx,t);window.Pezzack?.effects(ctx,t);window.BellflowerBarge?.effects(ctx);window.BellflowerBarn?.effects(ctx,t);window.VyreWish?.effects(ctx);window.BarrowTrail?.effects(ctx,t);window.BarrowCovenant?.effects(ctx,t);window.DarkRain?.effects(ctx,t);window.MolthuneCoffin?.effects(ctx,t);window.DinyarRecon?.drawPostern(ctx);window.DinyarRecon?.drawCellVision(ctx);window.IlniusFountain?.drawWater(ctx,t);window.EgorianFountain?.drawWater(ctx,t);window.IlniusFountain?.drawRite(ctx,t);window.FortArego?.effects(ctx,t);window.SenaraWagon?.effects(ctx);window.WhisperwoodCamp?.effects(ctx,t);window.CovertArc?.effects(ctx,t);window.SupplyArc?.effects(ctx);window.SouthRoad?.effects(ctx);DisruptionArc.effects(ctx,t);ArmoryArc.effects(ctx,t);FortArc.effects(ctx,t);CourtArc.effects(ctx,t);KantariaArc.drawCell(ctx);
  window.SkadiParley?.drawDiversion(ctx,t);
  window.NextChapter?.drawTanneryEffects(ctx);
@@ -1116,7 +1134,6 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
 
  if(quest.burned&&scene==='tavern'){ctx.fillStyle='rgba(80,55,38,.1)';ctx.fillRect(0,0,640,400);if(!reduce.matches)for(let i=0;i<12;i++){const y=350-(t*35+i*47)%320,x=490+Math.sin(i+t)*60;rect(x,y,1,2,'#ffb97377');}}
  for(const f of fx){ctx.save();ctx.globalAlpha=Math.min(1,f.life*2);ctx.font='11px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=3;const y=f.y-(.9-f.life)*18;ctx.strokeStyle='#0b1018';ctx.strokeText(f.text,f.x,y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,y);ctx.restore();}
- const currentPrompt=nearPoint();$('prompt').hidden=dialogOpen||!!battle||taskBusy||finished()||!currentPrompt;if(currentPrompt)$('prompt').textContent=GameInput.hint('A','E')+' · '+currentPrompt.label;
 }finally{ctx.restore();}
 }
 $('combat-target').onchange=e=>{if(battle&&!battle.busy){battle.target=Number(e.target.value);paintBattle();}};

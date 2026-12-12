@@ -58,3 +58,36 @@
 #pause-panel[data-view=slot-confirm] #pause-details p:last-child{color:#edc383;margin-top:2cqw}
 /* Pause has its own feedback line below the controls. */
 .handheld-display body:has(#pause-panel:not([hidden])) #save-file-status:not(:empty){display:none}
+
+/* Two 40px bands outside the 640 x 400 map. Allow two lines for longer goals. */
+#quest-task,#prompt{
+ position:absolute;inset-inline:0;height:6.25cqw;display:flex;align-items:center;
+ gap:1.875cqw;pointer-events:none;color:#f5e3bd;background:#1b151e;
+ font:2.5cqw/1.12 var(--game-font);text-shadow:1px 1px #07050a;
+}
+#quest-task{
+ top:0;padding:0 19.375cqw 0 2.1875cqw;border-bottom:1px solid #ad8154;
+ box-shadow:inset 0 -2px #100d12,inset 0 -3px #49313a;
+}
+#quest-task::before{
+ content:'';flex:none;width:1.5625cqw;height:1.5625cqw;
+ background:#57262d;border:.46875cqw solid #ecc477;transform:rotate(45deg);
+}
+#quest-task-text,#prompt-text{text-wrap:balance}
+#pause-toggle{
+ position:absolute;top:.78125cqw;right:1.25cqw;height:4.6875cqw;width:16.25cqw;
+ display:flex;align-items:center;justify-content:center;gap:1.25cqw;
+ font:2.1875cqw/1 var(--game-font);color:#ffe9bc;background:#491e28;
+ border:1px solid #b28453;padding:0;border-radius:0;box-shadow:inset 0 1px #794137;
+}
+#pause-toggle:is(:hover,:focus-visible){background:#772c34;outline:1px solid #ffd894}
+#pause-key,#prompt-key{color:#ffda82}
+#prompt{
+ bottom:0;justify-content:center;padding:0 2.5cqw;text-align:center;
+ border-top:1px solid #ad8154;box-shadow:inset 0 2px #100d12,inset 0 3px #49313a;
+}
+#prompt-key{
+ padding:.46875cqw .78125cqw;background:#472029;
+ border:1px solid #ad8154;box-shadow:inset 0 1px #794137,0 2px #0c080b;
+}
+#prompt-key[hidden]+#prompt-text{color:#e2bd82;font-size:2.1875cqw}

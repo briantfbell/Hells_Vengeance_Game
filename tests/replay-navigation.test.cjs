@@ -81,3 +81,30 @@ test('Pezzack keeps El Guapo in front for the authored ambush even with J’Mal 
  const actual=vm.runInContext("lead='jamal';scene='western_star_pezzack';quest={chapter2:true,voyagePezzackDawn:true};seedParty(328,216);[lead,...units.map(u=>u.id)]",world);
  assert.deepEqual([...actual],['jamal','guapo','jamal']);
 });
+
+test('field hints follow the actual interaction, device and menu state',()=>{
+ const world=campaign(),$=world.document.getElementById;
+ const apply=source=>vm.runInContext(source+';updateFieldHUD()',world);
+ const visible=id=>$(id).hidden===false;
+ apply("ready=true;scene='street';quest={briefed:true};lead='jamal';seedParty(152,168)");
+ assert.ok(visible('quest-task')&&visible('prompt')&&visible('pause-toggle'));
+ assert.equal($('prompt-text').textContent,'Enter the Silver Star');
+ assert.equal($('prompt-key').textContent,'E');
+ assert.equal($('pause-key').textContent,'Esc');
+ world.document.documentElement.classList.contains=name=>name==='handheld-display';
+ apply('');
+ assert.equal($('prompt-key').textContent,'A');
+ assert.equal($('pause-key').textContent,'B');
+ for(const flag of ['introOpen','briefingOpen','dialogOpen','levelOpen','journeyOpen','taskBusy',
+  'campaignLoading','battle',"$('save-import-dialog').open"]){
+  apply(flag+'=true');
+  assert.ok(['prompt','pause-toggle','quest-task'].every(id=>$(id).hidden),flag);
+  apply(flag+'=false');
+  assert.ok(visible('prompt')&&visible('pause-toggle')&&visible('quest-task'),flag);
+ }
+ apply('seedParty(312,248)');
+ assert.equal($('prompt-text').textContent,vm.runInContext('scenes.street.name',world));
+ assert.ok(!visible('prompt-key'));
+ apply('quest.guapoBanquetComplete=true');
+ assert.ok(visible('pause-toggle')&&!visible('prompt')&&!visible('quest-task'));
+});
