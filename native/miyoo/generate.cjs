@@ -73,6 +73,7 @@ const functions = [
   "storyRoll",
   "animateAction",
   "actionPose",
+  "reeseAim",
   "advance",
   "townsfolk", "citizenLine", "storyPointAvailable",
 ];

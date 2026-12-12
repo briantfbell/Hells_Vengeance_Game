@@ -464,8 +464,15 @@ async function animateAction(actor,target,type,hit=true,onImpact=null){
  await delay(duration*.38);if(token!==epoch)throw CANCEL;if(battle?.animation===action)battle.animation=null;
 }
 function actionPose(u){const a=battle?.animation;if(!a||reduce.matches)return {dx:0,dy:0,tilt:0};if(a.actor!==u){const p=(performance.now()-a.start)/a.duration,q=(p-.62)/.28,reaction=a.target===u&&a.hit&&!['potion','mend','guard','smoke'].includes(a.type)&&q>=0&&q<=1?Math.sin(q*Math.PI):0;return {dx:reaction*5,dy:-reaction*2,tilt:reaction*.055};}const p=Math.min(1,(performance.now()-a.start)/a.duration),from=battlePosition(u),to=battlePosition(a.target||u),d=Math.hypot(to.x-from.x,to.y-from.y)||1,stride=Math.sin(p*Math.PI)*(['reese','ilnius_sylvestra'].includes(u.id)?0:['mend','potion','dismissal','purge'].includes(a.type)?2:a.type==='guard'?0:a.type==='special'&&['jason','draymus'].includes(u.id)?5:a.type==='special'&&u.id==='freya'?28:18);return {dx:(to.x-from.x)/d*stride,dy:(to.y-from.y)/d*stride,tilt:Math.sin(p*Math.PI)*.08};}
+// The release grip is at (957,1153) above the planted foot (867,1374)
+// in Reese's 287px attack row. Native cells have a one-pixel foot inset.
+function reeseAim(from,to,native=false){
+ const x=native?Math.round(from.x):from.x===590?580:from.x;
+ const left=to.x<from.x,scale=from.height/287;
+ return {left,foot:x,x:x+(left?-1:1)*Math.round(90*scale),y:from.y-Math.round(221*scale)-(native?1:0)};
+}
 function renderAction(){const a=battle?.animation;if(!a)return;if(window.DinyarRecon?.effect(ctx,a)||window.AregoAmbush?.effect(ctx,a)||window.SenaraGraveyard?.effect(ctx,a)||window.SenaraWagon?.effect(ctx,a)||window.SenaraDaggers?.effect(ctx,a))return;if(a.type==='smoke'&&window.PresentationPolish){PresentationPolish.smoke(ctx,a);return;}const unarmed=a.type==='attack'&&unarmedWeapon(a.actor.id);if(!unarmed&&CombatArt.effect(ctx,a))return;const p=reduce.matches ? .6 : Math.min(1,(performance.now()-a.start)/a.duration),from=battlePosition(a.actor),to=battlePosition(a.target||a.actor),x=to.x,y=to.y-to.height*.55;ctx.save();ctx.globalAlpha=Math.sin(p*Math.PI)*.9;ctx.lineWidth=3;
- if(['reese','kuribu','ilnius_sylvestra'].includes(a.actor.id)&&['attack','special'].includes(a.type)){const flight=Math.max(0,Math.min(1,(p-.38)/.24)),sx=from.x+(a.actor.id==='ilnius_sylvestra'?-22:17),sy=from.y-from.height*.6,ax=sx+(x-sx)*flight,ay=sy+((a.hit?y:y+24)-sy)*flight,angle=Math.atan2(y-sy,x-sx);if(p>.38&&p<.72){ctx.translate(ax,ay);ctx.rotate(angle);ctx.globalAlpha=1;ctx.fillStyle='#dccba2';ctx.fillRect(-13,-1,20,2);ctx.fillStyle='#a5b4c0';ctx.fillRect(6,-2,4,4);ctx.fillStyle='#745949';ctx.fillRect(-14,-3,4,6);}ctx.restore();return;}
+ if(['reese','kuribu','ilnius_sylvestra'].includes(a.actor.id)&&['attack','special'].includes(a.type)){const flight=Math.max(0,Math.min(1,(p-.38)/.24)),release=a.actor.id==='reese'?reeseAim(from,to):null,sx=release?.x??(from.x+(a.actor.id==='ilnius_sylvestra'?-22:17)),sy=release?.y??(from.y-from.height*.6),ax=sx+(x-sx)*flight,ay=sy+((a.hit?y:y+24)-sy)*flight,angle=Math.atan2(y-sy,x-sx);if(p>.38&&p<.72){ctx.translate(ax,ay);ctx.rotate(angle);ctx.globalAlpha=1;ctx.fillStyle='#dccba2';ctx.fillRect(-13,-1,20,2);ctx.fillStyle='#a5b4c0';ctx.fillRect(6,-2,4,4);ctx.fillStyle='#745949';ctx.fillRect(-14,-3,4,6);}ctx.restore();return;}
 
  if(p<.48||p>.88){ctx.restore();return;}
  const burst=(color)=>{ctx.strokeStyle=color;for(let i=0;i<8;i++){const angle=i*Math.PI/4,r=12+p*16;ctx.beginPath();ctx.moveTo(x+Math.cos(angle)*r*.4,y+Math.sin(angle)*r*.4);ctx.lineTo(x+Math.cos(angle)*r,y+Math.sin(angle)*r);ctx.stroke();}};
@@ -482,7 +489,11 @@ function renderAction(){const a=battle?.animation;if(!a)return;if(window.DinyarR
 function drawCombatIdle(g,u,v,t){
  // Reserve room at the outer slots for a full stride, including recoil.
  // Use one origin across the cycle so the feet stay planted at impact.
- if(v.x===590&&CORE.includes(u.id)){
+ const shot=u.id==='reese'&&battle?.animation;
+ if(shot?.actor===u&&shot.target&&['attack','special'].includes(shot.type)){
+  const aim=reeseAim(v,battlePosition(shot.target));
+  v={...v,x:aim.foot,faceLeft:aim.left};
+ }else if(v.x===590&&CORE.includes(u.id)){
   const inset=u.id==='jason'?16:10;
   v={...v,x:v.x-inset,faceLeft:['guapo','jamal','draymus'].includes(u.id)};
  }else if(v.x===50){

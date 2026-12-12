@@ -40,6 +40,14 @@ These strips sample the desktop renderer at rest and at 18%, 49.5%, 70% and 97.5
 
 ![Five complete attacks with the same ground line and timing](combat-edge-after.png)
 
+## Aim and release
+
+Reese uses the position of her target for both bows. The string releases at 38% of the animation, and the arrow reaches its target at 62%. The initial position scales with the release hand in the original sprite. Reduced motion shows the released pose with a single arrow in flight. Miyoo stores one additional three-frame row for leftward shots, adding 144 KiB of 24-bit pixel data.
+
+The comparisons below use the desktop drawing functions and native bitmap and line commands at 30%, 38.1% and 43% of the shot. Each row faces the actual target in that test formation. The native test checks both directions and both bows, including the pixel margins and silhouette of every mirrored frame.
+
+![Reese firing left and right from her actual bow on desktop and Miyoo](reese-aim.png)
+
 ## Packed frame margins
 
 These comparisons show actual 128-pixel cells in the prepared Miyoo bitmaps. The colored backgrounds replace the transparent key. In the first image, Riley's feather appears beneath Bolgart's boots. The captain and Draymus both reach into adjacent cells. The corrected crops, anchors and safe margins keep each pose in its own cell.
@@ -56,7 +64,7 @@ Miyoo keeps three columns for combat. Jason's new world sheet has twelve 64-pixe
 
 ## Verification
 
-Run `node scripts/full-audit.cjs` and `node --test tests/actor-continuity.test.cjs tests/title-loading.test.cjs` at the project root. After generating and baking the handheld assets, run `node --test tests/actor-continuity.test.cjs` and `node tests/geometry/census.cjs` from `native/miyoo`. Tests use checkpoint fixtures from both sides of the discharge and through the final boat chapter. The bitmap checks measure visible pixels at the edges of affected rows.
+Run `node --test tests/reese-aim.test.cjs` from both the root and the prepared Miyoo directory for the shot checks. Run `node scripts/full-audit.cjs` and `node --test tests/actor-continuity.test.cjs tests/title-loading.test.cjs` at the project root. After generating and baking the handheld assets, run `node --test tests/actor-continuity.test.cjs` and `node tests/geometry/census.cjs` from `native/miyoo`. Tests use checkpoint fixtures from both sides of the discharge and through the final boat chapter. The bitmap checks measure visible pixels at the edges of affected rows.
 
 ## Source art
 

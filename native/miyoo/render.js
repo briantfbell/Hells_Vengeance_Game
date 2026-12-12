@@ -124,6 +124,10 @@ function drawCombatActor(u) {
     )
       r = u.id === "jason" ? 6 : 7;
     f = NativeCombatUI.actorFrame(a);
+    if(u.id==='reese'&&a.target&&reeseAim(v,battlePosition(a.target),true).left){
+      atlas='reese-left-actions';
+      r=0;
+    }
   } else if (u.id === "freya" && inventory.equipped.freya === "scimitar") {
     atlas = "actions";
     r = 5;

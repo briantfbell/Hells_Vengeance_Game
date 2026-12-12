@@ -126,7 +126,9 @@ window.NativeCombatUI = (() => {
     const p = reduce.matches ? .6 : phase;
     if (p <= .38 || p >= .72) return true;
     const x = to.x, y = to.y - to.height * .55, flight = Math.max(0, Math.min(1, (p - .38) / .24));
-    const sx = from.x + (a.actor.id === 'ilnius_sylvestra' ? -22 : 17), sy = from.y - from.height * .6;
+    const release = a.actor.id === 'reese' ? reeseAim(from, to, true) : null;
+    const sx = release?.x ?? (from.x + (a.actor.id === 'ilnius_sylvestra' ? -22 : 17));
+    const sy = release?.y ?? (from.y - from.height * .6);
     const ax = sx + (x - sx) * flight, ay = sy + ((a.hit ? y : y + 24) - sy) * flight, angle = Math.atan2(y - sy, x - sx);
     g.save();
     try {
@@ -138,7 +140,7 @@ window.NativeCombatUI = (() => {
     return true;
   }
   function actorFrame(a) {
-    if (reduce.matches) return 1;
+    if (reduce.matches) return a.actor.id === 'reese' ? 2 : 1;
     const p = actionPhase(a);
     return p < .25 ? 0 : p < (a.actor.id === 'reese' ? .38 : .62) ? 1 : 2;
   }
