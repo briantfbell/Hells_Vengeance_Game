@@ -95,7 +95,7 @@ function drawCombatActor(u) {
     const cell=extra.proneCell||extra.cell,scripted=u.id==='whisper_unicorn'&&battle.scripted;
     const col=scripted?(battle.gladeStage>=2?1:0):extra.proneCount?fallenCombatSlot(u,extra.proneCount):0;
     Native.blit(extra.proneAtlas||extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell/2-(extra.proneLift||0)),
-      (extra.proneCol??col)*cell,extra.proneRow*cell,cell,cell,extra.proneCount&&!scripted&&!extra.proneLift?64:170);
+      (extra.proneCol??col)*cell,extra.proneRow*cell,cell,cell,extra.proneAlpha??(extra.proneCount&&!scripted&&!extra.proneLift?64:170));
     return;
   }
   if(NativeArtParity.fallen(u,extra))return;

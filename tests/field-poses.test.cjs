@@ -80,6 +80,51 @@ test('fallen defenders keep their own costumes on the combat line and in direct 
  assert.deepEqual(captured.at(-1).crop,draw('lencia').crop);
 });
 
+test('the armory, Court, shrine and church keep distinct fallen costumes without marking withdrawals as falls',async()=>{
+ const {w,draw,loads}=harness();
+ const armory='fallen-armory-v1.png',shrine='fallen-shrine-v1.png';
+ await w.loadVoyageArt();await w.loadLongacreArt();
+ assert(loads.includes(armory));assert(!loads.includes(shrine));
+ vm.runInNewContext(fragment('function drawCombatIdle(','// Pixel rows instead')+
+  fragment('async function loadKantariaArt(','async function loadAregoArt('),w);
+ Object.assign(w,{CORE:[],LORE_CAST:{},COMBAT_IDLES:{},unarmedWeapon:()=>false,CombatArt:{actor:()=>false}});
+ function line(kind,ids){
+  w.battle={kind,enemies:ids.map(id=>({id,hp:0}))};
+  return w.battle.enemies.map((u,i)=>{
+   const pos={x:275+80*i,y:180};
+   let pose;
+   const ctx={globalAlpha:.25,save(){},restore(){},translate(){},scale(){},
+    drawImage(src,x,y,w,h,left,top,width,height){
+     assert.equal(top+height,pos.y-1,u.id);
+     assert(left>=0&&left+width<=640,u.id);
+     pose={src,crop:[x,y,w,h],alpha:this.globalAlpha,left,right:left+width};
+    }};
+   assert.equal(w.drawCombatIdle(ctx,u,pos,0),!!pose,u.id);
+   return pose;
+  });
+ }
+ const raid=line('armory_heist',['armory_dent','armory_bo','heist_ranger','heist_ranger','heist_ranger']);
+ assert.deepEqual(raid.map(p=>p.src),[armory,armory,armory,patrol,patrol]);
+ assert.equal(new Set(raid.map(p=>p.crop.join())).size,5);
+ assert(raid.every((p,i)=>!i||p.left>raid[i-1].right));
+ assert.deepEqual(raid.map(p=>p.alpha),[2/3,2/3,.8,.8,.8]);
+ for(const kind of ['church_entry','church_sanctuary']){
+  assert.deepEqual(line(kind,['church_acolyte'])[0].crop,draw('kantaria_guard').crop);
+ }
+ assert.deepEqual(line('church_hall',['church_acolyte']),[undefined]);
+ for(const key of ['FortArc','CourtArc','KantariaArc','DisruptionArc','CovertArc','SupplyArc','FastnessArc','KantariaAftermath','SouthRoad'])w[key]={load:async()=>{}};
+ w.SouthRoad.drawCombat=()=>false;
+ await w.loadKantariaArt();
+ assert(loads.includes(shrine));
+ const court=line('court_lencia',['lencia','court_ranger','court_ranger']);
+ assert.equal(court[0],undefined);
+ assert.deepEqual(court[1].crop,raid[4].crop);
+ assert.deepEqual(court[2].crop,raid[2].crop);
+ const cult=line('supply_cult',['lamashtu_sentry','lamashtu_sentry','lamashtu_adept']);
+ assert(cult.every(p=>p.src===shrine&&p.alpha===.8));
+ assert.equal(new Set(cult.map(p=>p.crop.join())).size,3);
+});
+
 test('field variants preserve the river fade and use clear, distinct placements on the bridge and at the dais',async()=>{
  const {w,draw}=harness();await w.loadVoyageArt();await w.loadLongacreArt();
  const ids=['western_star_captain','bolgart','ovinnik','riley','accuser','court_rhona','egorian_assailant','egorian_noble','citizen-discharge-thrower','efisio','sethic'];

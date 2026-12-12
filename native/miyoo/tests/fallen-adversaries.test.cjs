@@ -68,6 +68,45 @@ test('Kantaria defenders fall on the combat baseline and match the field, includ
  }
 });
 
+test('twelve bottom-aligned cells cover the armory, Court, shrine and city without overriding withdrawals',()=>{
+ const app=createSession(),sheet='fallen-ranks',seen=new Set();
+ const atlas=manifest.extraAtlases.find(a=>a.name===sheet);
+ assert.deepEqual([atlas.w,atlas.h,atlas.cellHeight,atlas.entries.length],[288,384,96,12]);
+ function line(kind,ids){
+  app.evaluate('battle={kind:'+JSON.stringify(kind)+',enemies:'+JSON.stringify(ids)+'.map(id=>({id,hp:0}))}');
+  return ids.map((id,i)=>{
+   const actor='battle.enemies['+i+']',down=draw(app,'drawCombatActor('+actor+')');
+   if(down.name!==sheet)return down.name;
+   assert.equal(down.frame.rotate,undefined);assert.equal(down.frame.centered,false);
+   assert.equal(down.alpha,/ranger|lamashtu/.test(id)?204:170,id);
+   const row=down.frame.dy/96,col=down.frame.dx/96,cell=row*3+col;
+   const b=app.context.Native.spriteBounds(sheet,row,96,3);
+   assert(b.left>0&&b.right<96&&b.top>0&&b.bottom<96,id+' margins');
+   assert(Math.abs(down.y+b.bottom-160)<=3,id+' touches the ground');
+   const up=draw(app,actor+'.hp=1;drawCombatActor('+actor+')');
+   assert.notEqual(up.name,sheet);assert.equal(up.alpha,255);
+   seen.add(cell);
+   return cell;
+  });
+ }
+ assert.deepEqual(line('armory_heist',['armory_dent','armory_bo','heist_ranger','heist_ranger','heist_ranger']),[9,10,2,0,1]);
+ assert.deepEqual(line('court_rhona',['court_rhona','court_ranger','court_ranger']),[11,1,2]);
+ assert.deepEqual(line('supply_cult',['lamashtu_sentry','lamashtu_sentry','lamashtu_adept']),[3,4,5]);
+ for(const kind of ['egorian_bodyguards','efisio_guards','sethic_mansion_guards']){
+  assert.deepEqual(line(kind,['egorian_bodyguard','egorian_bodyguard']),[6,7]);
+ }
+ assert.deepEqual(line('efisio_duel',['efisio']),[8]);
+ assert.equal(seen.size,12);
+ for(const kind of ['church_entry','church_sanctuary'])assert.deepEqual(line(kind,['church_acolyte']),['fallen-defenders']);
+ assert.notEqual(line('church_hall',['church_acolyte'])[0],'fallen-defenders');
+ assert.equal(typeof line('court_lencia',['lencia'])[0],'string');
+ app.evaluate("battle=null;scene='heist_aftermath';quest.chapter8=true;quest.prisonersQuestioned=false");
+ for(const id of ['armory_bo','heist_ranger']){
+  const active=draw(app,"drawChapterNPC(ArmoryArc.npcs().find(u=>u.id==='"+id+"'))");
+  assert.equal(active.name,'chapter-8-world');assert.equal(active.alpha,255);
+ }
+});
+
 test('adversary artwork fits inside the two three-column combat rows and the six reused field cells',()=>{
  const app=createSession();
  let rows=0;
