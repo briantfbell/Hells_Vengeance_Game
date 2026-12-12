@@ -1,5 +1,14 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 78 • Party and encounter detail
+
+* Gave the Whisperwood unicorns, Rachikan pirates, cave giants, bear, Sylvestra and the stone archons distinct fallen poses. The glade reflects horn collection.
+* Show weapon accuracy and damage side by side. Keep the selected item in focus. Open campaign history at the latest page and preserve the order of individual events.
+* Normalize legacy five-companion equipment before displaying slot previews or calculating stats. Preserve an explicit weapon choice and the story's changes to Freya's loadout.
+* Protect a healthy backup from a checkpoint with a torn tail. Check the exact 64 KiB boundary in the running executable.
+* Convert opaque backgrounds once per scene. Reuse up to 48 label layouts per fight, retaining live values, actor positions and effect timing.
+* Keep the full QuickJS heap and interrupt guards, earlier saves and existing Onion setup.
+
 ## Build 77 • Campaign polish
 
 * Replaced sideways companion and recurring character poses with new pixel art. Restored clipped fallen sprites, isolated Bob's frame and corrected Riley's altar pose.

@@ -1,11 +1,11 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 77 adds individual fallen poses for the party, improved combat feedback and targeting, a more varied score with smoother transitions, subtler ocean ripples and directional shadows. D-pad changes during a step now carry into the next tile. Saving from Pause respects active scenes. The Malix encounter has a recovery path if Jason is the last person standing. El Guapo's party boat and the original final cards still close the recorded campaign. No new story ending is implied.
+Build 78 improves the inventory and journal, protects backups when a checkpoint is damaged and reduces frame work during exploration and combat. Fallen characters and creatures in six more encounters now have individual poses. The story still ends on El Guapo’s party boat.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v77.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v78.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 
@@ -52,13 +52,13 @@ The original seven opening recordings lead into a larger set of region and battl
 
 ## Validation and local build
 
-The release workflow uses Windows to bake art, font and PCM audio and Linux to compile and test a hard-float ARM executable against the Miyoo sysroot. The Windows step runs the browser and native Node tests. The Linux step tests the final chapter from the chapter 65 fixture, checkpoint recovery, profile corruption, controls, presentation and sprite layout in QEMU. It stages only the installable runtime, installation notes and build history. It does not write to an SD card.
+The release workflow uses Windows to bake art, font and PCM audio and Linux to compile and test a hard-float ARM executable against the Miyoo sysroot. The Windows step runs the browser and native Node tests. The Linux step exercises all 66 chapters in ten independent QEMU sessions, plus focused checks for the finale, checkpoint recovery, manual slots, profile corruption, controls, presentation and sprite placement. It stages only the installable runtime, installation notes and build history. It does not write to an SD card.
 
 QEMU with dummy SDL drivers cannot verify physical frame timing, speaker levels, sleep, power loss or SD-card speed. The 640×480 SDL host still compensates for the panel rotation. Keep a full save backup before testing any prerelease.
 
-The checked-in GitHub Actions workflow is the clean build reference. A local Windows build can use PowerShell 7, Node, FFmpeg and WSL Ubuntu with the Miyoo v0.0.3 toolchain, QEMU and checksum-verified QuickJS 2025-09-13.
+The checked-in GitHub Actions workflow is the clean build reference. A local Windows build can use PowerShell 7, Python 3, Node, FFmpeg and WSL Ubuntu with the Miyoo v0.0.3 toolchain, QEMU and checksum-verified QuickJS 2025-09-13.
 
     npm ci --ignore-scripts
     ./package.ps1 -AuditFrom 66 -Ffmpeg <path-to-ffmpeg>
 
-The PowerShell recipe accepts toolchain, distribution and emulator paths. Historical section audits are in audits/ and previous build notes are in BUILD-HISTORY.md.
+The PowerShell recipe accepts toolchain, distribution and emulator paths. Use -IncludeStartup only to build a separate optional startup archive. A game update does not require that archive. The command above starts its focused ARM audit at the finale. The release workflow also runs every chapter in ten ranges. Historical section audits are in audits/ and previous build notes are in BUILD-HISTORY.md.

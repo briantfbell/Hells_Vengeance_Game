@@ -3,11 +3,11 @@ import hashlib
 import struct
 import sys
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 PREFIX = 'App/HellsVengeance/'
-DEFAULT = ROOT / 'dist/Hells-Vengeance-Miyoo-UI-v77.zip'
+DEFAULT = ROOT / 'dist/Hells-Vengeance-Miyoo-UI-v78.zip'
 RUNTIME = """hv-campaign runtime.js campaign.js render.js dice-presentation.js quest-marker.js
 ambient-presentation.js smoke-effects.js spell-effects.js combat-interface.js player-interface.js
 art-parity.js journey-presentation.js storage-interface.js launch.sh audio-env.sh config.json
@@ -73,7 +73,12 @@ if __name__ == '__main__':
         files = inputs()
         with ZipFile(DEFAULT, 'x', compression=ZIP_DEFLATED) as archive:
             for name, source in files.items():
-                archive.write(source, name)
+                # Keep Linux launch permissions when packaging under Windows.
+                info = ZipInfo.from_file(source, name)
+                info.create_system = 3
+                executable = name.endswith('.sh') or name == PREFIX + 'hv-campaign'
+                info.external_attr = (0o100755 if executable else 0o100644) << 16
+                archive.writestr(info, source.read_bytes(), compress_type=ZIP_DEFLATED)
         digest = verify(DEFAULT, files)
         DEFAULT.with_suffix('.zip.sha256').write_text(f'{digest}  {DEFAULT.name}\n', encoding='ascii')
     else:

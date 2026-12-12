@@ -3,10 +3,11 @@ param(
  [string]$Emulator='/home/brian/.cache/hells-vengeance/qemu/usr/bin/qemu-arm',
  [string]$Distribution='Ubuntu',
  [string]$Ffmpeg,
- [int]$AuditFrom=1
+ [int]$AuditFrom=1,
+ [switch]$IncludeStartup
 )
 $ErrorActionPreference='Stop'
-foreach($name in @('build.sh','check.sh','check-ui.sh','check-story-ui.sh','check-effects-ui.sh','check-parity-ui.sh','check-profile.sh','bootstrap.sh','launch.sh','audio-env.sh','tests/audio-env.sh','boot/hells-vengeance.sh','tests/boot-hook.sh')) {
+foreach($name in @('build.sh','check.sh','check-enemy-labels.sh','check-ui.sh','check-story-ui.sh','check-effects-ui.sh','check-parity-ui.sh','check-profile.sh','bootstrap.sh','launch.sh','audio-env.sh','tests/audio-env.sh','boot/hells-vengeance.sh','tests/boot-hook.sh')) {
  $scriptPath=Join-Path $PSScriptRoot $name
  [IO.File]::WriteAllText($scriptPath,([IO.File]::ReadAllText($scriptPath).Replace("`r`n","`n")),[Text.UTF8Encoding]::new($false))
 }
@@ -34,25 +35,25 @@ try {
  if($LASTEXITCODE -ne 0){throw 'ARM profile storage checks failed.'}
  & wsl -d $Distribution -u brian -- sh "$linuxPath/check-parity-ui.sh" $Toolchain $Emulator
  if($LASTEXITCODE -ne 0){throw 'ARM desktop-parity presentation checks failed.'}
- $app=Join-Path $PSScriptRoot 'dist/App/HellsVengeance'
- $runtime=@('hv-campaign','runtime.js','campaign.js','render.js','dice-presentation.js','quest-marker.js','ambient-presentation.js','smoke-effects.js','spell-effects.js','combat-interface.js','player-interface.js','art-parity.js','journey-presentation.js','storage-interface.js','launch.sh','audio-env.sh','config.json','icon.png','QUICKJS-LICENSE.txt','provenance.json','assets')
+ & wsl -d $Distribution -u brian -- sh "$linuxPath/check-enemy-labels.sh" $Toolchain $Emulator
+ if($LASTEXITCODE -ne 0){throw 'ARM enemy label audit failed.'}
+ $zip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-UI-v78.zip'
+ & python package-onion.py
+ if($LASTEXITCODE -ne 0){throw 'Package integrity checks failed.'}
+ & python tests/upgrade.py $zip
+ if($LASTEXITCODE -ne 0){throw 'Upgrade simulation failed.'}
+ Get-FileHash -LiteralPath $zip
+ Get-Item -LiteralPath $zip | Select-Object FullName,Length
+ if(-not $IncludeStartup){return}
  $packageRoot=Join-Path $PSScriptRoot ('build/package-'+[Guid]::NewGuid().ToString('N'))
- $staging=Join-Path $packageRoot 'App/HellsVengeance'
- $null=New-Item -ItemType Directory -Force -Path $staging
- foreach($file in $runtime){Copy-Item -LiteralPath (Join-Path $app $file) -Destination $staging -Recurse -Force}
- Copy-Item README.md (Join-Path $packageRoot 'INSTALL.txt') -Force
- Copy-Item BUILD-HISTORY.md (Join-Path $packageRoot 'BUILD-HISTORY.md') -Force
- $zip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-UI-v77.zip'
- Compress-Archive -Path (Join-Path $packageRoot 'App'),(Join-Path $packageRoot 'INSTALL.txt'),(Join-Path $packageRoot 'BUILD-HISTORY.md') -DestinationPath $zip -Force
+ Expand-Archive -LiteralPath $zip -DestinationPath $packageRoot
  $optional=Join-Path $packageRoot 'Optional'
  $null=New-Item -ItemType Directory -Force -Path (Join-Path $optional 'startup'),(Join-Path $optional 'branding')
  Copy-Item 'boot/hells-vengeance.sh' (Join-Path $optional 'startup/hells-vengeance.sh') -Force
  Copy-Item 'build/bootScreen.png' (Join-Path $optional 'branding/bootScreen.png') -Force
  Copy-Item 'boot/README.md' (Join-Path $packageRoot 'BOOT-INSTALL.txt') -Force
- $bootZip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-Boot-v77.zip'
+ $bootZip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-Boot-v78.zip'
  Compress-Archive -Path (Join-Path $packageRoot 'App'),$optional,(Join-Path $packageRoot 'BOOT-INSTALL.txt'),(Join-Path $packageRoot 'BUILD-HISTORY.md') -DestinationPath $bootZip -Force
  Get-FileHash -LiteralPath $bootZip
  Get-Item -LiteralPath $bootZip | Select-Object FullName,Length
- Get-FileHash -LiteralPath $zip
- Get-Item -LiteralPath $zip | Select-Object FullName,Length
 }finally{Pop-Location}
