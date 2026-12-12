@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 81 • Company and companions
+
+* See the party’s HP and shared potions on Pause. Check costumes, weapons, damage, remaining uses and availability in Party. Browse eight full-width inventory rows at once with sixteen pixel icons.
+* Follow the first eligible turn even if the highest roll belongs to someone who is down, paralyzed or has already taken an action. Quick dice shows enemy results at impact and keeps the whole animation.
+* Keep the company visible on market and church approaches. Restore heads hidden by the Senara wagon, Fort Arego gate, market bays, standing stones and coffin. Separate late fallen opponents from their neighbors.
+* Hear a longer Western Star phrase and a quieter Egorian night cue. Preserve longer effects when advancing dialogue rapidly.
+* Recover a manual or previous save from the main menu immediately after abandoning a busy scene. Keep the original save format and Onion setup.
+
 ## Build 80 • From the harbor to the ice
 
 * Show a pixel-art ship as the campaign opens. Use less script memory and keep the walking sheet across travel cards. Release it before battle.
