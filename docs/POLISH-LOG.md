@@ -42,9 +42,19 @@ An opening playthrough as J’Mal exposed tiny field labels in the browser handh
 
 The native preview exposed repeat work in the three-enemy label solver. Cache up to 48 arrangements inside one fight, share occupied rows across lanes and defer pair checks until required. Across 2,904 sampled layouts from the same source and assets, every coordinate, support draw, text value and sprite sample compared equal. The census tests 7,197 associations and independently checks collisions against pixels. Run it after asset preparation with `node tests/geometry/census.cjs` from the native directory. The 19,744-frame Windows SDL replay compared identical checkpoints and all 37 captures. With background conversion also moved out of the loop, p99 work fell from 18.22 to 4.70 ms on this PC. Retest on ARM and on the physical panel when possible.
 
+### Recheck at the end of the second cycle
+
+* [v77 release, ARM captures and checksums](../native/miyoo/audits/ui-v77.md) are public. The downloaded ZIP passed the same CRC, executable and isolated upgrade checks as the candidate. Keep the complete saves folder.
+* [Native performance and checkpoint recovery](NATIVE_PERFORMANCE.md) records the Win64 SDL measurements. More work is needed on real speakers, physical controls, SD timing, suspend, resume and power cycling.
+* [Inventory and journal](INVENTORY_AND_EQUIPMENT.md) now show weapon comparisons and campaign order. All 438 equipped slots across 73 fixtures agreed. Replays use the Pale Ball equipment change without overriding the player's saved choice.
+* [Additional field poses](FALLEN_ENCOUNTERS.md) include 17 figures and three hornless variants. Combat reuses three poses per group to limit atlas memory.
+* The [dialogue review](dialogue-v78/README.md) found a swapped portrait, a cropped face and six missing speaking portraits. The corrected speaker artwork uses existing cast sheets. The original responses and dialogue remain intact. All 124 choices across 82 menus worked in both editions. The desktop font now includes distinct arrows, punctuation and the accented letter. Miyoo displays the unaccented equivalent.
+* The browser title and roster become interactive while the rest of the opening assets load. On a controlled 6 MiB/s link with 25ms delay the title took 1.81s vs 11.75s, selection 4.67s vs 11.82s, and the first briefing about 12s in both. The five title masks use 96,500 pixels instead of 1,536,000. Nine animation samples compared equal, and interrupted loads kept both save generations.
+* Local v78 validation at 79ac0ac passed 230 desktop and 401 native JavaScript tests, 710 sprite bounds, 496 replay starts and 3,787 continuous controller checks. All 66 chapters also passed from ten section starts. The ARM build is [run 48994395043](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/48994395043). Wait for the ARM checks and verify the archive separately before publication.
+
 ### Next checks, in order
 
-1. Verify the v77 ARM artifact, isolated v76 upgrade, public download, checksums and untouched Pages deployment. Record validation and hardware gaps.
-2. Exercise damaged active saves and healthy backups in separate native processes. Check the exact byte limit, inventory migration, stale equipment and late journal order.
-3. Check new enemy poses against actual sparse formations and both story states. Review dialogue and formation at cramped entrances. Compare combat timing with a controller.
-4. Revisit the first launch cost, late chapter switches, display readability and story continuity after the broader changes. Keep the current release recoverable.
+1. Inspect the fresh ARM captures and verify saves, package integrity and a v77 upgrade. Preserve existing release assets.
+2. Play combat at 640×480. Look for confusing turn order, cursor, enemy intent and disabled action states. Measure the pace of mandatory waits.
+3. Check the five-person formation, collisions at doors, blocked markers and rapid reversals in both editions. Inspect any lingering costume or animation mismatches on the recorded route.
+4. Audit longer play sessions, memory retention across stage switches and the ability to restore an older checkpoint while offline. Releasing a shared request cache alone saved only two of 301 image objects in the browser test.
