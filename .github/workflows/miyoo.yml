@@ -1,7 +1,7 @@
 name: Miyoo campaign
 on:
   push:
-    branches: [campaign-polish-v79]
+    branches: [campaign-polish-v80]
     paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
@@ -96,6 +96,8 @@ jobs:
         run: |
           set -o pipefail
           sh check-ui.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
+          node tests/check-harbor.cjs build/ui-checks-v80/startup-harbor.bmp
+          grep -F 'PASS ARM QuickJS releases function source and retains stack locations' build/arm.log
       - name: Check story staging
         run: |
           set -o pipefail
@@ -112,6 +114,8 @@ jobs:
         run: |
           set -o pipefail
           sh check-parity-ui.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
+          grep -F 'PASS parity combat full HP preserves the turn, inventory and next roll' build/arm.log
+          test -s build/parity-ui-checks-v80/combat/parity-combat-full-hp-protected.bmp
       - name: Check targeting and fallen artwork
         run: |
           set -o pipefail
@@ -130,7 +134,7 @@ jobs:
         run: |
           python3 tests/package-assets.py
           python3 package-onion.py
-          python3 tests/upgrade.py dist/Hells-Vengeance-Miyoo-UI-v79.zip
+          python3 tests/upgrade.py dist/Hells-Vengeance-Miyoo-UI-v80.zip
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: onion
@@ -146,8 +150,8 @@ jobs:
             native/miyoo/build/arm.log
             native/miyoo/build/route-checks/*/arm.log
             native/miyoo/build/route-checks/*/audit-*/saves/*.bmp
-            native/miyoo/build/enemy-label-ui-checks-v79/*.txt
-            native/miyoo/build/enemy-label-ui-checks-v79/run.log
+            native/miyoo/build/enemy-label-ui-checks-v80/*.txt
+            native/miyoo/build/enemy-label-ui-checks-v80/run.log
             native/miyoo/build/**/*checks*/*.bmp
             native/miyoo/build/**/*checks*/*/*.bmp
           retention-days: 7

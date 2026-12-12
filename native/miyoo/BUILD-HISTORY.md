@@ -1,5 +1,15 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 80 • From the harbor to the ice
+
+* Show a pixel-art ship as the campaign opens. Use less script memory and keep the walking sheet across travel cards. Release it before battle.
+* Keep companions together at turns. Match footsteps to distance, including running. Restore Kintargo street residents and point the party back toward unfinished work in the square.
+* Bring out the church approach, tower gateways and the wights trapped in the ice. Let both portals fade as their travelers emerge.
+* Replace the remaining rotated figures with character poses. Keep captives, the sleeping Ovinnik and fallen enemies distinct. Hold the manticore landing through the Chronicle line.
+* Give swings, bow releases, misses and hits distinct sounds. Stop playing an extra menu confirmation on the same beat as the attack.
+* Keep the current injured target for healing or suggest the eligible companion with the lowest health percentage. Confirming a full-health target spends no potion, Mending charge or turn.
+* Explain the sword duel requirement and keep J’Mal’s potion in the inventory while he cannot drink.
+
 ## Build 79 • The company on the road
 
 * Reloading during a victory or defeat dialogue clears the old input locks. Guard and other commands work on retry.

@@ -734,7 +734,7 @@ function drawOverlay() {
       rows = NativeCombatUI.inspectionRows();
     else
       rows = [
-        "Hell's Vengeance / Miyoo v79",
+        "Hell's Vengeance / Miyoo v80",
         "D-pad: move / navigate",
         "A: confirm / interact",
         "B: back / cancel. Hold B + D-pad: run",

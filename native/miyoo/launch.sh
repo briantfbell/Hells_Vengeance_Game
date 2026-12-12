@@ -4,7 +4,7 @@ mkdir -p saves || exit 1
 export HV_CAMPAIGN_SAVE_DIR="$PWD/saves"
 export LD_LIBRARY_PATH="/usr/miyoo/lib:/usr/lib:/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 {
- echo "Hell's Vengeance - native full campaign build 79"
+ echo "Hell's Vengeance - native full campaign build 80"
  date
  uname -a
  if [ -f ./audio-env.sh ]; then . ./audio-env.sh; fi
