@@ -590,11 +590,13 @@
             "chain",
             "dismissSummons",
             "drawAssassinStrike",
+            "drawParalysis",
             "drawSupport",
             "effect",
             "effects",
             "enemyPreparation",
             "goal",
+            "held",
             "install",
             "interact",
             "load",
@@ -609,9 +611,11 @@
         }
       ],
       "native": [
-        "generate.cjs"
+        "church-assets.cjs",
+        "art-parity.js",
+        "render.js"
       ],
-      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+      "note": "The original church module supplies the round-one paralysis test and shared imprint. The equipment renderer holds the stance while the battle overlay draws the condition."
     },
     {
       "source": "art-test/armory-cast.js",

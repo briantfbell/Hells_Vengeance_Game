@@ -24,3 +24,35 @@ test('enlarged Freya leaves all four enemy HP readouts visible in the header',as
  const a=start();await a.run(`(async()=>{quest.chapter7=true;setScene('church_hall',328,312);run(()=>ChurchArc.interact('hallFight'));await chapterDismiss();battle.reveal=false;Port.render();})()`);
  const tags=a.drawing().filter(d=>d.op==='text'&&d.args[1]===24&&d.args[2].includes('/'));assert.equal(tags.length,4);for(const tag of tags){assert.ok(tag.args[0]>=8);assert.ok(tag.args[0]+tag.args[2].length*11<=632);}assert.ok(a.drawing().some(d=>d.op==='blit'&&d.args[0]==='chapter-7-combat-giant'));
 });
+
+test('Riley’s touch holds J’Mal for the sanctuary opener and leaves his health readable',async()=>{
+ const a=start();
+ a.evaluate(`quest.chapter7=quest.churchLoadout=quest.hallCleared=quest.resurrectionBroken=true;
+  setScene('church_sanctuary',328,312);inventory=Inventory.equip(inventory,quest,'jamal','kukri');`);
+ await a.run("ChurchArc.interact('sanctuaryFight')");
+ a.evaluate('battle.reveal=false');
+ const before=a.evaluate('JSON.stringify(capture())');
+ function frame(t,visible){
+  a.evaluate(`clock=${t};Native.scope();Port.render()`);
+  const draws=a.drawing(),texts=draws.filter(d=>d.op==='text').map(d=>d.args);
+  const label=texts.find(r=>r[2]==='PARALYZED');
+  assert.equal(!!label,visible);
+  if(visible){
+   assert.ok(label[0]>=148&&label[1]>164&&label[1]+14<185);
+   assert.ok(texts.some(r=>r[1]===308&&r[0]===125&&r[2]===a.evaluate("hp.jamal+'/'+STATS.jamal.hp")));
+  }
+  return draws.filter(d=>d.op==='blit'&&d.args[0]==='parity-combat-church-weapons'&&d.args[1]<100).map(d=>d.args);
+ }
+ const held=frame(0,true);
+ assert.equal(held.length,1);
+ for(const t of [.55,1.1,1.68,2.2])assert.deepEqual(frame(t,true),held);
+ a.evaluate('reduce.matches=true');
+ const ink=()=>a.drawing().filter(d=>d.op==='radial'||d.op==='box'&&['#80beed','#dcffff'].includes(d.args[4]));
+ frame(.1,true);const resting=ink();assert.ok(resting.length>10);
+ frame(.75,true);assert.deepEqual(ink(),resting);
+ assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+ a.evaluate('reduce.matches=false;battle.round=2');
+ assert.notDeepEqual(frame(.55,false),held);
+ a.evaluate('battle.round=1;hp.jamal=0');frame(.55,false);
+ a.evaluate("hp.jamal=12;battle.paralyzed=null");frame(.55,false);
+});

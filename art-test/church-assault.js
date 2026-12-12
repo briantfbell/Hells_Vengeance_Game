@@ -297,7 +297,56 @@ window.ChurchArc=(()=>{
  async function support(){if(!battle?.kind.startsWith('church_'))return;if(battle.kind==='church_hall'){await kuribuVolley();if(!battle)return;}if(battle.kind==='church_sanctuary'&&battle.round===1){await animateAction({id:'kuribu'},{id:'cimri'},'attack',true);log('Kuribu pins Cimri · flank strike delayed.');return;}const e=livingEnemy();if(e){await animateAction({id:'cimri'},e,'attack',true,()=>{const value=Math.min(4,e.hp-1);e.hp-=value;if(value)GameAudio.effect('hit');flash(e,'−'+value);});log('Cimri · Flank strike\n'+e.name);}}
  async function enemyPreparation(enemy){if(enemy.id==='allamar'&&battle.round%2===0){await animateAction(enemy,enemy,'channel',true,()=>{enemy.hp=Math.min(enemy.max,enemy.hp+5);flash(enemy,'+5','#ead58d');});log('Allamar · Channel energy · +5 HP');}}
  function effect(g,a){if(a.actor.id==='allamar'&&a.type==='channel'){const v=battlePosition(a.actor),p=CombatArt.phase(a);g.save();g.globalAlpha=Math.sin(p*Math.PI)*.8;g.fillStyle='#f0dfa0';for(let i=0;i<12;i++){const angle=i*Math.PI/6,r=16+p*25;g.fillRect(v.x+Math.cos(angle)*r,v.y-v.height*.5+Math.sin(angle)*r,4,4);}g.restore();return true;}if(a.actor.id!=='allamar'||a.actor.intent?.move!=='Spiritual sword')return false;const p=CombatArt.phase(a),v=battlePosition(a.target),x=v.x,y=v.y-v.height*.55;g.save();g.globalAlpha=Math.sin(p*Math.PI);g.fillStyle='#eee4b0';g.fillRect(x-2,y-29+Math.round(p*20),4,40);g.fillStyle='#c2a260';g.fillRect(x-12,y+4+Math.round(p*20),24,4);g.fillRect(x-2,y+8+Math.round(p*20),4,12);g.restore();return true;}
- function drawSupport(t){if(!battle?.kind.startsWith('church_'))return;if(battle.animation?.actor.id==='kuribu')drawCombatIdle(ctx,{id:'kuribu'},{x:480,y:42,height:38},t);if(battle.kind==='church_entry'&&battle.round<3){ctx.save();ctx.fillStyle='#333648';ctx.globalAlpha=.55;for(const e of battle.enemies){const v=battlePosition(e);for(let i=0;i<6;i++)ctx.fillRect(v.x-26+i*9,v.y-5+Math.round(Math.sin(t+i)*2),12,5);}ctx.restore();}const f=DIALOGUE_FACE_CROPS.cimri;ctx.drawImage(art[LORE_CAST.cimri.src],f.x,f.y,f.w,f.h,12,202,24,24);ctx.fillStyle='#e4c58a';ctx.font='10px monospace';ctx.textAlign='left';ctx.fillText('Cimri · flank',42,216);if(battle.animation?.actor.id==='cimri')drawCombatIdle(ctx,battle.animation.actor,{x:212,y:222,height:56},t);if(battle.kind==='church_sanctuary'&&battle.paralyzed&&battle.round===1){const a=units.find(u=>u.id==='jamal');if(a){const p=battlePosition(a);ctx.strokeStyle='#92b9d9';ctx.lineWidth=2;for(let i=0;i<3;i++)ctx.strokeRect(p.x-16-i*3,p.y-78+i*9,32+i*6,10);}}
+ function drawSupport(t){if(!battle?.kind.startsWith('church_'))return;if(battle.animation?.actor.id==='kuribu')drawCombatIdle(ctx,{id:'kuribu'},{x:480,y:42,height:38},t);if(battle.kind==='church_entry'&&battle.round<3){ctx.save();ctx.fillStyle='#333648';ctx.globalAlpha=.55;for(const e of battle.enemies){const v=battlePosition(e);for(let i=0;i<6;i++)ctx.fillRect(v.x-26+i*9,v.y-5+Math.round(Math.sin(t+i)*2),12,5);}ctx.restore();}const f=DIALOGUE_FACE_CROPS.cimri;ctx.drawImage(art[LORE_CAST.cimri.src],f.x,f.y,f.w,f.h,12,148,24,24);ctx.fillStyle='#e4c58a';ctx.font='10px monospace';ctx.textAlign='left';ctx.fillText('Cimri · flank',42,162);if(battle.animation?.actor.id==='cimri')drawCombatIdle(ctx,battle.animation.actor,{x:212,y:222,height:56},t);
+ }
+ function held(u){
+  return battle?.kind==='church_sanctuary'&&battle.round===1&&battle.paralyzed==='jamal'&&u?.id==='jamal'&&hp.jamal>0;
+ }
+ // Riley has let go. A cold imprint remains on the leather while J’Mal
+ // misses the first round. Keep the mark below his face and off his blades.
+ const handprint=[
+  '    2       ',
+  '  2 3  2    ',
+  '  3 3  3  2 ',
+  '  3 2  3  2 ',
+  '  2 2  2 2  ',
+  '  22212212  ',
+  '2 1212222   ',
+  '321212221   ',
+  ' 32222121   ',
+  '  222211    ',
+  '   1212     ',
+  '    11      '
+ ];
+ function drawParalysis(g,t){
+  if(!battle?.paralyzed)return;
+  const u=units.find(held);
+  if(!u)return;
+  const v=battlePosition(u),pose=actionPose(u),x=Math.round(v.x+pose.dx),y=Math.round(v.y+pose.dy);
+  const light=reduce.matches?.8:.79+.13*Math.sin(t*3);
+  g.save();
+  const glow=g.createRadialGradient(x,y-63,0,x,y-63,27);
+  glow.addColorStop(0,'#517fe9');glow.addColorStop(.6,'#445dc67a');glow.addColorStop(1,'#3751c100');
+  g.fillStyle=glow;g.globalAlpha=light*.88;g.fillRect(x-27,y-90,54,54);
+  const inks=['','#4969ac','#80beed','#dcffff'];
+  g.globalAlpha=light;
+  for(let j=0;j<handprint.length;j++){
+   const row=handprint[j];
+   for(let i=0;i<row.length;i++){
+    if(row[i]===' ')continue;
+    g.fillStyle=inks[row[i]];
+    g.fillRect(x-13+i*2+Math.floor((9-j)/3),y-76+j*2,2,2);
+   }
+  }
+  // Interrupted glints trace the arms and fade into the gauntlets.
+  for(const side of [-1,1]){
+   for(const [dx,dy,w,h] of [[12,70,4,2],[16,68,2,4],[18,65,3,2],[20,63,2,5],[22,57,3,2],[24,55,2,4],[26,51,2,2]]){
+    g.fillStyle=dy===57||dy===68?'#c7f4ff':'#78bce9';g.globalAlpha=light*.92;
+    g.fillRect(x+dx*side-(side<0?w:0),y-dy+(side>0?2:0),w,h);
+   }
+  }
+  g.restore();
+  return v;
  }
  function drawDedication(g){
   const tick=reduce.matches?0:performance.now()/170;
@@ -390,5 +439,5 @@ window.ChurchArc=(()=>{
  }
  else return false;save();paintParty();updateObjective();return true;}
  function effects(g,t){nightEffects(g);if(scene!=='church_ruins'||!collapseStart||collapseStart.epoch!==epoch||reduce.matches)return;const p=Math.min(1,(performance.now()-collapseStart.at)/collapseDuration);g.save();g.globalAlpha=(1-p)*.7;for(let i=0;i<28;i++){const x=328+Math.sin(i*2.1)*(12+p*110),y=144+p*65+Math.cos(i*1.7)*p*22;g.fillStyle=i%2?'#a39582':'#6c655f';g.fillRect(Math.round(x),Math.round(y),4+i%4,4+i%3);}g.globalAlpha=(1-p)*.25;g.fillStyle='#c3b295';g.fillRect(210,96,230,180);g.restore();}
- return {ritualPose,soloFlank:()=>scene==='church_flank'||(scene==='mantis_training'&&!quest.mantisTraining),install,load,mapImage,effects,effect,enemyPreparation,goal,points,target,npcs,afterBattle,support,drawSupport,drawAssassinStrike,dismissSummons,interact,chain};
+ return {ritualPose,soloFlank:()=>scene==='church_flank'||(scene==='mantis_training'&&!quest.mantisTraining),install,load,mapImage,effects,effect,enemyPreparation,goal,points,target,npcs,afterBattle,support,drawSupport,held,drawParalysis,drawAssassinStrike,dismissSummons,interact,chain};
 })();

@@ -19,7 +19,7 @@ window.NativeArtParity=(()=>{
   if(casting&&phase<.62)return false;
   const height=u.id==='freya'&&enlarged(battle.kind)?145:110,m=data.churchWeapons[u.id]?.[height];if(!m)return false;
   const frame=acting?(phase<.25?0:phase<.62?1:2):2;
-  const weight=acting||reduce.matches?0:[0,1,0,-1][Math.floor((clock+Math.max(0,CORE.indexOf(u.id))*.17)/.52)%4],b=m.bounds[frame];
+  const weight=acting||reduce.matches||ChurchArc.held(u)?0:[0,1,0,-1][Math.floor((clock+Math.max(0,CORE.indexOf(u.id))*.17)/.52)%4],b=m.bounds[frame];
   const x=Math.max(4+b.left,Math.min(636-b.right,v.x+pose.dx+weight)),y=v.y+pose.dy+(weight?-1:0);
   Native.blit(m.atlas,Math.round(x-m.cell/2),Math.round(y-(m.cell-1)),frame*m.cell,m.row*m.cell,m.cell,m.cell,u.flash>0&&!reduce.matches?166:255);return true;
  }

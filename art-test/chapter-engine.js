@@ -990,6 +990,13 @@ function renderBattle(t){
  window.IlniusFountain?.drawSupport(ctx);
  const ordered=units.map(u=>({u,v:battlePosition(u)})).sort((a,b)=>a.v.y-b.v.y);
  for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,88,NAMES[u.id],hp[u.id],STATS[u.id].hp,(battle.control?.mode==='ally'?battle.ally===u.id:activeUnit()===u),false,battle.script?.partyStatus?.(u)||'');}
+ const rigid=ChurchArc.drawParalysis(ctx,t);
+ if(rigid){
+  ctx.save();ctx.font='11px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=3;
+  ctx.strokeStyle='#120d17';ctx.fillStyle='#b4dcff';
+  ctx.strokeText('PARALYZED',rigid.x,rigid.y-106);
+  ctx.fillText('PARALYZED',rigid.x,rigid.y-106);ctx.restore();
+ }
  renderAction();CombatArt.impact(ctx,battle.animation);drawTargetBrackets(t,focus);
  for(const f of fx){ctx.font='16px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#111';ctx.fillStyle=f.color;ctx.strokeText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));ctx.fillText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));}
  $('prompt').hidden=true;

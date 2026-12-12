@@ -1283,7 +1283,9 @@ function drawChurchSupport(){
  text(110,battleHeadingY(),'CIMRI FLANK',UI.label);const a=battle.animation;
  if(a?.actor.id==='cimri')drawCombatActor(a.actor);
  if(a?.actor.id==='kuribu')Native.blit('chapter-7-combat-support',426,90-128,128,0,128,128);
- if(battle.kind==='church_sanctuary'&&battle.paralyzed&&battle.round===1){const u=units.find(u=>u.id==='jamal');if(u){const p=battlePosition(u);for(let i=0;i<3;i++){const x=p.x-16-i*3,y=p.y-78+i*9,w=32+i*6;line(x,y,x+w,y,'#92b9d9');line(x,y+10,x+w,y+10,'#92b9d9');}}}
+ const rigid=battle.paralyzed&&ChurchArc.drawParalysis(nativeCanvas(0),clock);
+ // Clear the forward tip of Freya’s naginata and Lacall’s target brackets.
+ if(rigid)text(rigid.x-19,rigid.y-113,'PARALYZED','#b4dcff','#120d17');
 }
 
 
