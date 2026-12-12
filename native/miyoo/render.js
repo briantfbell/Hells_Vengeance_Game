@@ -1023,6 +1023,7 @@ function chapterActor(u,stage,airborne=false){
  if(!clip && !airborne)
   walkingShadow(pose,scenes[scene]?.lights,nativeScenePixel,40);
  sprite(pose.id,pose.x,pose.y+40-(pose.lunge?Math.sin(pose.lunge/.22*Math.PI)*5:0),pose.dir,pose.step?pose.anim:null,clip,pose.opacity??1);
+ if(!clip&&!airborne)walkingGlints(pose,nativeScenePixel,true);
 }
 function drawChapterWorld(){
  const stage=NextChapter.nativeStage();

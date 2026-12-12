@@ -1688,6 +1688,50 @@ function update(dt){if(campaignLoading||Handheld.isOpen()||$('save-import-dialog
   return;
  }
 }
+// Tiny catches of lamplight on Freya's plate and Jason's travel cloak.
+// Each row anchors the crown and both shoulders on an actual 55 px field
+// pose: passing, first step, second step. Side frames mirror as a unit.
+const LAMPLIGHT={
+ rooms:new Set(['hinji_tavern','egorian_sethic_mansion','egorian_hotel_barato',
+  'pezzack_egorian','egorian_efisio_apartment','egorian_bellflower_barge','guapo_party_boat']),
+ plate:{
+  up:[[-2,-8,8],[-1,-9,10],[-1,-8,9]],
+  down:[[-2,-9,10],[-3,-9,10],[-2,-8,11]],
+  side:[[-3,-8,2],[-3,-10,1],[-2,-9,2]]
+ },
+ cloak:{
+  up:[[-2,-7,7],[-3,-8,7],[-2,-7,7]],
+  down:[[0,-6,7],[-2,-7,7],[-2,-7,8]],
+  side:[[-2,-5,3],[-3,-6,2],[-4,-8,1]]
+ }
+};
+function walkingGlints(u,paint,handheld=false){
+ const plate=u.id==='freya';
+ if((!plate&&u.id!=='jason')||!LAMPLIGHT.rooms.has(scene)||u.pose||u.flash>0||
+    u.lunge||u.opacity<1||hp[u.id]===0||!(plate?Inventory.hasFreyaPlate(quest):quest.egorianJasonBack))return;
+ const flip=u.dir==='left',side=flip||u.dir==='right',up=u.dir==='up';
+ const phase=u.step?Math.floor(u.anim*10)%4:1;
+ const frame=!plate&&reduce.matches?0:phase===0?1:phase===2?2:0;
+ const [crown,near,far]=LAMPLIGHT[plate?'plate':'cloak'][side?'side':up?'up':'down'][frame];
+ let x=Math.round(u.x),y=Math.round(u.y)+(handheld?SCREEN.mapTop:0);
+ if(plate)y-=(side?50:up?53:51)+(handheld?3:0);
+ else{
+  y-=up&&frame===2?55:54;
+  if(!up&&!side&&u.step&&phase%2)y+=phase===1?1:-1;
+  if(handheld&&(up&&frame||u.dir==='right'&&frame!==2))x++;
+ }
+ if(!handheld)ctx.save();
+ const mark=(dx,dy,w,h,a)=>paint(x+(flip?-dx-w:dx),y+dy,w,h,plate?'#ffc47d':'#f2c698',a);
+ mark(crown,0,3,1,.54);
+ mark(crown-1,1,2,1,.43);
+ mark(crown-2,2,1,2,.31);
+ mark(near,11,3,1,plate ? .76 : .45);
+ mark(near-1,12,2,1,plate ? .61 : .4);
+ mark(near-1,13,1,2,.35);
+ mark(far-1,13,2,1,plate ? .57 : .33);
+ mark(far,14,1,2,.32);
+ if(!handheld)ctx.restore();
+}
 // A low contact shadow and a short cast shadow follow a walking companion.
 // Use the nearest authored lamp and leave airborne, hidden and staged poses alone.
 function walkingShadow(u, lights, paint, top=0) {
@@ -1843,7 +1887,10 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
    if(pose.tilt){ctx.translate(u.x,u.y);ctx.rotate(pose.tilt);ctx.translate(-u.x,-u.y);}
   }
   if(CORE.includes(u.id)&&u.pose!=='prone'){
-   if(!window.NextChapter?.drawTanneryScout(ctx,u)&&!window.NextChapter?.drawBathScout(ctx,u))drawActor(ctx,u);
+   if(!window.NextChapter?.drawTanneryScout(ctx,u)&&!window.NextChapter?.drawBathScout(ctx,u)){
+    drawActor(ctx,u);
+    if(!pose)walkingGlints(u,paintScenePixel);
+   }
   }else drawNPC(u);
   if(pose)ctx.restore();
  }

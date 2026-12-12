@@ -188,3 +188,31 @@ test('Party and dialogue follow the current clothes, with whole figures and unch
  }
  assert.match(read('handheld-ui.js'),/drawPartyArt\(\$\('pause-portrait'\),id\)/);
 });
+
+test('lamplight is confined to the right costumes and clear, grounded poses',()=>{
+ const w=harness(),marks=[];
+ vm.runInContext(segment('const LAMPLIGHT=','function walkingShadow('),w);
+ const draw=(id,options={})=>{
+  marks.length=0;
+  w.walkingGlints({id,x:151.5,y:222.375,dir:'down',...options},(...args)=>marks.push(args));
+  return marks.length;
+ };
+ w.scene='hinji_tavern';
+ assert.equal(draw('freya'),0);assert.equal(draw('jason'),0);
+ w.quest={zaraGeitta:true,egorianJasonBack:true};
+ assert.equal(draw('jamal'),0);
+ for(const id of ['freya','jason']){
+  for(const dir of ['up','down','left','right'])for(const step of [-1,0,1,2,3]){
+   assert.equal(draw(id,{dir,step:step>=0,anim:Math.max(step,0)/10}),8);
+   assert.equal(marks.reduce((s,[x,y,a,b])=>s+a*b,0),18);
+   assert.ok(marks.every(([x,y])=>Number.isInteger(x)&&Number.isInteger(y)));
+  }
+  for(const state of [{pose:'prone'},{lunge:.1},{flash:1},{opacity:.4}])assert.equal(draw(id,state),0);
+  w.hp[id]=0;assert.equal(draw(id),0);w.hp[id]=30;
+ }
+ w.quest.egorianFreyaDischarged=true;
+ assert.equal(draw('freya'),0);
+ w.quest.paleArmorSummoned=true;assert.equal(draw('freya'),8);
+ w.scene='ilnius_shrine';
+ assert.equal(draw('freya'),0);assert.equal(draw('jason'),0);
+});

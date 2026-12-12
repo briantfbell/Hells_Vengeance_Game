@@ -98,3 +98,34 @@ test('frost hall keeps the crown in relief and the hearth and approach untouched
   assert.deepEqual(pixel(lit,x,y),pixel(source,x,y));
  }
 });
+
+test('plate and cloak reflections stay on opaque pixels through the full walking cycle',()=>{
+ const app=require('../test-node.cjs').createSession(),assets=path.resolve(__dirname,'../dist/App/HellsVengeance/assets'),atlases=new Map();
+ app.evaluate("scene='hinji_tavern';quest={zaraGeitta:true,egorianJasonBack:true};hp={freya:30,jason:30}");
+ const draw=app.evaluate('(u,reduced)=>{reduce.matches=reduced;chapterActor(u,{})}');
+ for(const id of ['freya','jason'])for(const dir of ['up','right','down','left']){
+  for(const step of [-1,0,1,2,3])for(const reduced of [false,true]){
+   for(const fraction of [0,.49,.5,.9]){
+    const start=app.drawing().length;
+    draw({id,dir,step:step<0?null:true,anim:Math.max(step,0)/10,x:200+fraction,y:160+fraction},reduced);
+    const calls=app.drawing().slice(start),at=calls.findIndex(c=>c.op==='blit');
+    assert.notEqual(at,-1);
+    const [name,left,top,sx,sy]=calls[at].args;
+    if(!atlases.has(name))atlases.set(name,fs.readFileSync(path.join(assets,name+'.bmp')));
+    const bmp=atlases.get(name),width=bmp.readInt32LE(18),height=bmp.readInt32LE(22);
+    const bytes=bmp.readUInt16LE(28)/8,stride=Math.ceil(width*bytes/4)*4;
+    const marks=calls.slice(at+1);
+    assert.equal(marks.length,8);
+    for(const {op,args:[x,y,w,h]} of marks){
+     assert.equal(op,'box');
+     for(let i=0;i<w;i++)for(let j=0;j<h;j++){
+      const row=y-top+sy+j,col=x-left+sx+i;
+      const p=bmp.readUInt32LE(10)+(height-1-row)*stride+col*bytes;
+      assert.ok(bmp[p]!==255||bmp[p+1]!==0||bmp[p+2]!==255,
+       [name,dir,step,reduced,fraction,row,col].join(' '));
+     }
+    }
+   }
+  }
+ }
+});
