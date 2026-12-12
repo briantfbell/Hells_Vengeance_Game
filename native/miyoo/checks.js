@@ -471,8 +471,16 @@ async function runChapterElevenChecks(){
 }
 
 async function runChapterTwelveChecks(){
+ const leftBow='reese-left-actions',loadsBefore=Native.metrics().atlasLoads?.[leftBow]||0;
  check(quest.chapter11Complete&&!quest.chapter12,'Chapter Eleven checkpoint enters Twelve');await chapterInteract('disruptionRoad');await chapterInteract('disruptionBrief');await chapterInteract('dockRoad');snapshot('kantaria-docks');await chapterInteract('dockObserve');await chapterInteract('dockFight');check(battle.enemies[0].id==='jonas'&&battle.enemies[0].max===42,'original Jonas dock encounter');await chapterFight('disruption_docks');await chapterInteract('dockOfficeBurned');check(!quest.docksBurned&&DisruptionArc.points().length===2,'each dock fire remains independently required');await chapterInteract('dockStoresBurned');await chapterInteract('dockPierBurned');check(quest.docksBurned,'all three dock facilities burn');snapshot('docks-burning');await chapterInteract('dockEscape');check(quest.jonasEscaped&&quest.southTowerDamaged,'source Jonas escape and simultaneous south tower damage');await chapterInteract('northFight');await chapterFight('disruption_north');await chapterInteract('westRoad');await chapterInteract('angelFight');check(battle.enemies[0].id==='angel_bro'&&battle.enemies[0].max===65,'original west tower angel');await chapterFight('disruption_angel');await chapterInteract('westBurn');snapshot('west-tower-burning');await chapterInteract('disruptionReturn');await chapterInteract('disruptionDebrief');await chapterInteract('disruptionEnd');check(quest.chapter12Complete,'dock and tower report completes');
- check(save(true)&&readSave()?.quest.chapter12Complete,'Chapter Twelve checkpoint persists');const raw=JSON.stringify(capture());resume();check(JSON.stringify(capture())===raw,'Chapter Twelve checkpoint round trips');snapshot('chapter-twelve-complete');check(errors.length===0,'no Chapter Twelve bridge errors');const m=Native.metrics();check(m.jsBytes<16*1024*1024&&m.assetBytes+m.frameBytes<16*1024*1024,'Chapter Twelve stays within memory budget');Native.log('CHAPTER TWELVE METRICS '+JSON.stringify(m));Native.log('PASS COMPLETE NATIVE CHAPTER TWELVE');
+ check(save(true)&&readSave()?.quest.chapter12Complete,'Chapter Twelve checkpoint persists');const raw=JSON.stringify(capture());resume();check(JSON.stringify(capture())===raw,'Chapter Twelve checkpoint round trips');snapshot('chapter-twelve-complete');check(errors.length===0,'no Chapter Twelve bridge errors');const m=Native.metrics();check(m.jsBytes<16*1024*1024&&m.assetBytes+m.frameBytes<16*1024*1024,'Chapter Twelve stays within memory budget');
+ // Docks, north tower, west tower. Never reopen the bow atlas per frame.
+ const bowLoads=Native.metrics().atlasLoads;
+ if(bowLoads){
+  const reads=(bowLoads[leftBow]||0)-loadsBefore;
+  check(reads<=3,'Reese reads the left-facing row at most once per Chapter Twelve battle');
+ }
+ Native.log('CHAPTER TWELVE METRICS '+JSON.stringify(m));Native.log('PASS COMPLETE NATIVE CHAPTER TWELVE');
 }
 
 async function runChapterThirteenChecks(){
