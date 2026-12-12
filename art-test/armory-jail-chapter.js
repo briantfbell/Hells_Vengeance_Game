@@ -2,7 +2,7 @@
 window.ArmoryArc=(()=>{
  const maps={},chain=['chapter8','smearHeard','accuserSilenced','bodyDisposed','heistTip','ambushPrepared','armoryCleared','jailReached','porchCleared','cimriRecovered','prisonersQuestioned','chapter8Complete'];
  const r=(x,y,w,h)=>({x,y,w,h});
- const riverEdge={x:328,y:376},releaseDuration=1000;
+ const riverEdge={x:328,y:376},releaseDuration=1000,rippleStart=.45;
  let release=null,joiningFight=false,jailBeat=null;
  function install(){
   const defs=[['smear_docks','longacre_north_docks','Longacre · An Accusation'],['accuser_home','ash_house','Longacre · The Accuser’s Home'],['river_disposal','longacre_north_docks','Longacre · The Riverbank'],['heist_church','church_asmodeus','Longacre · A Midnight Warning'],['longacre_armory','longacre_church','Longacre Armory · The Ambush'],['burning_jail','escape_jail','Longacre Jail · Smoke and Steel'],['heist_aftermath','ash_house','Ash House · The Prisoners']];
@@ -71,10 +71,15 @@ window.ArmoryArc=(()=>{
    const token=epoch;
    release={epoch:token,at:performance.now()};
    try{
-    await delay(releaseDuration);
+    // Keep the original deadline while waiting for the first visible ring.
+    const finish=delay(releaseDuration);
+    await delay(releaseDuration*rippleStart);
+    if(token!==epoch)throw CANCEL;
+    GameAudio.effect('ripple');
+    await finish;
     if(token!==epoch)throw CANCEL;
    }finally{release=null;}
-  }
+  }else GameAudio.effect('ripple');
   quest.bodyDisposed=true;
   save();
   await say('Chronicle','J’Mal lowers the body into the river. The current takes it out of sight.');
@@ -224,8 +229,8 @@ window.ArmoryArc=(()=>{
  function effects(g,t){
   if(scene==='river_disposal'&&release?.epoch===epoch){
    const p=Math.min(1,(performance.now()-release.at)/releaseDuration);
-   if(p>.45){
-    const spread=(p-.45)*2;
+   if(p>rippleStart){
+    const spread=(p-rippleStart)*2;
     g.save();g.globalAlpha=(1-spread)*.6;g.strokeStyle='#a2c4cc';
     g.beginPath();g.ellipse(riverEdge.x,399,4+spread*22,1+spread*5,0,0,Math.PI*2);g.stroke();g.restore();
    }

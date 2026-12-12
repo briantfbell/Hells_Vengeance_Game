@@ -6,7 +6,7 @@
 #include <errno.h>
 #include <string.h>
 
-static const char *effect_names[]={"dice","dice-result","confirm","hit","miss","heal","fire","spell","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","crossbow","splinter","glass","default"};
+static const char *effect_names[]={"dice","dice-result","confirm","hit","miss","heal","fire","spell","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","crossbow","splinter","glass","ripple","default"};
 enum { EFFECT_COUNT=sizeof(effect_names)/sizeof(effect_names[0]), VOICES=4, FADE_SAMPLES=4096 };
 typedef struct { Uint8 *data; Uint32 length; int failed; } Effect;
 typedef struct { const Effect *effect; Uint32 position; } Voice;
@@ -157,7 +157,7 @@ int hv_audio_effect(const char *kind) {
     /* Advancing dialogue can immediately roll dice or play a story effect.
        Replace only the last chime if it hasn't reached an SDL buffer yet. */
     int story=!strcmp(kind,"dice")||!strcmp(kind,"hit")||!strcmp(kind,"spell")||!strcmp(kind,"fire")||!strcmp(kind,"splash")||
-        !strcmp(kind,"splinter")||!strcmp(kind,"glass")||
+        !strcmp(kind,"splinter")||!strcmp(kind,"glass")||!strcmp(kind,"ripple")||
         !strcmp(kind,"bolt")||!strcmp(kind,"gate-draw")||!strcmp(kind,"gate-seal")||!strcmp(kind,"fold")||!strcmp(kind,"recall");
     const Effect *confirm=&effects[effect_index("confirm")];
     SDL_LockAudio();

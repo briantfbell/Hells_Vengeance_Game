@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const read=n=>fs.readFileSync(path.join(__dirname,'..','art-test',n),'utf8');
-function world(){const w={window:null,structuredClone,CORE:['freya','jamal','jason','draymus','guapo','reese'],scenes:{},MAP_LAYERS:{},JOURNEYS:{},STATS:{},NAMES:{},FUTURE_NPCS:{masked_human:{source:'guard',frame:{}}},COMBAT_IDLES:{},MOVEMENT_FRAMES:{'political-cast-v1.png':[{},{},{},{frames:[{},{},{}]}]},quest:{chapter7Complete:true},scene:'church_asmodeus',art:{},transcript:[],units:[],hp:{},uses:{},mendUses:2,epoch:1,performance:{now:()=>0},reduce:{matches:true},SPECIAL:{draymus:{uses:4}},log:()=>{},save:()=>{},paintParty:()=>{},updateObjective:()=>{},applyProgression:()=>{}};w.window=w;vm.createContext(w);for(const id of ['longacre_north_docks','ash_house','church_asmodeus','longacre_church','escape_jail'])w.scenes[id]={image:'map.png',spawn:[328,312],points:[],walk:[{x:0,y:0,w:640,h:400}],blocks:[],lights:[]};w.say=async(n,t)=>w.transcript.push(t);w.journeyCard=async(n,t)=>w.transcript.push(t);w.storyRoll=async()=>20;w.point=id=>w.scenes[w.scene].points.find(p=>p.id===id);w.travel=async s=>w.scene=s;w.seedParty=()=>w.units=(w.ArmoryArc.roster()||w.CORE).map(id=>({id}));w.startBattle=(_a,_b,c)=>w.battle={...c,enemies:c.enemies};for(const id of w.CORE)w.STATS[id]={hp:40};vm.runInContext(read('armory-jail-chapter.js'),w);w.ArmoryArc.install();return w;}
+function world(){const w={window:null,sounds:[],GameAudio:{effect:key=>w.sounds.push(key)},structuredClone,CORE:['freya','jamal','jason','draymus','guapo','reese'],scenes:{},MAP_LAYERS:{},JOURNEYS:{},STATS:{},NAMES:{},FUTURE_NPCS:{masked_human:{source:'guard',frame:{}}},COMBAT_IDLES:{},MOVEMENT_FRAMES:{'political-cast-v1.png':[{},{},{},{frames:[{},{},{}]}]},quest:{chapter7Complete:true},scene:'church_asmodeus',art:{},transcript:[],units:[],hp:{},uses:{},mendUses:2,epoch:1,performance:{now:()=>0},reduce:{matches:true},SPECIAL:{draymus:{uses:4}},log:()=>{},save:()=>{},paintParty:()=>{},updateObjective:()=>{},applyProgression:()=>{}};w.window=w;vm.createContext(w);for(const id of ['longacre_north_docks','ash_house','church_asmodeus','longacre_church','escape_jail'])w.scenes[id]={image:'map.png',spawn:[328,312],points:[],walk:[{x:0,y:0,w:640,h:400}],blocks:[],lights:[]};w.say=async(n,t)=>w.transcript.push(t);w.journeyCard=async(n,t)=>w.transcript.push(t);w.storyRoll=async()=>20;w.point=id=>w.scenes[w.scene].points.find(p=>p.id===id);w.travel=async s=>w.scene=s;w.seedParty=()=>w.units=(w.ArmoryArc.roster()||w.CORE).map(id=>({id}));w.startBattle=(_a,_b,c)=>w.battle={...c,enemies:c.enemies};for(const id of w.CORE)w.STATS[id]={hp:40};vm.runInContext(read('armory-jail-chapter.js'),w);w.ArmoryArc.install();return w;}
 test('armory arc follows warning, trap, returning Gramels, jail rescue and fort lead',async()=>{const w=world();for(const id of ['armoryArcRoad','smearReport','accuserRoad','visitAccuser','riverRoad','disposeBody','heistChurchRoad','heistWarning','armoryRoad','prepareAmbush','takeCover','hearIntruders','armoryFight'])await w.ArmoryArc.interact(id);assert.equal(w.battle.enemies.length,5);assert.deepEqual(Array.from(w.units,u=>u.id),['freya','jamal','jason','draymus']);assert.equal(w.SPECIAL.draymus.name,'Shocking Grasp');assert(w.transcript.some(t=>t.includes('Cut the line first')));await w.ArmoryArc.afterBattle('armory_heist');await w.ArmoryArc.interact('jailFireRoad');await w.ArmoryArc.interact('porchFight');assert.deepEqual(Array.from(w.units,u=>u.id),['guapo']);await w.ArmoryArc.afterBattle('armory_porch');for(const id of ['watchJailDuel','rescueCimri','douseJail','aftermathRoad','tendCimri','questionPrisoners','armoryArcComplete'])await w.ArmoryArc.interact(id);assert(w.quest.chapter8Complete);assert(w.transcript.some(t=>t.includes('Rhona drops Cimri and escapes')));assert(w.transcript.some(t=>t.includes('Fort Estazano')));assert(!w.transcript.some(t=>t.includes('21 Neth')));assert(w.transcript.some(t=>t.includes('stolen wedding cake')));});
 test('new chapter is unavailable until the church conversion arc is complete',async()=>{const w=world();w.quest={};assert.equal(w.ArmoryArc.goal(),null);assert.equal(w.ArmoryArc.points(),null);assert.equal(await w.ArmoryArc.interact('armoryArcRoad'),false);w.quest={chapter7Complete:true};assert.equal(w.ArmoryArc.target().id,'armoryArcRoad');});
 test('solo story views restore the broader roster after their checkpoints',()=>{const w=world();w.quest.chapter8=true;for(const s of ['accuser_home','river_disposal']){w.scene=s;assert.deepEqual(Array.from(w.ArmoryArc.roster()),['jamal']);}w.scene='burning_jail';assert.deepEqual(Array.from(w.ArmoryArc.roster()),['guapo']);w.quest.porchCleared=true;assert.deepEqual(Array.from(w.ArmoryArc.roster()),['guapo']);w.quest.cimriRecovered=true;assert.deepEqual(Array.from(w.ArmoryArc.roster()),['freya','jamal','jason','guapo']);w.scene='heist_aftermath';assert.equal(w.ArmoryArc.roster(),null);});
@@ -36,6 +36,7 @@ test('the accuser falls before the aftermath and the river carries the body away
  assert.equal(w.ArmoryArc.npcs().length,0);
  assert.equal(w.ArmoryArc.target().id,'heistChurchRoad');
  assert.equal(await w.ArmoryArc.interact('disposeBody'),false);
+ assert.deepEqual(w.sounds,['ripple']);
  await w.ArmoryArc.interact('heistChurchRoad');
  assert.equal(w.scene,'heist_church');
 });
@@ -99,4 +100,38 @@ test('the surviving porch guard flees and the jail rescue gates the return to As
  assert.equal(arc.target().id,'armoryArcComplete');
  await arc.interact('armoryArcComplete');
  assert(w.quest.chapter8Complete);
+});
+
+test('the river sound follows the first ring and never a cancelled animation',async()=>{
+ for(const mode of ['active','reduced','cancelled']){
+  const w=world(),timers=new Map();
+  w.quest={chapter7Complete:true,chapter8:true,accuserSilenced:true};
+  w.scene='river_disposal';
+  w.reduce.matches=mode==='reduced';
+  w.CANCEL=Symbol('cancel');
+  w.delay=ms=>new Promise(resolve=>timers.set(ms,resolve));
+  const run=w.ArmoryArc.interact('disposeBody');
+  if(w.reduce.matches){
+   assert.equal(timers.size,0);
+   assert.deepEqual(w.sounds,['ripple']);
+  }else{
+   assert.deepEqual(w.sounds,[]);
+   if(mode==='cancelled')w.epoch++;
+   timers.get(450)();
+   if(mode==='cancelled'){
+    await assert.rejects(run,err=>err===w.CANCEL);
+    timers.get(1000)();
+    assert.deepEqual(w.sounds,[]);
+    assert(!w.quest.bodyDisposed);
+    continue;
+   }
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.deepEqual(w.sounds,['ripple']);
+   assert(!w.quest.bodyDisposed);
+   timers.get(1000)();
+  }
+  assert.equal(await run,true);
+  assert(w.quest.bodyDisposed);
+  assert.deepEqual(w.sounds,['ripple']);
+ }
 });

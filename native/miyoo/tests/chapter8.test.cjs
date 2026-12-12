@@ -23,3 +23,65 @@ test('river ripple and jail fire use native alpha gradients; extinguished jail c
 test('unsupported targeted audit chapter is rejected before a false pass',async()=>{
  const a=start();a.evaluate('globalThis.NativeAuditStart=99');await assert.rejects(a.run('runChecks()'),/Unsupported native audit chapter/);assert.equal(a.evaluate('TestDone'),false);
 });
+
+test('the river uses the browser water cue and fits the native effect bank',()=>{
+ const {kinds,pcm}=require('../generate-audio.cjs');
+ const {effectPlan}=require('../../../art-test/game-audio.js');
+ const wav=fs.readFileSync(path.join(__dirname,'../dist/App/HellsVengeance/assets/sfx/ripple.wav'));
+ assert.ok(kinds.includes('ripple'));
+ assert.deepEqual(wav,pcm(effectPlan('ripple')));
+ assert.ok(wav.length<22*1024&&wav.subarray(44,44+4096).some(Boolean));
+ assert.equal(wav.readInt16LE(44),0);
+ assert.equal(wav.readInt16LE(wav.length-2),0);
+});
+
+test('river contact pauses, cancels on reload and plays once when the first ring spreads',async()=>{
+ const a=start();
+ await a.run(`(async()=>{
+  for(const id of ['armoryArcRoad','smearReport','accuserRoad','visitAccuser','riverRoad'])await chapterInteract(id);
+  check(scene==='river_disposal'&&save(true),'river checkpoint');
+  globalThis.riverTimes=[];
+  const play=GameAudio.effect;
+  GameAudio.effect=key=>{
+   if(key==='ripple')riverTimes.push(performance.now()-(ArmoryArc.nativeStage().release?.at??performance.now()));
+   return play(key);
+  };
+ })()`);
+ const begin=()=>a.run(`(async()=>{
+  await walkNear('disposeBody');await key(4);
+  await until(()=>ArmoryArc.nativeStage().release?.epoch===epoch,'river release');
+ })()`);
+ const times=()=>JSON.parse(a.evaluate('JSON.stringify(riverTimes)'));
+ const original=a.files().primary;
+ await begin();
+ a.evaluate('Port.press(8);Port.release(8);Port.tick(2);Port.render()');
+ assert.equal(a.evaluate('overlay?.kind'),'pause');
+ await a.run('pause()');
+ assert.deepEqual(times(),[]);
+ a.evaluate('resume();Port.tick(2);Port.render()');
+ await a.run('pause()');
+ assert.deepEqual(times(),[]);
+ assert.equal(a.files().primary,original);
+ await begin();
+ await a.run('key(8)');
+ a.evaluate('Port.tick(2)');
+ await a.run('pause()');
+ assert.deepEqual(times(),[]);
+ await a.run('key(8)');
+ await a.run('chapterDismiss()');
+ const [when]=times();
+ assert.ok(when>=450&&when<485);
+ a.evaluate('resume();Port.tick(2);Port.render()');
+ assert.equal(a.evaluate('quest.bodyDisposed&&ArmoryArc.target().id'),'heistChurchRoad');
+ assert.deepEqual(times(),[when]);
+ assert.equal(a.evaluate('errors.length'),0);
+ const reduced=start();
+ reduced.evaluate('reduce.matches=true');
+ await reduced.run(`(async()=>{
+  for(const id of ['armoryArcRoad','smearReport','accuserRoad','visitAccuser','riverRoad','disposeBody'])await chapterInteract(id);
+  resume();Port.render();
+ })()`);
+ assert.equal(reduced.soundEffects.filter(k=>k==='ripple').length,1);
+ assert.equal(reduced.evaluate('quest.bodyDisposed&&ArmoryArc.target().id'),'heistChurchRoad');
+ assert.equal(reduced.evaluate('errors.length'),0);
+});

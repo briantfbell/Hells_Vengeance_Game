@@ -476,6 +476,20 @@
     });
     break;
    }
+   case 'ripple':
+    // A low wash and short, rising pockets of air as the current closes over.
+    play('surf',0,0,.209,.193);
+    play('air',0,.011,.162,.075);
+    play('surf',0,.08,.39,.125);
+    play('air',0,.216,.15,.05);
+    play('body',57,0,.179,.059,-4);
+    for(const [i,at] of [0,.008,.019,.033,.049,.067,.078,.084,.105,.137,.14,.151,
+                          .21,.22,.229,.247,.263,.277,.314,.327,.364,.386].entries()){
+     const p=61+(i*11)%21,g=.064-i*.0015;
+     play('bell',p,at,.047,g,6+i%8);
+     play('surf',0,at,.044,g);
+    }
+    break;
    case 'splash':
     // A short slosh against porcelain, then two drops at different pitches.
     play('surf',0,.055,.176,.116);
