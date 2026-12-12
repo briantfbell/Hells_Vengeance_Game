@@ -53,3 +53,25 @@ test('actual Angel Knight victory displays both source heads; the real missing-r
 test('duplicate installation and invalid head crops fail before mutating asset metadata',()=>{
  assert.throws(()=>pikes.extend(root,bundle.sandbox,bundle.assets,bundle.nativeArt),/already installed/);const b=capture(),count=b.assets.extraAtlases.length;b.sandbox.DIALOGUE_FACE_CROPS.riley={x:999999,y:0,w:90,h:90};assert.throws(()=>pikes.extend(root,b.sandbox,b.assets,b.nativeArt),/crop outside source/);assert.equal(b.assets.extraAtlases.length,count);assert.equal(b.nativeArt.executionPikes,undefined);
 });
+
+test('opened doors, marked stones and the travel coffin stay behind field sprites',async()=>{
+ for(const [checkpoint,chapter,shot,asset,op,count] of [
+  ['28-v30','TwentyNine','senara-open-prison-wagon','senara-prison-road-open','crop',1],
+  ['30-v32','ThirtyOne','chapter-thirty-one-complete','arego-outer-yard-open','crop',1],
+  ['37-v39','ThirtyEight','remesiana-market-captives','remesiana-market-ruined','crop',1],
+  ['56-v58','FiftySeven','barrow-old-grove','chapter-57-stones-world','blit',7],
+  ['62-v64','SixtyThree','molthune-woman-at-hut','chapter-63-coffin-world','blit',1]
+ ]){
+  const primary=fs.readFileSync(path.join(__dirname,'fixtures/checkpoint-chapter'+checkpoint+'.json'),'utf8');
+  const a=createSession({primary});
+  a.evaluate('resume()');
+  let frame;
+  a.context.Native.snapshot=name=>{if(name===shot)frame=a.drawing();};
+  await a.run('runChapter'+chapter+'Checks()');
+  assert.ok(frame,shot);
+  const props=frame.filter(d=>d.op===op&&d.args[0]===asset);
+  assert.equal(props.length,count,shot);
+  const firstActor=frame.findIndex(d=>d.op==='blit'&&d.args[0]!==asset);
+  assert.ok(frame.indexOf(props.at(-1))<firstActor,shot+' scenery must not erase a head or body');
+ }
+});

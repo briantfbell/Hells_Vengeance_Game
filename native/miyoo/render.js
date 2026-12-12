@@ -980,6 +980,7 @@ function drawChapterWorld(){
  window.SkadiParley?.drawDiversion(nativeCanvas(),clock);
  if(quest.chapter3)drawCompactOffice();
  PoliticalMovement.drawWatch(nativeCanvas());
+ nativeStoryEffects(nativeCanvas(),clock,nativeStoryScenery);
  drawNativeExecutionPikes(nativeCanvas());drawChurchEffectsBeforeActors();
  const npcs=[...campaignNPCs()],captive=PresentationPolish.captivePoints()[0];
  if(captive&&!npcs.some(u=>u.id==='riley'))npcs.push({id:'riley',x:captive.x,y:captive.y});

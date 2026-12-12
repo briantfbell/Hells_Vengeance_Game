@@ -1519,13 +1519,23 @@ const Port = {
 globalThis.Port = Port;
 globalThis.validateSave = validateSave;
 
-const nativeStories=[];
-function registerNativeStory(story){if(nativeStories.some(s=>s.chapter===story.chapter))throw Error('Duplicate native story chapter');nativeStories.push(story);}
+const nativeStories=[],nativeStoryScenery=[],nativeStoryOverlays=[];
+function registerNativeStory(story){
+ if(nativeStories.some(s=>s.chapter===story.chapter))throw Error('Duplicate native story chapter');
+ nativeStories.push(story);
+ const {api}=story;
+ if(!api.effects&&!api.drawWater)return;
+ // Match the desktop layer for opened doors, standing stones and the coffin.
+ // Classify once so each field effect still runs once per frame.
+ const behindActors=api===window.SenaraWagon||api===window.FortArego||api===window.RemesianaMarket||
+  api===window.BarrowTrail||api===window.MolthuneCoffin;
+ (behindActors?nativeStoryScenery:nativeStoryOverlays).push(api);
+}
 function nativeStoryValue(hook,...args){for(let i=nativeStories.length-1;i>=0;i--){const v=nativeStories[i].api[hook]?.(...args);if(v!==null&&v!==undefined)return v;}return null;}
 function nativeStoryPoints(){if(quest.guapoBanquetComplete)return[];if(!nativeStories.length)return null;const last=nativeStories[nativeStories.length-1];if(quest[last.complete])return[{id:'nativeNextChapter',x:units[0].x,y:units[0].y,label:'Chapter '+last.chapter+' complete'}];return nativeStoryValue('points');}
 async function nativeStoryInteract(id){for(let i=nativeStories.length-1;i>=0;i--)if(await nativeStories[i].api.interact(id))return true;return false;}
 function nativeStoryValidate(q){for(const s of nativeStories){if(q[s.started||('chapter'+s.chapter)]&&!q[s.previous])return false;if(q[s.complete]&&!s.completeRequires.every(k=>q[k]))return false;for(const [key,required]of Object.entries(s.requires))if(q[key]&&!required.every(k=>q[k]))return false;}return true;}
-function nativeStoryEffects(g,t){for(const s of nativeStories){s.api.effects?.(g,t);s.api.drawWater?.(g,t);}}
+function nativeStoryEffects(g,t,layer=nativeStoryOverlays){for(const api of layer){api.effects?.(g,t);api.drawWater?.(g,t);}}
 function nativeStoryCombatEffect(g,a){for(let i=nativeStories.length-1;i>=0;i--)if(nativeStories[i].api.effect?.(g,a))return true;return false;}
 function nativeStoryDrawActor(g,u,height){for(let i=nativeStories.length-1;i>=0;i--)if(nativeStories[i].api.drawActor?.(g,u,height))return true;return false;}
 function nativeStoryBattleLabel(){for(let i=nativeStories.length-1;i>=0;i--)if(quest[nativeStories[i].started||('chapter'+nativeStories[i].chapter)])return nativeStories[i].title;return null;}
