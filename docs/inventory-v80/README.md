@@ -25,3 +25,11 @@ In the temple, Jason could spend a potion or a Mending charge on Freya at 38/38 
 With the same seeded initiative in Edge and the native input harness, Jason kept his turn and the next random roll when targeting Freya at 38/38. In the potion test, the initial suggestion skipped J’Mal and selected Draymus at 13/26. One potion raised him to 19. In the Mending test, J’Mal could receive the spell. He recovered from zero to 10 HP and spent one of Jason’s two charges.
 
 The tests exercise action selection, rejection and real healing. The older animation test now wounds its recipient first and checks HP recovery.
+
+## Church entry on the native display
+
+| Immediately after returning from Inventory | With the old refusal cleared |
+| --- | --- |
+| ![Old equipment refusal still covers the top edge](native-stale.png) | ![Location, actor and round remain visible](native-heal.png) |
+
+In the Windows SDL preview, a refusal from the item menu once covered the chapter heading and J’Mal’s turn for four seconds. Closing the player menu in battle now clears its temporary feedback. Persistent checkpoint errors still take priority. The combat profile checks both cases of interest here. The message clears, and a confirmation on full-health Freya leaves the original turn, supplies and random seed unchanged.

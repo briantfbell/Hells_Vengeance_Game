@@ -47,16 +47,19 @@ window.NativePlayerMenu = (() => {
   // The shared journal already emits campaign order. Only save previews
   // need the more expensive per-chapter attribution above.
   function historyEntries(q = quest, p = progression) { return Progression.history(q, p); }
+  // A stale item refusal must not cover the next turn's actor and round.
+  // Save failures and scene errors have their own recovery paths.
+  function clearFeedback() {
+    if (Number.isFinite(noticeUntil)) {
+      notice = '';
+      noticeUntil = 0;
+    }
+  }
   function normalize(o) {
     if (!Number.isInteger(o.index)) o.index = 0;
     if (!Number.isInteger(o.page)) o.page = 0;
     if (!o.playerReady) {
-      // Ordinary feedback belongs to the view which produced it. Persistent
-      // errors remain until their owner clears them after recovery/success.
-      if (Number.isFinite(noticeUntil)) {
-        notice = '';
-        noticeUntil = 0;
-      }
+      clearFeedback();
       if (o.kind === 'party') o.index = Math.max(0, members().indexOf(units[0]?.id ?? lead));
       o.playerReady = true;
     }
@@ -200,6 +203,7 @@ window.NativePlayerMenu = (() => {
       else if (b === 3) o.page = pages - 1;
       else if (b === 4) { if (o.page < pages - 1) o.page++; else overlay = o.from || {kind: 'party', page: 0}; }
     }
+    if (!overlay && battle) clearFeedback();
     return true;
   }
   function itemRows(item) {

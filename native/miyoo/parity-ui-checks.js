@@ -203,6 +203,23 @@ async function runNativeParityUIChecks() {
         await inspect('freya', 'combat-item-locked'); await key(4);
         check(JSON.stringify(capture()) === before, 'parity combat inventory cannot change equipment during the fight');
         sample('combat-equipment-refusal'); await closeMenus();
+        check(!noticeText(), 'parity combat exiting inventory clears the old refusal over the actor header');
+        const full = units.find(u => hp[u.id] === STATS[u.id].hp);
+        check(!!full && potions > 0, 'parity combat has a full-health companion and potion');
+        const beforeSeed = seed;
+        await selectCombatCommand(commands().findIndex(row => row[0] === 'potion'));
+        await key(4);
+        for (let n = 0; n < units.length && battle.ally !== full.id; n++) await key(3);
+        check(battle.ally === full.id && battle.control.mode === 'ally', 'parity combat reaches the full-health target');
+        await key(4);
+        check(!battle.busy && battle.control.mode === 'ally' && battle.turn === turn && seed === beforeSeed &&
+          JSON.stringify(capture()) === before, 'parity combat full HP preserves the turn, inventory and next roll');
+        sample('full-hp-protected', calls => {
+          const labels = calls.filter(call => call.op === 'text').map(call => call.args[2]);
+          check(labels.some(s => s.includes('Full HP')) && !labels.some(s => s.includes('A Confirm')),
+            'parity combat full-health preview omits confirm');
+        });
+        await key(5);
       }
       if (['church_hall', 'church_sanctuary', 'church_allamar'].includes(battle?.kind) && !observed.has(battle.kind)) {
         observed.add(battle.kind);
