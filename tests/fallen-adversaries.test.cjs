@@ -1,0 +1,84 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const engine=fs.readFileSync('art-test/chapter-engine.js','utf8');
+const sheet='fallen-adversaries-v1.png';
+function fragment(start,end){
+ const i=engine.indexOf(start),j=engine.indexOf(end,i);
+ assert(i>=0&&j>i,start);
+ return engine.slice(i,j);
+}
+
+test('the six adversaries share their distinct field and combat crops at the authored anchors',()=>{
+ const calls=[],stack=[],ctx={
+  globalAlpha:1,imageSmoothingEnabled:true,
+  save(){stack.push([this.globalAlpha,this.imageSmoothingEnabled]);},
+  restore(){[this.globalAlpha,this.imageSmoothingEnabled]=stack.pop();},
+  drawImage(image,...bounds){calls.push({image,bounds,alpha:this.globalAlpha,smooth:this.imageSmoothingEnabled});}
+ };
+ const world={art:{[sheet]:sheet},ctx,scene:'fort_assault'};
+ world.window=world;
+ vm.runInNewContext(fragment('const FALLEN_COMPANY=','function drawTargetBrackets(')+
+  fragment('function drawNPC(u)','const reduce=matchMedia(')+
+  fragment('function drawCombatIdle(','// Pixel rows instead'),world);
+ const file=fs.readFileSync('art-test/'+sheet),w=file.readUInt32BE(16),h=file.readUInt32BE(20);
+ assert.equal(file[25],6,'RGBA sheet');
+ assert.match(engine,/FortArc\.load\(imageLoad\),loadFallenSheet\(FALLEN_ADVERSARIES\)/);
+ const rects=[];
+ for(const [id,mapWidth,battleWidth]of [
+  ['senara_balisse',74,118],['vokadus',74,112],['manticore',112,124],
+  ['fex',62,98],['arego_viona',60,98],['arego_champion',62,104]
+ ]){
+  const actor=Object.freeze({id,hp:0}),origin={x:320,y:178};
+  world.battle={enemies:[actor]};
+  world.drawNPC({id,...origin,pose:'prone'});
+  assert.equal(world.drawCombatIdle(ctx,actor,origin,0),true);
+  const [field,combat]=calls.splice(0);
+  assert.equal(field.alpha,1);assert.equal(combat.alpha,2/3,id);
+  for(const [frame,width] of [[field,mapWidth],[combat,battleWidth]]){
+   assert.equal(frame.image,sheet);assert.equal(frame.smooth,false);
+   const [,,,,left,top,dw,dh]=frame.bounds;
+   assert.equal(dw,width);assert.equal(left+dw/2,origin.x);assert(Math.abs(top+dh/2-origin.y)<=.5);
+  }
+  const [x,y,width,height]=field.bounds;
+  assert.deepEqual(field.bounds.slice(0,4),combat.bounds.slice(0,4));
+  assert(x>=0&&y>=0&&x+width<=w&&y+height<=h);
+  assert(rects.every(r=>x+width<=r.x||y+height<=r.y||x>=r.x+r.width||y>=r.y+r.height),id);
+  rects.push({x,y,width,height});
+  assert.equal(ctx.globalAlpha,1);assert.equal(ctx.imageSmoothingEnabled,true);
+ }
+});
+
+const fort=fs.readFileSync('art-test/fort-estazano.js','utf8');
+for(const reduced of [false,true])test('manticore lands through the Chronicle before the keep search, reduced motion '+reduced,async()=>{
+ let t=0,lines=0,delays=0;
+ const world={
+  window:{},quest:{chapter9:true,manticoreDrivenOff:true},scene:'fort_assault',performance:{now:()=>t},
+  epoch:3,reduce:{matches:reduced},scenes:{fort_search:{spawn:[328,344]}},
+  applyProgression(){},seedParty(){},paintParty(){},updateObjective(){},save(){},
+  async delay(ms){
+   delays++;
+   assert.equal(ms,1000);
+   for(const [time,x,y,pose]of [[420,520,105],[640,463,150.5],[860,406,196,'prone']]){
+    t=time;check(x,y,pose);
+   }
+   t=ms;
+  },
+  async say(who){
+   lines++;
+   assert.equal(world.quest.manticoreDefeated,undefined);
+   if(lines===1)check(520,105);
+   else{assert.equal(who,'Chronicle');check(406,196,'prone');t+=2000;check(406,196,'prone');}
+  },
+  async travel(scene){
+   assert.equal(world.quest.manticoreDefeated,true);
+   check(406,196,'prone');world.scene=scene;
+  }
+ };
+ vm.runInNewContext(fort,world);
+ const arc=world.window.FortArc;
+ function check(x,y,pose){
+  const [u]=arc.npcs();assert.deepEqual([u.id,u.x,u.y,u.pose],['manticore',x,y,pose]);
+ }
+ await arc.interact('finishManticore');
+ assert.equal(delays,reduced?0:1);assert.equal(lines,2);assert.equal(world.scene,'fort_search');
+});

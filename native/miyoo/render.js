@@ -92,9 +92,10 @@ function drawCombatActor(u) {
   if(u.id==='freya'&&window.EgorianExecution?.freyaCombat()&&NATIVE_ART.plateCombat){const m=NATIVE_ART.plateCombat,a=battle.animation,acting=a?.actor===u&&['attack','special','mend'].includes(a.type),f=acting?(combatPresentationPhase(a)<.25?0:combatPresentationPhase(a)<.62?1:2):0,row=inventory.equipped.freya==='naginata'?1:0,pose=actionPose(u);Native.blit(m.atlas,Math.round(v.x+pose.dx-m.cell/2),Math.round(v.y+pose.dy-m.cell),f*m.cell,row*m.cell,m.cell,m.cell,!reduce.matches&&u.flash>0?145:255);return;}
   if(down&&extra?.downIdleAlpha!==undefined){const cell=extra.cell;Native.blit(extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell),0,extra.row*cell,cell,cell,extra.downIdleAlpha);return;}
   if(down&&extra?.proneRow!==undefined){
-    const cell=extra.cell,scripted=u.id==='whisper_unicorn'&&battle.scripted;
+    const cell=extra.proneCell||extra.cell,scripted=u.id==='whisper_unicorn'&&battle.scripted;
     const col=scripted?(battle.gladeStage>=2?1:0):extra.proneCount?fallenCombatSlot(u,extra.proneCount):0;
-    Native.blit(extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell/2),col*cell,extra.proneRow*cell,cell,cell,extra.proneCount&&!scripted?64:170);
+    Native.blit(extra.proneAtlas||extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell/2),
+      (extra.proneCol??col)*cell,extra.proneRow*cell,cell,cell,extra.proneCount&&!scripted?64:170);
     return;
   }
   if(NativeArtParity.fallen(u,extra))return;
@@ -402,8 +403,13 @@ function syncEnemyLabels(){
 function enemyLabelSprites(){
  return battle.enemies.flatMap(e=>{
   const base=nativeEnemyModel(e.id),m=battle.scripted&&base?.scripted||base||{atlas:'combatants',row:e.id==='viggo'?5:6,cell:128},cell=m.cell||128,v=battlePosition(e),pose=e.hp===0?{dx:0,dy:0}:actionPose(e);
-  const rows=[{row:m.row,origin:cell}];if(m.attackRow!==undefined&&m.attackRow!==m.row)rows.push({row:m.attackRow,origin:cell});if(m.proneRow!==undefined)rows.push({row:m.proneRow,origin:cell/2});
-  return rows.map(({row,origin})=>{const key=[m.atlas,row,cell].join(':');let b=enemyLabelBounds.get(key);if(!b){b=Native.spriteBounds(m.atlas,row,cell,3);enemyLabelBounds.set(key,b);}return {e,key,x:Math.round(v.x+pose.dx-cell/2),y:Math.round(v.y+pose.dy-origin),cell,b};});
+  const rows=[{row:m.row,origin:cell}];if(m.attackRow!==undefined&&m.attackRow!==m.row)rows.push({row:m.attackRow,origin:cell});
+  if(m.proneRow!==undefined)rows.push({row:m.proneRow,atlas:m.proneAtlas,size:m.proneCell,origin:(m.proneCell||cell)/2});
+  return rows.map(({row,origin,atlas=m.atlas,size=cell})=>{
+   const key=[atlas,row,size].join(':');let b=enemyLabelBounds.get(key);
+   if(!b){b=Native.spriteBounds(atlas,row,size,3);enemyLabelBounds.set(key,b);}
+   return {e,key,x:Math.round(v.x+pose.dx-size/2),y:Math.round(v.y+pose.dy-origin),cell:size,b};
+  });
  });
 }
 // Replay source support drawing with paint suppressed to measure allied art
@@ -964,7 +970,7 @@ function drawChapterWorld(){
  const actors=[...units.map(u=>({...((window.MolthuneCoffin?.scoutPose(u))||window.IlniusFountain?.stagePose(u)||u),party:true})),...npcs,...townsfolk()].map(u=>{
   if(quest.chapter3)u=NextArc.compactPose(NextArc.sermonPose(u));
   u=DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(u)));
-  return fortPresentationPose(FortArc.scoutPose(ChurchArc.ritualPose(PoliticalMovement.executionPose(u))));
+  return FortArc.scoutPose(ChurchArc.ritualPose(PoliticalMovement.executionPose(u)));
  });
  for(let u of sortWorldActors(actors)){if(u.id==="freya"&&(LastStand.mountedFinish()||PoliticalMovement.mountedVisible()))continue;u=courtPresentationPose(u);const air=window.MolthuneCoffin?.flightPose(u.party?units.find(original=>original.id===u.id):u)||window.DinyarRecon?.departurePose(u);if(air)u={...u,x:u.x+air.x,y:u.y+air.y,opacity:(u.opacity??1)*air.opacity};if(typeof u.variant==="number")drawCitizen(u);else if(u.party)chapterActor(u,stage,!!air);else drawChapterNPC(u);}
  window.IlniusFountain?.drawStrike(nativeCanvas());
@@ -1099,7 +1105,5 @@ function drawChurchSupport(){
  if(battle.kind==='church_sanctuary'&&battle.paralyzed&&battle.round===1){const u=units.find(u=>u.id==='jamal');if(u){const p=battlePosition(u);for(let i=0;i<3;i++){const x=p.x-16-i*3,y=p.y-78+i*9,w=32+i*6;line(x,y,x+w,y,'#92b9d9');line(x,y+10,x+w,y+10,'#92b9d9');}}}
 }
 
-let lastFortThrowEpoch=-1;
-function fortPresentationPose(u){const t=FortArc.nativeStage();if(t.hammerThrow?.epoch===epoch)lastFortThrowEpoch=epoch;if(u.id==="manticore"&&scene==="fort_assault"&&quest.manticoreDrivenOff&&!t.hammerThrow&&lastFortThrowEpoch===epoch)return{...u,x:t.airborne.x-114,y:t.airborne.y+91,pose:"prone"};return u;}
 
 function courtPresentationPose(u){const p=CourtArc.escapePose(u);return p?{...u,x:u.x+p.x,y:u.y+p.y,opacity:(u.opacity??1)*p.opacity,escapeTilt:p.tilt||0}:u;}

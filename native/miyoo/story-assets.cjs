@@ -21,9 +21,7 @@ exports.extend=function(root,sandbox,assets,nativeArt,c){
   if(c.worldOnly?.includes(id))continue;
   function combatMeta(maxWidth,scripted=false){
    const ch=Math.min(combatHeight,maxWidth?maxWidth/ratio:combatHeight),cell=Math.max(128,Math.ceil(Math.max(ch,ch*ratio)/64)*64),cg=group('combat',cell),meta={atlas:cg.name,row:add(cg,src,frames,basis,ch,c.combatFlip?.includes(id)?{flip:true}:{}),cell};if(Array.isArray(m?.attackFrames)&&m.attackFrames.length){meta.attackRow=add(cg,src,m.attackFrames,m.attackMaxHeight||basis,ch);meta.attackFrames=true;}else if(m?.attackFrames){meta.attackFrames=true;meta.attackTiming=[1/3,2/3];}
-   if(!sandbox.fallenRows(id,meta,cg,true,scripted)&&c.combatProne?.[id]!==undefined){
-    meta.proneRow=add(cg,src,[frames[0]],basis,ch,{rotate:c.combatProne[id]});
-   }
+   sandbox.fallenRows(id,meta,cg,true,scripted);
    return meta;
   }
   const meta=combatMeta(c.combatWidths?.[id]);if(c.scriptedCombatWidths?.[id])meta.scripted=combatMeta(c.scriptedCombatWidths[id],true);nativeArt.enemies[id]=meta;nativeArt.idleCycles[id]=m?.cycle||[0];}

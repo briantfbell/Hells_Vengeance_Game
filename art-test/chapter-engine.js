@@ -619,6 +619,14 @@ const FALLEN_DEFENDERS={
   cimri:[49,1089,492,168],bob:[624,1070,533,184]
  }
 };
+const FALLEN_ADVERSARIES={
+ src:'fallen-adversaries-v1.png',
+ frames:{
+  senara_balisse:[42,32,712,304],vokadus:[789,79,720,270],
+  manticore:[36,386,686,282],fex:[782,442,707,218],
+  arego_viona:[23,739,684,254],arego_champion:[780,725,729,251]
+ }
+};
 const FALLEN_WILDS={
  src:'fallen-wilds-v1.png',
  frames:{
@@ -647,6 +655,12 @@ const FALLEN_GLADE={
 // Keep each pose tied to its place in the encounter, independent of depth sorting.
 // The first three variants also fit the three-column combat atlas.
 const FALLEN_ENCOUNTERS={
+ senara_balisse:{poses:['senara_balisse'],world:74,combat:118},
+ vokadus:{poses:['vokadus'],world:74,combat:112},
+ manticore:{poses:['manticore'],world:112,combat:124},
+ fex:{poses:['fex'],world:62,combat:98},
+ arego_viona:{poses:['arego_viona'],world:60,combat:98},
+ arego_champion:{poses:['arego_champion'],world:62,combat:104},
  whisper_unicorn:{poses:['unicornFolded','unicornExtended','unicornCurled'],
   collected:['gladeFolded','gladeExtended','gladeCurled'],world:76,combat:126,scripted:108,
   // Compensate for the shorter crop after each horn is recovered.
@@ -660,7 +674,7 @@ const FALLEN_ENCOUNTERS={
 function fallenPose(id,combat,slot=0,collected=false,scripted=false){
  const group=FALLEN_ENCOUNTERS[id];
  const key=group?(collected?group.collected:group.poses)[slot]:id;
- const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE].find(s=>s.frames[key]);
+ const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES].find(s=>s.frames[key]);
  if(!sheet)return null;
  const [x,y,w,h]=sheet.frames[key];
  let width=combat?80:id==='bob'?46:54;
@@ -682,7 +696,7 @@ function drawFallenPose(g,id,x,y,combat,slot=0){
  let left=combat||group?x-f.width/2:x-f.width;
  const top=combat&&!group?y-1-f.height:y-f.height/2;
  g.save();g.imageSmoothingEnabled=false;
- if(combat&&group)g.globalAlpha=scripted?2/3:.25;
+ if(combat&&group)g.globalAlpha=(scripted||FALLEN_ADVERSARIES.frames[id])?2/3:.25;
  else if(combat&&id!=='viggo')g.globalAlpha*=.95;
  if(!combat&&group?.mirror===slot){
   g.translate(Math.round(x),0);g.scale(-1,1);left=-f.width/2;
@@ -2288,7 +2302,7 @@ async function loadLongacreArt(){
 }
 async function loadKantariaArt(){
   await Promise.all([...new Set(Object.values(LORE_CAST).map(m=>m.src))].map(async src=>{art[src]=await imageLoad(src);}));
-  await FortArc.load(imageLoad);
+  await Promise.all([FortArc.load(imageLoad),loadFallenSheet(FALLEN_ADVERSARIES)]);
   await CourtArc.load(imageLoad);
   await KantariaArc.load(imageLoad);
   await DisruptionArc.load(imageLoad);

@@ -41,7 +41,8 @@ window.FortArc=(()=>{
    return actors;
   }if(scene==='fort_assault'){
    if(quest.manticoreDrivenOff){
-    const p=hammerThrow?.epoch===epoch?Math.min(1,Math.max(0,performance.now()-hammerThrow.at-420)/440):0;
+    const flight=hammerThrow?.epoch===epoch?hammerThrow:null;
+    const p=quest.manticoreDefeated||flight?.landed?1:flight?Math.min(1,Math.max(0,performance.now()-flight.at-420)/440):0;
     return [{id:'manticore',x:airborne.x-p*114,y:airborne.y+p*91,height:86,...(p>=1?{pose:'prone'}:{})}];
    }
    if(quest.fortArcherStopped||quest.archerAmbushed)return [{id:'manticore',x:504,y:147,height:92}];
@@ -107,13 +108,16 @@ window.FortArc=(()=>{
  }
  async function finishManticore(){
   await say(null,'[Bring down the manticore]', ['[Throw Jason’s hammer]']);
-  if(!reduce.matches){
-   const token=epoch;
-   hammerThrow={at:performance.now(),epoch:token};
-   try{await delay(1000);if(token!==epoch)throw CANCEL;}
-   finally{hammerThrow=null;}
-  }
-  await say('Chronicle','The hammer catches it before it clears the wall. The manticore falls, and the fort is quiet.');
+  const token=epoch;
+  // Keep the landing visible during the Chronicle, including instant throws.
+  hammerThrow={at:reduce.matches?0:performance.now(),epoch:token,landed:reduce.matches};
+  try{
+   if(!hammerThrow.landed){
+    await delay(1000);if(token!==epoch)throw CANCEL;
+    hammerThrow.landed=true;
+   }
+   await say('Chronicle','The hammer catches it before it clears the wall. The manticore falls, and the fort is quiet.');
+  }finally{hammerThrow=null;}
   quest.manticoreDefeated=true;
   await travel('fort_search',328,344);
   prepare();
@@ -187,7 +191,7 @@ window.FortArc=(()=>{
   else return false;save();paintParty();updateObjective();return true;
  }
  function drawHammer(g){
-  if(scene!=='fort_assault'||hammerThrow?.epoch!==epoch)return;
+  if(scene!=='fort_assault'||hammerThrow?.epoch!==epoch||hammerThrow.landed)return;
   const p=(performance.now()-hammerThrow.at)/420;
   if(p>1)return;
   g.save();g.translate(foot.x-30+(airborne.x-foot.x+30)*p,foot.y-30+(airborne.y-49-foot.y+30)*p-Math.sin(p*Math.PI)*34);g.rotate(p*Math.PI*5);

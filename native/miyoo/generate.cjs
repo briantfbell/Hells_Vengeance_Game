@@ -341,7 +341,7 @@ for (const [i, f] of diceFrames.entries()) {
 }
 // Bake the same independent poses as the desktop game into existing cells.
 // Combat uses a common foot baseline. Scripted scenes center on the ground.
-for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ENCOUNTERS"]) {
+for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_ENCOUNTERS"]) {
   vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
@@ -352,11 +352,29 @@ sandbox.fallenCell = function(id, dx, dy, size, combat = false, slot = 0, collec
   return {src,x,y,w,h,basis:w,height:width,dx,dy,size,centered:!combat};
 };
 const fallenEncounters = vm.runInContext("FALLEN_ENCOUNTERS",sandbox);
+// Share two three-column combat rows across chapters. The field sprites
+// still occupy each chapter's original packed world cells.
+const adversaries = Object.keys(vm.runInContext("FALLEN_ADVERSARIES.frames",sandbox));
+const adversaryAtlas = {
+  name: "fallen-adversaries", w: 384, h: 128*Math.ceil(adversaries.length/3), cellHeight: 128,
+  entries: adversaries.map((id,i)=>({
+    ...sandbox.fallenCell(id,i%3*128,Math.floor(i/3)*128,128,true), centered:true
+  }))
+};
+sandbox.fallenAdversary = function(id,model) {
+  const i=adversaries.indexOf(id);
+  if(i<0)return false;
+  Object.assign(model,{
+    proneAtlas:adversaryAtlas.name, proneCell:128, proneRow:Math.floor(i/3), proneCol:i%3
+  });
+  return true;
+};
 // Append tightly packed variants to the existing chapter atlas. Combat labels
 // measure one three-cell row. The retreat only needs the fourth horn target.
 sandbox.fallenRows = function(id,model,atlas,combat=false,scripted=false) {
   const group=fallenEncounters[id];
   if(!group)return false;
+  if(combat&&sandbox.fallenAdversary(id,model))return true;
   const size=atlas.cellHeight,cols=atlas.w/size;
   const count=scripted?1:combat?Math.min(cols,group.poses.length):group.poses.length;
   const stages=group.collected&&(!combat||scripted)?2:1;
@@ -406,6 +424,7 @@ const nativeArt = {
   diceSides: [4, 6, 8, 10, 20],
 };
 code += require("./chapter-assets.cjs").extend(root,sandbox,assets,nativeArt);
+assets.extraAtlases.push(adversaryAtlas);
 code += require("./later-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./last-stand-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./political-assets.cjs").extend(root,sandbox,assets,nativeArt);
