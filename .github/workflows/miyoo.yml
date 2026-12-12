@@ -95,6 +95,9 @@ jobs:
           grep -F 'PASS two doses persist on the chosen companions' build/arm.log
           test -s build/field-checks/guide-barrowood-turn.bmp
           test -s build/field-checks/potion-down-to-jason.bmp
+          grep -F 'PASS ordinary Retry keeps one HP' build/arm.log
+          grep -F 'PASS Rally rematch reaches the original parapet rescue' build/arm.log
+          test -s build/field-checks/rally-choice.bmp
           grep -F 'PASS dialogue reload restores combat and advances initiative' build/arm.log
           grep -F 'PASS manual recovery from main menu retains the abandoned battle backup' build/arm.log
           grep -F 'PASS SDL splash survives spaced and simultaneous confirmations' build/arm.log

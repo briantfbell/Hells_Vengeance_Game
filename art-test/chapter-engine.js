@@ -1043,7 +1043,7 @@ function showIntro(){
  const selected=$('intro-start').disabled?$('intro-roster').children[introIndex]:$('intro-start');
  selected.focus({preventScroll:true});
 }
-function reset(resume=false,selected=null){
+function reset(resume=false,selected=null,rallyKind=null){
  if(campaignLoading)return;
  const saved=resume?readSave():null;
  if(resume&&!saved){
@@ -1053,7 +1053,7 @@ function reset(resume=false,selected=null){
  const stage=artStage(saved);
  const selecting=!resume&&!selected;
  if(!hasCampaignArt(stage,saved)&&!(selecting&&selectionReady)){
-  void prepareCampaign(stage,selecting,resume&&introOpen,saved).then(loaded=>{if(loaded)reset(resume,selected);});
+  void prepareCampaign(stage,selecting,resume&&introOpen,saved).then(loaded=>{if(loaded)reset(resume,selected,rallyKind);});
   return;
  }
  if(!resume&&selected&&readSave()){
@@ -1076,6 +1076,7 @@ function reset(resume=false,selected=null){
  hp=saved?.hp||Object.fromEntries(CORE.map(id=>[id,STATS[id].hp]));uses=saved?.uses||Object.fromEntries(CORE.map(id=>[id,0]));potions=saved?.potions??2;mendUses=saved?.mendUses??2;lead=saved?.lead||selected||'freya';$('character').value=lead;
  $('save-file-status').textContent='';
  const next=saved?.scene||'street',spawn=scenes[next].spawn||[312,next==='street'?248:next==='tavern'?280:312];setScene(next,saved?.position?.x??spawn[0],saved?.position?.y??spawn[1]);window.NextChapter.syncRoster();
+ if(rallyKind)rallyParty(rallyKind,saved);
  canvas.focus({preventScroll:true});
  window.scrollTo(0,0);
  if(!saved||quest.briefed===false)run(deliverOpeningMission);else if(quest.burned&&!quest.done)run(finishTempleEscape);
@@ -1763,7 +1764,42 @@ async function startInitiative(){
  if(!battle?.reveal)return;const token=epoch;battle.reveal=false;$('initiative-reveal').hidden=true;keys.clear();
  try{if(window.BarrowCovenant?.isCovenantBattle(battle.kind))await BarrowCovenant.openingStrike(battle);if(window.IlniusFountain?.isBattle(battle?.kind))await IlniusFountain.openingStrike(battle);await advanceInitiative(false,token);}catch(e){if(e!==CANCEL){console.error(e);if(battle){battle.busy=false;paintBattle();}}}
 }
-function initiativeDefeat(){if(!battle||!units.every(u=>hp[u.id]<=0))return false;battle=null;$('battle').hidden=true;$('initiative-reveal').hidden=true;$('character').disabled=false;run(()=>fail('The party is overwhelmed. Return to the checkpoint before this encounter.'));return true;}
+// Ten linked encounters run from the cave rest to Oppian. A severely
+// depleted checkpoint can leave no practical way to win or retreat.
+function canRally(kind,saved){
+ if(!kind||!saved||saved.scene!==scene||!saved.quest.chapter14||saved.quest.chapter15Complete)return false;
+ const supply={supply_mines:'kantaria_mines',supply_cult:'lamashtu_grotto',supply_fort:'kantaria_perimeter'};
+ const tower=['fastness_gate','fastness_hall','fastness_chapel','fastness_study','fastness_landing','fastness_gallery','fastness_summit'];
+ if(supply[kind]!==scene&&!(kind===scene&&tower.includes(kind)))return false;
+ let total=0,maximum=0;
+ for(const {id} of units){total+=saved.hp[id];maximum+=STATS[id].hp;}
+ return total*4<maximum;
+}
+function rallyParty(kind,saved){
+ if(!canRally(kind,saved))return;
+ // Leave the loaded checkpoint intact until the next ordinary save.
+ hp={...hp};
+ for(const {id} of units)hp[id]=Math.max(hp[id],Math.ceil(STATS[id].hp/4));
+ paintParty();
+}
+function defeatOptions(kind){
+ const rally=!!kind&&canRally(kind,readSave());
+ const prompt=rally?'Return to the checkpoint? Rally raises each companion to at least 25% HP. Supplies stay spent.':'Return to the last checkpoint?';
+ const labels=['Retry the encounter','Return to main menu'];
+ if(rally)labels.splice(1,0,'Rally and retry');
+ return {rally,prompt,labels};
+}
+function initiativeDefeat(){
+ if(!battle||!units.every(u=>hp[u.id]<=0))return false;
+ const kind=battle.kind;
+ battle=null;
+ $('battle').hidden=true;
+ $('initiative-reveal').hidden=true;
+ $('enemy-intents').hidden=true;
+ $('character').disabled=false;
+ run(()=>fail('The party is overwhelmed. Return to the checkpoint before this encounter.',kind));
+ return true;
+}
 function finishBellflowerBoarding(){
  if(!battle||!window.BellflowerBarge?.retreatReady(battle))return false;
  const position=battle.returnPosition;
@@ -1841,10 +1877,12 @@ async function enemyStrike(enemy,token){
  paintParty();
  if(!atImpact)await delay(220);
 }
-async function fail(text){
+async function fail(text,kind=null){
  await say('Defeat',text);
- const choice=await say(null,'Return to the last checkpoint?',['[Retry the encounter]','[Return to main menu]']);
+ const {rally,prompt,labels}=defeatOptions(kind);
+ const choice=await say(null,prompt,labels.map(label=>'['+label+']'));
  if(choice===0)reset(true);
+ else if(rally&&choice===1)reset(true,null,kind);
  else{reset();TitleScreen.show(true);}
 }
 function stepUnit(u,gx,gy){if(!passable(gx,gy))return false;const tx=gx*T+8,ty=gy*T+8,dx=tx-u.x,dy=ty-u.y;u.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';u.step={sx:u.x,sy:u.y,tx,ty,p:0};return true;}

@@ -645,6 +645,36 @@ test('defeat retries the encounter or opens the main menu without choosing a new
  }
 });
 
+test('a lost summit battle clears intent cards and requires an explicit Rally selection',async()=>{
+ const w=campaign(),s=JSON.parse(read('native/miyoo/tests/scenarios/fastness-summit-v88.json'));
+ const requests=[];
+ w.readSave=()=>structuredClone(s);
+ w.reset=(...args)=>requests.push(args);
+ w.run=fn=>{w.pending=fn();};
+ w.checkpoint=s;
+ w.say=async(_speaker,body,labels)=>{
+  if(!labels)return;
+  assert.match(body,/25% HP/);
+  assert.deepEqual([...labels],['[Retry the encounter]','[Rally and retry]','[Return to main menu]']);
+  return 1;
+ };
+ vm.runInContext(`
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=structuredClone(checkpoint));
+  applyProgression();seedParty(328,344);
+  for(const id of CORE)hp[id]=0;
+  battle={kind:scene};$('enemy-intents').hidden=false;
+ `,w);
+ assert.equal(w.initiativeDefeat(),true);
+ await w.pending;
+ assert.equal(vm.runInContext("$('enemy-intents').hidden",w),true);
+ assert.deepEqual(requests,[[true,null,'fastness_summit']]);
+ w.paintParty=()=>{};
+ vm.runInContext('hp=checkpoint.hp;rallyParty(scene,checkpoint)',w);
+ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(hp)',w)),{freya:11,jamal:9,jason:10,draymus:8,guapo:9,reese:8});
+ assert.equal(s.hp.freya,1);
+ assert.equal(s.hp.reese,0);
+});
+
 test('field listeners face the speaking NPC, then keep their original directions outside dialogue',async()=>{
  for(const [section,x,y,prompt,lines] of [
   ['hinji-tavern-watch',328,248,'hinjiTavernArrest',[['guard','down'],['titus_vel','up'],['guard','down'],['titus_vel','up']]],

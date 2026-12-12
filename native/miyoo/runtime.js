@@ -998,7 +998,7 @@ function platformQuit() {
   held = 0;
   if (mode === "game") save();
 }
-function resume() {
+function resume(rallyKind = null) {
   const s = readSave();
   if (!s) {
     notice = "No valid checkpoint";
@@ -1006,6 +1006,7 @@ function resume() {
     return;
   }
   applyCheckpoint(s);
+  if (rallyKind) rallyParty(rallyKind,s);
   if (!quest.briefed) run(deliverOpeningMission);
   else if (quest.burned && !quest.done) run(finishTempleEscape);
 }
@@ -1037,13 +1038,12 @@ async function startInitiative() {
     if(token===epoch&&battle===current)await advanceInitiative(false,token);
   }catch(error){reportError(error);}
 }
-async function fail(body) {
+async function fail(body, kind = null) {
   await say("Defeat", body);
-  const choice = await say(null, "Return to the last checkpoint?", [
-    "Retry the encounter",
-    "Return to main menu",
-  ]);
+  const {rally,prompt,labels} = defeatOptions(kind);
+  const choice = await say(null,prompt,labels);
   if (choice === 0) resume();
+  else if (rally && choice === 1) resume(kind);
   else {resetCampaignInteraction();mode="menu";selection=0;}
 }
 function commands() {

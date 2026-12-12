@@ -49,3 +49,14 @@ sed 's/^runChecks()\.catch(/checkFieldReturns().then(()=>{globalThis.TestDone=tr
 grep -q '^checkFieldReturns().then' "$driver"
 (cd "$scratch/app" && run_arm ./hv-campaign --self-test "$scratch/field")
 cp "$scratch/field/"*.bmp "$base/build/field-checks/"
+
+# Start from a pre-rally checkpoint with one HP. Play the default retry,
+# then the optional rally and the original summit encounter.
+mkdir "$scratch/rally"
+cp "$base/tests/scenarios/fastness-summit-v88.json" "$scratch/rally/checkpoint.json"
+cat "$base/tests/fastness-retry.js" > "$driver"
+printf '\n' >> "$driver"
+sed 's/^runChecks()\.catch(/checkFastnessRetry().then(()=>{globalThis.TestDone=true;}).catch(/' "$base/checks.js" >> "$driver"
+grep -q '^checkFastnessRetry().then' "$driver"
+(cd "$scratch/app" && run_arm ./hv-campaign --self-test "$scratch/rally")
+cp "$scratch/rally/"rally-*.bmp "$base/build/field-checks/"

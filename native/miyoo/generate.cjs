@@ -92,6 +92,7 @@ const functions = [
   "finishBellflowerBoarding",
   "advanceInitiative",
   "enemyStrike",
+  "canRally", "rallyParty", "defeatOptions",
   "initiativeDefeat",
   "damage",
   "storyRoll",
