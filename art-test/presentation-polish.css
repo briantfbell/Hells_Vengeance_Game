@@ -385,3 +385,156 @@ body.is-combat #dialog{z-index:14}
  padding:1.09375cqw 2.1875cqw;
  color:#ffe197;
 }
+
+/* Browser field controls. Keep the stage, menus and handheld layout independent. */
+html:not(.handheld-display) body:not(.is-intro,.is-combat,.is-level){
+ background:#100e14 radial-gradient(ellipse at top,#2c1b22,transparent 74%);
+ --shell-gold:#ecc584;
+ --shell-line:#876443;
+ --shell-ink:#f1dfbf;
+ --shell-type:FolkenPixel,Consolas,monospace;
+ & main>header,& main>.party,& main>.toolbar,& main>.touch,& main>footer,& main>p{
+  margin:0;
+  padding:14px 16px;
+  color:var(--shell-ink);
+  background:#1a151d;
+  font:16px/1.45 Georgia,serif;
+ }
+ & main>header{
+  border-top:4px double var(--shell-line);
+  padding-block:19px 10px;
+  background:linear-gradient(#2a1b23,#1a151d);
+ }
+ & header .eyebrow{margin:0 0 7px;font:11px/1.5 var(--shell-type);color:#dda679;letter-spacing:.17em}
+ & #location-name{font:clamp(16px,2vw,21px)/1.4 var(--shell-type);color:var(--shell-gold);text-shadow:1px 2px #100d12}
+ & #objective{margin:0;color:var(--shell-ink)}
+ & #story-section{margin:0;color:#e0b478;font-style:italic;text-align:right;max-width:42%}
+ & main>.party{
+  grid-template-columns:none;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(0,1fr);
+  padding-block:5px 16px;
+ }
+ & .party-card,& .toolbar button,& .touch button,& .toolbar select,& #section-search{
+  min-width:0;
+  min-height:44px;
+  font:12px/1.45 var(--shell-type);
+  color:var(--shell-ink);
+  background:linear-gradient(#442231,#291922);
+  border:1px solid var(--shell-line);
+  border-radius:0;
+  box-shadow:inset 0 0 0 2px #1a10174f;
+  padding:6px 9px;
+ }
+ & .party-card{
+  gap:6px;
+  padding:8px 6px;
+  background:linear-gradient(115deg,#3a2930,#221a22);
+  font-size:11px;
+  justify-content:center;
+  text-align:center;
+ }
+ & .party-summary{display:grid;justify-items:center}
+ & .party-summary>span{white-space:nowrap}
+ & .party-summary>:first-child{color:var(--shell-gold)}
+ & .party-summary>:nth-child(2){color:#d5bfae}
+ & .party-summary>:last-child{color:#a3dce0}
+ & .party-card.down .party-summary>:last-child{color:#ffa689}
+ & .toolbar button:disabled{color:#bea99c;background:#271e24;border-color:#624934}
+ & .party-card canvas{filter:drop-shadow(1px 2px #0d0b11)}
+ & .party-card i{height:4px;background:#aac388;border-top:1px solid #64784b}
+ & .party-card.down{opacity:1;color:#dcafa4;background:#21191e}
+ & main>.toolbar{
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:12px 8px;
+  align-items:end;
+  border-block:1px solid #644936;
+  background:#211820;
+ }
+ & .toolbar>*{grid-column:span 3}
+ & .toolbar label{min-width:0;color:var(--shell-gold);font:11px/1.5 var(--shell-type)}
+ & .toolbar label:has(#character){display:flex;align-items:center;gap:10px}
+ & .toolbar label:has(#section-replay){grid-column:span 5}
+ & .toolbar select,& #section-search{
+  display:block;
+  width:100%;
+  max-width:100%;
+  background:#e5cfa6 linear-gradient(100deg,#dbc195,#efdcb5 60%,#e4cb9e);
+  color:#2e2024;
+  color-scheme:light;
+  font:16px/1.25 Georgia,serif;
+  box-shadow:inset 0 0 0 2px #ad885a, inset 0 2px 5px #50271960;
+ }
+ & #section-search,& #section-replay{margin-top:4px}
+ & #section-search::placeholder{color:#64513b;opacity:1}
+ & #section-count,& #section-go{grid-column:span 2}
+ & #section-count{
+  color:#d6c4ad;
+  font:italic 15px/1.4 Georgia,serif;
+  align-self:end;
+  text-align:center;
+  padding-block:11px;
+ }
+ & #section-go,& #interact,& #paths[aria-pressed=true]{background:linear-gradient(#792c2b,#461823);border-color:#c3955e;color:#ffdc9b}
+ & #save-export{grid-column:4/span 3}
+ & #section-restore,& #save-restore{color:var(--shell-gold)}
+ & main>.touch{gap:8px;flex-wrap:wrap;padding-bottom:6px}
+ & .touch button{min-width:52px;font-size:18px}
+ & #interact{font-size:13px;min-width:116px}
+ & main>:is(.party,.touch,.toolbar) button:is(:hover,:active):enabled{background:#6c2f36;border-color:#d9ac70}
+ & main>:is(.party,.touch,.toolbar,footer) :is(button,select,input,a):focus-visible{outline:2px solid #ffde95;outline-offset:2px}
+ & main>#status,& main>#save-file-status{text-align:center;padding-block:6px 14px;color:#d9c7ab}
+ & main>#save-file-status{color:var(--shell-gold)}
+ & main>footer{background:#100e14;align-items:baseline;gap:16px;font-size:14px;border-top:1px solid #644936;color:#bfae9a}
+ & #save-status{display:block;flex:none;font:11px/1.5 var(--shell-type);color:#bacd98}
+ & #save-status[data-temporary=true]{color:#ffb278}
+ & footer a{color:#ddba82;text-underline-offset:3px}
+ & footer a:hover{color:#ffe3a8}
+ @media(max-width:1000px),(max-height:747px){
+  & #section-search::placeholder{font-size:14px}
+  & #section-go{font-size:11px}
+ }
+ @media(max-width:900px),(max-height:675px){
+  & .toolbar>*,& #save-export{grid-column:span 6}
+  & #section-search::placeholder{font-size:16px}
+  & .toolbar label:has(#section-search),& .toolbar label:has(#section-replay){grid-column:span 12}
+  & #section-count,& #section-go{grid-column:span 6}
+  & .party-card{flex-direction:column;text-align:center}
+  & main>footer{display:block}
+  & #save-status{margin-bottom:8px}
+ }
+ @media(max-width:650px),(max-height:487px){
+  & main>header,& main>.party,& main>.toolbar,& main>.touch,& main>footer,& main>p{padding-inline:9px}
+  & main>header{display:block}
+  & #story-section{text-align:left;margin-top:4px;max-width:none}
+  & main>.party{gap:4px}
+  & .party-card{font:13px/1.4 Georgia,serif;padding:2px 2px 7px;gap:2px;justify-content:start}
+  & main>.toolbar{gap:9px 6px}
+  & .toolbar label:has(#character){gap:4px}
+  & .toolbar button,& .toolbar label{font-size:11px}
+  & .toolbar select,& #section-search{font-size:16px}
+  & main>.touch{gap:6px}
+  & .touch button{min-width:44px}
+  & #interact{min-width:86px}
+ }
+ @media(max-width:480px),(max-height:360px){
+  & main>.party:has(>:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}
+  & .toolbar label:has(#character){font:15px/1.3 Georgia,serif}
+  & #character,& #section-replay{padding-inline:3px}
+ }
+ @media(max-width:359px),(max-height:269px){
+  & main>.party{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}
+  & .toolbar button{overflow-wrap:anywhere}
+  & .toolbar label:has(#character){display:block}
+  & #section-replay{font-size:14px}
+  & main>.touch{gap:4px;padding-inline:3px}
+  & #interact{min-width:78px;font-size:11px;padding-inline:3px}
+ }
+ @media(max-width:300px),(max-height:225px){
+  & #section-replay{font:13px 'Times New Roman',serif}
+ }
+ @media(pointer:coarse) and (orientation:portrait){
+  & main>.touch{order:-1;padding-block:9px}
+ }
+}
