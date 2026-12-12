@@ -46,7 +46,13 @@ async function runDialogueReloadChecks(defeat = false) {
   for (const b of [8,7,1,1,1,4,4]) await key(b);
   check(overlay?.kind === 'slot-load-confirm' && overlay.index === 0 && Native.readSave(0) === before,
     'slot confirmation defaults to cancel and preserves the mine checkpoint');
-  for (const b of [1,4]) await key(b);
+  await key(1);
+  // Node advances the clock without painting. Show the selection, as the
+  // SDL loop does between a deliberate Down and A on the handheld.
+  Port.render();
+  check(overlay?.kind === 'slot-load-confirm' && overlay.index === 1 && Native.readSave(0) === before,
+    'the selected load leaves the mine checkpoint intact until confirmed');
+  await key(4);
   check(mode === 'game' && !overlay && !errors.length && Native.readSave(0) === initial &&
     Native.readSave(1) === before && scene === JSON.parse(initial).scene,
     'manual recovery from main menu retains the abandoned battle backup');
