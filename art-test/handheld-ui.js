@@ -328,7 +328,21 @@ window.Handheld=(()=>{
  function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||view==='combat-command'&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&back(e.key))return true;if(back(e.key)){if(view==='home'||view==='combat-command')close();else{view=({'slot-confirm':'slots',item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){const count=partyMembers().length;member=(member+(d==='left'?-1:1)+count)%count;paintCharacter();}else if(confirm(e.key)){view='home';paint();}return true;}if(view==='inventory'&&DIR[d]){moveInventory(d);return true;}if(view==='progression'&&DIR[d]){
    turnHistory(({left:0,right:Infinity,up:historyPage-1,down:historyPage+1})[d]);
   }else if(DIR[d])navigate([...$('pause-options').querySelectorAll('button')],view==='slot-confirm'?(d==='left'||d==='up'?'up':'down'):d,view==='slot-confirm'?1:2);else if(confirm(e.key))document.activeElement?.click();return true;}
- function dialogKey(e){if(!dialogOpen)return false;const d=KEY[e.key],buttons=[...$('choices').querySelectorAll('button')];if(d){e.preventDefault();const columns=buttons.length<=2&&(d==='up'||d==='down')?1:2;navigate(buttons,d,columns);return true;}if(confirm(e.key)){e.preventDefault();if(!e.repeat){if(buttons.length){(buttons.includes(document.activeElement)?document.activeElement:buttons[0])?.click();}else $('close').click();}return true;}if(back(e.key)){e.preventDefault();if(!buttons.length)$('close').click();return true;}return false;}
+ function dialogKey(e){
+  if(!dialogOpen)return false;
+  const d=KEY[e.key],buttons=[...$('choices').querySelectorAll('button')];
+  const focused=buttons.includes(document.activeElement);
+  const current=focused?document.activeElement:buttons.find(b=>b.getAttribute('aria-current')==='true')||buttons[0];
+  if(d){
+   e.preventDefault();
+   if(!focused)current?.focus({preventScroll:true});
+   const columns=buttons.length<=2&&(d==='up'||d==='down')?1:2;
+   navigate(buttons,d,columns);return true;
+  }
+  if(confirm(e.key)){e.preventDefault();if(!e.repeat)(current||$('close')).click();return true;}
+  if(back(e.key)){e.preventDefault();if(!buttons.length)$('close').click();return true;}
+  return false;
+ }
  function importKey(e){if(!$('save-import-dialog').open)return false;const d=KEY[e.key];if(d){e.preventDefault();navigate([$ ('import-confirm'),$('import-cancel')],d);}else if(confirm(e.key)){e.preventDefault();if(!e.repeat)(['import-confirm','import-cancel'].includes(document.activeElement.id)?document.activeElement:$('import-confirm')).click();}else if(back(e.key)){e.preventDefault();$('import-cancel').click();}return true;}
  function install(){ $('pause-toggle').onclick=()=>show();}
  return {install,show,close,key,dialogKey,importKey,navigate,isOpen:()=>open,time:t=>open?frozen:t,quickDice:()=>quickDice,quickDiceLabel,toggleQuickDice};

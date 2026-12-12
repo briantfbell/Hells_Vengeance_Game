@@ -310,7 +310,12 @@ function dialogueScene(){
  choices.replaceChildren=()=>{choices.children=[];choices.firstChild=null;};
  choices.append=b=>{choices.children.push(b);choices.firstChild??=b;};
  choices.querySelectorAll=()=>choices.children;
- doc.createElement=()=>{const el=create();el.click=()=>el.onclick();el.focus=()=>doc.activeElement=el;return el;};
+ doc.createElement=()=>{
+  const el=create(),attrs=new Map();
+  el.setAttribute=(key,value)=>attrs.set(key,value);el.getAttribute=key=>attrs.get(key);
+  el.click=()=>el.onclick();el.focus=()=>{doc.activeElement=el;el.onfocus?.();};
+  return el;
+ };
  evaluate("ready=true;introOpen=false;art.citizens='townsfolk-sheet-v1.png';art.guard={width:900,height:900};");
  for(const file of ['townsfolk-sheet-v2.png','south-road-cavalry-v1.png','egorian-magistrate-v1.png','rachikan-pirates-v1.png']){
   evaluate('art['+JSON.stringify(file)+']='+JSON.stringify(file));
@@ -368,6 +373,31 @@ test('named discharge witness and roaming citizens use the speaking actor’s fa
  const witness=await inspect(actor.id);
  assert.equal(witness.name,'Man in the Crowd');
  assert.deepEqual(witness.draw,faces[actor.variant]);
+});
+
+test('controller confirmation follows the visible response after a tap outside the choices',async()=>{
+ const {world,evaluate,listeners}=dialogueScene();
+ const doc=world.document,$=doc.getElementById;
+ const send=(key,repeat=false)=>listeners.keydown({key,repeat,target:$('game'),preventDefault(){}});
+ const marked=()=>[...$('choices').children].flatMap((b,i)=>b.getAttribute('aria-current')==='true'?[i]:[]);
+ const pending=world.say(null,'Question',['First','Second','Third']);
+ world.performance.now=()=>300;
+ assert.deepEqual(marked(),[0]);
+ send('ArrowRight');assert.deepEqual(marked(),[1]);
+ doc.activeElement=$('line');
+ send('Enter',true);send('Escape');
+ assert.equal(evaluate('dialogOpen'),true);
+ assert.deepEqual(marked(),[1]);
+ send('Enter');assert.equal(await pending,1);
+
+ const next=world.say(null,'Another question',['First','Second','Third']);
+ world.performance.now=()=>600;
+ assert.deepEqual(marked(),[0]);
+ send('ArrowRight');assert.deepEqual(marked(),[1]);
+ doc.activeElement=$('portrait');
+ send('ArrowDown');assert.deepEqual(marked(),[2]);
+ $('choices').children[0].click();
+ assert.equal(await next,0,'an explicit tap can still choose a different reply');
 });
 
 test('repeated digits cannot commit an answer even after the dialogue input delay',async()=>{

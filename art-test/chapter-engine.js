@@ -409,7 +409,12 @@ function say(name,text,choices=null){
  $('line').textContent=text;
  $('dialog').classList.toggle('has-choices',!!choices);
  $('choices').replaceChildren();$('close').hidden=!!choices;$('dialog').hidden=false;$('prompt').hidden=true;
- if(choices)choices.forEach((text,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+text;b.onclick=()=>finishDialog(i);$('choices').append(b);});
+ if(choices)choices.forEach((text,i)=>{
+  const b=document.createElement('button');b.textContent=(i+1)+'. '+text;
+  // A tap on the question or portrait can move DOM focus off the answers.
+  b.onfocus=()=>{for(const item of $('choices').children)item.setAttribute('aria-current',String(item===b));};
+  b.onclick=()=>finishDialog(i);$('choices').append(b);
+ });
  canvas.scrollIntoView({block:'nearest'});
  (choices?$('choices').firstChild:$('close')).focus({preventScroll:true});
  return new Promise(r=>dialogResolve=r).then(v=>{if(token!==epoch)throw CANCEL;return v;});
