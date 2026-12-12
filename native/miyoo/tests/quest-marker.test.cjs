@@ -175,6 +175,34 @@ test('the guide preserves the completed boat, Tathlum journal, planning map and 
  assert.equal(a.files().primary,file);
 });
 
+test('the tailor exit compass leads out of the crowd even one tile before the wall',async()=>{
+ const a=saved('checkpoint-chapter36-v38.json');
+ await a.run(`(async()=>{
+  for(const id of ['egorianFountainVision','egorianFountainMeeting','egorianScoutTailor','egorianObserveShop',
+   'egorianObserveHome','egorianObserveSchools','egorianTailorReport','egorianCarryOutOrders','egorianSeeTailorAftermath'])
+    await chapterInteract(id);
+  for(const b of [2,2,2,0,0,3,3])await key(b);
+ })()`);
+ assert.deepEqual(ids(a),['egorianDepartForRemesiana']);
+ const bearing=()=>{
+  guideTap(a,9);
+  const text=guideFrame(a).filter(([x])=>x===461).map(row=>row[2]);
+  guideTap(a,5);
+  return text;
+ };
+ assert.equal(a.evaluate("units[0].x+','+units[0].y"),'184,312');
+ assert.deepEqual(bearing(),['Start with','Left']);
+ await a.run('key(2)');
+ const before=a.evaluate('JSON.stringify(capture())');
+ assert.deepEqual(bearing(),['Start with','Left > Down']);
+ assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+ await a.run('key(2)');await a.run('key(1)');
+ assert.deepEqual(bearing(),['Start with','Down > Right']);
+ await a.run("(async()=>{await key(1);for(let i=0;i<26&&!nearPoint();i++)await key(3);})()");
+ assert.equal(a.evaluate('nearPoint()?.id'),'egorianDepartForRemesiana');
+ assert.deepEqual(bearing(),['In reach','Close, then A']);
+});
+
 test('the compass routes around the blocked grove entrance, then confirms the interaction',async()=>{
  const a=saved('checkpoint-chapter56-v58.json');
  const s=JSON.parse(a.files().primary);

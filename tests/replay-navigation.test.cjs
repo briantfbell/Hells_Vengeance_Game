@@ -1260,6 +1260,22 @@ test('the battle dock leaves HP to live badges during an action and honors hidde
  assert.ok(label.disabled);
 });
 
+test('a clear first tile must not lead back into a dead end on the quest map',()=>{
+ const world=campaign(),load=vm.runInContext('('+inspect+')',world);
+ for(const [name,x,y,label] of [
+  ['egorian-tailor-departure',184,312,'Left'],
+  ['egorian-tailor-departure',168,312,'Left then Down'],
+  ['egorian-tailor-departure',152,312,'Down'],
+  ['egorian-excruciation-charges',472,168,'Right'],
+  ['egorian-excruciation-charges',488,168,'Right then Down']
+ ]){
+  assert.deepEqual([...load(world.replaySections().find(s=>s.id===name))],[]);
+  world.position={x,y};
+  const result=vm.runInContext("fieldDetour(position,QuestGuide.current().target,(x,y,f)=>passable(...cell(x,y),scene,f))",world);
+  assert.equal(result?.label,label,name+' '+x+','+y);
+ }
+});
+
 test('blocked quest bearings give the opening steps to an interaction, including both Barrowood bends',()=>{
  const world=campaign(),load=vm.runInContext('('+inspect+')',world);
  for(const [id,label] of [['barrow-grove','Right then Up'],['covenant-road','Right then Up'],['egorian-tailor-departure','Down then Right'],['streets',null]]){

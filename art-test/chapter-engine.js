@@ -2329,7 +2329,7 @@ function bindWalkButton(button){
  for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>keys.delete(direction));
 }
 document.querySelectorAll('[data-dir]').forEach(bindWalkButton);
-// Check only a blocked compass bearing. A marker can hang over a wall
+// A clear first step can lead into a pocket. A marker can hang over a wall
 // or an actor, so finish at a tile that offers that exact interaction.
 function fieldDetour(actor,point,canStand){
  const x=actor.step?.tx??actor.x,y=actor.step?.ty??actor.y;
@@ -2338,7 +2338,7 @@ function fieldDetour(actor,point,canStand){
  const h=Math.abs(dx)>Math.abs(dy)*.4142?Math.sign(dx):0;
  const v=Math.abs(dy)>Math.abs(dx)*.4142?Math.sign(dy):0;
  const feet=worldActorFootprints();
- if((!h||canStand(x+16*h,y,feet))&&(!v||canStand(x,y+16*v,feet)))return null;
+ const open=(!h||canStand(x+16*h,y,feet))&&(!v||canStand(x,y+16*v,feet));
 
  // One bounded breadth-first search on the 40 by 25 field. Backtrack
  // to the first two steps without changing the player's walking queue.
@@ -2346,6 +2346,9 @@ function fieldDetour(actor,point,canStand){
  const start=(x-8)/16+(y-8)/16*40;
  parent.fill(-1);parent[start]=start;queue[0]=start;
  const dirs=[[1,0,'Right'],[-1,0,'Left'],[0,1,'Down'],[0,-1,'Up']];
+ // Prefer a direct step on equally short paths, keeping ordinary bearings.
+ const toward=([a,b])=>a*h+b*v;
+ if(open)dirs.sort((a,b)=>toward(b)-toward(a));
  const direction=delta=>dirs.find(([a,b])=>a+40*b===delta);
  let size=1;
  for(let i=0;i<size;i++){
@@ -2361,6 +2364,7 @@ function fieldDetour(actor,point,canStand){
     let next=index,then=null;
     while(parent[next]!==start){then=next;next=parent[next];}
     const first=direction(next-start),second=then===null?null:direction(then-next);
+    if(open&&toward(first)>0)return null;
     return {dx:first[0],dy:first[1],label:first[2]+(second&&first!==second?' then '+second[2]:'')};
    }
    queue[size++]=index;
