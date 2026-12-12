@@ -894,7 +894,8 @@
   const next=currentCue();
   if(next==='combat'&&battle!==lastBattle){variant=(variant+1)%3;lastBattle=battle;}
   if(next!==mode){mode=next;failedCue='';}
-  const selected=mode==='combat'?'combat-'+(variant+1):mode;
+  let selected=mode==='combat'?'combat-'+(variant+1):mode;
+  if(next==='vyre_wish_room'&&window.VyreWish?.wishStarted?.())selected='sanctuary';
   const path=failedCue!==selected&&window.MUSIC_TRACKS?.[selected];
   let cue=path?selected:aliases[selected]||selected;
   if(!path&&!themes[cue]&&cue!=='title')cue=cue==='silver-star-battle'?'combat-1':'ambient';

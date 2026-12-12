@@ -104,5 +104,8 @@ window.VyreWish=(()=>{
   updateObjective();
   return true;
  }
- return {install,load,mapImage,roster,points,target,goal,npcs,effects,interact};
+ // Let the first sparks start the bells. Continue from the existing save
+ // flag after the light fades, but discard a cast from a previous session.
+ function wishStarted(){return cast?.epoch===epoch||!!quest.vyreBobHealed;}
+ return {install,load,mapImage,roster,points,target,goal,npcs,effects,interact,wishStarted};
 })();

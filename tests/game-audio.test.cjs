@@ -405,3 +405,32 @@ test('Longacre plays the town theme at the hospice and resumes the execution aft
   assert.equal(sources.at(-1).buffer,square);
   assert.equal(Math.round(sources.at(-1).offset*rate),(7*rate+4096)%square.length);
 });
+
+test('the Wish borrows one sanctuary phrase in Vyre, then reuses the field on the road',()=>{
+  const {c,sources,unlock,advance,hide}=browser();
+  let started=false;
+  c.window.VyreWish={wishStarted:()=>started};
+  c.scene='vyre_wish_room';
+  unlock();
+  advance(.3);
+  const field=sources[0];
+  assert.equal(field.buffer.length,score('ambient').periodSamples);
+  started=true;
+  advance(.02);
+  advance(.3);
+  const bells=sources.at(-1);
+  const plan=score('sanctuary'),expected=synth(plan.notes,plan.periodSamples);
+  assert.equal(bells.buffer.length,expected.length);
+  assert.ok(bells.buffer.getChannelData(0).every((v,i)=>v===expected[i]));
+  assert.ok(field.stopped);
+  hide(true);
+  hide(false);
+  advance(4);
+  assert.equal(sources.length,2);
+  c.scene='barrow_road';
+  advance(.05);
+  advance(.3);
+  assert.ok(bells.stopped);
+  assert.equal(sources.length,3);
+  assert.equal(sources.at(-1).buffer,field.buffer);
+});

@@ -86,3 +86,33 @@ test('St Ilnius sounds the basin once when the head begins sinking, retaining th
     assert.equal(a.evaluate('errors.length'),0);
   }
 });
+
+test('Vyre waits for the Wish, keeps the bells through a reload and leaves them in the room',async()=>{
+  const primary=JSON.stringify(require('./fixtures/checkpoint-chapter55-v57.json'));
+  for(const reduced of [false,true]){
+    const a=createSession({primary});
+    a.evaluate('resume();reduce.matches='+reduced);
+    await a.run(`(async()=>{
+      await chapterInteract('vyreWishDepart');
+      await chapterInteract('vyreWishRequest');
+      check(save(true)&&quest.vyreWishGranted&&!quest.vyreBobHealed,'granted Wish saved');
+      await walkNear('vyreWishUse');
+      await key(4);
+      check(dialogOpen&&nativeMusicCue()==='ambient','the line still belongs to the field');
+      await key(4);
+      check(VyreWish.nativeStage().cast?.epoch===epoch&&!quest.vyreBobHealed,'before the rise');
+      check(nativeMusicCue()==='sanctuary','the first sparks bring the bells');
+      resume();
+      check(nativeMusicCue()==='ambient','a cancelled cast does not survive resume');
+      await chapterInteract('vyreWishUse');
+      check(quest.vyreBobHealed&&nativeMusicCue()==='sanctuary','the light has faded');
+      resume();
+      check(quest.vyreBobHealed&&nativeMusicCue()==='sanctuary','resume before the reply');
+      await chapterInteract('vyreWishHearBob');
+      check(quest.vyreWishComplete&&nativeMusicCue()==='sanctuary','keep the phrase');
+      await chapterInteract('barrowDepart');
+      check(scene==='barrow_road'&&nativeMusicCue()==='ambient','the next journey');
+    })()`);
+    assert.equal(a.evaluate('errors.length'),0);
+  }
+});
