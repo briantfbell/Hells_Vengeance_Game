@@ -108,7 +108,8 @@ function drawCombatActor(u) {
   const opening=window.IlniusFountain?.openingPose(u);if(opening){if(!extra||!Number.isInteger(opening.frame)||opening.frame<0||opening.frame>2||![opening.dx,opening.dy,opening.tilt].every(Number.isFinite)||opening.tilt!==0)throw Error('Unsupported native Ilnius opening pose');const cell=extra.cell;Native.blit(extra.atlas,Math.round(v.x+opening.dx-cell/2),Math.round(v.y+opening.dy-cell),opening.frame*cell,extra.row*cell,cell,cell,!reduce.matches&&u.flash>0?166:255);return;}
   const a = battle?.animation,
     pose = actionPose(u),
-    acting = a?.actor === u && (["attack", "special", "mend"].includes(a.type)||u.id==='parnoneryx'&&a.type==='parnoneryx_breath');
+    storyCast = NativeArtParity.storyCast(u,a),
+    acting = storyCast || a?.actor === u && (["attack", "special", "mend"].includes(a.type)||u.id==='parnoneryx'&&a.type==='parnoneryx_breath');
   let atlas = extra?.atlas||"combatants",
     f = reduce.matches?0:(NATIVE_ART.idleCycles[u.id] || [0, 1, 0, 2])[
       Math.floor((clock + (u.idleOffset ?? row * 0.17)) / 0.52) % (NATIVE_ART.idleCycles[u.id]?.length||4)
@@ -119,13 +120,13 @@ function drawCombatActor(u) {
     atlas = "actions";
     r = { freya: 0, jamal: 1, guapo: 2, jason: 3, draymus: 4, reese:8 }[u.id];
     if (u.id === "freya" && inventory.equipped.freya === "scimitar") r = 5;
-    if (
-      a.type === "mend" ||
-      (a.type === "special" && ["jason", "draymus"].includes(u.id))
-    )
+    if (storyCast || a.type === "mend" || (a.type === "special" && ["jason", "draymus"].includes(u.id)))
       r = u.id === "jason" ? 6 : 7;
     f = NativeCombatUI.actorFrame(a);
-    if(u.id==='reese'&&a.target&&reeseAim(v,battlePosition(a.target),true).left){
+    if (storyCast && f < 2 && a.target && battlePosition(a.target).x < v.x) {
+      atlas = "jason-combat-cast-left";
+      r = 0;
+    } else if(u.id==='reese'&&a.target&&reeseAim(v,battlePosition(a.target),true).left){
       atlas='reese-left-actions';
       r=0;
     }

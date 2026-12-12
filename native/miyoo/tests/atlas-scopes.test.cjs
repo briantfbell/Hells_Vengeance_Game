@@ -18,7 +18,7 @@ test('every generated combat model keeps its standing and fallen rows resident',
     for(const name of [model.atlas,model.proneAtlas].filter(Boolean))
       assert.equal(scope(name),'ATLAS_COMBAT',name);
   }
-  for(const name of ['reese-left-actions','fallen-adversaries','actions','effects','combatants',
+  for(const name of ['reese-left-actions','jason-combat-cast-left','fallen-adversaries','actions','effects','combatants',
                       'parity-combat-church-weapons','parity-combat-unarmed','chapter-65-combat-bruce-blink'])
     assert.equal(scope(name),'ATLAS_COMBAT',name);
 });

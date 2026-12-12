@@ -192,6 +192,58 @@ test('queued A cannot spend an unseen attack, target change or potion before the
   assert.ok(a.evaluate('hp.guapo>14 && potions===1'));
 });
 
+test('Jason aims Dismissal and Invisibility Purge left and recovers with his Lucerne',async()=>{
+ for(const [save,steps,type] of [
+  ['28-v30',['senaraWagonRoad','senaraWagonStop','senaraWagonFight'],'dismissal'],
+  ['32-v34',['aregoFexAmbush'],'purge']
+ ]){
+  const app=createSession({primary:fs.readFileSync(__dirname+'/fixtures/checkpoint-chapter'+save+'.json','utf8')});
+  const frames=new Set(),reduced=new Set();
+  const bounds=app.context.Native.spriteBounds('jason-combat-cast-left',0,128,2);
+  assert(bounds.left>0&&bounds.right<128&&bounds.top>0&&bounds.bottom<128);
+  app.context.Native.observeCast=(actor,spell,still)=>{
+   assert.equal(actor,'jason');assert.equal(spell,type);
+   const draws=app.drawing().filter(d=>d.op==='blit');
+   assert.equal(draws.length,1);
+   const [atlas,,,dx,dy,w,h]=draws[0].args;
+   if(atlas==='parity-combat-church-weapons'){
+    assert.deepEqual([dx,dy,w,h],[384,192,192,192]);
+    assert(!still);
+    frames.add('ready');
+   }else{
+    assert.equal(atlas,'jason-combat-cast-left');
+    assert.deepEqual([dy,w,h],[0,128,128]);
+    (still?reduced:frames).add(dx/128);
+   }
+  };
+  app.evaluate(`resume();
+   const previousPause=pause;
+   pause=async function(){
+    await previousPause();
+    const a=battle?.animation;
+    if(!a||a.type!==${JSON.stringify(type)})return;
+    const original=reduce.matches;
+    for(const still of [false,true]){
+     reduce.matches=still;
+     Native.scope('combat');
+     drawCombatActor(a.actor);
+     Native.observeCast(a.actor.id,a.type,still);
+    }
+    reduce.matches=original;
+   };`);
+  await app.run(`(async()=>{for(const id of ${JSON.stringify(steps)})await chapterInteract(id)})()`);
+  assert.equal(app.evaluate('activeUnit().id'),'jason');
+  const uses=app.evaluate('uses.jason');
+  await app.run("chooseAction('special')");
+  assert.deepEqual([...frames],[0,1,'ready'],type);
+  assert.deepEqual([...reduced],[1],type);
+  assert.equal(app.evaluate('uses.jason'),uses);
+  assert.ok(app.evaluate(type==='dismissal'
+   ? "!battle.scripted&&battle.enemies.length===3&&battle.enemies.every(u=>u.id==='fastness_paladin')"
+   : "activeUnit().id==='reese'&&battle.enemies.slice(0,2).every(u=>u.opacity===1)"));
+ }
+});
+
 test('combat captions follow the active hit, miss and capped heal before history advances',async()=>{
  for(const action of ['hit','miss','potion']){
   const app=await church(),seen=[];

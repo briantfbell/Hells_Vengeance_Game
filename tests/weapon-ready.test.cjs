@@ -7,3 +7,33 @@ test('upgraded weapon ready poses move, preserve their attack frame, and stop wh
  w.reduce.matches=true;time=0;const a=capture('freya');time=1;assert.deepEqual(capture('freya').calls,a.calls);
  const actor={id:'freya'};w.battle.animation={actor,type:'attack',start:0,duration:1000};const g={save(){},restore(){},translate(){},rotate(){},drawImage(...v){this.frame=v[1];}};w.reduce.matches=false;time=.1;w.CombatArt.actor(g,actor,{x:200,y:300,height:110});assert.equal(g.frame,w.CHURCH_WEAPON_FRAMES.freya.frames[0].x);
 });
+test('Jason aims scripted spells at the target and recovers with the equipped weapon',()=>{
+ let time=0;
+ const actor={id:'jason'},target={x:275};
+ const w={window:null,CORE:['jason'],hp:{jason:20},inventory:{equipped:{jason:'lucerne'}},
+  reduce:{matches:false},performance:{now:()=>time},battle:{},battlePosition:u=>u,
+  actionPose:()=>({dx:0,dy:0,tilt:0}),art:{'church-weapons-packed-v1.png':'lucerne','cast-party-v1.png':'spell'}};
+ w.window=w;vm.createContext(w);
+ const script=name=>fs.readFileSync(path.join(__dirname,'../art-test',name+'.js'),'utf8');
+ vm.runInContext(script('church-cast').match(/window\.CHURCH_WEAPON_FRAMES=.*;/)[0],w);
+ vm.runInContext(script('combat-art-frames'),w);vm.runInContext(script('combat-art'),w);
+ function frame(at){
+  time=at;
+  const g={save(){},restore(){},translate(){},rotate(){},scale(x){this.left=x===-1;},drawImage(src,x){this.pose=[src,x,!!this.left];}};
+  assert(w.CombatArt.actor(g,actor,{x:266,y:322,height:110}));
+  return g.pose;
+ }
+ for(const type of ['dismissal','purge']){
+  w.battle.animation={actor,target,type,start:0,duration:1000};
+  target.x=275;w.inventory.equipped.jason='lucerne';
+  assert.deepEqual(frame(120),['spell',0,false]);
+  assert.deepEqual(frame(400),['spell',512,false]);
+  target.x=100;
+  assert.deepEqual(frame(400),['spell',512,true]);
+  assert.deepEqual(frame(620),['lucerne',w.CHURCH_WEAPON_FRAMES.jason.frames[2].x,false]);
+  w.reduce.matches=true;
+  assert.deepEqual(frame(900),['spell',512,true]);
+  w.reduce.matches=false;w.inventory.equipped.jason='mace';
+  assert.deepEqual(frame(720),['spell',1024,false]);
+ }
+});

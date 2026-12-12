@@ -1,6 +1,7 @@
 /* Source equipment/context presentation only. Combat rules own all state. */
 window.NativeArtParity=(()=>{
  const enlarged=kind=>['church_hall','church_sanctuary','church_allamar'].includes(kind);
+ const storyCast=(u,a)=>a?.actor===u&&u.id==='jason'&&(a.type==='dismissal'||a.type==='purge');
  function actor(u){
   if(!battle||!inventory||!CORE.includes(u.id)||hp[u.id]===0)return false;
   const data=NATIVE_ART.parityArt;if(!data)return false;
@@ -13,9 +14,11 @@ window.NativeArtParity=(()=>{
   if(window.SouthRoad?.lance(u.id,battle.kind)||u.id==='freya'&&window.EgorianExecution?.freyaCombat())return false;
   const expected={freya:'naginata',jason:'lucerne',jamal:'kukri'}[u.id];if(!expected||inventory.equipped[u.id]!==expected)return false;
   const a=battle.animation,acting=a?.actor===u&&['attack','special','mend','dismissal','purge'].includes(a.type),casting=acting&&(['mend','dismissal','purge'].includes(a.type)||a.type==='special'&&['jason','draymus'].includes(u.id));
-  if(casting)return false;
+  // Jason returns to his Lucerne stance at contact in the two scripted casts.
+  const phase=reduce.matches?.55:actionPhase(a);
+  if(casting&&!(storyCast(u,a)&&phase>=.62))return false;
   const height=u.id==='freya'&&enlarged(battle.kind)?145:110,m=data.churchWeapons[u.id]?.[height];if(!m)return false;
-  const phase=reduce.matches?.55:actionPhase(a),frame=acting?(phase<.25?0:phase<.62?1:2):2;
+  const frame=acting?(phase<.25?0:phase<.62?1:2):2;
   const weight=acting||reduce.matches?0:[0,1,0,-1][Math.floor((clock+Math.max(0,CORE.indexOf(u.id))*.17)/.52)%4],b=m.bounds[frame];
   const x=Math.max(4+b.left,Math.min(636-b.right,v.x+pose.dx+weight)),y=v.y+pose.dy+(weight?-1:0);
   Native.blit(m.atlas,Math.round(x-m.cell/2),Math.round(y-(m.cell-1)),frame*m.cell,m.row*m.cell,m.cell,m.cell,u.flash>0&&!reduce.matches?166:255);return true;
@@ -35,5 +38,5 @@ window.NativeArtParity=(()=>{
   const m=NATIVE_ART.parityArt?.viggoWorld;if(!m)return false;
   Native.blit(m.atlas,Math.round(u.x-(m.width+m.cell)/2),Math.round(u.y+40-m.cell/2),0,0,m.cell,m.cell,Math.round((u.opacity??(u.pose==='prone'?1:.65))*255));return true;
  }
- return Object.freeze({actor,fallen,world,enlarged});
+ return Object.freeze({actor,fallen,world,enlarged,storyCast});
 })();
