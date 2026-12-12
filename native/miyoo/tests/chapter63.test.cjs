@@ -9,6 +9,47 @@ test('flight moves and fades actual party objects plus unknown woman, and cancel
 test('real lifted, breached and unknown-woman checkpoints resume all source phases without healing or new combat',async()=>{let a=start();const resources=a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})');await lifted(a);for(const next of ['molthuneBreach','molthuneEscape','molthuneFlyOut','molthuneMeetVioletta','molthunePapers']){assert.equal(a.evaluate('save(true)'),true);const raw=a.evaluate('JSON.stringify(capture())');a=start(a.files().primary);assert.equal(a.evaluate('JSON.stringify(capture())'),raw);assert.equal(a.evaluate('MolthuneCoffin.target().id'),next);await a.run('chapterInteract('+JSON.stringify(next)+')');}assert.equal(a.evaluate('quest.molthuneComplete&&units.length===5&&!battle'),true);assert.equal(a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})'),resources);const complete=JSON.parse(a.files().primary);for(const flag of ['skadiComplete','molthuneReached','molthuneScouted','molthuneBaitSet','molthuneCoffinLifted','molthuneBreach','molthuneEscaped','molthuneIntroduced']){const s=structuredClone(complete);s.quest[flag]=false;assert.equal(valid(a,s),false,flag);}const wrong=structuredClone(complete);wrong.scene='molthune_remorhaz_slope';assert.equal(valid(a,wrong),false);const nonboolean=structuredClone(complete);nonboolean.quest.molthuneFlightReady=1;assert.equal(valid(a,nonboolean),false);});
 test('reduced-motion source skips scout/flight animation and still leaves remorhaz alive and woman safe',async()=>{const a=start();a.evaluate('reduce.matches=true');const resources=a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})');await lifted(a);assert.equal(a.evaluate('MolthuneCoffin.nativeStage().scout'),null);await a.run("(async()=>{for(const id of ['molthuneBreach','molthuneEscape','molthuneFlyOut','molthuneMeetVioletta','molthunePapers'])await chapterInteract(id);})()");assert.equal(a.evaluate('quest.molthuneComplete&&!battle&&MolthuneCoffin.nativeStage().flight===null'),true);assert.equal(a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})'),resources);assert.equal(a.evaluate('errors.length'),0);});
 
+test('the flight cargo clears the carrier and the formation parts for the woman without moving the party',async()=>{
+ const a=start();await lifted(a);
+ const layer=(above)=>{
+  a.evaluate('Port.render()');
+  const art=a.drawing().filter(d=>d.op==='blit').map(d=>d.args[0]);
+  const coffin='chapter-63-coffin-world';
+  assert.equal(art.filter(id=>id===coffin).length,1);
+  assert(art.includes('walking'));
+  assert(above?art.indexOf(coffin)>art.lastIndexOf('walking'):art.indexOf(coffin)<art.indexOf('walking'));
+ };
+ layer(true);
+ await begin(a,'molthuneBreach','breach');
+ const before=a.evaluate('JSON.stringify(units)');
+ const advance=ms=>a.evaluate('MolthuneCoffin.nativeStage().breach.at=performance.now()-'+ms);
+ advance(700);layer(true);
+ for(const ms of [980,1160,1420,1580,1700,1920,2040]){
+  advance(ms);layer(false);
+  const crowd=JSON.parse(a.evaluate('JSON.stringify(units.map(u=>MolthuneCoffin.scoutPose(u)||u))'));
+  const woman=a.evaluate("MolthuneCoffin.npcs().find(n=>n.id==='pavel_unknown')");
+  assert(crowd.every(u=>Math.hypot(u.x-woman.x,u.y-woman.y)>28),'escape corridor at '+ms);
+  if(ms===1420){
+   const reese=crowd.find(u=>u.id==='reese');
+   assert(a.drawing().some(d=>d.op==='blit'&&d.args[0]==='walking'&&d.args[1]===Math.round(reese.x-32)));
+  }
+ }
+ assert.equal(a.evaluate('JSON.stringify(units)'),before);
+ await a.run('chapterDismiss()');
+ assert(a.evaluate('units.every(u=>MolthuneCoffin.scoutPose(u)===null)'));
+ await a.run("chapterInteract('molthuneEscape')");
+ await begin(a,'molthuneFlyOut','flight');
+ for(const ms of [190,450,690]){
+  a.evaluate('MolthuneCoffin.nativeStage().flight.at=performance.now()-'+ms+';Port.render()');
+  const who=a.evaluate("MolthuneCoffin.npcs().find(n=>n.id==='pavel_unknown')");
+  const pose=a.evaluate("MolthuneCoffin.flightPose(MolthuneCoffin.npcs().find(n=>n.id==='pavel_unknown'))");
+  const lead=a.evaluate('units[0]'),air=a.evaluate('MolthuneCoffin.flightPose(units[0])');
+  assert(Math.abs(who.x+pose.x-lead.x-air.x)>32);
+  assert.equal(pose.y,air.y);assert.equal(pose.opacity,air.opacity);
+  assert(a.drawing().some(d=>d.op==='blit'&&d.args[0]==='chapter-63-violetta-world'&&d.args[1]===who.x+pose.x-32));
+ }
+});
+
 test('the staggered portals recede independently and no longer cover fully arrived wights',async()=>{
  const a=start();await lifted(a);await begin(a,'molthuneBreach','breach');
  function sample(ms){

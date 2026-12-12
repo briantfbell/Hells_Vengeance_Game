@@ -1079,6 +1079,7 @@ function drawChapterWorld(){
   return FortArc.scoutPose(ChurchArc.ritualPose(PoliticalMovement.executionPose(u)));
  });
  for(let u of sortWorldActors(actors)){if(u.id==="freya"&&(LastStand.mountedFinish()||PoliticalMovement.mountedVisible()))continue;u=courtPresentationPose(u);const air=window.MolthuneCoffin?.flightPose(u.party?units.find(original=>original.id===u.id):u)||window.DinyarRecon?.departurePose(u);if(air)u={...u,x:u.x+air.x,y:u.y+air.y,opacity:(u.opacity??1)*air.opacity};if(typeof u.variant==="number")drawCitizen(u);else if(u.party)chapterActor(u,stage,!!air);else drawChapterNPC(u);}
+ if(scene==='molthune_remorhaz_slope')window.MolthuneCoffin?.drawCarry(nativeCanvas());
  window.IlniusFountain?.drawStrike(nativeCanvas());
  if(quest.chapter3)drawChapterThreeProps();
  KantariaArc.drawCell(nativeCanvas(),true);

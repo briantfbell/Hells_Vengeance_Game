@@ -22,7 +22,7 @@ window.MolthuneCoffin=(()=>{
     {id:'molthuneScout',x:408,y:248,marker:{x:430,y:145},label:'Scout the box as Reese'},
     {id:'molthuneBait',x:200,y:256,label:'Animate the bear and set the diversion'},
     {id:'molthuneLift',x:432,y:216,marker:{x:430,y:145},label:'Lift the travel coffin'},
-    {id:'molthuneBreach',x:328,y:336,label:'Carry the coffin beyond the dragon’s ward'},
+    {id:'molthuneBreach',x:328,y:336,marker:{x:328,y:336},label:'Carry the coffin beyond the dragon’s ward'},
     {id:'molthuneEscape',speaker:unknown,x:440,y:232,label:'Reach the woman by the shelter'},
     {id:'molthuneFlyOut',x:328,y:376,marker:{x:328,y:378},label:'Fly clear of the lower pass'}
    ]
@@ -102,7 +102,25 @@ window.MolthuneCoffin=(()=>{
   return scout?.epoch===epoch?Math.min(1,(performance.now()-scout.at)/scoutDuration):0;
  }
  function scoutPose(unit){
-  if(scene!==slope||unit.id!=='reese'||quest.molthuneScouted||scout?.epoch!==epoch)return null;
+  if(scene!==slope)return null;
+  if(breach?.epoch===epoch&&!quest.molthuneBreach&&!reduce.matches){
+   // Make room along the line from the falling coffin to the shelter.
+   const p=ambushProgress(),apart=phase(p,.10,.39),back=phase(p,.76,1);
+   if(apart<=back)return null;
+   const step=apart<1||back>0,anim=step?(apart+back)*.6:0;
+   // In the narrow pass below the drop, move as one line to the left.
+   if(unit.y>=320){
+    const room=units.reduce((gap,u)=>u.y>=320?Math.min(gap,u.x-296):gap,44);
+    return {...unit,x:unit.x-room*(apart-back),y:unit.y+(392-unit.y)*.18*(apart-back),
+     dir:room?(apart<1?'left':'right'):(apart<1?'down':'up'),step,anim};
+   }
+   const lane=phase(droppedCoffin[1]-unit.y,0,droppedCoffin[1]-hutCover[1]);
+   const center=droppedCoffin[0]+(hutCover[0]-droppedCoffin[0])*lane;
+   const side=unit.x<center?-1:1;
+   return {...unit,x:unit.x+side*44*(apart-back),dir:side*(apart<1?1:-1)<0?'left':'right',
+    step,anim};
+  }
+  if(unit.id!=='reese'||quest.molthuneScouted||scout?.epoch!==epoch)return null;
   const progress=reduce.matches?1:scoutProgress();
   const back=Math.max(0,(progress-.16)/.84);
   const [x,y]=scoutCover;
@@ -114,13 +132,30 @@ window.MolthuneCoffin=(()=>{
   if(scene!==slope||flight?.epoch!==epoch||reduce.matches)return null;
   if(unit.id!==unknown&&!units.includes(unit))return null;
   const progress=Math.min(1,(performance.now()-flight.at)/flightDuration);
-  return {x:Math.round(36*progress),y:-Math.round(84*progress**1.5),opacity:Math.min(1,2.5*(1-progress))};
+  // Bank beside the company as she lifts off. Keep her waiting footprint.
+  let bank=0;
+  if(unit.id===unknown){
+   let side=units[0].x>unit.x?-1:1;
+   if(units.some(u=>Math.abs(u.y-unit.y)<40&&(u.x-unit.x)*side>0&&(u.x-unit.x)*side<85))side=-side;
+   bank=side*62*(1-(1-phase(progress,0,.36))**2);
+  }
+  return {x:Math.round(36*progress+bank),y:-Math.round(84*progress**1.5),opacity:Math.min(1,2.5*(1-progress))};
  }
  function drawProp(g,source,x,y,width){
   const im=art[source];
   if(!im)return;
   const height=width*im.height/im.width;
   g.drawImage(im,Math.round(x-width/2),Math.round(y-height),width,height);
+ }
+ // Keep the load across the carrier's arms, in front of the walking sprites
+ // until it reaches the snow. Its resting pose stays behind the actors.
+ function drawCarry(g){
+  if(scene!==slope||!quest.molthuneCoffinLifted||quest.molthuneBreach||!units[0])return;
+  const drop=phase(ambushProgress(),.23,.41);
+  if(drop===1)return;
+  const carrier=scoutPose(units[0])||units[0];
+  const x=carrier.x+9,y=carrier.y-2;
+  drawProp(g,coffinArt,x+(droppedCoffin[0]-x)*drop,y+(droppedCoffin[1]-y)*drop,coffinWidth);
  }
  function effects(g,t){
   if(scene!==slope)return;
@@ -139,10 +174,6 @@ window.MolthuneCoffin=(()=>{
   const progress=ambushProgress(),drop=phase(progress,.23,.41);
   if(!quest.molthuneCoffinLifted)drawProp(g,coffinArt,...coffin,coffinWidth);
   else if(drop===1)drawProp(g,coffinArt,...droppedCoffin,coffinWidth);
-  else if(units[0]){
-   const carrier=units[0],x=carrier.x+(carrier.dir==='left'?-24:24),y=carrier.y-14;
-   drawProp(g,coffinArt,x+(droppedCoffin[0]-x)*drop,y+(droppedCoffin[1]-y)*drop,coffinWidth);
-  }
   const opening=phase(progress,0,.19);
   if(opening===0)return;
   for(const [i,{x,y}] of portals.entries()){
@@ -255,5 +286,5 @@ window.MolthuneCoffin=(()=>{
   updateObjective();
   return true;
  }
- return {install,load,mapImage,roster,points,target,goal,npcs,effects,scoutPose,flightPose,interact};
+ return {install,load,mapImage,roster,points,target,goal,npcs,effects,drawCarry,scoutPose,flightPose,interact};
 })();

@@ -2230,6 +2230,17 @@ test('Molthune consumes the bear distraction and gates Violetta’s rescue behin
  assert(!items().includes('polar_bear_carcass'));
  await step('molthuneLift');
  assert(items().includes('nidal_travel_coffin'));
+ const cast=[['freya',376,312],['jamal',360,264],['jason',344,328],['draymus',328,280],['reese',392,264]]
+  .map(([id,x,y])=>({id,x,y,dir:'left'}));
+ w.units=structuredClone(cast);
+ w.art['molthune-coffin-v1.png']={width:54,height:40};
+ const cargo=[],g={drawImage:(...args)=>cargo.push(args)};
+ w.MolthuneCoffin.effects(g,0);
+ assert.equal(cargo.length,0,'the lifted coffin no longer draws behind the company');
+ w.MolthuneCoffin.drawCarry(g);
+ assert.equal(cargo.length,1);
+ assert(cargo[0][1]<cast[0].x&&cargo[0][1]+cargo[0][3]>cast[0].x);
+ assert.equal(cargo[0][2]+cargo[0][4],cast[0].y-2);
  w.reduce.matches=false;
  let breachClock=0;
  w.performance.now=()=>breachClock;
@@ -2243,9 +2254,17 @@ test('Molthune consumes the bear distraction and gates Violetta’s rescue behin
   breachClock=duration*.65;
   const escaping=w.MolthuneCoffin.npcs().find(n=>n.id==='pavel_unknown');
   assert(escaping.x>347&&escaping.x<456&&escaping.y>200&&escaping.y<305);
+  const posed=w.units.map(u=>w.MolthuneCoffin.scoutPose(u)||u);
+  assert(posed.every(u=>Math.hypot(u.x-escaping.x,u.y-escaping.y)>30));
+  assert(posed[2].x>=288&&posed[2].y<400,'Jason steps within the narrow pass');
+  cargo.length=0;
+  w.MolthuneCoffin.drawCarry(g);
+  assert.equal(cargo.length,0,'the dropped coffin has returned to the snow layer');
   w.reduce.matches=true;
   const still=w.MolthuneCoffin.npcs().find(n=>n.id==='pavel_unknown');
   assert.deepEqual([still.x,still.y],[456,200]);
+  assert(w.units.every(u=>w.MolthuneCoffin.scoutPose(u)===null));
+  assert.deepEqual(w.units,cast);
  };
  await step('molthuneBreach');
  w.delay=async()=>{};
@@ -2267,7 +2286,12 @@ test('Molthune consumes the bear distraction and gates Violetta’s rescue behin
  w.delay=async duration=>{
   now=duration/2;
   assert(w.MolthuneCoffin.flightPose(w.units[0]).y<0);
-  assert(w.MolthuneCoffin.flightPose({id:'pavel_unknown'}).y<0);
+  const woman=w.MolthuneCoffin.npcs().find(n=>n.id==='pavel_unknown');
+  assert.deepEqual([woman.x,woman.y],[352,355]);
+  const takeoff=w.MolthuneCoffin.flightPose(woman);
+  assert(takeoff.y<0);
+  assert(takeoff.x>w.MolthuneCoffin.flightPose(w.units[0]).x,'bank right when Jason occupies the left side');
+  assert.deepEqual(w.units,cast);
   assert.equal(w.MolthuneCoffin.flightPose({id:'molthune_wight'}),null);
   w.reduce.matches=true;
   assert.equal(w.MolthuneCoffin.flightPose(w.units[0]),null);

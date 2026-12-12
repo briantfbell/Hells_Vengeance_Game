@@ -189,6 +189,31 @@ test('Party and dialogue follow the current clothes, with whole figures and unch
  assert.match(read('handheld-ui.js'),/drawPartyArt\(\$\('pause-portrait'\),id\)/);
 });
 
+test('airborne companions leave no opaque ground bars during either Molthune departure',()=>{
+ const w=harness(),marks=[],actor=Object.freeze({id:'draymus',x:296,y:280,dir:'down'});
+ const frame={x:0,y:0,w:20,h:55,anchorX:10};
+ Object.assign(w,{scene:'molthune_remorhaz_slope',CORE:[actor.id],drawables:[actor],t:0,
+  sheets:{draymus:'walking'},PARTY_FRAMES:{draymus:{frames:[frame],maxHeight:55}},
+  paintScenePixel:(...args)=>marks.push(args),walkingGlints(){},
+  SkadiParley:{feastPose:()=>null},CourtArc:{escapePose:()=>null}});
+ vm.runInContext(segment('function walkingShadow(','function drawNPC(')+
+  'function paint(){'+segment(' for(const u of drawables){',' window.FieldLight?.foreground(ctx,scene);')+'}',w);
+ for(const route of ['flight','departure']){
+  w.scene=route==='flight'?'molthune_remorhaz_slope':'molthune_waystation';
+  for(const opacity of [1,.5,0,null]){
+   const air=opacity===null?null:{x:0,y:-10,opacity};
+   w.MolthuneCoffin.flightPose=()=>route==='flight'?air:null;
+   w.DinyarRecon.departurePose=()=>route==='departure'?air:null;
+   w.MolthuneCoffin.drawCarry=()=>{};
+   marks.length=w.calls.length=0;
+   w.paint();
+   assert.equal(w.calls.length,1);
+   assert.equal(marks.length,air?0:3);
+   assert.equal(w.ctx.globalAlpha,1);
+  }
+ }
+});
+
 test('lamplight is confined to the right costumes and clear, grounded poses',()=>{
  const w=harness(),marks=[];
  vm.runInContext(segment('const LAMPLIGHT=','function walkingShadow('),w);
