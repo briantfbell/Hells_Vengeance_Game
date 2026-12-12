@@ -30,7 +30,7 @@ window.DinyarRecon=(()=>{
   scenes[nidal]={
    name:'Nidal · Arrival Court',image:nidalArt,spawn:[328,344],blocks:[],
    walk:[{x:144,y:160,w:352,h:160},{x:240,y:320,w:160,h:80}],lights:[],
-   points:[{id:'nidalConsult',speaker:'violetta',x:328,y:224,label:'Ask Violetta to find a physician'}]
+   points:[{id:'nidalConsult',speaker:'violetta',x:328,y:223,label:'Ask Violetta to find a physician'}]
   };
   scenes[ridge]={
    name:'Isger · Citadel Dinyar',image:ridgeArt,spawn:[328,344],blocks:[],

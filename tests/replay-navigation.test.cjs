@@ -757,6 +757,33 @@ test('on-screen directions preserve sub-frame taps, continuous holds and cancell
  assert.equal(read('path.length'),0,'a direction interrupts the pending click path');
 });
 
+test('north approaches stop within speaking range of the Wight Mother, Skadi, Violetta and Bruce',async()=>{
+ // At the old anchors each stop measured exactly 56 px. The next step
+ // south is occupied, and interaction requires strictly less than 56.
+ for(const [id,legs,x,y,point,speaker] of [
+  ['darkrain-mother',[[2,1],[0,13],[3,1]],328,152,'darkrainMeetMother','draymus'],
+  ['skadi-approach',[[0,6],[2,8]],328,152,'skadiParley','skadi'],
+  ['dinyar-nidal',[[2,1],[0,11],[3,1]],328,168,'nidalConsult','draymus'],
+  ['ilnius-bruce',[[0,9],[3,8]],456,216,'ilniusMeetBruce','bruce']
+ ]){
+  const events={},w=campaign(events),run=code=>vm.runInContext(code,w);
+  w.checkpoint=w.replayCheckpoint(w.replaySections().find(s=>s.id===id));
+  run('ready=true;introOpen=false;({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=checkpoint);applyProgression();seedParty(checkpoint.position.x,checkpoint.position.y)');
+  const press=key=>events.keydown({key,target:{tagName:'CANVAS'},preventDefault(){}});
+  for(const [index,count] of legs){
+   const key=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'][index];
+   for(let i=0;i<count;i++){press(key);events.keyup({key});w.update(.2);}
+  }
+  press('ArrowDown');w.update(.6);events.keyup({key:'ArrowDown'});
+  assert.equal(run('units[0].x'),x,id);assert.equal(run('units[0].y'),y,id);
+  assert.equal(w.nearPoint()?.id,point,id);
+  assert.equal(w.nearPoint(x,y+96)?.id,point,'the original southern approach still works');
+  const lines=[];w.say=async name=>lines.push(name);w.travel=async()=>{};
+  press('Enter');await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(lines[0],speaker,id);
+ }
+});
+
 test('the Silver Star keeps five bodies clear and reverses from the rope to the stairs',()=>{
  const w=campaign();
  vm.runInContext("ready=true;introOpen=false;scene='tavern';quest={briefed:true,entered:true};lead='freya';seedParty(312,280)",w);

@@ -17,7 +17,7 @@ window.DarkRain=(()=>{
    name:'Isger · Pass of Dark Rain',image:passArt,spawn:[328,344],blocks:[],
    walk:[{x:128,y:160,w:384,h:144},{x:272,y:304,w:80,h:96},{x:288,y:128,w:64,h:32}],lights:[],
    points:[
-    {id:'darkrainMeetMother',speaker:mother,x:328,y:208,label:'Parley with the Wight Mother'},
+    {id:'darkrainMeetMother',speaker:mother,x:328,y:207,label:'Parley with the Wight Mother'},
     {id:'darkrainClimb',x:328,y:152,label:'Climb into the snow'}
    ]
   };

@@ -74,6 +74,27 @@ test('moving patrol footprints follow source world feet and freeze with the paus
  assert.equal(a.evaluate('worldActorFootprints().every(n=>actorBlocking(n.x,n.y))'),true);assert.equal(a.evaluate('errors.length'),0);
 });
 
+test('a held Down and A reach late speakers from the north, including a resumed stop',async()=>{
+ for(const [chapter,route,legs,x,y,point,progress] of [
+  [60,['darkrainLeaveNidal'],[[2,1],[0,13],[3,1]],328,152,'darkrainMeetMother','darkrainPact'],
+  [61,['skadiCrossFromSkull','skadiScout','skadiCover','skadiApproach'],[[0,7],[2,5]],328,152,'skadiParley','skadiFeastReached'],
+  [63,['dinyarSplit'],[[2,1],[0,11],[3,1]],328,168,'nidalConsult','dinyarReached'],
+  [64,['ilniusCutaway'],[[0,9],[3,8]],456,216,'ilniusMeetBruce','ilniusBruceMet']
+ ]){
+  const game=resumed(fixture('checkpoint-chapter'+chapter+'-v'+(chapter+2)+'.json'));
+  await game.run('(async()=>{for(const id of '+JSON.stringify(route)+')await chapterInteract(id);})()');
+  for(const [button,n] of legs)await game.run('(async()=>{for(let i=0;i<'+n+';i++)await key('+button+');})()');
+  game.evaluate('Port.press(1);for(let i=0;i<27;i++)Port.tick(1/30);Port.release(1)');
+  assert.equal(game.evaluate('units[0].x'),x,point);assert.equal(game.evaluate('units[0].y'),y,point);
+  assert.equal(game.evaluate('nearPoint()?.id'),point);
+  const loaded=resumed(game.evaluate('JSON.stringify(capture())'));
+  assert.equal(loaded.evaluate('nearPoint()?.id'),point);
+  await loaded.run('(async()=>{await key(4);await chapterDismiss();})()');
+  assert.equal(loaded.evaluate('quest.'+progress),true,point);
+  assert.equal(loaded.evaluate('errors.length'),0);
+ }
+});
+
 test('walking directly to Viggo stops at his altar and old saves on the reserved step still work',async()=>{
  const a=await beneathShop();
  a.evaluate('Port.press(0);for(let i=0;i<90;i++)Port.tick(1/30)');

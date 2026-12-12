@@ -37,7 +37,7 @@ window.SkadiParley=(()=>{
     {id:'skadiScout',x:216,y:264,label:'Scout the settlement’s defenses'},
     {id:'skadiCover',x:328,y:288,label:'Have Draymus hide the approach'},
     {id:'skadiApproach',x:456,y:248,label:'Take the far side of the yard'},
-    {id:'skadiParley',speaker:skadi,x:328,y:208,label:'Ask Skadi for a formal meeting'}
+    {id:'skadiParley',speaker:skadi,x:328,y:207,label:'Ask Skadi for a formal meeting'}
    ]
   };
   scenes[hall]={
