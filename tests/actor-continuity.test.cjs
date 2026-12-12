@@ -197,7 +197,7 @@ test('airborne companions leave no opaque ground bars during either Molthune dep
   paintScenePixel:(...args)=>marks.push(args),walkingGlints(){},
   SkadiParley:{feastPose:()=>null},CourtArc:{escapePose:()=>null}});
  vm.runInContext(segment('function walkingShadow(','function drawNPC(')+
-  'function paint(){'+segment(' for(const u of drawables){',' window.FieldLight?.foreground(ctx,scene);')+'}',w);
+  'function paint(){'+segment(' for(const u of drawables){',' if(foregroundY==null)window.FieldLight?.foreground(ctx,scene);')+'}',w);
  for(const route of ['flight','departure']){
   w.scene=route==='flight'?'molthune_remorhaz_slope':'molthune_waystation';
   for(const opacity of [1,.5,0,null]){
