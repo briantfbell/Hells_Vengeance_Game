@@ -26,7 +26,8 @@ test('attack sounds clear the contact frame on both hits and misses',async()=>{
     ['freya','attack',600,'swing'], ['freya','special',780,'swing'],
     ['reese','attack',760,'bow'], ['reese','special',760,'bow'],
     ['kuribu','attack',600,'bow-short'], ['ilnius_sylvestra','attack',600,'bow-short'],
-    ['jason','special',780,'fire'], ['draymus','special',780,'spell']
+    ['armory_bo','attack',600,'crossbow'], ['luthon_malix','arcaneBolt',600,'bolt'],
+    ['fex','arego_chain',600,'bolt'], ['jason','special',780,'fire'], ['draymus','special',780,'spell']
   ]) {
     const sound = synth(effectPlan(windup));
     assert.ok(sound.length/rate*1000 <= .62*duration,windup+' clears impact');
@@ -45,16 +46,19 @@ test('both bow lengths put the string release on the arrow flight frame',()=>{
     const plan = effectPlan(kind), pluck = plan.find(note=>note.type==='pluck');
     assert.ok(Math.abs(pluck.when*1000-ms*.38) < 17);
   }
+  assert.equal(effectPlan('crossbow').find(n=>n.type==='pluck').when,.168,'Bo fires at 28% of 600 ms');
   assert.notDeepEqual(effectPlan('miss-tail'),effectPlan('miss'));
   assert.ok(synth(effectPlan('miss-tail')).length/rate < .38*.6);
 });
 
-test('reduced motion keeps only physical contact and canceled actions leave no delayed tail',async()=>{
+test('reduced motion keeps only contact for weapons and bolts, and canceled actions leave no delayed tail',async()=>{
   for(const hit of [false,true]){
-    const {play,events,waits}=stage(true);
-    await play('reese','attack',hit);
-    assert.deepEqual(waits,[.62*120,.38*120]);
-    assert.deepEqual(events,[[hit?'hit':'miss-tail',.62*120]]);
+    for(const [actor,type] of [['reese','attack'],['luthon_malix','arcaneBolt'],['fex','arego_chain']]){
+      const {play,events,waits}=stage(true);
+      await play(actor,type,hit);
+      assert.deepEqual(waits,[.62*120,.38*120]);
+      assert.deepEqual(events,[[hit?'hit':'miss-tail',.62*120]]);
+    }
     const canceled=stage(), action=canceled.play('freya','attack',hit);
     canceled.page.epoch++;
     await assert.rejects(action,error=>error===canceled.page.CANCEL);

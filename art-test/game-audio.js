@@ -328,6 +328,26 @@
     play('bell',91,.008,.2,.066,-2);
     play('drum',49,.03,.187,.17,-15);
     break;
+   case 'bolt':
+    // A brief charge, then a crackle at the first visible arc. Clear the
+    // contact frame so the impact or miss can speak for itself.
+    play('reed',50,.013,.236,.088,12);
+    play('air',0,.044,.244,.142);
+    play('bell',74,.065,.168,.063,8);
+    for(const [at,level] of [[.157,.13],[.174,.086],[.216,.082],[.26,.047]])play('grain',0,at,.048,level);
+    play('body',65,.165,.177,.11,-12);
+    play('bell',86,.17,.188,.061,-9);
+    play('air',0,.177,.187,.176);
+    break;
+
+   case 'crossbow':
+    // Bo's bolt leaves at 28% of a 600 ms action, earlier than an arrow.
+    play('wood',57,.067,.068,.082);
+    play('pluck',67,.168,.129,.136,-9);
+    play('pluck',74,.173,.104,.064,-5);
+    play('grain',0,.167,.068,.142);
+    play('air',0,.179,.153,.202);
+    break;
    case 'gate-draw':
     // A narrowing ring over Arego's ash. Leave the last part of the
     // dissolve quiet until the gate actually shuts.

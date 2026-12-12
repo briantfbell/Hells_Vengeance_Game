@@ -11,9 +11,10 @@ test('all combat sounds are registered in the mixer and match the browser render
   const bank = source.match(/effect_names\[\]\s*=\s*\{([^}]+)\}/);
   assert.deepEqual(JSON.parse('['+bank[1]+']'),kinds);
   const plans = effectPlans(path.resolve(__dirname,'../../..'));
-  for(const kind of ['swing','bow','bow-short','miss-tail']){
+  for(const kind of ['swing','bow','bow-short','miss-tail','bolt','crossbow']){
     const wav = fs.readFileSync(path.join(__dirname,'../dist/App/HellsVengeance/assets/sfx',kind+'.wav'));
     assert.deepEqual(wav,pcm(plans[kind]));
+    assert.ok(wav.subarray(44,44+4096).some(Boolean),kind+' starts within the SDL self-test buffer');
   }
 });
 
@@ -43,4 +44,65 @@ test('target selection, target commit and immediate guard play one cue each',asy
   await app.run("selectCombatCommand(commands().findIndex(row=>row[0]==='guard'))");
   assert.deepEqual(await sounds('key(4)'),['confirm']);
   assert.equal(app.evaluate('errors.length'),0);
+});
+
+test('Viggo and the Church support actions land at contact, without phantom damage at one HP',async()=>{
+  const app=createSession();
+  await app.run("(async()=>{initialize('freya');await dismiss();setScene('temple',312,120);startBattle(1,false);})()");
+  const index=app.soundEffects.length;
+  await app.run('templeStoryStrike()');
+  assert.deepEqual(app.soundEffects.slice(index),['dice','dice-result','swing','hit']);
+  assert.equal(app.evaluate('hp.jamal===0 && quest.templeWound'),true);
+
+  const church=createSession({primary:JSON.stringify(require('./fixtures/checkpoint-chapter6-v8.json'))});
+  church.evaluate(`resume();hp.freya=4;
+    battle={kind:'church_hall',round:1,enemies:[{id:'church_acolyte',name:'Acolyte',hp:3,max:18}],busy:false};`);
+  const before=church.soundEffects.length;
+  await church.run('ChurchArc.support()');
+  assert.deepEqual(church.soundEffects.slice(before),['bow-short','hit','swing','hit']);
+  assert.equal(church.evaluate('hp.freya===1 && battle.enemies[0].hp===1'),true);
+  const next=church.soundEffects.length;
+  await church.run('ChurchArc.support()');
+  assert.deepEqual(church.soundEffects.slice(next),['swing']);
+});
+
+test('Fex lands one impact for two fallen allies, then the devil only sounds a hit if Reese loses HP',async()=>{
+  for(const reduced of [false,true]){
+    const app=createSession({primary:JSON.stringify(require('./fixtures/checkpoint-chapter32-v34.json'))});
+    app.evaluate('resume();reduce.matches='+reduced);
+    await app.run(`(async()=>{
+      await chapterInteract('aregoFexAmbush');
+      await chooseAction('special');
+      await chooseAction('special');
+    })()`);
+    app.evaluate('hp.reese='+(reduced?1:13));
+    const index=app.soundEffects.length;
+    await app.run("chooseAction('special')");
+    assert.deepEqual(app.soundEffects.slice(index),reduced
+      ? ['spell','spell','hit'] : ['spell','spell','bolt','hit','swing','hit']);
+    assert.equal(app.evaluate('hp.jason===0 && hp.draymus===0 && hp.reese===1 && battle.ambushStage===3'),true);
+  }
+});
+
+test('Malix lands one fatal spell at the story marker, even after a pause',async()=>{
+  const app=createSession({primary:JSON.stringify(require('./fixtures/checkpoint-chapter57-v59.json'))});
+  app.evaluate('resume()');
+  await app.run(`(async()=>{
+    await chapterInteract('covenantArrive');
+    await chapterInteract('covenantParley');
+    await chapterInteract('covenantBattle');
+    await key(4);
+    await until(()=>battle.animation?.type==='arcaneBolt','Malix casts');
+  })()`);
+  assert.equal(app.soundEffects.at(-1),'bolt');
+  const index=app.soundEffects.length;
+  app.evaluate('Port.press(8);Port.release(8);Port.tick(3)');
+  assert.equal(app.evaluate("overlay?.kind==='pause'&&!battle.covenantJasonKilled"),true);
+  assert.ok(!app.soundEffects.slice(index).includes('hit'));
+  app.evaluate('Port.press(5);Port.release(5)');
+  await app.run("until(()=>battle.covenantJasonKilled,'Malix contact')");
+  assert.equal(app.evaluate("hp.jason===0 && battle.animation.type==='arcaneBolt' && actionPhase()>=.62"),true);
+  assert.equal(app.soundEffects.at(-1),'hit');
+  await app.run("until(()=>!battle.animation,'Malix recovery')");
+  assert.equal(app.soundEffects.slice(index).filter(kind=>kind==='hit').length,1);
 });

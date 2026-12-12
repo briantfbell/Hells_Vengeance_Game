@@ -170,7 +170,20 @@ test('all 496 replay checkpoints validate and survive export/import, including n
 });
 test('church saves reject skipped evidence, forged training and premature chapter locations',()=>{const w=world(),c=w.SaveFiles.validate(checkpoint(w,w.replaySections().at(-1)));for(const flag of w.ChurchArc.chain.slice(0,-2)){const bad=structuredClone(c);bad.quest[flag]=false;assert.throws(()=>w.SaveFiles.validate(bad));}const early=checkpoint(w,w.replaySections()[0]);early.scene='church_hall';assert.throws(()=>w.SaveFiles.validate(early));assert.throws(()=>w.Inventory.equip(w.Inventory.fresh(),{},'jamal','mantis_blades'));});
 test('church flow follows missing bodies through all four encounters and recorded aftermath',async()=>{const w=world();w.quest={chapter6Complete:true};for(const id of ['churchArcRoad','missingRemains','followChurchTracks','breachChurch','entryFight'])await w.ChurchArc.interact(id);assert.equal(w.battles[0].enemies.length,4);assert.equal(w.inventory.equipped.jason,'lucerne');await w.ChurchArc.afterBattle('church_entry');await w.ChurchArc.interact('hallRoad');await w.ChurchArc.interact('hallFight');assert(!w.units.some(u=>u.id==='jamal'));await w.ChurchArc.afterBattle('church_hall');await w.ChurchArc.interact('sanctuaryRoad');assert.equal(w.scene,'church_flank');assert(w.ChurchArc.soloFlank());assert.equal(w.ChurchArc.npcs().length,4);await w.ChurchArc.interact('kantariaWindow');assert.equal(w.scene,'church_sanctuary');await w.ChurchArc.interact('interruptRitual');await w.ChurchArc.interact('sanctuaryFight');assert.equal(w.battle.paralyzed,'jamal');await w.ChurchArc.afterBattle('church_sanctuary');await w.ChurchArc.interact('allamarFight');assert(!w.units.some(u=>u.id==='draymus'));assert(w.units.some(u=>u.id==='reese'));await w.ChurchArc.afterBattle('church_allamar');for(const id of ['destroyGhast','altarRoad','breakAltar','assassinBoon','trainingRoad','mantisLesson','mantisDrill','mantisFinish','conversionRoad','dedicateChurch','rededicateChurch','churchArcComplete'])await w.ChurchArc.interact(id);assert(w.quest.chapter7Complete);assert.equal(w.inventory.equipped.jamal,'mantis_blades');assert(w.transcript.some(x=>/twenty-four/i.test(x.text)));assert(w.transcript.some(x=>x.text.includes('head pastor')));assert.equal(w.units.length,6);});
-test('Cimri support cannot bypass the normal last-enemy victory path',async()=>{const w=world(),enemy={id:'church_acolyte',name:'Acolyte',hp:2};w.battle={kind:'church_entry'};w.livingEnemy=()=>enemy;w.animateAction=async(a,t,k,h,impact)=>impact();w.flash=()=>{};await w.ChurchArc.support();assert.equal(enemy.hp,1);await w.ChurchArc.support();assert.equal(enemy.hp,1);});
+test('Cimri support cannot bypass the normal last-enemy victory path',async()=>{
+ const w=world(),enemy={id:'church_acolyte',name:'Acolyte',hp:2},sounds=[];
+ w.battle={kind:'church_entry'};
+ w.GameAudio={effect:id=>sounds.push(id)};
+ w.livingEnemy=()=>enemy;
+ w.animateAction=async(a,t,k,h,impact)=>impact();
+ w.flash=()=>{};
+ await w.ChurchArc.support();
+ assert.equal(enemy.hp,1);
+ assert.deepEqual(sounds,['hit']);
+ await w.ChurchArc.support();
+ assert.equal(enemy.hp,1);
+ assert.deepEqual(sounds,['hit'],'no second impact when the last HP is protected');
+});
 test('Allamar’s wolf remains until she falls and cannot keep her battle open',()=>{
  const w=world();
  const allamar={id:'allamar',hp:1},wolf={id:'celestial_wolf',hp:18};
@@ -913,6 +926,8 @@ test('Fort Arego’s cellblock and parley lead to Visperthul’s first pact with
 
 test('Fex’s scripted ambush exposes both casters, downs Jason and Draymus, and saves wounded Reese in Hell',async()=>{
  const w=world(),sections=w.replaySections(),start=sections.find(s=>s.id==='arego-fex-arrival');
+ const sounds=[];
+ w.GameAudio={effect:id=>sounds.push([w.moves.at(-1),id])};
  Object.assign(w,{scene:start.scene,quest:structuredClone(start.quest),LORE_CAST:{fex:{},razelago_revealed:{}},
   units:w.CORE.map(id=>({id})),canvas:{focus(){}},$:()=>({}),flash:()=>{},
   animateAction:async(actor,target,type,_hit,impact)=>{assert(actor&&target);w.moves.push(type);impact?.();},
@@ -938,6 +953,7 @@ test('Fex’s scripted ambush exposes both casters, downs Jason and Draymus, and
  assert.equal(w.hp.jason,0);
  assert.equal(w.hp.draymus,0);
  assert.equal(w.hp.reese,18);
+ assert.deepEqual(sounds,[['arego_chain','hit'],['attack','hit']],'one group contact and one wound');
  await script.act('special',{id:'reese'});
  assert.equal(w.quest.aregoReeseCrossed,undefined);
  await script.act('special',{id:'reese'});
@@ -1911,6 +1927,8 @@ test('the fourteenth stone preserves Jason’s death until Gorthoklekk raises hi
  w.epoch=1;
  w.reduce={matches:false};
  w.CANCEL=Symbol('cancel');
+ const sounds=[];
+ w.GameAudio={effect:id=>sounds.push(id)};
  w.animateAction=async(_a,_t,_type,_hit,impact)=>impact();
  w.flash=()=>{};
  const rolls=[];
@@ -1925,6 +1943,7 @@ test('the fourteenth stone preserves Jason’s death until Gorthoklekk raises hi
  await step('covenantBattle');
  assert(w.BarrowCovenant.isCovenantBattle(w.battle.kind));
  await w.BarrowCovenant.openingStrike(w.battle);
+ assert.deepEqual(sounds,['hit']);
  assert.equal(w.hp.jason,0);
  assert.equal(rolls[0][1],20);
  assert.equal(w.battle.covenantJasonKilled,true);

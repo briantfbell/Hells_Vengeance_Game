@@ -92,12 +92,16 @@ window.AregoAmbush=(()=>{
     await animateAction(fex,ally('jason'),'arego_chain',true,()=>{
      hp.jason=0;
      hp.draymus=0;
+     GameAudio.effect('hit');
     });
     log('Fex casts Chain Lightning\nJason and Draymus fall unconscious.');
     await animateAction(attacker,ally('reese'),'attack',true,()=>{
      const harm=Math.min(12,Math.max(0,hp.reese-1));
      hp.reese-=harm;
-     if(harm)flash(ally('reese'),'−'+harm,'#ee9a88');
+     if(harm){
+      GameAudio.effect('hit');
+      flash(ally('reese'),'−'+harm,'#ee9a88');
+     }
     });
     log('Devils wound Reese. The talisman is near.');
     proceed(current,3,'reese');

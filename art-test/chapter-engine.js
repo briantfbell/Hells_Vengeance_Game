@@ -548,10 +548,12 @@ async function animateAction(actor,target,type,hit=true,onImpact=null){
  const physical=type==='attack'||(type==='special'&&!['jason','draymus'].includes(actor.id));
  if(physical){
   const arrow=['reese','kuribu','ilnius_sylvestra'].includes(actor.id);
-  if(!reduce.matches)GameAudio.effect(arrow?(duration===600?'bow-short':'bow'):'swing');
+  if(!reduce.matches)GameAudio.effect(actor.id==='armory_bo'?'crossbow':arrow?(duration===600?'bow-short':'bow'):'swing');
+ }else if(type==='arcaneBolt'||type==='arego_chain'){
+  if(!reduce.matches)GameAudio.effect('bolt');
  }else if(hit||!reduce.matches){
   const fire=['balisse_flame','parnoneryx_breath'].includes(type)||type==='special'&&actor.id==='jason';
-  const spell=['dismissal','purge','arcaneBolt','channel'].includes(type)||type.startsWith('arego_')||type==='special'&&actor.id==='draymus';
+  const spell=['dismissal','purge','channel'].includes(type)||type.startsWith('arego_')||type==='special'&&actor.id==='draymus';
   GameAudio.effect(fire?'fire':spell?'spell':['potion','mend'].includes(type)?'heal':type==='smoke'?'miss':'confirm');
  }
  await delay(duration*.62);if(token!==epoch||!battle)throw CANCEL;
@@ -1124,7 +1126,7 @@ async function templeStoryStrike(){
  battle.busy=true;paintBattle();
  await storyRoll(enemy.name+' → J’Mal',20,STATS[enemy.id].atk,'Critical blow · J’Mal is knocked out of the fight');
  if(token!==epoch||!battle)return;
- await animateAction(enemy,target,'attack',true);if(token!==epoch||!battle)return;
+ await animateAction(enemy,target,'attack',true,()=>GameAudio.effect('hit'));if(token!==epoch||!battle)return;
  const lost=hp.jamal;hp.jamal=0;quest.templeWound=true;flash(target,'−'+lost,'#ee9a88');
  log(enemy.name+' catches J’Mal with a devastating strike. He collapses; the others must finish the fight.');paintParty();await delay(reduce.matches?120:650);
  while(battle&&battle.turn<units.length&&(hp[units[battle.turn].id]<=0||(battle.paralyzed===units[battle.turn].id&&battle.round===1)))battle.turn++;

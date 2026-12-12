@@ -170,6 +170,7 @@ window.BarrowCovenant=(()=>{
   await animateAction(attacker,jason,'arcaneBolt',true,()=>{
    hp.jason=0;
    current.covenantJasonKilled=true;
+   GameAudio.effect('hit');
    flash(jason,'FALLEN','#ee9a88');
   });
   if(token===epoch&&battle===current)log('Malix kills Jason. Hold the stone.');
