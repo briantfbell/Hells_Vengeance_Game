@@ -91,6 +91,7 @@ jobs:
           sh check-recovery.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
           grep -F 'PASS SDL cue recovery, retry suppression and restart' build/arm.log
           grep -F 'PASS SDL battle return, loop wrap, cache size, destination change and restart' build/arm.log
+          grep -F 'PASS SDL music gain ramp, loop wrap and exact return to selected level' build/arm.log
           grep -F 'PASS guide leads to the grove interaction' build/arm.log
           grep -F 'PASS two doses persist on the chosen companions' build/arm.log
           test -s build/field-checks/guide-barrowood-turn.bmp
@@ -128,6 +129,7 @@ jobs:
         run: |
           set -o pipefail
           sh check-profile.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
+          grep -F 'PASS launcher preserves both checkpoint files' build/arm.log
       - name: Check inventory, equipment, combat and controls
         run: |
           set -o pipefail

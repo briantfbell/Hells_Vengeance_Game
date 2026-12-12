@@ -34,3 +34,14 @@ cp "$profile_saves/checkpoint.json" "$base/build/profile-checks-v92/checkpoint.j
 echo "PASS NATIVE PROFILE FOUR FRESH PROCESSES: $profile_saves"
 run_profile quiet
 echo "PASS NATIVE PROFILE FIVE FRESH PROCESSES: $profile_saves"
+
+# The launcher must wait for Play before announcing a backup recovery.
+profile_saves=$(mktemp -d)
+printf 'invalid primary' > "$profile_saves/checkpoint.json"
+cp "$base/tests/fixtures/checkpoint-chapter42-v44.json" "$profile_saves/checkpoint.json.bak"
+run_profile boot
+cmp "$profile_saves/checkpoint.json.bak" "$base/tests/fixtures/checkpoint-chapter42-v44.json"
+for frame in launcher-backup launcher-resume; do
+ test -s "$profile_saves/$frame.bmp"
+ cp "$profile_saves/$frame.bmp" "$base/build/profile-checks-v92/"
+done

@@ -1,6 +1,20 @@
 /* Actual native file I/O in an isolated RAM directory; never packaged. */
 async function runNativeProfileChecks(){
  const phase=globalThis.NativeProfilePhase,base=Native.readSave(0);
+ if(phase==='boot'){
+  const backup=Native.readSave(1);
+  check(!validateSave(base)&&validateSave(backup),'launcher fixture has only a usable backup');
+  Port.startBoot();await pause();
+  const paint=Native.text,lines=[];
+  Native.text=(...args)=>{lines.push(args[2]);return paint(...args);};
+  try{snapshot('launcher-backup');}finally{Native.text=paint;}
+  check(mode==='boot'&&lines.includes("Backup Ch 42  Egorian - The Crown's Debrief")&&!noticeText(),'launcher offers the backup before A');
+  await key(4);
+  check(mode==='game'&&scene==='egorian_sting_hall'&&noticeText()==='Recovered backup checkpoint','launcher reports recovery on actual resume');
+  snapshot('launcher-resume');
+  check(Native.readSave(0)===base&&Native.readSave(1)===backup&&!errors.length,'launcher preserves both checkpoint files');
+  return;
+ }
  check(validateSave(base),'profile original campaign checkpoint remains valid');
  const prefA=JSON.stringify({version:1,music:75,effects:25,reduced:true}),prefB=JSON.stringify({version:1,music:100,effects:50,reduced:false});
  if(phase==='write'){
