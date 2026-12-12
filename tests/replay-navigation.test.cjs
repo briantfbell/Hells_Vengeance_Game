@@ -371,6 +371,54 @@ function desktopMenu(){
  return {w,doc,$,options,key,text,choose};
 }
 
+test('Pause keeps Cancel selected on held directions and returns to the reviewed slot',()=>{
+ const {w,doc,$,key,choose}=desktopMenu();
+ const data=w.replayCheckpoint(w.replaySections()[1]);
+ w.SaveFiles.slotInfo=n=>({n,label:'Slot '+n,raw:n%2?'empty':'occupied',data:n%2?null:data});
+ w.Handheld.show();
+ for(const action of ['Save game','Load game']){
+  choose(action);choose('Slot 4');
+  assert.equal(doc.activeElement.textContent,'Cancel');
+  w.Handheld.key({key:'ArrowRight',repeat:true,preventDefault(){}});
+  assert.equal(doc.activeElement.textContent,'Cancel');
+  key('ArrowRight');
+  assert.equal(doc.activeElement.textContent,action==='Load game'?action:'Replace save');
+  key('Escape');
+  assert.equal(doc.activeElement.textContent,'Slot 4');
+  key('Enter');key('Enter');
+  assert.equal(doc.activeElement.textContent,'Slot 4');
+  key('Escape');
+ }
+ let opened=0;
+ $('save-import').click=()=>opened++;
+ choose('Import save');
+ assert.equal(opened,1);
+ assert.ok(w.Handheld.isOpen());
+});
+
+test('title confirmations ignore held directions and return to the reviewed action',()=>{
+ const {w,doc,$}=desktopMenu(),run=code=>vm.runInContext(code,w);
+ const data=w.replayCheckpoint(w.replaySections()[1]);
+ w.SaveFiles.slotInfo=n=>({n,label:'Slot '+n,data:n%2?null:data});
+ w.SaveFiles.latest=()=>data;
+ w.GameAudio.effect=()=>{};
+ const boxes=$('title-options');
+ boxes.replaceChildren=(...items)=>boxes.children=items;
+ boxes.append=b=>boxes.children.push(b);
+ boxes.querySelector=()=>boxes.children.find(b=>!b.disabled);
+ boxes.querySelectorAll=()=>boxes.children;
+ const tap=label=>boxes.children.find(b=>b.textContent===label).click();
+ const key=(key,repeat=false)=>run('TitleScreen.key({key:'+JSON.stringify(key)+',repeat:'+repeat+',preventDefault(){}})');
+ run('TitleScreen.show(true)');
+ tap('Load game');tap('Slot 4');
+ key('ArrowDown',true);assert.equal(doc.activeElement.textContent,'Cancel');
+ key('ArrowDown');assert.equal(doc.activeElement.textContent,'Load game');
+ key('Escape');assert.equal(doc.activeElement.textContent,'Slot 4');
+ tap('Slot 4');tap('Cancel');assert.equal(doc.activeElement.textContent,'Slot 4');
+ key('Escape');tap('New game');key('Escape');
+ assert.equal(doc.activeElement.textContent,'New game');
+});
+
 test('Party supports touch, member wrap and low health without spending stock or changing the lead',()=>{
  const {w,$,key,text,choose}=desktopMenu();
  const art=[],meter=[];

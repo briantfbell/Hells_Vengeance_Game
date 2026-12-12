@@ -273,7 +273,7 @@ window.Handheld=(()=>{
  else if(view==='slot-confirm'){
   const saving=slotMode==='save';
   $('pause-title').textContent=(saving?'Replace':'Load')+' slot '+slotReview.n+'?';
-  entries([['Cancel',()=>{view='slots';paint();}],
+  entries([['Cancel',()=>showSlots(slotReview.n)],
    [saving?'Replace save':'Load game',()=>commitSlot(slotReview)]]);
   details([...slotSummary(slotReview.data),saving?'This will replace the save in this slot.':'This will replace the current checkpoint.']);
  }
@@ -317,15 +317,18 @@ window.Handheld=(()=>{
  }
  else{ $('pause-title').textContent='Controls';entries([['Back',()=>{view='home';paint();}]]);$('pause-details').hidden=false;$('pause-details').replaceChildren(...GameInput.controls().map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));}
  }
+ function showSlots(n){
+  view='slots';paint();
+  $('pause-options').children[n-1]?.focus({preventScroll:true});
+ }
  async function commitSlot(slot){
   try{
    if(slotMode==='load'){await SaveFiles.loadSlot(slot.n,slot);return;}
    SaveFiles.saveSlot(slot.n,slot);
-   view='slots';paint();
-   $('pause-options').children[slot.n-1].focus({preventScroll:true});
+   showSlots(slot.n);
    message('Saved to slot '+slot.n+'.');
   }catch(error){
-   view='slots';paint();
+   showSlots(slot.n);
    message(error.message);
    return;
   }
@@ -409,7 +412,7 @@ window.Handheld=(()=>{
   const button=$('pause-options').children[forward?1:0];
   if(!button.disabled)button.focus({preventScroll:true});
  }
- function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||(view==='combat-command'||view==='quest')&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&back(e.key))return true;if(back(e.key)){if(view==='home'||view==='combat-command')close();else{view=({'slot-confirm':'slots',item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){turnMember(d==='left'?-1:1);}else if(confirm(e.key)){view='home';paint();}return true;}if(view==='inventory'&&DIR[d]){moveInventory(d);return true;}if(view==='progression'&&DIR[d]){
+ function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||(view==='combat-command'||view==='quest')&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&(back(e.key)||view==='slot-confirm'&&KEY[e.key]))return true;if(back(e.key)){if(view==='slot-confirm')showSlots(slotReview.n);else if(view==='home'||view==='combat-command')close();else{view=({item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){turnMember(d==='left'?-1:1);}else if(confirm(e.key)){view='home';paint();}return true;}if(view==='inventory'&&DIR[d]){moveInventory(d);return true;}if(view==='progression'&&DIR[d]){
    turnHistory(({left:0,right:Infinity,up:historyPage-1,down:historyPage+1})[d]);
   }else if(DIR[d])navigate([...$('pause-options').querySelectorAll('button')],view==='slot-confirm'?(d==='left'||d==='up'?'up':'down'):d,view==='slot-confirm'?1:2);else if(confirm(e.key))document.activeElement?.click();return true;}
  function dialogKey(e){

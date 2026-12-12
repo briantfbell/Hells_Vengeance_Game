@@ -28,19 +28,22 @@ const TitleScreen=(()=>{
   for(const [label,act,disabled=false] of rows){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',label);b.title=label;b.disabled=disabled;b.onclick=()=>{GameAudio.effect('confirm');act();if(mode==='settings')box.querySelectorAll('button')[rows.findIndex(row=>row[0]===label)]?.focus();};box.append(b);}
   box.querySelector('button:not(:disabled)')?.focus();
  }
- function review(title,summary,label,action,backTo){
+ function review(title,summary,label,action,backTo,index){
   mode=backTo==='load'?'slot-confirm':'new-confirm';
   panel().dataset.view=mode;
   $('title-menu-heading').textContent=title;
   $('title-detail').hidden=false;
   $('title-detail').textContent=summary.join('\n');
-  buttons([['Cancel',()=>paint(backTo)],[label,action]]);
+  buttons([['Cancel',()=>{
+   paint(backTo);
+   $('title-options').children[index]?.focus({preventScroll:true});
+  }],[label,action]]);
  }
  function newGame(){
   const select=()=>{hide();reset();selection=true;};
   const data=readSave();
   if(!data){select();return;}
-  review('Start a new game?',[...slotSummary(data),'Your current checkpoint will move to Restore previous save.'],'Choose character',select,'main');
+  review('Start a new game?',[...slotSummary(data),'Your current checkpoint will move to Restore previous save.'],'Choose character',select,'main',1);
  }
  function paint(view){
   mode=view==='main'?'menu':view;panel().dataset.view=view;panel().classList.add('menu-open');$('title-push').hidden=true;$('title-menu').hidden=false;
@@ -59,7 +62,7 @@ const TitleScreen=(()=>{
      async()=>{
       try{await SaveFiles.loadSlot(n,slot);}
       catch(error){paint('load');$('title-detail').hidden=false;$('title-detail').textContent=error.message;}
-     },'load'),!slot.data];
+     },'load',n),!slot.data];
    }),
    ['Import save',()=>$('save-import').click()],['Back',()=>paint('main')]
   ]);
@@ -79,9 +82,10 @@ const TitleScreen=(()=>{
  }
  function key(e){
   if(!mode)return false;
-  const d=KEY[e.key];
+  const d=KEY[e.key],reviewing=mode==='slot-confirm'||mode==='new-confirm';
+  if(reviewing&&e.repeat&&(d||e.key==='Tab')){e.preventDefault();return true;}
   if(confirm(e.key)&&!(e.key.toLowerCase()==='a'&&mode!=='prompt')){e.preventDefault();if(!e.repeat)(mode==='prompt'?$('title-push'):document.activeElement.closest('#title-options button'))?.click();}
-  else if(back(e.key)){e.preventDefault();if(!e.repeat){if(mode==='menu')show();else if(mode!=='prompt')paint(mode==='controls'?'settings':mode==='slot-confirm'?'load':'main');}}
+  else if(back(e.key)){e.preventDefault();if(!e.repeat){if(reviewing)$('title-options').children[0].click();else if(mode==='menu')show();else if(mode!=='prompt')paint(mode==='controls'?'settings':'main');}}
   else if(d||e.key==='Tab'){e.preventDefault();if(mode!=='prompt')Handheld.navigate([...$('title-options').querySelectorAll('button')],e.key==='Tab'?(e.shiftKey?'up':'down'):d,1);}
   return true;
  }
