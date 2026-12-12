@@ -179,3 +179,30 @@ Next checks cover the v81 ARM workflow, an exact source and package comparison, 
 3. Revisit the main Controls page, battle instructions and new-player feedback. Play from the start with no shortcuts. Look for paths where a missing or late instruction causes an avoidable stop.
 4. Reassess palette separation and character silhouettes in the darkest interiors, especially draped or dark-armored actors. Inspect the actual 640×480 frames before choosing a treatment.
 5. Test physical display, speaker, controls, SD latency, battery, shutdown, focus and resume when hardware is available. No real card, Onion configuration, theme, startup or player save has been modified.
+
+## 12 December 2026 • v83
+
+### Release safety
+
+The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation showed an A press arriving during lost input focus could replace a slot. `e0a722a` suppresses queued input while inactive, clears held directions and still handles Quit. The dedicated focus check passed on the replacement [ARM run](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/49017424558). Both package paths now require this check.
+
+### Playing and saving
+
+* `cdb21a5` makes the [Controls card](controls-v83/README.md) available through START then SELECT. Back returns to the existing Pause row.
+* `ebb058a`, `2ec3b2f` and `097a432` make [field prompts, diamonds and the bell rope](field-input-v83/README.md) respond where they appear. Previously only 176 of 507 marker taps selected the intended action. Now all 507 work, including 264 above blocked terrain. A fresh browser run reached Pezzack. A separate controller sweep covered 7,352 directions across all 51 battle grids.
+* `d24e124` and `9bb998e` keep the [battle cursor and recovery card](battle-focus-v83/README.md) on the intended recipient. Two A presses in a single native input queue can no longer spend a turn before the target appears. Browser checks covered 12,606 previews.
+* `ba14c2a`, `51da09d` and `6b5233e` give [browser imports](import-v83/README.md) an explicit Cancel default and protect the reviewed checkpoint. A held direction cannot cross the confirmation. Changing the checkpoint in another tab blocks the stale replacement. A torn save no longer replaces a sound backup.
+
+### Painting, timing and sound
+
+* `062981b` removes a [QuickJS reference cycle](FRAME_TIMING_V83.md) and batches shoreline sampling. Steady frames entering the cycle collector fell from 227 to zero in a 2,304-frame host sample. All 24,231 replay digests and both save files matched. This is a Windows software timing comparison.
+* `b1e88a4` adds [lamplight](lamplight-v83.png) to Freya’s plate and Jason’s cloak in seven dark interiors. `c66533d` follows [Bruce’s flight over Pezzack](pezzack-v83/README.md) from first breath to burning windows. Five Strix bank above the ruins. Flight sheet size and prisoner timing stayed fixed.
+* `71da31a` distinguishes [Back and successful manual saves](menu-audio-v83/README.md). Running and empty actions stay quiet. `e424d70` varies [pipe and reed phrases](battle-music-v83/README.md) in the third battle track while keeping its bass figure, duration and generated score budget.
+
+### Verification and next priorities
+
+1. Verify v82 and v83 separately under ARM emulation and through public downloads. The v83 local suite passed 313 desktop and 503 native Node tests, 3,789 continuous checks, 7,197 combat associations and 747 art checks. The Windows SDL replay reached chapter 66 with 649 captures. Of these, 495 match v82 byte for byte. Both final checkpoint files also match. The v83 installer manifest contains 575 assets.
+2. Check native health bars where they cross enemy faces, particularly the five-person Armory fight. Measure actual coverage and association across all battles before changing the spacing.
+3. Inspect the coffin procession, the rescue and the escape in chapter 63. Check field access, launch positions, reduced motion and actor visibility. Review scripted spell sounds against contact frames.
+4. Play through the browser controls on a phone-sized screen and a laptop. Check control reach, keyboard and controller handoffs, and the cost of added scrolling.
+5. Test the physical display, speaker, controls, SD latency, battery, shutdown, focus and resume when hardware becomes accessible. Real saves, startup, theme and Onion configuration remain untouched.
