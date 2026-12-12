@@ -1869,23 +1869,47 @@ function drawMapLights(t){
 }
 // Use the two 40px margins outside the world. Never leave a stale
 // interaction or active Menu control over dialogue, travel or a modal.
-function updateFieldHUD(){
- const blocked=!ready||introOpen||dialogOpen||journeyOpen||levelOpen||briefingOpen||
+function fieldHUDBlocked(){
+ return !ready||introOpen||dialogOpen||journeyOpen||levelOpen||briefingOpen||
   taskBusy||!!battle||campaignLoading||Handheld.isOpen()||!!$('save-import-dialog').open;
+}
+const touchPrompt=matchMedia('(pointer: coarse)');
+let shownPrompt=null,pressedPrompt=null;
+$('prompt').onpointerdown=()=>{pressedPrompt=path.length?null:shownPrompt;};
+$('prompt').onpointercancel=()=>{pressedPrompt=null;};
+$('prompt').onclick=e=>{
+ // Activate on release. A moving party can change the nearest target while the
+ // button is held, and a journey can replace it with a different control.
+ const target=e.detail?pressedPrompt:shownPrompt;
+ pressedPrompt=null;
+ if(!target||target!==shownPrompt||target.scene!==scene||target.epoch!==epoch||
+    $('prompt').hidden||fieldHUDBlocked()||finished()||path.length||nearPoint()?.id!==target.id)return;
+ canvas.focus();
+ interact(target.id);
+};
+function updateFieldHUD(){
+ const blocked=fieldHUDBlocked();
  const menu=$('pause-toggle'),task=$('quest-task'),prompt=$('prompt');
  const hideTask=blocked||finished();
  if(menu.hidden!==blocked)menu.hidden=blocked;
  if(task.hidden!==hideTask)task.hidden=hideTask;
  if(prompt.hidden!==hideTask)prompt.hidden=hideTask;
+ if(hideTask)shownPrompt=pressedPrompt=null;
  if(blocked)return;
  const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
  set('pause-key',GameInput.backLabel());
  if(hideTask)return;
- const point=nearPoint(),key=$('prompt-key');
+ // Keep passing interactions out of the footer on the way to a clicked point.
+ const point=path.length?null:nearPoint(),key=$('prompt-key');
  if(key.hidden!==!point)key.hidden=!point;
- if(point)set('prompt-key',GameInput.hint('A','E'));
+ if(prompt.disabled!==!point)prompt.disabled=!point;
+ if(!point)shownPrompt=null;
+ else{
+  if(shownPrompt?.id!==point.id||shownPrompt.scene!==scene||shownPrompt.epoch!==epoch)shownPrompt={id:point.id,scene,epoch};
+  set('prompt-key',GameInput.hint('A',touchPrompt.matches?'Tap':'E'));
+ }
  const person=point?.id?.startsWith('citizen-')&&townsfolk().find(u=>u.id===point.id);
- const aid=fieldAidVisible(!point),hint=$('field-aid');
+ const aid=fieldAidVisible(!point&&!path.length),hint=$('field-aid');
  if(hint.hidden!==!aid)hint.hidden=!aid;
  if(aid)set('field-aid',GameInput.hint('X','I')+' · Potions in bag');
  set('prompt-text',person?'Speak to the '+citizenLabels[person.variant].toLowerCase():point?.label||scenes[scene].name);
@@ -1986,17 +2010,30 @@ document.addEventListener('keydown',e=>{
  if(menu&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const buttons=Array.from(menu.querySelectorAll('button')).filter(b=>!b.disabled),index=buttons.indexOf(document.activeElement),delta={ArrowUp:-2,ArrowDown:2,ArrowLeft:-1,ArrowRight:1}[e.key];buttons[index<0?0:(index+delta+buttons.length*2)%buttons.length]?.focus();return;}
  if(dialogOpen){if(['Escape','Enter',' '].includes(e.key)&&!$('close').hidden){e.preventDefault();finishDialog();}if(/^[1-9]$/.test(e.key)){const b=$('choices').children[Number(e.key)-1];if(b){e.preventDefault();b.click();}}if(e.key==='Tab'){e.preventDefault();const focusable=Array.from($('dialog').querySelectorAll('button')).filter(b=>!b.hidden);const index=focusable.indexOf(document.activeElement),next=(index+(e.shiftKey?-1:1)+focusable.length)%focusable.length;focusable[next]?.focus({preventScroll:true});}return;}
  if(KEY[e.key]){e.preventDefault();if(!e.repeat&&!battle&&!taskBusy){keys.add(KEY[e.key]);beginWalkTap(KEY[e.key]);}}
- else if(['e','E','Enter',' '].includes(e.key)&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)interact();}
+ else if(['e','E','Enter',' '].includes(e.key)&&(e.target.tagName!=='BUTTON'||e.target===$('prompt'))){e.preventDefault();if(!e.repeat)interact();}
  else if(battle&&/^[1-9]$/.test(e.key)){const b=$('actions').children[Number(e.key)-1];if(b&&!b.disabled)b.click();}
 });
 document.addEventListener('keyup',e=>{keys.delete(KEY[e.key]);loadingKeys.delete(e.key);});window.addEventListener('blur',releaseWalkInput);document.addEventListener('visibilitychange',()=>{releaseWalkInput();last=0;});
 function releaseWalkInput(){
+ pressedPrompt=null;
  keys.clear();
  const step=units[0]?.step;
  if(step){delete step.turn;delete step.interaction;}
  path=[];
 }
-document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!dialogOpen&&!battle&&!taskBusy)keys.add(b.dataset.dir);};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(b.dataset.dir));});
+function bindWalkButton(button){
+ const direction=button.dataset.dir;
+ button.onpointerdown=e=>{
+  e.preventDefault();
+  if(fieldHUDBlocked()||finished())return;
+  button.setPointerCapture(e.pointerId);
+  keys.add(direction);
+  // A short press can end before the next animation frame.
+  beginWalkTap(direction);
+ };
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>keys.delete(direction));
+}
+document.querySelectorAll('[data-dir]').forEach(bindWalkButton);
 function fieldMarkerPosition(rawTarget,npcs,lift=0){
  const speaker=rawTarget.speaker||FIELD_SPEAKERS[rawTarget.id],actor=npcs.find(n=>n.id===speaker);
  const target=rawTarget.marker||(actor?{x:actor.x,y:actor.y-(actor.height||(speaker==='fex'?62:55))-12}:{x:rawTarget.x,y:rawTarget.y-53});

@@ -131,6 +131,68 @@ test('field hints follow the actual interaction, device and menu state',()=>{
  assert.ok(visible('pause-toggle')&&!visible('prompt')&&!visible('quest-task'));
 });
 
+test('the field action button confirms its displayed target on release and ignores stale presses',()=>{
+ const w=campaign(),read=src=>vm.runInContext(src,w),$=w.document.getElementById,button=$('prompt');
+ const picks=[];
+ w.interact=id=>picks.push(id);
+ const down=()=>button.onpointerdown(),release=()=>button.onclick({detail:1});
+ read("ready=true;introOpen=false;scene='street';quest={briefed:true};lead='freya';seedParty(152,168);updateFieldHUD()");
+ assert.equal(button.disabled,false);
+ assert.equal($('prompt-key').textContent,'E');
+ down();assert.deepEqual(picks,[]);release();
+ assert.deepEqual(picks,['silver']);
+ down();button.onpointercancel();release();
+ down();read('releaseWalkInput()');release();
+ down();read('epoch++;updateFieldHUD()');release();
+ down();read("scene='tavern';seedParty(568,136);touchPrompt.matches=true;updateFieldHUD()");release();
+ assert.equal($('prompt-key').textContent,'Tap');
+ assert.equal($('prompt-text').textContent,'Examine bell rope');
+ down();read('seedParty(520,152);updateFieldHUD()');release();
+ assert.equal($('prompt-text').textContent,'Descend to the temple');
+ for(const flag of ['dialogOpen','journeyOpen','campaignLoading','taskBusy','battle',"$('save-import-dialog').open"]){
+  down();read(flag+'=true');release();
+  read('updateFieldHUD();'+flag+'=false;updateFieldHUD()');
+ }
+ assert.deepEqual(picks,['silver']);
+ button.onclick({detail:0});
+ assert.deepEqual(picks,['silver','stairs'],'keyboard activation still uses the current visible prompt');
+ read('seedParty(312,280);updateFieldHUD()');
+ assert.ok(button.disabled&&$('prompt-key').hidden);
+ down();release();
+ assert.deepEqual(picks,['silver','stairs']);
+});
+
+test('a click path keeps the footer passive until the last tile, including a redirect or a blocked step',()=>{
+ const w=campaign(),read=src=>vm.runInContext(src,w),$=w.document.getElementById,button=$('prompt');
+ read("ready=true;introOpen=false;scene='tavern';quest={briefed:true};lead='freya';seedParty(312,280);approachPoint(584,112)");
+ const picks=[];
+ w.interact=id=>picks.push(id);
+ let crossed=false;
+ for(let i=0;i<220;i++){
+  w.update(1/30);w.updateFieldHUD();
+  if(read("path.length&&nearPoint()?.id==='stairs'")){
+   crossed=true;
+   assert.ok(button.disabled&&$('prompt-key').hidden);
+   button.onpointerdown();button.onclick({detail:1});
+  }
+ }
+ assert.ok(crossed);
+ assert.equal($('prompt-text').textContent,'Examine bell rope');
+ button.onpointerdown();button.onclick({detail:1});
+ assert.deepEqual(picks,['rope']);
+ button.onpointerdown();
+ read('approachPoint(264,120);updateFieldHUD()');
+ button.onclick({detail:1});
+ assert.ok(button.disabled);
+ read('seedParty(312,280);walkTo(19,16)');
+ assert.equal(read('path.length'),1);
+ read('scenes.tavern.blocks.push({x:304,y:256,w:16,h:16});update(.1);updateFieldHUD()');
+ assert.equal(read('units[0].y'),280,'a new blocker prevents the step');
+ assert.ok(button.disabled);
+ assert.equal(read('path.length'),0,'a blocked click cannot leave a queued interaction');
+ assert.deepEqual(picks,['rope']);
+});
+
 test('a short inventory reminder respects prompts, recovery, stock, new loads and small parties',()=>{
  const world=campaign(),$=world.document.getElementById;
  let clock=0;
@@ -617,6 +679,34 @@ test('the diamond above a blocked door, actor heads and the hanging rope use rea
  read('quest.ropeCut=true');
  tap(536,83);
  assert.equal(end(),'stairs');
+});
+
+test('on-screen directions preserve sub-frame taps, continuous holds and cancellation',()=>{
+ const w=campaign(),read=s=>vm.runInContext(s,w);
+ read("ready=true;introOpen=false;scene='tavern';quest={briefed:true};lead='freya';seedParty(312,280)");
+ function control(dir){
+  const events={},button={dataset:{dir},setPointerCapture(){},addEventListener(k,fn){events[k]=fn;}};
+  w.bindWalkButton(button);
+  return {down:()=>button.onpointerdown({preventDefault(){},pointerId:1}),...events};
+ }
+ const up=control('up'),right=control('right'),pos=()=>read("[units[0].x,units[0].y].join()");
+ for(let i=0;i<4;i++){up.down();up.pointerup();w.update(.3);}
+ assert.equal(pos(),'312,216','four taps each finish one step');
+ up.down();w.update(.6);up.pointerup();w.update(.3);
+ assert.equal(pos(),'312,168','holding continues until released');
+ for(const stop of ['pointercancel','lostpointercapture']){
+  right.down();right[stop]();w.update(.5);
+  assert.equal(read("keys.has('right')"),false);
+ }
+ assert.equal(pos(),'344,168','cancellation never adds a second step');
+ for(const state of ['dialogOpen','journeyOpen','taskBusy','campaignLoading','battle']){
+  read(state+'=true');up.down();read(state+'=false');w.update(.3);
+  assert.equal(pos(),'344,168',state);
+ }
+ read("seedParty(312,280);approachPoint(584,112)");
+ assert.ok(read('path.length'));
+ up.down();up.pointerup();
+ assert.equal(read('path.length'),0,'a direction interrupts the pending click path');
 });
 
 test('the Silver Star keeps five bodies clear and reverses from the rope to the stairs',()=>{
