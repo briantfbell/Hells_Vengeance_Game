@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 84 • Above the helmets
+
+* Check the opponent’s name and HP without covering the faces in the Armory and other crowded fights. A combat message follows the current move and changes at contact.
+* Defeated guards, paladins, clerics, warpriests, mages and Lencia use their own fallen poses. Lencia still escapes at Court.
+* Follow Violetta through the company on the snowy slope. The lid stays visible as the coffin travels. The original departure and escape timing remains intact.
+* Approach the Wight Mother, Skadi, Violetta and Bruce from the north and speak from the tile where the party stops.
+* Hear the contact of scripted strikes, a distinct spell charge and the crossbow release in the Armory.
+
 ## Build 83 • Commands and companions
 
 * Press START then SELECT for a Controls card. Go back to the same Pause row with B or SELECT.
