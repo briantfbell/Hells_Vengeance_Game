@@ -8,3 +8,24 @@ test('opening portals preserve middle stop and elliptical axes while source wigh
 test('flight moves and fades actual party objects plus unknown woman, and cancellation restores saved flight point',async()=>{const a=start();await lifted(a);await a.run("(async()=>{await chapterInteract('molthuneBreach');await chapterInteract('molthuneEscape');check(save(true),'flight point');})()");await begin(a,'molthuneFlyOut','flight');a.evaluate('Port.tick(.65);Port.render()');const source=a.evaluate('MolthuneCoffin.flightPose(units[0])');assert.ok(source.x>0&&source.y<0&&source.opacity<1);const sprites=a.drawing().filter(d=>d.op==='blit'&&d.args[0]==='walking');assert.ok(sprites.some(d=>d.args[7]===Math.round(source.opacity*255)),'real active party identities receive source flight opacity');const woman=a.evaluate('NATIVE_ART.npcScenes.molthune_remorhaz_slope.pavel_unknown');assert.ok(a.drawing().some(d=>d.op==='blit'&&d.args[0]===woman.atlas&&d.args[7]===Math.round(source.opacity*255)));a.evaluate('resume();Port.render()');assert.equal(a.evaluate('!!quest.molthuneEscaped'),false);assert.equal(a.evaluate('MolthuneCoffin.flightPose(units[0])'),null);assert.equal(a.evaluate("MolthuneCoffin.target().id==='molthuneFlyOut'&&units.length===5"),true);await a.run("chapterInteract('molthuneFlyOut')");assert.equal(a.evaluate("quest.molthuneEscaped&&scene==='molthune_waystation'"),true);});
 test('real lifted, breached and unknown-woman checkpoints resume all source phases without healing or new combat',async()=>{let a=start();const resources=a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})');await lifted(a);for(const next of ['molthuneBreach','molthuneEscape','molthuneFlyOut','molthuneMeetVioletta','molthunePapers']){assert.equal(a.evaluate('save(true)'),true);const raw=a.evaluate('JSON.stringify(capture())');a=start(a.files().primary);assert.equal(a.evaluate('JSON.stringify(capture())'),raw);assert.equal(a.evaluate('MolthuneCoffin.target().id'),next);await a.run('chapterInteract('+JSON.stringify(next)+')');}assert.equal(a.evaluate('quest.molthuneComplete&&units.length===5&&!battle'),true);assert.equal(a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})'),resources);const complete=JSON.parse(a.files().primary);for(const flag of ['skadiComplete','molthuneReached','molthuneScouted','molthuneBaitSet','molthuneCoffinLifted','molthuneBreach','molthuneEscaped','molthuneIntroduced']){const s=structuredClone(complete);s.quest[flag]=false;assert.equal(valid(a,s),false,flag);}const wrong=structuredClone(complete);wrong.scene='molthune_remorhaz_slope';assert.equal(valid(a,wrong),false);const nonboolean=structuredClone(complete);nonboolean.quest.molthuneFlightReady=1;assert.equal(valid(a,nonboolean),false);});
 test('reduced-motion source skips scout/flight animation and still leaves remorhaz alive and woman safe',async()=>{const a=start();a.evaluate('reduce.matches=true');const resources=a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})');await lifted(a);assert.equal(a.evaluate('MolthuneCoffin.nativeStage().scout'),null);await a.run("(async()=>{for(const id of ['molthuneBreach','molthuneEscape','molthuneFlyOut','molthuneMeetVioletta','molthunePapers'])await chapterInteract(id);})()");assert.equal(a.evaluate('quest.molthuneComplete&&!battle&&MolthuneCoffin.nativeStage().flight===null'),true);assert.equal(a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})'),resources);assert.equal(a.evaluate('errors.length'),0);});
+
+test('the staggered portals recede independently and no longer cover fully arrived wights',async()=>{
+ const a=start();await lifted(a);await begin(a,'molthuneBreach','breach');
+ function sample(ms){
+  a.evaluate("MolthuneCoffin.nativeStage().breach.at=performance.now()-"+ms+";Port.render()");
+  return a.drawing();
+ }
+ const cores=draw=>draw.filter(d=>d.op==='box'&&d.args[4]==='#352343'&&d.args[5]>0);
+ const rims=draw=>draw.filter(d=>d.op==='radial'&&d.args[4]==='#d4b8f2');
+ const early=cores(sample(700));
+ assert.equal(early.length,2);assert(early[0].args[5]<early[1].args[5]);
+ assert.equal(cores(sample(900)).length,1);
+ assert.deepEqual(rims(sample(1320)).map(d=>d.args[0]),[544]);
+ const atlas=a.evaluate('NATIVE_ART.npcScenes.molthune_remorhaz_slope.molthune_wight.atlas');
+ for(const reduced of [false,true]){
+  a.evaluate('reduce.matches='+reduced);
+  const done=sample(reduced?200:1600);
+  assert.equal(cores(done).length,0);assert.equal(rims(done).length,0);
+  assert.equal(done.filter(d=>d.op==='blit'&&d.args[0]===atlas).length,2);
+ }
+});

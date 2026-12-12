@@ -29,3 +29,15 @@ test('cancelled travel restores real checkpoints while weather freezes with paus
  await clothe(a,true);assert.equal(effects(a).filter(d=>d.op==='box'&&d.args[4]==='#e6f4fb').length,38);await a.run("(async()=>{await chapterInteract('darkrainReadGiant');await chapterInteract('darkrainReadWights');await chapterInteract('darkrainReadSkull');check(save(true),'ward checkpoint');})()");const ward=a.files().primary;await a.run("(async()=>{await walkNear('darkrainThroughSkull');await key(4);await until(()=>journey?.title==='Dark Rain · Inside the Dragon’s Jaws','jaws arrival card');})()");a.evaluate('resume()');assert.equal(a.evaluate("!quest.darkrainInsideSkull&&quest.darkrainSkullSeen&&scene==='darkrain_skull_slope'&&DarkRain.target().id==='darkrainThroughSkull'"),true);
  const b=start(ward);b.evaluate('reduce.matches=true');const first=JSON.stringify(effects(b));assert.equal(b.drawing().filter(d=>d.op==='radial'&&d.args[4]==='#daedff').length,5);assert.equal(b.drawing().filter(d=>d.op==='box'&&d.args[4]==='#e6f4fb').length,0);b.evaluate('Port.tick(1)');assert.equal(JSON.stringify(effects(b)),first);await b.run("chapterInteract('darkrainThroughSkull')");assert.equal(b.evaluate("quest.darkrainInsideSkull&&!quest.darkrainComplete&&scene==='darkrain_skull_passage'&&units.length===5"),true);const inside=effects(b);assert.equal(inside.filter(d=>d.op==='radial'&&d.args[4]==='#daedff'&&d.args[3]===40).length,3);assert.equal(inside.filter(d=>d.op==='box'&&d.args[4]==='#d6eaff').length,18);assert.equal(inside.filter(d=>d.op==='box'&&d.args[4]==='#e6f4fb').length,0);assert.equal(b.evaluate('save(true)'),true);const actual=JSON.parse(b.files().primary);assert.equal(valid(b,actual),true);actual.scene='darkrain_skull_slope';assert.equal(valid(b,actual),false);actual.scene='darkrain_skull_passage';actual.quest.darkrainInsideSkull=false;assert.equal(valid(b,actual),false);assert.equal(a.evaluate('errors.length'),0);assert.equal(b.evaluate('errors.length'),0);
 });
+
+test('frozen-wight marker clears both heads without moving the interaction or revealing its ward early',async()=>{
+ const a=start();await clothe(a);
+ const clue=JSON.parse(a.evaluate("JSON.stringify(DarkRain.points().find(p=>p.id==='darkrainReadWights'))"));
+ assert.deepEqual([clue.x,clue.y],[504,200]);
+ assert(clue.marker.x>=564&&clue.marker.x<=612&&clue.marker.y+13<103);
+ const ward=()=>effects(a).filter(d=>d.op==='radial'&&d.args[4]==='#daedff');
+ assert.equal(ward().length,0);
+ await a.run("chapterInteract('darkrainReadWights')");
+ assert.deepEqual(ward().map(d=>d.args[0]),[577,606]);
+ assert.equal(a.evaluate("DarkRain.points().some(p=>p.id==='darkrainReadWights')"),false);
+});

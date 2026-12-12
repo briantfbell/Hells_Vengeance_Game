@@ -81,12 +81,15 @@ window.MolthuneCoffin=(()=>{
  function phase(progress,start,end){
   return Math.max(0,Math.min(1,(progress-start)/(end-start)));
  }
+ function emergence(progress,index){
+  return phase(progress,.16+index*.12,.56+index*.12);
+ }
  function npcs(){
   if(scene===shelter)return [{id:quest.molthuneIntroduced?violet:unknown,x:456,y:193,height:57}];
   if(scene!==slope)return null;
   const progress=ambushProgress();
   const arrivals=portals.flatMap(({x,y,foot,height},i)=>{
-   const arrival=phase(progress,.16+i*.12,.56+i*.12);
+   const arrival=emergence(progress,i);
    return arrival>0?[{id:wight,x,y:y+(foot-y)*arrival,height:height*(.28+.72*arrival)}]:[];
   });
   if(progress<=.44)return arrivals;
@@ -140,21 +143,26 @@ window.MolthuneCoffin=(()=>{
    const carrier=units[0],x=carrier.x+(carrier.dir==='left'?-24:24),y=carrier.y-14;
    drawProp(g,coffinArt,x+(droppedCoffin[0]-x)*drop,y+(droppedCoffin[1]-y)*drop,coffinWidth);
   }
-  const aperture=phase(progress,0,.19);
-  if(aperture===0)return;
-  for(const {x,y} of portals){
+  const opening=phase(progress,0,.19);
+  if(opening===0)return;
+  for(const [i,{x,y}] of portals.entries()){
+   // Let each warrior clear its own opening. The dark core yields first,
+   // then the rim closes behind the warrior as the boots reach the snow.
+   const through=emergence(progress,i);
+   const aperture=opening*(1-phase(through,.5,1));
+   if(aperture===0)continue;
    g.save();
    g.translate(x,y);
    g.scale(aperture,1);
    g.translate(-x,-y);
-   g.globalAlpha=reduced?.56:.5+Math.sin(t*3+x)*.1;
+   g.globalAlpha=(reduced?.56:.5+Math.sin(t*3+x)*.1)*(1-.7*through);
    const glow=g.createRadialGradient(x,y,4,x,y,37);
    glow.addColorStop(0,'#d4b8f2');
    glow.addColorStop(.6,'#4c2e68');
    glow.addColorStop(1,'#34274200');
    g.fillStyle=glow;
    g.fillRect(x-38,y-38,76,76);
-   g.globalAlpha=.8;
+   g.globalAlpha=.8*(1-phase(through,.12,.62));
    g.fillStyle='#352343';
    g.fillRect(x-8,y-24,16,43);
    g.fillStyle='#141019';

@@ -19,7 +19,7 @@ function pixel(b,x,y){
 test('each lit field uses the same orientation, tint and light in the two renderers',()=>{
  const assets=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../build/assets.json')));
  assert.deepEqual(assets.fieldLighting,Object.keys(FieldLight.layouts));
- assert.equal(assets.fieldLighting.length,6);
+ assert.equal(assets.fieldLighting.length,7);
  for(const id of assets.fieldLighting){
   const {shade,glow}=FieldLight.masks(id),bmp=bake(id,flat());
   for(let y=0;y<h;y+=7)for(let x=0;x<w;x+=11){
@@ -67,5 +67,20 @@ test('desktop keeps only one field, repaints on a changed source and leaves the 
   assert.deepEqual([x,y,a,b],[dx,dy,dw,dh]);
   assert.ok(x+a<=288||x>=352);
   assert.ok(x>=0&&y>=0&&x+a<=640&&y+b<=400);
+ }
+});
+
+test('the frozen pair is silhouetted inside the original cliff while the giant, trail and jaws remain unchanged',()=>{
+ const original=flat(),lit=bake('darkrain_skull_slope',Buffer.from(original));
+ for(const [x,y,edge]of [[578,129,589],[607,147,615]]){
+  const body=pixel(lit,x,y),rim=pixel(lit,edge,y);
+  assert(rim[1]>body[1]+64&&rim[2]>body[2]+64,'cold rim clears the silhouette');
+ }
+ assert(pixel(lit,579,117)[2]>200&&pixel(lit,606,137)[2]>200,'frost highlights survive the bake');
+ for(let y=0;y<h;y++){
+  const row=54+(399-y)*w*3;
+  const unchanged=(a,b)=>original.subarray(row+3*a,row+3*b).equals(lit.subarray(row+3*a,row+3*b));
+  if(y<93||y>=178)assert(unchanged(0,w));
+  else assert(unchanged(0,556)&&unchanged(625,w));
  }
 });

@@ -31,13 +31,37 @@ const layouts={
  church_flank:{lamps:square,base:[89,122,193,2,6,16]},
  kantaria_north_tower:{lamps:tower,base:[229,215,211,3,2,3],front},
  kantaria_west_tower:{lamps:tower,base:[166,186,223,1,4,9],front},
- darkrain_pass:{lamps:[],base:[218,227,236,3,4,6]}
+ darkrain_pass:{lamps:[],base:[218,227,236,3,4,6]},
+ darkrain_skull_slope:{lamps:[],base:[255,255,255,0,0,0]}
 };
 const clamp=x=>x<0?0:x>1?1:x;
 function ellipse(x,y,x0,y0,rx,ry){
  const a=(x-x0)/rx,b=(y-y0)/ry;
  const v=Math.max(0,1-a*a-b*b);
  return v*v;
+}
+// Small slivers of reflected light trace the skulls and ribs under the ice.
+// Positions are field pixels, independent of the actor and particle layers.
+function frostGlints(glow){
+ const tones={'+':[43,67,86],'*':[94,123,141],'#':[178,199,214]};
+ const trace=(x,y,rows)=>rows.forEach((row,dy)=>{
+  for(let dx=0;dx<row.length;dx++){
+   const rgb=tones[row[dx]];
+   if(rgb)glow.set(rgb,4*((y+dy)*W+x+dx));
+  }
+ });
+ trace(571,114,[
+  '.........+**+', '........+*..*', '........*....+', '........#..#.+',
+  '........+....', '.........**+', '.........+', '.....++...++',
+  '....**.***..*', '...+....+..+.', '...*.++.*.++.', '..+....*..+.',
+  '..*..+*.*+..', '.+.....*..+.', '.+..++.+*..', '....+..+..',
+  '+......+..+', '....+.+..+', '....++..+', '.....+++'
+ ]);
+ trace(599,135,[
+  '........+**', '.......+*..+', '.......#.#.+', '.......+..+',
+  '........*+', '....+.....+', '...*.***..*', '..+....+.+.',
+  '..+.++.*+..', '.+....+..+', '....+*+*..', '...+..+..', '....++.+'
+ ]);
 }
 function masks(id){
  const {base,lamps}=layouts[id],warm=new Float32Array(W*H);
@@ -87,7 +111,17 @@ function masks(id){
   }else if(id==='kantaria_north_tower'){
    const l=ellipse(x,y,320,171,145,115);
    r+=l*24;g+=l*22;b+=l*13;u+=l*10;v+=l*4;
-  }else{
+  }else if(id==='darkrain_skull_slope'&&x>=545&&y>=90&&y<183){
+   // The two winter wights are part of the painting. Backlight the ice
+   // around them, leaving the silhouettes in the blue cast of the cliff.
+   const glass=Math.max(ellipse(x,y,580,130,24,37),ellipse(x,y,607,148,18,30));
+   const taller=ellipse(x+.24*(y-129),y,578,130,10,26);
+   const shorter=ellipse(x+.24*(y-147),y,607,147,8,23);
+   const dark=clamp(Math.max(taller,shorter)*1.68);
+   const rim=Math.floor(clamp((glass-dark)*1.65)*12+.5+check)/12;
+   r-=dark*145;g-=dark*119;b-=dark*98;
+   u+=rim*59;v+=rim*88;w+=rim*109;
+  }else if(id==='darkrain_pass'){
    // Ragged, low banks of fog pick the dark figure out of the scree.
    const ridge=10*Math.sin(x*.053)+4*Math.sin(x*.14)+3*Math.sin(x*.28);
    const l=ellipse(x,y,327,136,151,85);
@@ -98,6 +132,7 @@ function masks(id){
   shade[p]=r;shade[p+1]=g;shade[p+2]=b;shade[p+3]=255;
   glow[p]=u;glow[p+1]=v;glow[p+2]=w;glow[p+3]=255;
  }
+ if(id==='darkrain_skull_slope')frostGlints(glow);
  return {shade,glow};
 }
 let cache;
