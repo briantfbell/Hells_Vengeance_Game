@@ -39,7 +39,6 @@ static JSValue native_ocean_tracked(JSContext *c,JSValueConst self,int argc,JSVa
 static void rotate_frame(void){for(int y=0;y<HEIGHT;y++){const Uint32 *from=(const Uint32 *)((const Uint8 *)screen->pixels+y*screen->pitch);Uint32 *to=(Uint32 *)((Uint8 *)rotated->pixels+(HEIGHT-1-y)*rotated->pitch);for(int x=0;x<WIDTH;x++)to[WIDTH-1-x]=from[x];}}
 static void present(void){rotate_frame();if(SDL_BlitSurface(rotated,NULL,video,NULL)!=0||SDL_Flip(video)!=0){fprintf(stderr,"Presentation failed: %s\n",SDL_GetError());failed=1;running=0;}}
 static int validate(const char *raw){if(!raw)return 0;JSValue global=JS_GetGlobalObject(ctx),fn=JS_GetPropertyStr(ctx,global,"validateSave"),arg=JS_NewString(ctx,raw),value=JS_Call(ctx,fn,global,1,&arg);int ok=!JS_IsException(value)&&JS_ToBool(ctx,value)>0;if(JS_IsException(value)){JSValue ex=JS_GetException(ctx);JS_FreeValue(ctx,ex);}JS_FreeValue(ctx,value);JS_FreeValue(ctx,arg);JS_FreeValue(ctx,fn);JS_FreeValue(ctx,global);return ok;}
-static int write_save(const char *raw){if(!save_path[0]||!validate(raw))return 0;FILE *f=fopen(temp_path,"wb");if(!f)return 0;size_t n=strlen(raw);int ok=fwrite(raw,1,n,f)==n;if(fflush(f)!=0||fsync(fileno(f))!=0)ok=0;if(fclose(f)!=0)ok=0;if(!ok){unlink(temp_path);return 0;}char *old=read_file(save_path,SAVE_LIMIT);int valid=validate(old);free(old);if(valid&&rename(save_path,backup_path)!=0){unlink(temp_path);return 0;}if(rename(temp_path,save_path)!=0)return 0;int fd=open(save_dir,O_RDONLY|O_DIRECTORY);if(fd<0)return 0;ok=fsync(fd)==0;close(fd);fprintf(stderr,"Checkpoint %s\n",ok?"synced":"directory sync failed");return ok;}
 static Uint32 additive_pixel(Uint32 old,Uint32 pixel,int alpha){
  if(alpha<=0)return old;if(alpha>255)alpha=255;Uint32 result=0;for(int shift=0;shift<=16;shift+=8){int value=((old>>shift)&255)+((((pixel>>shift)&255)*alpha+127)/255);result|=(Uint32)(value>255?255:value)<<shift;}return result;
 }
@@ -141,7 +140,55 @@ static JSValue native_scope(JSContext *c,JSValueConst self,int argc,JSValueConst
  }
  if(!strcmp(scope,"selection")&&background){SDL_FreeSurface(background);background=NULL;background_name[0]=0;}
  JS_FreeCString(c,portrait);JS_FreeCString(c,scope);return JS_UNDEFINED;
-}static JSValue native_background(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){(void)self;if(argc<2)return JS_UNDEFINED;const char *name=JS_ToCString(c,argv[0]);if(!name)return JS_EXCEPTION;int known=0;for(int i=0;i<SCENE_COUNT;i++)if(!strcmp(name,scene_names[i]))known=1;if(!known){JS_FreeCString(c,name);return JS_ThrowTypeError(c,"Unknown scene asset");}if(strcmp(name,background_name)){native_water_reset();if(overlay_image){SDL_FreeSurface(overlay_image);overlay_image=NULL;overlay_name[0]=0;}for(int i=0;i<ATLAS_COUNT;i++)if(atlases[i]){SDL_FreeSurface(atlases[i]);atlases[i]=NULL;}if(background)SDL_FreeSurface(background);background=load_bmp(name,0);snprintf(background_name,sizeof(background_name),"%s",name);asset_bytes();}SDL_Rect to={0,number(c,argv[1]),640,480};if(background)SDL_BlitSurface(background,NULL,screen,&to);JS_FreeCString(c,name);return JS_UNDEFINED;}
+}
+
+/* Scene BMPs are opaque RGB24. Convert once after dropping the old scene's
+ * atlases, instead of asking SDL to expand every pixel on every frame. */
+static void load_background(const char *name) {
+    native_water_reset();
+    if (overlay_image) {
+        SDL_FreeSurface(overlay_image);
+        overlay_image = NULL;
+        overlay_name[0] = 0;
+    }
+    for (int i = 0; i < ATLAS_COUNT; i++) if (atlases[i]) {
+        SDL_FreeSurface(atlases[i]);
+        atlases[i] = NULL;
+    }
+    if (background) SDL_FreeSurface(background);
+    background = load_bmp(name, 0);
+    snprintf(background_name, sizeof(background_name), "%s", name);
+    if (background && background->format->BitsPerPixel == 24 && screen->format->BitsPerPixel == 32) {
+        SDL_Surface *converted = SDL_ConvertSurface(background, screen->format, SDL_SWSURFACE);
+        if (converted) {
+            size_t transient = asset_bytes() + surface_bytes(converted);
+            if (transient > peak_assets) peak_assets = transient;
+            SDL_FreeSurface(background);
+            background = converted;
+        }
+        /* The original BMP remains usable if the temporary allocation fails. */
+    }
+    asset_bytes();
+}
+static JSValue native_background(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
+    (void)self;
+    if (argc < 2) return JS_UNDEFINED;
+    const char *name = JS_ToCString(c, argv[0]);
+    if (!name) return JS_EXCEPTION;
+    if (!background || strcmp(name, background_name)) {
+        int i = 0;
+        while (i < SCENE_COUNT && strcmp(name, scene_names[i])) i++;
+        if (i == SCENE_COUNT) {
+            JS_FreeCString(c, name);
+            return JS_ThrowTypeError(c, "Unknown scene asset");
+        }
+        load_background(name);
+    }
+    SDL_Rect to = {0, number(c, argv[1]), WIDTH, HEIGHT};
+    if (background) SDL_BlitSurface(background, NULL, screen, &to);
+    JS_FreeCString(c, name);
+    return JS_UNDEFINED;
+}
 /* Opaque row extents let labels use atlas padding without covering artwork. */
 static JSValue native_sprite_bounds(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){
  (void)self;if(argc!=4||!JS_IsString(argv[0]))return JS_ThrowTypeError(c,"Sprite bounds require atlas,row,cell,frames");
@@ -168,9 +215,30 @@ static Uint32 filtered_rgb(Uint8 r,Uint8 g,Uint8 b,int saturation,int brightness
 static JSValue native_crop(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){
  (void)self;if(argc<7)return JS_UNDEFINED;const char *name=JS_ToCString(c,argv[0]);SDL_Surface *source=NULL;if(name&&background&&!strcmp(name,background_name))source=background;else{int known=0;for(int i=0;i<SCENE_COUNT;i++)if(name&&!strcmp(name,scene_names[i]))known=1;if(!known){JS_FreeCString(c,name);return JS_ThrowTypeError(c,"Unknown crop scene asset");}if(!overlay_image||strcmp(name,overlay_name)){if(overlay_image)SDL_FreeSurface(overlay_image);overlay_image=load_bmp(name,0);snprintf(overlay_name,sizeof(overlay_name),"%s",name);asset_bytes();}source=overlay_image;}JS_FreeCString(c,name);if(!source)return JS_ThrowTypeError(c,"Scene crop unavailable");SDL_Rect from={number(c,argv[3]),number(c,argv[4]),number(c,argv[5]),number(c,argv[6])},to={number(c,argv[1]),number(c,argv[2]),0,0};int alpha=argc>7?number(c,argv[7]):255,saturation=argc>8?number(c,argv[8]):1000,brightness=argc>9?number(c,argv[9]):1000;if(saturation<0||saturation>4000||brightness<0||brightness>4000)return JS_ThrowRangeError(c,"Image filter range");if(saturation!=1000||brightness!=1000){int bytes=source->format->BytesPerPixel;for(int yy=0;yy<from.h;yy++){int dy=to.y+yy,sy=from.y+yy;if(dy<0||dy>=HEIGHT||sy<0||sy>=source->h)continue;Uint32 *dest=(Uint32 *)((Uint8 *)screen->pixels+dy*screen->pitch);for(int xx=0;xx<from.w;xx++){int dx=to.x+xx,sx=from.x+xx;if(dx<0||dx>=WIDTH||sx<0||sx>=source->w)continue;Uint32 raw=0;memcpy(&raw,(Uint8 *)source->pixels+sy*source->pitch+sx*bytes,bytes);Uint8 r,g,b;SDL_GetRGB(raw,source->format,&r,&g,&b);dest[dx]=blend_pixel(dest[dx],filtered_rgb(r,g,b,saturation,brightness),alpha);}}return JS_UNDEFINED;}SDL_SetAlpha(source,alpha<255?SDL_SRCALPHA:0,alpha);SDL_BlitSurface(source,&from,screen,&to);SDL_SetAlpha(source,0,255);return JS_UNDEFINED;
 }
-static JSValue native_read(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){(void)self;char *s=read_file(argc&&number(c,argv[0])?backup_path:save_path,SAVE_LIMIT);JSValue v=JS_NewString(c,s?s:"");free(s);return v;}
-static JSValue native_write(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){(void)self;const char *s=argc?JS_ToCString(c,argv[0]):NULL;int ok=s&&write_save(s);JS_FreeCString(c,s);return JS_NewBool(c,ok);}
 #include "profile-storage.h"
+
+/* Use the same byte checks and backup rotation as manual saves. A damaged
+ * checkpoint with a valid prefix before a NUL must never displace a backup. */
+static JSValue native_read(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
+    (void)self;
+    const char *path = argc && number(c, argv[0]) ? backup_path : save_path;
+    char *raw = profile_read_file(path, SAVE_LIMIT);
+    JSValue result = JS_NewString(c, raw ? raw : "");
+    free(raw);
+    return result;
+}
+static JSValue native_write(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
+    (void)self;
+    if (!save_path[0] || argc != 1 || !JS_IsString(argv[0])) return JS_FALSE;
+    size_t length = 0;
+    const char *raw = JS_ToCStringLen(c, &length, argv[0]);
+    if (!raw) return JS_EXCEPTION;
+    int ok = length <= SAVE_LIMIT && strlen(raw) == length &&
+        profile_atomic_write(save_path, backup_path, temp_path, raw, SAVE_LIMIT, validate);
+    JS_FreeCString(c, raw);
+    fprintf(stderr, "Checkpoint %s\n", ok ? "synced" : "write failed");
+    return JS_NewBool(c, ok);
+}
 static JSValue native_log(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){(void)self;const char *s=argc?JS_ToCString(c,argv[0]):NULL;fprintf(stderr,"%s\n",s?s:"");JS_FreeCString(c,s);return JS_UNDEFINED;}
 static JSValue native_quit(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){(void)c;(void)self;(void)argc;(void)argv;quit_requests++;running=0;return JS_UNDEFINED;}
 static JSValue native_mute(JSContext *c,JSValueConst self,int argc,JSValueConst *argv) {

@@ -1,4 +1,5 @@
-/* Fixed-name profile storage. Include after native_write in main.c.
+/* Shared storage helpers. Include after validate() and before native_read()
+ * and native_write() so active checkpoints use the same byte limits and I/O.
  * Manual slots and preferences never reuse the active checkpoint's paths. */
 #ifndef HV_PROFILE_STORAGE_H
 #define HV_PROFILE_STORAGE_H
