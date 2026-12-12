@@ -7,7 +7,7 @@ window.KantariaAftermath = (() => {
  function install() {
   scenes.fastness_tower_base.points.push({id:'kantariaAftermathRoad',x:328,y:344,label:'Return to Kantaria'});
   scenes[office] = {
-   name:'Kantaria · Council Hall',image,spawn:[328,344],blocks:[],
+   name:'Kantaria · Council Hall',image,spawn:[328,344],blocks:[],foregroundY:305,
    walk:[{x:112,y:192,w:416,h:80},{x:288,y:256,w:64,h:144}],
    lights:[[190,126],[228,125],[414,126],[451,124]],
    points:[

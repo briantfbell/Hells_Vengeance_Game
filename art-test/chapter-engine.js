@@ -2287,8 +2287,12 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  if(captivePoint&&!npcs.some(n=>n.id==='riley'))npcs=npcs.concat({id:'riley',x:captivePoint.x,y:captivePoint.y});
   const freyaMounted=PoliticalMovement.mountedVisible()||LastStand.mountedFinish();
   const partyDrawables=units.filter(u=>(!battle||hp[u.id]>0)&&!(freyaMounted&&u.id==='freya'));
-  const drawables=[...partyDrawables.map(u=>listeningPose(window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u)),...npcs,...townsfolk()].map(u=>DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(NextArc.compactPose(NextArc.sermonPose(PoliticalMovement.executionPose(ChurchArc.ritualPose(FortArc.scoutPose(u))))))))).sort((a,b)=>a.y-b.y);
+  const drawables=[...partyDrawables.map(u=>listeningPose(window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u)),...npcs,...townsfolk()].map(u=>DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(NextArc.compactPose(NextArc.sermonPose(PoliticalMovement.executionPose(ChurchArc.ritualPose(FortArc.scoutPose(u)))))))));
+  const foregroundY=scenes[scene]?.foregroundY;
+  if(foregroundY!=null)drawables.push({y:foregroundY,foreground:true});
+  drawables.sort((a,b)=>a.y-b.y);
  for(const u of drawables){
+  if(u.foreground){window.FieldLight?.foreground(ctx,scene);continue;}
   const airborne=window.MolthuneCoffin?.flightPose(u)||window.DinyarRecon?.departurePose(u);
   const pose=airborne||window.SkadiParley?.feastPose(u,t)||CourtArc.escapePose(u);
   if(pose){
@@ -2304,7 +2308,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
   if(pose)ctx.restore();
  }
  window.MolthuneCoffin?.drawCarry(ctx);
- window.FieldLight?.foreground(ctx,scene);
+ if(foregroundY==null)window.FieldLight?.foreground(ctx,scene);
  NextArc.drawSermonHelm(ctx);
  ChurchArc.drawAssassinStrike(ctx);
  LastStand.drawCellBars(ctx);

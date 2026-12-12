@@ -19,7 +19,7 @@ function pixel(b,x,y){
 test('each lit field uses the same orientation, tint and light in the two renderers',()=>{
  const assets=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../build/assets.json')));
  assert.deepEqual(assets.fieldLighting,Object.keys(FieldLight.layouts));
- assert.equal(assets.fieldLighting.length,8);
+ assert.equal(assets.fieldLighting.length,9);
  for(const id of assets.fieldLighting){
   const {shade,glow}=FieldLight.masks(id),bmp=bake(id,flat());
   for(let y=0;y<h;y+=7)for(let x=0;x<w;x+=11){
@@ -128,4 +128,41 @@ test('plate and cloak reflections stay on opaque pixels through the full walking
    }
   }
  }
+});
+
+test('council steps catch cool light below the runner and leave the surrounding stone alone',()=>{
+ const floor=flat(),lit=bake('kantaria_council',Buffer.from(floor));
+ for(let y=0;y<h;y++){
+  const row=54+(399-y)*w*3;
+  const same=(a,b)=>floor.subarray(row+3*a,row+3*b).equals(lit.subarray(row+3*a,row+3*b));
+  assert.ok(y<287?same(0,w):same(0,280)&&same(360,w));
+ }
+ const rug=pixel(lit,319,352),trim=pixel(lit,319,361),step=pixel(lit,319,378);
+ assert(rug[0]>2*rug[1]&&trim[1]>rug[1]+80);
+ assert(step[2]>step[0]&&step[1]>pixel(lit,319,381)[1]+25);
+});
+
+test('the council arch passes in front of the hall and behind the party on the steps',async()=>{
+ const app=require('../test-node.cjs').createSession({
+  primary:JSON.stringify(require('./fixtures/checkpoint-chapter15-v17.json'))
+ });
+ app.evaluate('resume()');
+ await app.run("chapterInteract('kantariaAftermathRoad')");
+ const entry=app.files().primary;
+ for(const move of ['',"await walkNear('kantariaMayor')",'for(let i=0;i<5;i++)await key(1)']){
+  if(move)await app.run('(async()=>{'+move+'})()');
+  app.evaluate('Port.render()');
+  const draws=app.drawing().filter(d=>d.op==='crop'&&d.args[0]==='kantaria_council'||d.op==='blit'&&d.args[0]==='walking');
+  const first=draws.findIndex(d=>d.op==='crop');
+  const last=draws.findLastIndex(d=>d.op==='crop');
+  assert(first>0&&last<draws.length-1);
+  assert.equal(last-first+1,FieldLight.layouts.kantaria_council.front.length);
+  for(const [i,d] of draws.entries()){
+   if(d.op==='crop')continue;
+   const feet=d.args[2]+64-40;
+   assert(i<first?feet<305:i>last&&feet>=305);
+  }
+ }
+ assert.equal(app.evaluate("units[0].x===328&&units[0].y===344&&quest.kantariaMayorMet!==true"),true);
+ assert.equal(app.files().primary,entry);
 });

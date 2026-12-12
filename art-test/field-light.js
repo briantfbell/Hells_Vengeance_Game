@@ -25,10 +25,20 @@ const tower=[
 ];
 const front=[[245,285,33,91],[247,268,29,17],[361,285,32,91],[360,268,29,17],
  [224,283,21,71],[393,283,21,71],[137,295,87,56],[414,295,80,56]];
+// The central stonework passes between characters at the back of the
+// council chamber and those who have stepped through the arch.
+const councilArch=[
+ [231,270,48,115],[236,255,26,15],[361,270,48,115],[381,255,26,15],
+ [313,259,14,28],[308,268,5,20],[327,268,5,20]
+];
+for(const [x,top,bottom] of [[278,287,306],[284,282,301],[290,277,296],[296,273,293],[302,270,290]]){
+ councilArch.push([x,top,6,bottom-top],[634-x,top,6,bottom-top]);
+}
 const layouts={
  church_night:{lamps:jail,base:[96,130,202,2,6,16]},
  church_approach:{lamps:square,base:[89,122,193,2,6,16]},
  church_flank:{lamps:square,base:[89,122,193,2,6,16]},
+ kantaria_council:{lamps:[],base:[255,255,255,0,0,0],front:councilArch},
  kantaria_north_tower:{lamps:tower,base:[229,215,211,3,2,3],front},
  kantaria_west_tower:{lamps:tower,base:[166,186,223,1,4,9],front},
  frost_giant_hall:{lamps:[],base:[255,255,255,0,0,0]},
@@ -63,6 +73,58 @@ function frostGlints(glow){
   '........*+', '....+.....+', '...*.***..*', '..+....+.+.',
   '..+.++.*+..', '.+....+..+', '....+*+*..', '...+..+..', '....++.+'
  ]);
+}
+// The Council Hall's original stone arch opens over an 80-pixel-wide
+// passage. Work inside the jambs. Recess the landing, then step down into
+// the cool street light on the last four courses. No per-frame drawing.
+function councilSteps(shade,glow){
+ const cuts=[287,296,302,308,314,321,328,335,342,350,358,366,374,382,391,400];
+ const noise=(x,y)=>((Math.imul(1367*x+13883*y,0x45d9f3b)>>>17)%13)-6;
+ for(let k=0;k<cuts.length-1;k++){
+  const y0=cuts[k],height=cuts[k+1]-y0;
+  for(let row=0;row<height;row++){
+   const y=y0+row;
+   for(let x=280;x<360;x++){
+    const d=Math.abs(x-319.5),i=4*(W*y+x),dx=x-280;
+    // Shadow behind the hinges. Keep the carved edges of the arch intact.
+    if(d>=(y-287)*1.94+9)continue;
+    if(d>36&&y<369){shade.fill(104,i,i+3);continue;}
+    const scale=.63+.005*(y-288);
+    const run=(Math.round((x-320)/scale)+260+(k%2?2:15))%26;
+    const grain=noise(dx,y),joint=run===0||row===0;
+    const step=k>=11,riser=step&&row>=height-3;
+    const sides=clamp((39-d)/15),top=clamp((y-304-d*.32)/58);
+    const warm=ellipse(x,y,320,318,52,67);
+    const light=.18+.82*(.32+.68*sides)*top;
+    const glint=row===1||run===1;
+    let tone=104+noise(dx-run,k)+grain*.6+(step?3:0);
+    if(joint)tone-=29;
+    else if(riser)tone-=row===height-1?46:30;
+    else if(step&&row===height-4)tone+=grain<-4?4:35;
+    else if(glint)tone+=12;
+    const n=light*(tone+24*warm+6*ellipse(x,y,320,388,41,19));
+    shade.fill(0,i,i+3);
+    glow[i]=n*(.91+.34*warm);
+    glow[i+1]=n*(.88+.12*warm);
+    glow[i+2]=n*(.96-.15*warm);
+    const band=Math.round(d-11-(y-305)*.17);
+    if(y>=365||band>1)continue;
+    if(band===1||y>=362){
+     const fringe=y>=362&&band<0&&dx%3!==0&&(y<364||grain>0);
+     const v=light*(fringe?116+grain*2:tone*.62);
+     glow[i]=v;glow[i+1]=v*(fringe?.7:.83);glow[i+2]=v*(fringe?.42:.77);
+    }else{
+     const crest=Math.round(d*.73+Math.abs(y-349));
+     const gold=band===0||band===-3||y===361||y===358;
+     const weave=crest===6||crest===4||crest<=1||band===-1&&y%4===2;
+     const v=light*(109+grain*1.5);
+     glow[i]=v*(gold?1.75:weave?1.36:1);
+     glow[i+1]=v*(gold?1.33:weave?.71:.31);
+     glow[i+2]=v*(gold?.72:weave?.43:.38);
+    }
+   }
+  }
+ }
 }
 function masks(id){
  const {base,lamps}=layouts[id],warm=new Float32Array(W*H);
@@ -145,6 +207,7 @@ function masks(id){
   glow[p]=u;glow[p+1]=v;glow[p+2]=w;glow[p+3]=255;
  }
  if(id==='darkrain_skull_slope')frostGlints(glow);
+ if(id==='kantaria_council')councilSteps(shade,glow);
  return {shade,glow};
 }
 let cache;

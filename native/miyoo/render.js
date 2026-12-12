@@ -353,8 +353,7 @@ function drawWorld() {
     else if(u.id.startsWith('citizen-'))drawCitizen(u);
     else if(!NativeArtParity.world(u))Native.blit('walking',u.x-32,u.y+40-64,u.frame*64,320,64,64);
   }
-  const walls=NATIVE_ART.foregroundWalls?.[scene];
-  if(walls)for(const [x,y,w,h] of walls)Native.crop(scene,x,y+40,x,y,w,h);
+  if(scenes[scene]?.foregroundY==null)drawFieldWalls();
   nativeDrawBellRope();
   if(scene==='church_watch'&&quest.watchStarted||scene==='execution_square')Native.box(0,40,640,400,'#121a3c',85);
   NativeQuestMarker.draw(nativeCanvas(),clock);
@@ -1107,6 +1106,10 @@ function chapterActor(u,stage,airborne=false){
  sprite(pose.id,pose.x,pose.y+40-(pose.lunge?Math.sin(pose.lunge/.22*Math.PI)*5:0),pose.dir,pose.step?pose.anim:null,clip,pose.opacity??1);
  if(!clip&&!airborne)walkingGlints(pose,nativeScenePixel,true);
 }
+function drawFieldWalls(){
+ const walls=NATIVE_ART.foregroundWalls?.[scene];
+ if(walls)for(const [x,y,w,h] of walls)Native.crop(scene,x,y+40,x,y,w,h);
+}
 function drawChapterWorld(){
  const stage=NextChapter.nativeStage();
  if(scene==='western_star'&&quest.voyagePezzack&&!quest.scimitarDisposed){
@@ -1128,7 +1131,11 @@ function drawChapterWorld(){
   u=DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(u)));
   return FortArc.scoutPose(ChurchArc.ritualPose(PoliticalMovement.executionPose(u)));
  });
- for(let u of sortWorldActors(actors)){if(u.id==="freya"&&(LastStand.mountedFinish()||PoliticalMovement.mountedVisible()))continue;u=courtPresentationPose(u);const air=window.MolthuneCoffin?.flightPose(u.party?units.find(original=>original.id===u.id):u)||window.DinyarRecon?.departurePose(u);if(air)u={...u,x:u.x+air.x,y:u.y+air.y,opacity:(u.opacity??1)*air.opacity};if(typeof u.variant==="number")drawCitizen(u);else if(u.party)chapterActor(u,stage,!!air);else drawChapterNPC(u);}
+ const foregroundY=scenes[scene]?.foregroundY;
+ if(foregroundY!=null)actors.push({y:foregroundY,foreground:true});
+ for(let u of sortWorldActors(actors)){
+  if(u.foreground){drawFieldWalls();continue;}
+  if(u.id==="freya"&&(LastStand.mountedFinish()||PoliticalMovement.mountedVisible()))continue;u=courtPresentationPose(u);const air=window.MolthuneCoffin?.flightPose(u.party?units.find(original=>original.id===u.id):u)||window.DinyarRecon?.departurePose(u);if(air)u={...u,x:u.x+air.x,y:u.y+air.y,opacity:(u.opacity??1)*air.opacity};if(typeof u.variant==="number")drawCitizen(u);else if(u.party)chapterActor(u,stage,!!air);else drawChapterNPC(u);}
  if(scene==='molthune_remorhaz_slope')window.MolthuneCoffin?.drawCarry(nativeCanvas());
  window.IlniusFountain?.drawStrike(nativeCanvas());
  if(quest.chapter3)drawChapterThreeProps();
