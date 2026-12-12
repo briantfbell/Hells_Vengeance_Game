@@ -413,6 +413,7 @@ code += "\n"+slice(funcs.get("travel")).replace("function travel(","function sou
 const journeyArt=vm.runInContext("JOURNEY_ART",sandbox);for(const [sceneId,src]of Object.entries(journeyArt)){if(!assets.maps[sceneId])continue;const key="journey-"+sceneId;assets.maps[key]=src;nativeArt.journeyMaps[src]=key;}
 
 nativeArt.musicCues=["title","selection","briefing","street","tavern","temple","silver-star-battle",...require("./generate-score.cjs").generate(root,path.join(__dirname,"dist/App/HellsVengeance/assets"),out)];
+nativeArt.musicAliases=require("./generate-score.cjs").aliases(root);
 code += "\nconst NATIVE_ART=" + JSON.stringify(nativeArt) + ";\n";
 const campaignTemp=path.join(out,"campaign.js.tmp");
 fs.writeFileSync(campaignTemp,code);

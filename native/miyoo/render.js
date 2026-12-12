@@ -902,7 +902,21 @@ function drawPoliticalProps(){
 }
 
 let scoredBattle=null,scoredVariant=0,scoredCue="combat-1";
-function nativeMusicCue(){if(["boot","title","menu"].includes(mode))return "title";if(mode==="selection")return "selection";if(briefingOpen)return "briefing";if(battle){if(battle.kind==="temple")return "silver-star-battle";if(scoredBattle!==battle){scoredBattle=battle;scoredVariant=(scoredVariant+1)%3;scoredCue="combat-"+(scoredVariant+1);}return scoredCue;}return NATIVE_ART.musicCues.includes(scene)?scene:"ambient";}
+function nativeMusicCue(){
+  if(["boot","title","menu"].includes(mode))return "title";
+  if(mode==="selection")return "selection";
+  if(briefingOpen)return "briefing";
+  if(battle){
+    if(battle.kind==="temple")return "silver-star-battle";
+    if(scoredBattle!==battle){
+      scoredBattle=battle;
+      scoredVariant=(scoredVariant+1)%3;
+      scoredCue="combat-"+(scoredVariant+1);
+    }
+    return scoredCue;
+  }
+  return NATIVE_ART.musicAliases?.[scene]||(NATIVE_ART.musicCues.includes(scene)?scene:"ambient");
+}
 /* The small Canvas subset used by the original church effects. */
 function nativeCanvasRegions(clip,left,top,right,bottom,paint){
  if(!clip){paint(Math.ceil(left),Math.ceil(top),Math.ceil(right),Math.ceil(bottom));return;}

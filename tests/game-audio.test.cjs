@@ -1,0 +1,109 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), vm = require('node:vm');
+const { rate, score, synth, effectPlan } = require('../art-test/game-audio.js');
+
+function browser(saved) {
+  const files = [], sources = [], listeners = {};
+  let context;
+  class AudioContext {
+    constructor() { context=this; this.currentTime=0; this.state='running'; this.destination={}; }
+    suspend() { this.state='suspended'; return Promise.resolve(); }
+    resume() { this.state='running'; return Promise.resolve(); }
+    createGain() {
+      return { gain:{ setTargetAtTime(v){ this.value=v; } }, connect(){}, disconnect(){} };
+    }
+    createBuffer(channels, length, sampleRate) {
+      assert.equal(channels, 1);
+      assert.equal(sampleRate, rate);
+      const data = new Float32Array(length);
+      return { getChannelData:()=>data };
+    }
+    createBufferSource() {
+      const source = { connect(bus){ this.bus=bus; }, disconnect(){}, start(){}, stop(){ this.stopped=true; } };
+      sources.push(source);
+      return source;
+    }
+  }
+  class Audio {
+    constructor(path) { this.path=path; files.push(this); }
+    play() { this.paused=false; return this.broken ? Promise.reject(Error('missing')) : Promise.resolve(); }
+    pause() { this.paused=true; }
+  }
+  const c = {
+    Math:Object.create(Math), Audio, window:{AudioContext}, scene:'temple', battle:null,
+    document:{ hidden:false, addEventListener(type,fn){ listeners[type]=fn; } },
+    localStorage:{ getItem:()=>saved, setItem(k,v){ assert.equal(k,'hells-bubbies-audio-v1'); saved=v; } }
+  };
+  c.Math.random = () => { throw Error('audio used the campaign RNG'); };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../art-test/game-audio.js'),'utf8'), c);
+  const game = c.window.GameAudio;
+  game.install();
+  const unlock=()=>listeners.keydown({isTrusted:true});
+  const advance=t=>{ context.currentTime+=t; game.tick(); };
+  const hide=hidden=>{ c.document.hidden=hidden; listeners.visibilitychange(); };
+  return { c, game, files, sources, unlock, advance, hide, saved:()=>saved };
+}
+
+test('music bridges the recorded opening and later scenes without doubling the outgoing volume',()=>{
+  const {c,game,files,sources,unlock,advance}=browser();
+  game.tick();
+  assert.equal(game.status().ready,false);
+  unlock();
+  advance(.25);
+  assert.equal(files[0].volume,.25);
+  c.scene='western_star';
+  advance(.1);
+  assert.equal(files[0].volume,.25);
+  advance(2048/rate);
+  assert.ok(Math.abs(files[0].volume-.125)<1e-6);
+  assert.ok(Math.abs(sources[0].bus.gain.value-.25)<1e-6);
+  advance(.2);
+  assert.equal(files[0].paused,true);
+  assert.equal(sources[0].bus.gain.value,.5);
+  c.scene='western_star_pezzack';
+  advance(.1);
+  assert.equal(sources.length,1,'a deck transition keeps the same phrase running');
+  const plan=score('western_star');
+  assert.deepEqual(sources[0].buffer.getChannelData(0),synth(plan.notes,plan.periodSamples));
+  c.battle={kind:'ship'};
+  advance(.05);
+  c.scene='guapo_party_boat';
+  c.battle=null;
+  advance(.05);
+  advance(.25);
+  assert.ok(sources[0].stopped&&sources[1].stopped);
+  assert.equal(sources.at(-1).buffer.getChannelData(0).length,score('guapo_party_boat').periodSamples);
+});
+
+test('visibility, muted startup, failed resume and effects reuse honor existing settings',async()=>{
+  const {game,files,sources,unlock,advance,hide,saved}=browser(JSON.stringify({version:2,music:75,effects:25,muted:true}));
+  unlock();
+  advance(.25);
+  assert.equal(files[0].volume,0);
+  game.effect('hit');
+  assert.equal(sources.length,0);
+  game.change('muted');
+  assert.equal(files[0].volume,.75);
+  game.effect('hit');
+  game.effect('hit');
+  assert.equal(sources[0].buffer,sources[1].buffer);
+  assert.deepEqual(sources[0].buffer.getChannelData(0),synth(effectPlan('hit')));
+  assert.equal(sources[0].bus.gain.value,.25);
+  hide(true);
+  assert.equal(files[0].paused,true);
+  game.effect('hit');
+  assert.equal(sources.length,2);
+  files[0].broken=true;
+  hide(false);
+  await new Promise(resolve=>setImmediate(resolve));
+  advance(.05);
+  advance(.25);
+  assert.equal(game.status().failedCue,'temple');
+  assert.equal(game.status().playing,true,'fallback resumes after playback failure');
+  unlock();
+  assert.equal(files.length,1,'ordinary input does not continually retry a broken Ogg');
+  game.change('effects');
+  assert.deepEqual(JSON.parse(saved()),{version:2,music:75,effects:50,muted:false});
+});

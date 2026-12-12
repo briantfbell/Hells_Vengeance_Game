@@ -6,7 +6,7 @@
 #include <errno.h>
 #include <string.h>
 
-enum { EFFECT_COUNT=9, VOICES=4 };
+enum { EFFECT_COUNT=9, VOICES=4, FADE_SAMPLES=4096 };
 static const char *effect_names[]={"dice","dice-result","confirm","hit","miss","heal","fire","spell","default"};
 typedef struct { Uint8 *data; Uint32 length; int failed; } Effect;
 typedef struct { const Effect *effect; Uint32 position; } Voice;
@@ -16,20 +16,38 @@ static Uint8 *score;
 static Uint32 score_length,score_position,callbacks,effect_plays;
 static int audio_started,ready,music_muted,next_voice,music_percent=50,effects_percent=100;
 static char score_cue[40]="title",last_error[256];
+/* About 186 ms at 22,050 Hz. Keep 8 KiB, never a second whole track. */
+static Sint16 tail[FADE_SAMPLES];
+static int fade_position=FADE_SAMPLES;
+
+static int valid_pcm(const SDL_AudioSpec *spec,Uint32 length) {
+    return length>0 && length%2==0 && spec->freq==22050 && spec->channels==1 && spec->format==AUDIO_S16LSB;
+}
+static Sint16 score_sample(void) {
+    int sample=((const Sint16 *)score)[score_position/2];
+    score_position+=2;
+    if(score_position==score_length)score_position=0;
+    if(fade_position<FADE_SAMPLES) {
+        int i=fade_position++;
+        sample=(tail[i]*(FADE_SAMPLES-i)+sample*i)/FADE_SAMPLES;
+    }
+    return (Sint16)sample;
+}
+static void capture_tail(void) {
+    /* If another transition is in flight, keep its mixed sound. The read index
+       into tail is always ahead of (or equal to) the write index. */
+    for(int i=0;i<FADE_SAMPLES;i++)tail[i]=score_sample();
+    fade_position=0;
+}
 
 static void callback(void *unused,Uint8 *stream,int length) {
     (void)unused;
     memset(stream,0,length);
     callbacks++;
     if(score_length) {
-        int remaining=length;Uint8 *out=stream;
-        while(remaining>0) {
-            Uint32 count=score_length-score_position;
-            if(count>(Uint32)remaining)count=(Uint32)remaining;
-            if(!music_muted)SDL_MixAudio(out,score+score_position,count,SDL_MIX_MAXVOLUME*music_percent/100);
-            out+=count;remaining-=(int)count;
-            score_position=(score_position+count)%score_length;
-        }
+        Sint16 *out=(Sint16 *)stream;
+        int gain=music_muted?0:music_percent;
+        for(int i=0;i<length/2;i++)out[i]=(Sint16)(score_sample()*gain/100);
     }
     for(int i=0;i<VOICES;i++)if(voices[i].effect) {
         Voice *voice=&voices[i];
@@ -51,12 +69,13 @@ int hv_audio_open(void) {
     if(ready)return 1;
     SDL_AudioSpec spec;
     if(!SDL_LoadWAV("assets/title.wav",&spec,&score,&score_length))return error("title.wav");
-    if(spec.freq!=22050||spec.channels!=1||spec.format!=AUDIO_S16LSB){SDL_FreeWAV(score);score=NULL;score_length=0;SDL_SetError("Expected 22050 Hz mono S16 PCM");return error("title.wav");}
+    if(!valid_pcm(&spec,score_length)){SDL_FreeWAV(score);score=NULL;score_length=0;SDL_SetError("Expected nonempty 22050 Hz mono S16 PCM");return error("title.wav");}
     spec.callback=callback;spec.samples=1024;spec.userdata=NULL;
     if(SDL_OpenAudio(&spec,NULL)!=0) {
         error("SDL_OpenAudio");SDL_FreeWAV(score);score=NULL;score_length=0;return 0;
     }
     ready=1;score_position=0;last_error[0]=0;
+    memset(tail,0,sizeof(tail));fade_position=audio_started?0:FADE_SAMPLES;
     snprintf(score_cue,sizeof(score_cue),"title");
     char driver[64]={0};SDL_AudioDriverName(driver,sizeof(driver));
     fprintf(stderr,"Audio ready: driver=%s freq=%d format=%04x channels=%d samples=%d; music=%d%% effects=100%%\n",driver,spec.freq,spec.format,spec.channels,spec.samples,music_muted?0:music_percent);
@@ -64,11 +83,12 @@ int hv_audio_open(void) {
     return 1;
 }
 void hv_audio_begin(void) {
+    if(audio_started)return;
     audio_started=1;
-    if(ready)SDL_PauseAudio(0);
+    if(ready){fade_position=0;SDL_PauseAudio(0);}
 }
 void hv_audio_close(void) {
-    if(ready)SDL_CloseAudio();ready=0;
+    if(ready)SDL_CloseAudio();ready=0;audio_started=0;
     if(score)SDL_FreeWAV(score);score=NULL;score_length=0;
     for(int i=0;i<EFFECT_COUNT;i++){if(effects[i].data)SDL_FreeWAV(effects[i].data);effects[i]=(Effect){0};}
     memset(voices,0,sizeof(voices));
@@ -81,8 +101,13 @@ int hv_audio_music(const char *cue) {
     char path[100];snprintf(path,sizeof(path),"assets/%s.wav",cue);
     SDL_AudioSpec spec;Uint8 *next=NULL;Uint32 length=0;
     if(!SDL_LoadWAV(path,&spec,&next,&length))return error(path);
-    if(spec.freq!=22050||spec.channels!=1||spec.format!=AUDIO_S16LSB){SDL_FreeWAV(next);SDL_SetError("Expected 22050 Hz mono S16 PCM");return error(path);}
-    SDL_LockAudio();Uint8 *old=score;score=next;score_length=length;score_position=0;SDL_UnlockAudio();if(old)SDL_FreeWAV(old);
+    if(!valid_pcm(&spec,length)){SDL_FreeWAV(next);SDL_SetError("Expected nonempty 22050 Hz mono S16 PCM");return error(path);}
+    SDL_LockAudio();
+    Uint8 *old=score;
+    if(audio_started)capture_tail();
+    score=next;score_length=length;score_position=0;
+    SDL_UnlockAudio();
+    if(old)SDL_FreeWAV(old);
     snprintf(score_cue,sizeof(score_cue),"%s",cue);
     fprintf(stderr,"Music %s at %d percent (%lu bytes)\n",cue,music_muted?0:music_percent,(unsigned long)length);
     return 1;
@@ -95,7 +120,7 @@ int hv_audio_effect(const char *kind) {
     if(!effect->data) {
         char path[100];snprintf(path,sizeof(path),"assets/sfx/%s.wav",effect_names[index]);SDL_AudioSpec spec;
         if(!SDL_LoadWAV(path,&spec,&effect->data,&effect->length)){effect->failed=1;return error(path);}
-        if(spec.freq!=22050||spec.channels!=1||spec.format!=AUDIO_S16LSB){SDL_FreeWAV(effect->data);effect->data=NULL;effect->length=0;effect->failed=1;SDL_SetError("Expected 22050 Hz mono S16 PCM");return error(path);}
+        if(!valid_pcm(&spec,effect->length)){SDL_FreeWAV(effect->data);effect->data=NULL;effect->length=0;effect->failed=1;SDL_SetError("Expected nonempty 22050 Hz mono S16 PCM");return error(path);}
     }
     SDL_LockAudio();
     voices[next_voice]=(Voice){effect,0};next_voice=(next_voice+1)%VOICES;effect_plays++;
@@ -117,7 +142,7 @@ int hv_audio_effect_volume(int percent) {
     if(ready)SDL_LockAudio();effects_percent=percent;if(ready)SDL_UnlockAudio();return 1;
 }
 size_t hv_audio_bytes(void) {
-    size_t bytes=score_length;for(int i=0;i<EFFECT_COUNT;i++)bytes+=effects[i].length;return bytes;
+    size_t bytes=score_length+sizeof(tail);for(int i=0;i<EFFECT_COUNT;i++)bytes+=effects[i].length;return bytes;
 }
 void hv_audio_status(HVAudioStatus *status) {
     memset(status,0,sizeof(*status));if(ready)SDL_LockAudio();
@@ -136,6 +161,8 @@ static int nonzero(const Uint8 *data,size_t length) {
 int hv_audio_self_test(void) {
     if(!ready||!score_length)return 0;
     Uint8 stream[4096];const int was_paused=SDL_GetAudioStatus()==SDL_AUDIO_PAUSED;SDL_PauseAudio(1);SDL_LockAudio();
+    Sint16 old_tail[FADE_SAMPLES];int old_fade=fade_position;
+    memcpy(old_tail,tail,sizeof(tail));fade_position=FADE_SAMPLES;
     Uint8 *old_score=score;Uint32 old_length=score_length,old_position=score_position;int old_mute=music_muted,old_percent=music_percent,old_effect_percent=effects_percent,old_next=next_voice;effects_percent=100;
     Voice old_voices[VOICES];memcpy(old_voices,voices,sizeof(voices));char old_cue[sizeof(score_cue)];memcpy(old_cue,score_cue,sizeof(old_cue));
     Sint16 music_pcm[]={8000,-8000,16000,-16000,12000,-12000,4000,-4000},effect_pcm[]={6000,-6000,6000,-6000},clip_music[]={30000,-30000,30000,-30000},clip_effect[]={10000,-10000,10000,-10000};
@@ -157,6 +184,22 @@ int hv_audio_self_test(void) {
     Uint32 before_unmute=score_position;hv_audio_mute_music(0);HVAudioStatus restored;hv_audio_status(&restored);okay=okay&&restored.music_percent==75&&score_position==before_unmute;
     okay=hv_audio_volume(50)&&okay;SDL_LockAudio();score_position=score_length-2;callback(NULL,stream,8);okay=okay&&score_position==6&&((Sint16 *)stream)[0]==music_pcm[7]/2&&((Sint16 *)stream)[1]==music_pcm[0]/2;SDL_UnlockAudio();
     okay=hv_audio_volume(100)&&okay;SDL_LockAudio();score=(Uint8 *)clip_music;score_length=sizeof(clip_music);score_position=0;voices[0]=(Voice){&synthetic_clip,0};callback(NULL,stream,8);for(unsigned i=0;i<4;i++)okay=okay&&((Sint16 *)stream)[i]==(i%2?-32768:32767);memset(voices,0,sizeof(voices));SDL_UnlockAudio();
+    SDL_LockAudio();
+    capture_tail();
+    score=(Uint8 *)music_pcm;score_length=sizeof(music_pcm);score_position=0;
+    callback(NULL,stream,8);
+    for(int i=0;i<4;i++)
+        okay=okay&&((Sint16 *)stream)[i]==(clip_music[i]*(FADE_SAMPLES-i)+music_pcm[i]*i)/FADE_SAMPLES;
+    int expected=(clip_music[0]*(FADE_SAMPLES-4)+music_pcm[4]*4)/FADE_SAMPLES;
+    capture_tail();
+    score_position=0;
+    callback(NULL,stream,sizeof(stream));
+    okay=okay&&((Sint16 *)stream)[0]==expected;
+    callback(NULL,stream,sizeof(stream));
+    callback(NULL,stream,8);
+    okay=okay&&fade_position==FADE_SAMPLES&&!memcmp(stream,music_pcm,8);
+    SDL_UnlockAudio();
+    fprintf(stderr,"%s ARM 4096-sample crossfade, overlapping scene changes and exact return to full level\n",okay?"PASS":"FAIL");
     okay=!hv_audio_volume(-25)&&!hv_audio_volume(26)&&!hv_audio_volume(125)&&okay;
     okay=hv_audio_volume(0)&&okay;
     /* Real generated effect WAVs must also remain audible with the score off. */
@@ -173,7 +216,7 @@ int hv_audio_self_test(void) {
         okay=okay&&!voices[0].effect;SDL_UnlockAudio();
     }
     okay=!hv_audio_effect_volume(-1)&&!hv_audio_effect_volume(26)&&!hv_audio_effect_volume(125)&&okay;
-    SDL_LockAudio();score=old_score;score_length=old_length;score_position=old_position;music_muted=old_mute;music_percent=old_percent;effects_percent=old_effect_percent;next_voice=old_next;memcpy(voices,old_voices,sizeof(voices));SDL_UnlockAudio();SDL_PauseAudio(was_paused?1:0);
+    SDL_LockAudio();score=old_score;score_length=old_length;score_position=old_position;music_muted=old_mute;music_percent=old_percent;effects_percent=old_effect_percent;next_voice=old_next;memcpy(voices,old_voices,sizeof(voices));memcpy(tail,old_tail,sizeof(tail));fade_position=old_fade;SDL_UnlockAudio();SDL_PauseAudio(was_paused?1:0);
     fprintf(stderr,"%s ARM music levels 0/25/50/75/100, exact PCM gain, continuous phase, saturated clipping and full-strength independent effects\n",okay?"PASS":"FAIL");
     fprintf(stderr,"%s ARM looping music, music mute, and nine non-silent sound effects mixed independently\n",okay?"PASS":"FAIL");
     fprintf(stderr,"%s ARM independent effects levels 0/25/50/75/100, exact PCM gain and continuous effect cursor\n",okay?"PASS":"FAIL");
