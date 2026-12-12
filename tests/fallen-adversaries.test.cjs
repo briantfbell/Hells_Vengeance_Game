@@ -48,6 +48,31 @@ test('the six adversaries share their distinct field and combat crops at the aut
  }
 });
 
+test('the Allamar brothers give ground before Lacall falls in the sanctuary',()=>{
+ const src='fallen-allamar-twins-v1.png',calls=[];
+ const g={save(){},restore(){},drawImage(im,...args){calls.push([im,...args,this.globalAlpha]);}};
+ const w={art:{[src]:src}};w.window=w;
+ vm.runInNewContext(fragment('const FALLEN_COMPANY=','function drawTargetBrackets(')+
+  fragment('function drawCombatIdle(','// Pixel rows instead'),w);
+ for(const [id,kind,width,height,alpha]of [
+  ['twin1','church_hall',90,65,.8],
+  ['twin2','church_hall',90,59,.8],
+  ['twin2','church_sanctuary',94,35,2/3]
+ ]){
+  const actor={id,hp:0};
+  w.battle={kind,enemies:[actor]};
+  assert(w.drawCombatIdle(g,actor,{x:320,y:180,height:104},1));
+  const [image,,,,,left,top,dw,dh,opacity]=calls.at(-1);
+  assert.deepEqual([image,dw,dh,opacity],[src,width,height,alpha]);
+  assert.equal(left+dw/2,320);assert.equal(top+dh,179);
+  assert.equal(w.fallenPose(id,false),null);
+ }
+ assert.equal(new Set(calls.map(row=>row[1])).size,3);
+ assert.equal(w.fallenCombatId('twin1','church_sanctuary'),'twin1');
+ assert.equal(w.fallenCombatId('church_acolyte','church_hall'),null);
+ assert.match(fragment('async function loadLongacreArt','async function loadKantariaArt'),/loadFallenSheet\(FALLEN_TWINS\)/);
+});
+
 test('Kantaria and direct Barrowood replays give each defender a separate grounded combat pose',()=>{
  const src='fallen-wardens-v1.png',calls=[];
  const g={save(){},restore(){},drawImage(im,...args){calls.push([im,...args,this.globalAlpha]);}};

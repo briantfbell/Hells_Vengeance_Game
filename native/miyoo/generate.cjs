@@ -366,7 +366,7 @@ for (const [i, f] of diceFrames.entries()) {
 }
 // Bake the same independent poses as the desktop game into existing cells.
 // Combat uses a common foot baseline. Scripted scenes center on the ground.
-for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "SUBDUED", "FALLEN_ROAD", "FALLEN_WARDENS", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
+for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "SUBDUED", "FALLEN_ROAD", "FALLEN_WARDENS", "FALLEN_TWINS", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
   vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
@@ -599,7 +599,18 @@ const wardens={name:"fallen-wardens",w:288,h:96,cellHeight:96,entries:[]};
 rankPoses("angel_bro",0,0,1,wardens);
 rankPoses("fastness_archon",0,1,1,wardens);
 rankPoses("barrow_druid",0,2,1,wardens);
-assets.extraAtlases.push(ranks,subdued,knights,foes,wardens);
+// Only the two church encounters use these poses. Let the same selector
+// as the desktop distinguish Lacall's retreat from his final fall.
+vm.runInContext(slice(funcs.get("fallenCombatId")),sandbox);
+const twins={name:"chapter-7-combat-twins",w:288,h:96,cellHeight:96,entries:[]};
+for(const [col,[kind,id]] of [["church_hall","twin1"],["church_hall","twin2"],["church_sanctuary","twin2"]].entries()){
+  const key=sandbox.fallenCombatId(id,kind);
+  twins.entries.push(sandbox.fallenCell(key,col*96,0,96,true));
+  (nativeArt.enemyKinds[kind]??={})[id]={...nativeArt.enemies[id],
+    proneAtlas:twins.name,proneCell:96,proneRow:0,proneLift:48,proneCol:col,
+    proneAlpha:Math.round((defenderOpacity[key]??2/3)*255)};
+}
+assets.extraAtlases.push(ranks,subdued,knights,foes,wardens,twins);
 // Eight visible inventory rows and the item view share this 36 KiB sheet.
 assets.extraAtlases.push({name:"inventory-icons",w:384,h:24,cellHeight:24,entries:[
   {src:"inventory-icons.png",x:0,y:0,w:384,h:24,size:384,dx:0,dy:0,centered:true,height:24,basis:24}

@@ -146,6 +146,35 @@ test('four dismounted knights, two guards and the Western Star crew stay inside 
  assert.notEqual(draw(app,'drawCombatActor(battle.enemies[0])').name,crew,'retain the first ambush');
 });
 
+test('Loran reaches, Lacall retreats, and only Lacall in the sanctuary lies still',()=>{
+ const app=createSession({primary:JSON.stringify(require('./fixtures/checkpoint-chapter6-v8.json'))});
+ app.evaluate('resume()');
+ const sheet='chapter-7-combat-twins';
+ const atlas=manifest.extraAtlases.find(a=>a.name===sheet);
+ assert.deepEqual([atlas.w,atlas.h,atlas.cellHeight,atlas.entries.length],[288,96,96,3]);
+ const bounds=app.context.Native.spriteBounds(sheet,0,96,3);
+ assert(bounds.left>0&&bounds.right<96&&bounds.bottom<96);
+ const cases=[['church_hall','twin1'],['church_hall','twin2'],['church_sanctuary','twin2']];
+ for(const [i,[kind,id]]of cases.entries())for(const reduced of [false,true]){
+  app.evaluate(`reduce.matches=${reduced};floatingTexts=[];
+   battle={kind:'${kind}',enemies:[{id:'${id}',hp:12,max:26,name:'Twin'}]};
+   battle.animation={type:'attack',actor:battle.enemies[0],target:units[0],start:performance.now()-500,duration:1000,hit:true}`);
+  const active=draw(app,'drawCombatActor(battle.enemies[0])');
+  assert.equal(active.name,'chapter-7-combat');assert.equal(active.alpha,255);
+  const down=draw(app,'battle.enemies[0].hp=0;drawCombatActor(battle.enemies[0])');
+  assert.equal(down.name,sheet);assert.equal(down.alpha,i===2?170:204);
+  assert.equal(down.frame.src,'fallen-allamar-twins-v1.png');
+  assert.deepEqual([down.frame.dx,down.frame.dy,down.frame.rotate],[i*96,0,undefined]);
+  const v=app.evaluate('battlePosition(battle.enemies[0])');
+  assert.equal(down.x+48,v.x);assert(Math.abs(down.y+bounds.bottom-v.y)<=3);
+  app.evaluate("battle.animation=null;flash(battle.enemies[0],'−12');drawAction(enemyLabelLayouts())");
+  const value=app.drawing().find(c=>c.op==='text'&&c.args[2]==='-12').args;
+  assert(value[1]+14<down.y+bounds.top,'final hit clears both heads');
+  const up=draw(app,'battle.enemies[0].hp=1;battle.enemies[0].flash=0;drawCombatActor(battle.enemies[0])');
+  assert.equal(up.name,active.name);assert.equal(up.alpha,255);
+ }
+});
+
 test('the two winged defenders and druid keep attacking until zero HP and settle below the final value',()=>{
  const app=createSession(),sheet='fallen-wardens';
  const atlas=manifest.extraAtlases.find(a=>a.name===sheet);
