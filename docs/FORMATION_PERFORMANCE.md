@@ -53,3 +53,11 @@ There were no walking or arrival frames above 33.33 ms in this warm run. QuickJS
 The 161-scene sweep repeated all 322 stops at both 30 and 60 updates per second. Every follower settled within 128 pixels of the leader. The longest temporary gap at 30 Hz fell from 352 to 235 pixels. A separate whole-tile test covered 13,408 directional inputs in each edition, including the same long walks, returns and reversals. No one landed on blocked terrain, skipped a tile or shared a destination in those tests. Moving sprites can still overlap between tiles, especially when reversing in a narrow passage.
 
 Focused regression tests live in [desktop replay navigation](../tests/replay-navigation.test.cjs) and [native walk input](../native/miyoo/tests/walk-input.test.cjs). They cover the locked quay, the Remesiana wall, the chapel reversal, idle search termination and fresh collision checks after planning.
+
+## Footfalls while running
+
+![Walking and running frames sampled every four pixels, with a thin line at each tile boundary](stride-v80.png)
+
+The rendered samples follow Freya over four tiles. Each group of four columns covers one tile, with samples at 2, 6, 10 and 14 pixels. The older sprint uses a time-based walk cycle. It extends a foot only three times over the four tiles. In v80 a foot passes forward through the center of every tile and the neutral pose crosses the seam. The opposite foot leads on the next tile. Movement remains five tiles per second while walking and eight while running.
+
+The shared desktop and native step function passed the same turns and speed changes at 24, 30, 50, 60, 90 and 120 updates per second. All six native walking rows selected the intended frame in every direction. See [the cadence tests](../native/miyoo/tests/stride.test.cjs). The samples use the native atlas with the old and new movement functions. Scripted animation clocks are unchanged.

@@ -1364,7 +1364,22 @@ async function enemyStrike(enemy,token){
 }
 async function fail(text){await say('Defeat',text);const c=await say(null,'Return to the last checkpoint?',['[Retry the encounter]','[Restart the chapter]']);if(c===0)reset(true);else reset();}
 function stepUnit(u,gx,gy){if(!passable(gx,gy))return false;const tx=gx*T+8,ty=gy*T+8,dx=tx-u.x,dy=ty-u.y;u.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';u.step={sx:u.x,sy:u.y,tx,ty,p:0};return true;}
-function advance(u,dt,speed){if(!u.step)return false;u.step.p=Math.min(1,u.step.p+dt*speed);u.x=u.step.sx+(u.step.tx-u.step.sx)*u.step.p;u.y=u.step.sy+(u.step.ty-u.step.sy)*u.step.p;u.anim+=dt;if(u.step.p>=1){u.x=u.step.tx;u.y=u.step.ty;u.step=null;return true;}return false;}
+function advance(u,dt,speed){
+ const s=u.step;
+ if(!s)return false;
+ // Each tile carries one footfall. Remember the foot at the start so
+ // changing speed or carrying a partial frame cannot skip a contact.
+ if(s.foot===undefined)s.foot=Math.round((u.anim||0)*5)&1;
+ s.p=Math.min(1,s.p+dt*speed);
+ u.x=s.sx+(s.tx-s.sx)*s.p;
+ u.y=s.sy+(s.ty-s.sy)*s.p;
+ // Existing four-pose sheets use tenths of a second. Center the leading
+ // foot in the middle eight pixels and meet the neutral pose at each seam.
+ const phase=(3+2*s.foot+Math.floor(s.p*2+.5000001))%4;
+ u.anim=(phase+.5)/10;
+ if(s.p>=1){u.x=s.tx;u.y=s.ty;u.step=null;return true;}
+ return false;
+}
 function walkTo(gx,gy){if(!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle)return;const u=units[0],from=u.step?cell(u.step.tx,u.step.ty):cell(u.x,u.y),p=findPath(from,[gx,gy]);if(p){if(u.step)delete u.step.turn;path=p;return true;}return false;}
 function beginWalkTap(d){
  if(!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle||!DIR[d])return false;
