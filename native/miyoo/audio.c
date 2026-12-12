@@ -92,8 +92,12 @@ void hv_audio_begin(void) {
     if(ready){fade_position=0;SDL_PauseAudio(0);}
 }
 void hv_audio_close(void) {
-    if(ready)SDL_CloseAudio();ready=0;audio_started=0;
-    if(score)SDL_FreeWAV(score);score=NULL;score_length=0;
+    if(ready)SDL_CloseAudio();
+    ready=0;
+    audio_started=0;
+    if(score)SDL_FreeWAV(score);
+    score=NULL;
+    score_length=0;
     for(int i=0;i<EFFECT_COUNT;i++){if(effects[i].data)SDL_FreeWAV(effects[i].data);effects[i]=(Effect){0};}
     memset(voices,0,sizeof(voices));
 }
@@ -176,18 +180,25 @@ int hv_audio_effect(const char *kind) {
     return 1;
 }
 void hv_audio_mute_music(int muted) {
-    if(ready)SDL_LockAudio();music_muted=!!muted;if(ready)SDL_UnlockAudio();
+    if(ready)SDL_LockAudio();
+    music_muted=!!muted;
+    if(ready)SDL_UnlockAudio();
 }
 int hv_audio_volume(int percent) {
     if(percent<0||percent>100||percent%25)return 0;
     if(ready)SDL_LockAudio();
     /* Zero is a bus mute; retain its last nonzero setting for Native.mute(false). */
-    if(percent)music_percent=percent;music_muted=percent==0;
-    if(ready)SDL_UnlockAudio();return 1;
+    if(percent)music_percent=percent;
+    music_muted=percent==0;
+    if(ready)SDL_UnlockAudio();
+    return 1;
 }
 int hv_audio_effect_volume(int percent) {
     if(percent<0||percent>100||percent%25)return 0;
-    if(ready)SDL_LockAudio();effects_percent=percent;if(ready)SDL_UnlockAudio();return 1;
+    if(ready)SDL_LockAudio();
+    effects_percent=percent;
+    if(ready)SDL_UnlockAudio();
+    return 1;
 }
 size_t hv_audio_bytes(void) {
     size_t bytes=score_length+sizeof(tail);for(int i=0;i<EFFECT_COUNT;i++)bytes+=effects[i].length;return bytes;
@@ -204,7 +215,8 @@ int hv_audio_test_chime(void) {
     return hv_audio_effect("confirm");
 }
 static int nonzero(const Uint8 *data,size_t length) {
-    for(size_t i=0;i<length;i++)if(data[i])return 1;return 0;
+    for(size_t i=0;i<length;i++)if(data[i])return 1;
+    return 0;
 }
 int hv_audio_self_test(void) {
     if(!ready||!score_length)return 0;
