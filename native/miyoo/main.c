@@ -133,13 +133,14 @@ static JSValue native_text(JSContext *c,JSValueConst self,int argc,JSValueConst 
 static SDL_Surface *load_bmp(const char *name,int transparent){char path[160];snprintf(path,sizeof(path),"assets/%s.bmp",name);SDL_Surface *s=SDL_LoadBMP(path);if(!s){fprintf(stderr,"Missing %s: %s\n",path,SDL_GetError());failed=1;running=0;return NULL;}if(transparent)SDL_SetColorKey(s,SDL_SRCCOLORKEY,SDL_MapRGB(s->format,255,0,255));fprintf(stderr,"Loaded %s (%dx%d)\n",path,s->w,s->h);return s;}
 static JSValue native_scope(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){
  (void)self;if(!argc)return JS_UNDEFINED;const char *scope=JS_ToCString(c,argv[0]);if(!scope)return JS_EXCEPTION;const char *portrait=argc>1&&!JS_IsNull(argv[1])&&!JS_IsUndefined(argv[1])?JS_ToCString(c,argv[1]):NULL;
- for(int i=0;i<ATLAS_COUNT;i++){
-  int keep=(!strcmp(scope,"selection")&&i==1)||(!strcmp(scope,"briefing")&&(i==3||i==6))||(!strcmp(scope,"world")&&(i==0||i==6||(i>=7&&!strstr(atlas_names[i],"combat"))))||(!strcmp(scope,"combat")&&(i==2||i==4||i==5||i==6||(i>=7&&strstr(atlas_names[i],"combat"))));
-  /* This row belongs to combat even though its filename has no combat prefix. */
-  if(!strcmp(atlas_names[i],"reese-left-actions"))keep=!strcmp(scope,"combat");
-  if(!strcmp(atlas_names[i],"lead-hall"))keep=!strcmp(scope,"selection");
-  if(!strncmp(atlas_names[i],"dialogue-faces-",15))keep=portrait&&!strcmp(portrait,atlas_names[i]);
-  if(!keep&&atlases[i]){SDL_FreeSurface(atlases[i]);atlases[i]=NULL;}
+ const int active=!strcmp(scope,"world")?ATLAS_WORLD:
+                  !strcmp(scope,"combat")?ATLAS_COMBAT:
+                  !strcmp(scope,"selection")?ATLAS_SELECTION:
+                  !strcmp(scope,"briefing")?ATLAS_BRIEFING:0;
+ for(int i=0;i<ATLAS_COUNT;i++)if(atlases[i]){
+  if(atlas_scopes[i]&active)continue;
+  if((atlas_scopes[i]&ATLAS_DIALOGUE)&&portrait&&!strcmp(portrait,atlas_names[i]))continue;
+  SDL_FreeSurface(atlases[i]);atlases[i]=NULL;
  }
  if(!strcmp(scope,"selection")&&background){SDL_FreeSurface(background);background=NULL;background_name[0]=0;}
  JS_FreeCString(c,portrait);JS_FreeCString(c,scope);return JS_UNDEFINED;

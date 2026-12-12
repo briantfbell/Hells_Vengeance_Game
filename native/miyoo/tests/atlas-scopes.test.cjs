@@ -1,0 +1,40 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path');
+const {createSession} = require('../test-node.cjs');
+
+const header = fs.readFileSync(path.join(__dirname,'../build/asset-manifest.h'),'utf8');
+const names = JSON.parse('['+header.match(/atlas_names\[\]\s*=\s*\{([^}]+)\}/)[1]+']');
+const flags = header.match(/atlas_scopes\[\]\s*=\s*\{([^}]+)\}/)[1].split(',');
+const art = JSON.parse(createSession().evaluate('JSON.stringify(NATIVE_ART)'));
+const scope = name => flags[names.indexOf(name)];
+
+test('every generated combat model keeps its standing and fallen rows resident',()=>{
+  assert.equal(flags.length,names.length);
+  assert.equal(new Set(names).size,names.length);
+  for(const model of [...Object.values(art.enemies),art.plateCombat,art.arcaneBolt]){
+    for(const name of [model.atlas,model.proneAtlas].filter(Boolean))
+      assert.equal(scope(name),'ATLAS_COMBAT',name);
+  }
+  for(const name of ['reese-left-actions','fallen-adversaries','actions','effects','combatants',
+                      'parity-combat-church-weapons','parity-combat-unarmed','chapter-65-combat-bruce-blink'])
+    assert.equal(scope(name),'ATLAS_COMBAT',name);
+});
+
+test('selection, world art, dialogue and shared dice retain distinct lifetimes',()=>{
+  for(const name of ['lead-hall','portraits'])assert.equal(scope(name),'ATLAS_SELECTION',name);
+  for(const name of art.dialoguePortraitInfo.pages)assert.equal(scope(name),'ATLAS_DIALOGUE',name);
+  assert.equal(scope('briefing-cast'),'ATLAS_BRIEFING');
+  assert.deepEqual(scope('dice').split('|').sort(),['ATLAS_BRIEFING','ATLAS_COMBAT','ATLAS_WORLD']);
+  // Dinyar removes its generic world sheet and supplies a larger bridge dragon.
+  const world={...art.npcs,parnoneryx:art.npcScenes.dinyar_bridge_ward.parnoneryx};
+  for(const area of [world,...Object.values(art.npcScenes)])
+    for(const model of Object.values(area)){
+      for(const name of [model.atlas,model.proneAtlas,model.tiltAtlas].filter(Boolean))
+        assert.equal(scope(name),'ATLAS_WORLD',name);
+    }
+  for(const name of ['walking','chapter-20-plate-walking','chapter-21-chair-walking',
+                      'chapter-21-spells','chapter-22-spells','party-prone-world','citizen-prone-world'])
+    assert.equal(scope(name),'ATLAS_WORLD',name);
+});

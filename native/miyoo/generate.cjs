@@ -550,6 +550,21 @@ fs.writeFileSync(
   JSON.stringify(assets, null, 2),
 );
 const atlasNames=["walking","portraits","combatants","briefing-cast","actions","effects","dice",...assets.extraAtlases.map(a=>a.name)];
+// Some combat rows have legacy filenames. Use the registered actor assets
+// before falling back to the conventional -combat- marker for support art.
+const combatAtlases = new Set(["combatants","actions","effects","reese-left-actions"]);
+for (const model of Object.values(nativeArt.enemies)) {
+  if (model.atlas) combatAtlases.add(model.atlas);
+  if (model.proneAtlas) combatAtlases.add(model.proneAtlas);
+}
+const scopeFlags = atlasNames.map(name=>{
+  if (name==="portraits" || name==="lead-hall") return "ATLAS_SELECTION";
+  if (name==="briefing-cast") return "ATLAS_BRIEFING";
+  if (name==="dice") return "ATLAS_BRIEFING|ATLAS_WORLD|ATLAS_COMBAT";
+  if (nativeArt.dialoguePortraitInfo.pages.includes(name)) return "ATLAS_DIALOGUE";
+  if (combatAtlases.has(name) || /(?:^|-)combat(?:-|$)/.test(name)) return "ATLAS_COMBAT";
+  return "ATLAS_WORLD";
+});
 // Package exactly the generated assets. Development builds may still have
 // unrelated BMPs from older atlas recipes in their working directory.
 const installAssets=[
@@ -563,6 +578,8 @@ if(new Set(installAssets.map(name=>name.toLowerCase())).size!==installAssets.len
 fs.writeFileSync(path.join(out,"asset-manifest.h"),
   "enum { ATLAS_COUNT="+atlasNames.length+", SCENE_COUNT="+Object.keys(assets.maps).length+" };\n"+
   "static const char *atlas_names[]={"+atlasNames.map(JSON.stringify).join(",")+"};\n"+
+  "enum { ATLAS_WORLD=1, ATLAS_COMBAT=2, ATLAS_SELECTION=4, ATLAS_BRIEFING=8, ATLAS_DIALOGUE=16 };\n"+
+  "static const unsigned char atlas_scopes[]={"+scopeFlags.join(",")+"};\n"+
   "static const unsigned char ocean_rows[][5]={"+assets.oceanRows.map(row=>"{"+row.join(",")+"}").join(",")+"};\n"+
   "static const char *scene_names[]={"+Object.keys(assets.maps).map(JSON.stringify).join(",")+"};\n");
 const inputs = [
