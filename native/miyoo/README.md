@@ -1,11 +1,11 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 82 shows the current area and visible quest stops on SELECT. The guide, new listening poses, Remesiana score and clearer battle plans preserve the recorded story through El Guapo’s party boat.
+Build 83 adds an in-game Controls card, clearer battle targets and a distinct chime for successful manual saves. It also improves frame pacing, the music of later fights and the flight over Pezzack.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v82.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v83.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 
@@ -16,11 +16,12 @@ If saving fails as you leave through Pause, **Cancel** keeps you in the game. Fr
 ## Controls
 
 - D-pad: movement and menu navigation.
-- A: confirm or interact.
+- A: confirm or interact. In battle, A on Attack or a healing command first shows the target. Check the name and status, then press A again to act. B returns to commands. Guard, Phase and Smoke take effect immediately.
+- A rising chime follows a successful manual save. Automatic checkpoints are silent. If saving fails, check the on-screen message before exiting.
 - Dialogue: A advances the three-line reading pages; B returns to the previous page. After the question, D-pad selects a response, A reads or confirms it and B returns to the question. Wait for a new answer or page to appear before pressing A again. Long responses have their own reading pages.
 - B: back; hold B with a direction to run.
 - X: inventory. Y: party. The bag shows eight items. Up and Down move between rows, Left and Right move a page. Select an item with A to inspect, equip or use it. In Party, left/right selects a companion, A chooses an available free-roam leader, and X opens campaign history. History groups entries by source chapter and opens at the recent chapters: Up/Down changes pages, Left jumps to the beginning, Right to the latest page, and B/X returns to Party.
-- Start: pause, save, load, main menu or Exit to Root Menu. Pause Y opens Settings & Saves. Press SELECT in Pause for the [Controls card](../../docs/controls-v83/README.md). B or SELECT returns to the same row. The pause menu shows active HP, potion stock, music and battery. LOW means at most a quarter of the character’s health remains. DOWN means zero HP.
+- Start: pause, save, load, main menu or Exit to Root Menu. Pause Y opens Settings & Saves. Press SELECT in Pause for the Controls card. B or SELECT returns to the same row. The pause menu shows active HP, potion stock, music and battery. LOW means at most a quarter of the character’s health remains. DOWN means zero HP.
 - Select: area map in free exploration, details in battle. Turquoise corners mark your party. A gold diamond or numbers mark the active tasks. The compass gives a screen direction and cannot predict a clear path. Press B or Select to close the map. After the final plan review, A opens Planning maps and the Tathlum journal.
 - Planning maps: D-pad moves the reference marker, A inspects notes or follows a passage, X toggles paths, B returns to the map list. Reference exploration does not change campaign progress.
 

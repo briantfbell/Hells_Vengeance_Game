@@ -1,5 +1,14 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 83 • Commands and companions
+
+* Press START then SELECT for a Controls card. Go back to the same Pause row with B or SELECT.
+* See the actual target of a command. Heal a wounded companion, inspect exceptions and cancel without spending the turn. Wait for the recipient to appear before confirming again.
+* Run quietly. Hear a short return sound for Back and a rising chime after a manual save succeeds.
+* Follow the lamplight on Freya’s plate and Jason’s cloak. Watch Bruce’s fire reach the windows of the manse and the five Strix cross the rooftops of Pezzack.
+* Hear a pipe and reed answer each other in the third battle theme. It keeps the original bass opening and loop length.
+* Release drawing contexts sooner, reduce memory collection in combat and batch the shoreline sampling. Screen dimensions, controller timing and save formats are unchanged.
+
 ## Build 82 • The field guide
 
 * Press SELECT during exploration to see the current area, your party and the available stops. The compass points toward a single goal. Numbers match the labels when several tasks are open.
