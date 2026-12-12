@@ -135,6 +135,7 @@ static JSValue native_scope(JSContext *c,JSValueConst self,int argc,JSValueConst
  (void)self;if(!argc)return JS_UNDEFINED;const char *scope=JS_ToCString(c,argv[0]);if(!scope)return JS_EXCEPTION;const char *portrait=argc>1&&!JS_IsNull(argv[1])&&!JS_IsUndefined(argv[1])?JS_ToCString(c,argv[1]):NULL;
  for(int i=0;i<ATLAS_COUNT;i++){
   int keep=(!strcmp(scope,"selection")&&i==1)||(!strcmp(scope,"briefing")&&(i==3||i==6))||(!strcmp(scope,"world")&&(i==0||i==6||(i>=7&&!strstr(atlas_names[i],"combat"))))||(!strcmp(scope,"combat")&&(i==2||i==4||i==5||i==6||(i>=7&&strstr(atlas_names[i],"combat"))));
+  if(!strcmp(atlas_names[i],"lead-hall"))keep=!strcmp(scope,"selection");
   if(!strncmp(atlas_names[i],"dialogue-faces-",15))keep=portrait&&!strcmp(portrait,atlas_names[i]);
   if(!keep&&atlases[i]){SDL_FreeSurface(atlases[i]);atlases[i]=NULL;}
  }

@@ -239,3 +239,81 @@ body.is-combat #dialog{z-index:14}
 #preview-note{color:#ebba9c}
 #battle[data-targeting="ally"] :is(#preview-stat,#preview-note){color:#a6ebc7}
 #battle[data-targeting="ally"] .warning #preview-note{color:#ffad91}
+
+/* Company selection on the same 640 by 480 grid as the native hall. */
+#intro:not([hidden]){
+ position:absolute;
+ inset:0;
+ display:grid;
+ grid-template-rows:5.9375cqw 40.625cqw 13.125cqw 5.625cqw 2.8125cqw;
+ gap:.9375cqw;
+ padding:1.5625cqw;
+ background:#0b1018;
+ color:#f1ede7;
+ font-synthesis:none;
+}
+#intro .intro-heading,.intro-description,#intro-art,#intro-roster button,.intro-actions button{
+ background:#17131e;
+ border:.3125cqw solid #9f7742;
+ border-radius:0;
+ box-shadow:inset 0 0 0 1px #4b3741;
+}
+#intro .intro-heading{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:0 2cqw;
+ font-size:2.03125cqw;
+}
+#intro .intro-heading h2{margin:0;font-size:2.5cqw;text-transform:uppercase}
+.intro-main{display:grid;grid-template-columns:30.625cqw 1fr;gap:1.25cqw;min-height:0}
+#intro #intro-art{background:#140e17 url('lead-hall.png') center/100% 100%;image-rendering:pixelated;width:100%;height:100%;min-height:0}
+.intro-description{
+ display:flex;
+ flex-direction:column;
+ justify-content:flex-start;
+ padding:1.875cqw;
+ font-size:2.03125cqw;
+ line-height:2.65625cqw;
+ min-width:0;
+}
+.intro-description p{margin:0}
+#intro-name{color:#ffda92;font-size:2.96875cqw;line-height:3.59375cqw;margin:0 0 .625cqw}
+#intro-role{color:#95e1e6;font-size:1.875cqw}
+#intro-bio,#intro-ability{padding-top:1.25cqw;border-top:1px solid #644239}
+#intro-bio{margin-top:1.25cqw;color:#e3d9d5}
+#intro-ability{color:#f2dba9;margin-top:auto}
+#intro-roster{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1.09375cqw}
+#intro-roster button{
+ position:relative;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:flex-end;
+ min-height:0;
+ padding:0;
+ color:#f1ede7;
+ border-color:#78513d;
+ font-size:1.71875cqw;
+}
+#intro-roster canvas{display:block;width:9.375cqw;height:9.375cqw;image-rendering:pixelated}
+#intro-roster button span{width:100%;border-top:1px solid #49313a;line-height:2.8125cqw}
+#intro-roster small{position:absolute;top:0;right:0;background:#341d29e8;padding:.3125cqw;color:#ffdb9b;font-size:1.40625cqw}
+#intro-roster button:has(small) canvas{opacity:.68}
+#intro-roster button[aria-pressed=true]{color:#ffdf99;border-color:#ffe092;background:#59232c}
+#intro-roster button[aria-pressed=true] canvas{opacity:1}
+.intro-actions{display:flex;gap:1.25cqw}
+#intro .intro-actions button{
+ margin:0;
+ flex:1;
+ font-size:2.03125cqw;
+ min-height:0;
+ padding:0;
+ color:#f7deaa;
+}
+#intro .intro-actions #intro-start{flex:1.65;background:linear-gradient(#68232a,#38141d)}
+#intro .intro-actions #intro-start:disabled{background:#211b25;color:#b6a6a3;opacity:1;border-color:#644239}
+#intro .intro-actions button:is(:focus-visible,:hover):enabled,
+#intro #intro-roster button:is(:focus-visible,:hover){border-color:#ffdf99;outline:1px solid #ecc084;outline-offset:-.625cqw}
+#intro .intro-actions button:is(:focus-visible,:hover):enabled{background:#782b2f}
+#intro .intro-help{text-align:center;font-size:1.875cqw;color:#deb985;line-height:2.8125cqw;margin:0}

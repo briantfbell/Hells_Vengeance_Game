@@ -679,23 +679,73 @@ function run(fn){if(taskBusy||battle?.busy)return;taskBusy=true;const token=epoc
 const ROSTER=[...CORE,'bruce'];
 const BIOS={
  freya:{name:'Freya Kusanagi',role:'Half-elf · Samurai',bio:'An army captain raised by an officer father. Trained in swordsmanship, horsemanship, and tactics, Freya wants to earn a reputation beyond her family name. Her Hellknight induction lies ahead.',ability:'Challenge · Focused samurai strike against one foe.'},
- jamal:{name:'J’Mal',role:'Hobgoblin · Rogue',bio:'A sharp grin and sharper blades. J’Mal exploits openings while smoke keeps the enemy guessing.',ability:'Sneak Attack · Extra damage against a wounded target.'},
+ jamal:{name:'J’Mal',role:'Hobgoblin · Rogue',bio:'A sharp grin and sharper blades. J’Mal exploits openings while smoke keeps the enemy guessing.',ability:'Sneak Attack · +1D6 against a foe hit this round.'},
  jason:{name:'Jason',role:'Oni-spawn tiefling · Cleric of Asmodeus',bio:'An imposing servant of the Prince of Darkness. Jason brings divine authority and fire magic to the party.',ability:'Burning Hands · Fire spell. Mending · Restore an ally.'},
  draymus:{name:'Draymus Keshaal Mortiarum',role:'Dhampir · Necromancer',bio:'Pale, patient, and fascinated by what death leaves behind. Draymus wields cold necromantic touch magic.',ability:'Chill Touch · A close-range necromantic strike.'},
  guapo:{name:'El Guapo',role:'Sailor · Swashbuckler',bio:'A seasoned blade with a dry sense of humor. El Guapo fights dirty and keeps one eye on the nearest exit.',ability:'Panache Thrust · A daring attack with his rapier.'},
- reese:{name:'Reese',role:'Strix · Ranger / Archer',bio:'A strix archer exiled from his people for excessive violence while serving in their defense force. He comes down from the mountains with armor, a bow, and basic equipment; his magical arsenal comes later.',ability:'Joins during the Longacre operations; absent from the Kintargo mission.'},
- bruce:{name:'Bruce',role:'Aasimar · Monk / Dragon Disciple',bio:'Bruce’s later build combines unchained monk training, sorcery, and the Dragon Disciple path. His blue scales, ivory horns, black hair, and luminous eyes follow the chosen campaign portrait. His sprite wears practical monk clothing.',ability:'Joins later in the campaign; not present on the Night of Ashes.'}
+ reese:{name:'Reese',role:'Strix · Ranger / Archer',bio:'A strix archer exiled from his people for excessive violence while serving in their defense force. He comes down from the mountains with armor, a bow, and basic equipment; his magical arsenal comes later.',ability:'Reese joins the party in Longacre, after the Kintargo mission.'},
+ bruce:{name:'Bruce',role:'Aasimar · Monk / Dragon Disciple',bio:'Blue scales, ivory horns, black hair and luminous eyes set Bruce apart even in plain monk’s clothing. His path as a Dragon Disciple combines unchained monk training with sorcery.',ability:'Bruce joins the party after the Night of Ashes.'}
 };
-function drawIntroArt(c,id){
+function drawIntroArt(c,id,face=false){
  const g=c.getContext('2d'),f=window.PARTY_FRAMES[id].frames[0];
- // Selection art uses the same front-facing pixel sprites for every party member.
- // Portraits remain available for dialogue without replacing the roster sprites.
- g.clearRect(0,0,c.width,c.height);g.imageSmoothingEnabled=false;
- const scale=Math.min(c.width*.85/f.w,c.height*.94/f.h),w=f.w*scale,h=f.h*scale;
- g.drawImage(sheets[id],f.x,f.y,f.w,f.h,(c.width-w)/2,c.height-h,w,h);
+ g.clearRect(0,0,c.width,c.height);
+ g.imageSmoothingEnabled=false;
+ if(face){
+  const side=Math.min(f.w,Math.round(f.h*.32));
+  g.drawImage(sheets[id],f.x+Math.round((f.w-side)/2),f.y,side,side,0,0,c.width,c.height);
+  return;
+ }
+ const scale=Math.min(c.width*.77/f.w,191/f.h);
+ const w=Math.round(f.w*scale),h=Math.round(f.h*scale);
+ g.fillStyle='#0d0911';
+ g.fillRect(57,224,78,4);
+ g.fillRect(69,228,54,2);
+ g.drawImage(sheets[id],f.x,f.y,f.w,f.h,Math.round((c.width-w)/2),226-h,w,h);
 }
-function paintIntro(){const id=ROSTER[introIndex],bio=BIOS[id];drawIntroArt($('intro-art'),id);$('intro-name').textContent=bio.name;$('intro-role').textContent=bio.role;$('intro-bio').textContent=bio.bio;$('intro-ability').textContent=bio.ability;$('intro-art').setAttribute('aria-label',bio.name+' character sprite');$('intro-start').disabled=!OPENING_ROSTER.includes(id);$('intro-start').textContent=OPENING_ROSTER.includes(id)?'Play as '+NAMES[id]:'Joins in a later chapter';Array.from($('intro-roster').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===introIndex)));}
-function showIntro(){introOpen=true;document.body.classList.add('is-intro');canvas.height=SCREEN.height;ctx.imageSmoothingEnabled=false;$('intro').hidden=false;$('intro-resume').hidden=!readSave();$('intro-roster').replaceChildren();ROSTER.forEach((id,i)=>{const b=document.createElement('button'),c=document.createElement('canvas'),name=document.createElement('span');c.width=110;c.height=130;drawIntroArt(c,id);name.textContent=NAMES[id]||BIOS[id].name;b.append(c,name);b.setAttribute('aria-label',BIOS[id].name+(OPENING_ROSTER.includes(id)?'':', joins later'));if(!OPENING_ROSTER.includes(id)){const tag=document.createElement('small');tag.textContent='Later';b.append(tag);}b.onclick=()=>{introIndex=i;paintIntro();};$('intro-roster').append(b);});introIndex=Math.max(0,ROSTER.indexOf(lead));paintIntro();$('intro-start').focus();}
+function paintIntro(){
+ const id=ROSTER[introIndex],bio=BIOS[id],playable=OPENING_ROSTER.includes(id);
+ drawIntroArt($('intro-art'),id);
+ $('intro-name').textContent=bio.name;
+ $('intro-role').textContent=bio.role;
+ $('intro-bio').textContent=bio.bio;
+ $('intro-ability').textContent=bio.ability;
+ $('intro-art').setAttribute('aria-label',bio.name+' character sprite');
+ $('intro-start').disabled=!playable;
+ $('intro-start').textContent=playable?'Play as '+NAMES[id]:'Joins later';
+ Array.from($('intro-roster').children).forEach((b,i)=>{
+  b.setAttribute('aria-pressed',String(i===introIndex));
+  b.tabIndex=i===introIndex?0:-1;
+ });
+}
+function showIntro(){
+ introOpen=true;
+ document.body.classList.add('is-intro');
+ document.querySelector('.intro-help').textContent=introHelp();
+ canvas.height=SCREEN.height;
+ ctx.imageSmoothingEnabled=false;
+ $('intro').hidden=false;
+ $('intro-resume').hidden=!readSave();
+ $('intro-roster').replaceChildren();
+ ROSTER.forEach((id,i)=>{
+  const b=document.createElement('button'),c=document.createElement('canvas'),name=document.createElement('span');
+  c.width=c.height=64;
+  drawIntroArt(c,id,true);
+  name.textContent=NAMES[id]||BIOS[id].name;
+  b.append(c,name);
+  b.setAttribute('aria-label',BIOS[id].name+(OPENING_ROSTER.includes(id)?'':', joins later'));
+  if(!OPENING_ROSTER.includes(id)){
+   const tag=document.createElement('small');
+   tag.textContent='Later';
+   b.append(tag);
+  }
+  b.onclick=()=>{introIndex=i;paintIntro();};
+  $('intro-roster').append(b);
+ });
+ introIndex=OPENING_ROSTER.includes(lead)?ROSTER.indexOf(lead):0;
+ paintIntro();
+ const selected=$('intro-start').disabled?$('intro-roster').children[introIndex]:$('intro-start');
+ selected.focus({preventScroll:true});
+}
 function reset(resume=false,selected=null){
  if(campaignLoading)return;
  const saved=resume?readSave():null;
@@ -732,6 +782,7 @@ function reset(resume=false,selected=null){
  if(!saved||quest.briefed===false)run(deliverOpeningMission);else if(quest.burned&&!quest.done)run(finishTempleEscape);
 }
 $('intro-start').onclick=()=>{const id=ROSTER[introIndex];if(OPENING_ROSTER.includes(id))reset(false,id);};$('intro-resume').onclick=()=>reset(true);
+$('intro-back').onclick=()=>{if(!TitleScreen.backFromSelection())TitleScreen.show(true);};
 function drawQuestgiver(id,x,y,height=150,dir='front'){const model=window.QUESTGIVER_MODELS[id],f=model.frames[dir==='back'?2:dir==='right'||dir==='left'?1:0],scale=height/f.h;ctx.save();ctx.translate(x,y);if(dir==='left')ctx.scale(-1,1);ctx.drawImage(art[id],f.x,f.y,f.w,f.h,-f.w*scale/2,-height,f.w*scale,height);ctx.restore();}
 function renderBriefing(t){
  // An interpreted clergy chamber; the exact briefing room is not recorded.
@@ -1483,7 +1534,7 @@ document.addEventListener('keydown',e=>{if(e.target.id==='section-search')return
  if(!introOpen&&!levelOpen&&!journeyOpen&&!dialogOpen&&(e.key.toLowerCase()==='p'||['Escape','b','B'].includes(e.key)&&(!battle||!battle.reveal&&battle.control?.mode==='commands'))){e.preventDefault();if(!e.repeat)Handheld.show();return;}
  if(levelOpen){e.preventDefault();if(['Enter',' ','e','E'].includes(e.key)&&!e.repeat)$('level-continue').click();else if(e.key==='Tab')$('level-continue').focus();return;}
  if(journeyOpen){e.preventDefault();if(['Enter',' ','e','E'].includes(e.key)&&!e.repeat)$('journey-continue').click();else if(e.key==='Tab')$('journey-continue').focus();return;}
- if(introOpen){const d=KEY[e.key],actions=[$('intro-start'),$('intro-resume'),$('intro-import')].filter(b=>!b.hidden&&!b.disabled);if(['left','right'].includes(d)){e.preventDefault();introIndex=(introIndex+(d==='left'?-1:1)+ROSTER.length)%ROSTER.length;paintIntro();}else if(['up','down'].includes(d)){e.preventDefault();Handheld.navigate(actions,d,1);}else if(['Enter','e','E',' '].includes(e.key)){e.preventDefault();if(!e.repeat)(actions.includes(document.activeElement)?document.activeElement:$('intro-start')).click();}else if(['b','B','Escape'].includes(e.key)){e.preventDefault();if(!TitleScreen.backFromSelection())$('intro-start').focus();}return;}
+ if(introOpen){const d=KEY[e.key],actions=[$('intro-start'),$('intro-resume'),$('intro-import'),$('intro-back')].filter(b=>!b.hidden&&!b.disabled);if(['left','right'].includes(d)){e.preventDefault();introIndex=(introIndex+(d==='left'?-1:1)+ROSTER.length)%ROSTER.length;paintIntro();const start=$('intro-start');(start.disabled?$('intro-roster').children[introIndex]:start).focus({preventScroll:true});}else if(['up','down'].includes(d)){e.preventDefault();Handheld.navigate(actions,d,1);}else if(['Enter','e','E',' '].includes(e.key)){e.preventDefault();if(!e.repeat)(actions.includes(document.activeElement)?document.activeElement:$('intro-start')).click();}else if(['b','B','Escape'].includes(e.key)){e.preventDefault();$('intro-back').click();}return;}
  if(battle&&!dialogOpen&&!['INPUT','TEXTAREA'].includes(e.target.tagName)&&handleCombatKey(e))return;
  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
  const menu=dialogOpen&&$('choices').children.length?$('choices'):battle&&!battle.busy?$('actions'):null;
@@ -2313,8 +2364,8 @@ window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsR
  emit:event=>canvas.dispatchEvent(new KeyboardEvent(event.type,{key:event.key,repeat:!!event.repeat,bubbles:true,cancelable:true}))
 });
 for(const id of ['close','level-continue'])$(id).textContent='Continue · '+GameInput.confirmLabel();
-document.querySelector('.intro-help').textContent=GameInput.hint(
- 'D-pad · Choose   A · Confirm   B · Back',
- '← → · Choose   ↑ ↓ · Action   Enter · Confirm   Esc · Back');
+function introHelp(){return GameInput.hint(
+ '← → Lead   ↑ ↓ Action   A Confirm   B Back',
+ '← → Lead   ↑ ↓ Action   Enter Confirm   Esc Back');}
 canvas.setAttribute('aria-label',GameInput.hint('Game world. D-pad to move and A to interact.','Game world. Use arrow keys or WASD to move and E to interact.'));
 TitleScreen.install();GameAudio.install();load();requestAnimationFrame(loop);

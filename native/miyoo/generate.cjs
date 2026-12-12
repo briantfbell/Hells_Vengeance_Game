@@ -472,6 +472,16 @@ code += require("./execution-pikes-assets.cjs").extend(root,sandbox,assets,nativ
 code += require("./dialogue-parity.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./parity-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./dialogue-portraits.cjs").extend(root,sandbox,assets,nativeArt);
+// One small selection-only atlas keeps the hall and five face crops resident together.
+const leadFaces=assets.portraits.map(({src,x,y,w,h},i)=>{
+  const side=Math.min(w,Math.round(h*.32));
+  return {src,x:x+Math.round((w-side)/2),y,w:side,h:side,basis:side,height:64,
+    size:64,cellHeight:64,centered:true,dx:(i%3)*64,dy:256+Math.floor(i/3)*64};
+});
+assets.extraAtlases.push({name:"lead-hall",w:192,h:384,cellHeight:256,entries:[
+  {src:"lead-hall.png",x:0,y:0,w:192,h:256,size:192,dx:0,dy:0,centered:true,height:256,basis:256},
+  ...leadFaces
+]});
 code += require("./native-water.cjs").extend(root,sandbox,assets,nativeArt);
 code += "\n"+slice(funcs.get("travel")).replace("function travel(","function sourceTravel(")+"\n";
 const journeyArt=vm.runInContext("JOURNEY_ART",sandbox);for(const [sceneId,src]of Object.entries(journeyArt)){if(!assets.maps[sceneId])continue;const key="journey-"+sceneId;assets.maps[key]=src;nativeArt.journeyMaps[src]=key;}

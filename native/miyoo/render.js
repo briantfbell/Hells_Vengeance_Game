@@ -754,6 +754,47 @@ function drawMainMenu(){
  const rows=['Continue Checkpoint','New Game','Controls','Exit to Root Menu'];
  rows.forEach((label,i)=>{const x=i<2?28:334,y=370+(i%2)*39;if(i===selection){box(x,y,278,31,UI.selected);box(x,y,3,31,UI.border);}text(x+8,y+5,label,UI.label);});
 }
+function drawLeadSelection(){
+  const id=OPENING_ROSTER[selection],bio=BIOS[id];
+  panel(10,10,620,39);
+  text(23,20,"CHOOSE YOUR LEAD",UI.label);
+  text(334,20,"All five join the mission.",UI.text);
+  box(9,58,196,260,UI.border);
+  Native.blit("lead-hall",11,60,0,0,192,256);
+  box(71,284,72,4,"#0d0911");
+  box(81,288,52,2,"#0d0911");
+  Native.blit("portraits",43,106,selection*128,0,128,180);
+  panel(214,60,416,256);
+  text(224,71,bio.name,UI.label);
+  const roles=wrap(bio.role,36);
+  linesAt(224,95,roles,20,UI.value);
+  const rule=roles.length===1?119:139;
+  box(224,rule,396,1,"#644239");
+  linesAt(224,rule+9,wrap(bio.bio,36),20,UI.text);
+  box(224,260,396,1,"#644239");
+  linesAt(224,268,wrap(bio.ability,36),20,UI.label);
+  OPENING_ROSTER.forEach((member,i)=>{
+    const x=9+i*126,active=i===selection;
+    const name=ascii(NAMES[member]);
+    box(x,327,118,96,active?"#ffe092":"#78513d");
+    box(x+2,329,114,92,active?"#59232c":"#19141f");
+    if(active){
+      for(const side of [-1,1]){
+        const cx=x+59+side*45;
+        for(let j=-5;j<=5;j++){
+          const radius=5-Math.abs(j);
+          box(cx-radius,362+j,2*radius+1,1,UI.label);
+        }
+        box(cx-1,361,3,3,"#8e3828");
+      }
+    }
+    Native.blit("lead-hall",x+27,330,(i%3)*64,256+Math.floor(i/3)*64,64,64);
+    box(x+2,394,114,1,active?UI.border:"#49313a");
+    text(x+59-name.length*5.5,399,name,active?"#ffdc8a":UI.text);
+  });
+  const hint=bootSession?"D-pad Choose    A Begin    B Boot menu":"D-pad Choose    A Begin    B Main menu";
+  text(320-hint.length*5.5,443,hint,UI.label);
+}
 function render() {
   syncEnemyLabels();
   Native.scope(
@@ -795,26 +836,7 @@ function render() {
       drawMainMenu();
     }
   } else if (mode === "selection") {
-    text(22, 20, "CHOOSE YOUR LEAD");
-    const id = OPENING_ROSTER[selection],
-      bio = BIOS[id];
-    Native.blit("portraits", 30, 93, selection * 128, 0, 128, 180);
-    text(186, 85, bio.name);
-    linesAt(186, 114, wrap(bio.role, 37));
-    linesAt(186, 174, wrap(bio.bio, 37));
-    linesAt(24, 327, wrap(bio.ability));
-    text(
-      24,
-      416,
-      bootSession
-        ? "D-pad: character   A: begin   B: boot menu"
-        : "D-pad: character   A: begin   B: main menu",
-    );
-    text(
-      24,
-      447,
-      selection + 1 + " / 5 - All five companions join the mission.",
-    );
+    drawLeadSelection();
   } else {
     if (journey) drawJourney();
     else if (battle) drawBattle();
