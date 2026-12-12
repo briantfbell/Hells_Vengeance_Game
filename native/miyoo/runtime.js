@@ -346,6 +346,7 @@ function setScene(next, x, y, dir = "up") {
   seedParty(x, y, dir);
   held = 0;
 }
+let fieldFormation = null;
 function seedParty(x, y, dir = "up") {
   const start = [Math.floor(x / 16) * 16 + 8, Math.floor(y / 16) * 16 + 8],
     seen = new Set([start.join(",")]),
@@ -380,6 +381,7 @@ function seedParty(x, y, dir = "up") {
     const p = trail[Math.min(i * 2, trail.length - 1)];
     return { id, x: p[0], y: p[1], dir, anim: 0, step: null };
   });
+  fieldFormation = fixed ? null : walkingFormation(passable, point => point);
 }
 const inside = (x, y, r) =>
   x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
@@ -396,6 +398,8 @@ function worldActorFootprints() {
     : campaignNPCs();
 }
 function actorBlocking(x, y) {
+  // The step below the living swordmaster belongs to the altar encounter.
+  if (scene === 'temple' && !quest.victory && x === 312 && y === 152) return true;
   return worldActorFootprints().some((u) => Math.hypot(x - u.x, y - u.y) < 12) ||
     scenes[scene].points.some((p) =>
       ["guard", "barkeep"].includes(p.id) && Math.hypot(x - p.x, y - p.y) < 12,
@@ -1344,9 +1348,9 @@ function followerStep(from, to) {
   if (!to || (from.x === to[0] && from.y === to[1])) return null;
   // Usually the next leader-trail cell is available without a search.
   const index = trail.findIndex((p) => p[0] === from.x && p[1] === from.y);
-  if (index > trail.indexOf(to)) {
+  if (index > 0 && index > trail.indexOf(to)) {
     const n = trail[index - 1];
-    if (Math.abs(n[0] - from.x) + Math.abs(n[1] - from.y) === 16) return n;
+    if (Math.abs(n[0] - from.x) + Math.abs(n[1] - from.y) === 16 && passable(...n)) return n;
   }
   // An NPC on a trail tile may move again. Do not search the entire map for
   // a currently forbidden destination on every frame while the party waits.
@@ -1417,7 +1421,7 @@ function updateWalking(dt) {
     while (left > 1e-7) {
       if (!f.step) {
         const desired = trail[Math.min(i * 2, trail.length - 1)],
-          next = followerStep(f, desired);
+          next = fieldFormation?.(i) ?? followerStep(f, desired);
         if (!next || !beginStep(f, ...next)) break;
       }
       const spent = Math.min(left, (1 - f.step.p) / speed),

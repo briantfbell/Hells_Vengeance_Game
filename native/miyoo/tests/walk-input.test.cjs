@@ -71,3 +71,31 @@ test('a blocked follower target does not trigger a full path search every frame'
  const visits=a.evaluate('(()=>{let count=0;const original=passable;passable=(...args)=>{count++;return original(...args);};try{followerStep({x:312,y:184},[472,184]);}finally{passable=original;}return count;})()');
  assert.equal(visits,1);
 });
+
+test('companions spread at the Silver Star, pass the tables and double back without sharing feet',async()=>{
+ const a=await opening();
+ await a.run("(async()=>{await walkNear('silver');await key(4);await dismiss();})()");
+ const state=()=>JSON.parse(a.evaluate('JSON.stringify(units.map(u=>[u.x,u.y]))'));
+ const first=state();
+ assert.equal(first.length,5);
+ for(let i=1;i<first.length;i++)for(let j=0;j<i;j++){
+  assert.ok(Math.abs(first[i][0]-first[j][0])>=32||Math.abs(first[i][1]-first[j][1])>=56);
+ }
+ const steps=[...Array(9).fill(0),...Array(16).fill(3),...Array(16).fill(2),...Array(9).fill(1)];
+ for(const button of steps){
+  const previous=state();tap(a,button);walk(a);
+  const next=state();
+  assert.equal(new Set(next.map(p=>p.join())).size,5);
+  for(let i=0;i<next.length;i++){
+   const [x,y]=next[i];
+   assert.ok(Math.abs(x-previous[i][0])+Math.abs(y-previous[i][1])<=16);
+   assert.equal(a.evaluate('passable('+x+','+y+')'),true);
+  }
+ }
+ assert.deepEqual(pose(a),first[0]);
+ a.evaluate('for(let n=0;n<30;n++)Port.tick(.04)');
+ const idle=state();
+ const visits=a.evaluate('(()=>{const old=actorBlocking;let calls=0;actorBlocking=(...args)=>{calls++;return old(...args);};try{for(let n=0;n<120;n++)Port.tick(.04);}finally{actorBlocking=old;}return calls;})()');
+ assert.equal(visits,0,'no repeated path search at rest');
+ assert.deepEqual(state(),idle);
+});

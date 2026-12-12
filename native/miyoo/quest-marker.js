@@ -53,7 +53,7 @@ window.NativeQuestMarker = (() => {
         ? { x: actor.x, y: actor.y - (actor.height || (speaker === 'fex' ? 62 : 55)) + 41 - 53 }
         : { x: rawTarget.x, y: rawTarget.y - 53 });
       const lift = reduce.matches ? 0 : Math.round(Math.sin(t * 2.5) * 2);
-      const y = target.y + lift - (rawTarget.id === 'churchWatch' ? 32 : 0);
+      const y = Math.max(12, Math.min(387, target.y + lift - (rawTarget.id === 'churchWatch' ? 32 : 0)));
       g.save();
       g.globalAlpha = .8;
       g.fillStyle = '#f2cf7e';

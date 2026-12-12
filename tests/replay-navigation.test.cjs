@@ -279,3 +279,90 @@ test('repeated digits cannot commit an answer even after the dialogue input dela
  press(false);assert.equal(evaluate('dialogOpen'),false);
  assert.equal(await pending,1);
 });
+
+test('pointer routes end at the clicked interaction, including overlapping hit areas',()=>{
+ const w=campaign();
+ vm.runInContext("ready=true;introOpen=false;canvas.getBoundingClientRect=()=>({top:0,left:0,width:640,height:480})",w);
+ function checkPoints(section){
+  const checkpoint=replayCheckpoint(section);
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=checkpoint);
+  applyProgression();
+  seedParty(checkpoint.position.x,checkpoint.position.y);
+  const errors=[];
+  let immediate=null;
+  interact=id=>{immediate=id;};
+  for(const p of visiblePoints()){
+   immediate=null;path=[];
+   canvas.onpointerdown({clientX:p.x,clientY:p.y+SCREEN.mapTop});
+   const goal=path.at(-1);
+   const prompt=immediate||(goal&&nearPoint(goal[0]*T+8,goal[1]*T+8)?.id);
+   if(prompt!==p.id)errors.push(section.id+' '+p.id+' routed to '+prompt);
+   if(p.id==='altar'&&goal&&Math.abs(goal[0]*T+8-312)<24)errors.push('Viggo obscured on approach');
+  }
+  return errors;
+ }
+ const check=vm.runInContext('('+checkPoints+')',w);
+ assert.deepEqual(w.replaySections().flatMap(check).join('\n'),'');
+});
+
+test('the Silver Star keeps five bodies clear and reverses from the rope to the stairs',()=>{
+ const w=campaign();
+ vm.runInContext("ready=true;introOpen=false;scene='tavern';quest={briefed:true,entered:true};lead='freya';seedParty(312,280)",w);
+ const body=vm.runInContext('units.map(u=>[u.x,u.y])',w);
+ assert.equal(body.length,5);
+ assert.equal(body[0].join(),'312,280');
+ for(let i=0;i<body.length;i++)for(let j=0;j<i;j++){
+  assert.ok(Math.abs(body[i][0]-body[j][0])>=32||Math.abs(body[i][1]-body[j][1])>=56,'visible on arrival');
+ }
+ w.approachPoint(582,116);
+ for(let i=0;i<220;i++)w.update(1/30);
+ assert.equal(w.nearPoint()?.id,'rope');
+ w.beginWalkTap('left');w.beginWalkTap('left');
+ for(let i=0;i<30;i++)w.update(1/30);
+ assert.equal(w.nearPoint()?.id,'stairs');
+ assert.equal(vm.runInContext("new Set(units.map(u=>u.x+','+u.y)).size",w),5);
+});
+
+test('a one-tile passage, staged follower and blocked corner never cause a jump',()=>{
+ const w=campaign();
+ vm.runInContext("ready=true;introOpen=false;scene='street';quest={briefed:true};lead='freya';seedParty(312,248)",w);
+ const result=vm.runInContext('('+function(){
+  const onPath=(x,y)=>x===312&&y>=168&&y<=376||y===168&&x>=312&&x<=520;
+  passable=(gx,gy)=>onPath(gx*T+8,gy*T+8);
+  seedParty(312,248);
+  // A script is allowed to stage a companion after seeding, as in the bath.
+  Object.assign(units[1],{x:312,y:360});
+  update(.2);
+  if(units[1].y!==360)return 'staged pose moved';
+  const route=[...Array(5).fill('up'),...Array(13).fill('right'),...Array(13).fill('left'),...Array(5).fill('down')];
+  for(const d of route){
+   const before=units.map(u=>[u.x,u.y]);
+   if(!beginWalkTap(d))return 'leader stuck';
+   update(.2);
+   for(const [i,u] of units.entries()){
+    if(!onPath(u.x,u.y))return u.id+' left passage';
+    if(Math.abs(before[i][0]-u.x)+Math.abs(before[i][1]-u.y)>16)return u.id+' skipped a tile';
+   }
+  }
+  return '';
+ }+')()',w);
+ assert.equal(result,'');
+});
+
+
+test('a checkpoint on the former temple approach can still speak to Viggo or leave the tile',()=>{
+ const w=campaign();
+ const result=vm.runInContext('('+function(){
+  const original=replayCheckpoint(replaySections().find(s=>s.id==='temple'));
+  original.position={x:312,y:152};
+  const restored=SaveFiles.decode(SaveFiles.encode(original));
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=restored);
+  applyProgression();ready=true;introOpen=false;
+  seedParty(restored.position.x,restored.position.y);
+  const before=[units[0].x,units[0].y,nearPoint()?.id];
+  beginWalkTap('down');update(.2);
+  beginWalkTap('up');update(.2);
+  return before.concat(units[0].x,units[0].y,nearPoint()?.id);
+ }+')()',w);
+ assert.deepEqual([...result],[312,152,'altar',312,168,'altar']);
+});

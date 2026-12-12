@@ -61,3 +61,14 @@ test('original explicit marker coordinates and completed campaign suppression su
  const completed=saved('checkpoint-chapter66-v68.json'),before=completed.evaluate('JSON.stringify(capture())'),g=record();assert.deepEqual(ids(completed),[]);completed.context.questMarkerTestCanvas=g.g;assert.equal(completed.evaluate('NativeQuestMarker.draw(questMarkerTestCanvas,0)'),0);assert.deepEqual(g.commands,[]);assert.equal(completed.evaluate('JSON.stringify(capture())'),before);assert.equal(completed.evaluate('errors.length'),0);
  const guide=fs.readFileSync(path.join(__dirname,'../../../art-test/quest-guide.js'),'utf8');assert.ok(fs.readFileSync(path.join(__dirname,'../build/campaign.js'),'utf8').includes(guide),'original quest priority logic remains embedded unchanged');
 });
+
+test('Jaquen’s quest diamond stays clear of the header at both ends of the idle motion',async()=>{
+ const a=saved('checkpoint-chapter18-v20.json');
+ await a.run("(async()=>{for(const id of ['nightLeave','nightSvetlana','nightFollowLead','nightInspect'])await chapterInteract(id);})()");
+ assert.deepEqual(ids(a),['nightContract']);
+ for(const t of [0,.63,1.89]){
+  const edge=sourceParity(a,t)[0].shape.filter(p=>p.length===3);
+  assert.ok(edge.every(([,x,y])=>x===344||x===335||x===353));
+  assert.ok(edge.every(([,x,y])=>y>=1&&y<399));
+ }
+});

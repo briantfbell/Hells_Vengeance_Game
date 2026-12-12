@@ -40,8 +40,15 @@ async function storyRoll(label,face,modifier,outcome){return rollDice(label,20,1
 async function damage(spec,label,fixed=null){return rollDice(label,spec[1],spec[0],spec[2],'',fixed);}
 function point(id){return scenes[scene].points.find(p=>p.id===id);}
 function actorBlocking(x,y,which=scene){
- if(which===scene&&scene==='temple'&&!quest.victory&&Math.hypot(x-312,y-136)<12)return true;
- return (which===scene&&quest.chapter2&&(window.BarleybridgeScout?.npcs()||window.IlniusFountain?.npcs()||window.DinyarRecon?.npcs()||window.MolthuneCoffin?.npcs()||window.SkadiParley?.npcs()||window.DarkRain?.npcs()||window.TathlumHunt?.npcs()||window.Menador?.npcs()||window.BarrowCovenant?.npcs()||window.BarrowTrail?.npcs()||window.VyreWish?.npcs()||window.SethicMansion?.npcs()||window.BellflowerBarn?.npcs()||window.BellflowerBarge?.npcs()||window.Pezzack?.npcs()||window.Rachikan?.npcs()||window.Ballerina?.npcs()||window.HinjiTavern?.npcs()||window.Belde?.npcs()||window.PaleBall?.npcs()||window.NicoloArc?.npcs()||window.SethicLedgers?.npcs()||window.SethicFarm?.npcs()||window.EgorianFeud?.npcs()||window.EgorianSting?.npcs()||window.EfisioArc?.npcs()||window.Hinji?.npcs()||window.Westcrown?.npcs()||window.RemesianaMarket?.npcs()||window.EgorianFountain?.npcs()||window.EgorianDischarge?.npcs()||window.AregoExit?.npcs()||window.AregoReturn?.npcs()||window.AregoAmbush?.npcs()||window.InfernoGate?.npcs()||window.FortArego?.npcs()||window.SenaraGraveyard?.npcs()||window.SenaraWagon?.npcs()||window.WhisperwoodGlade?.npcs()||window.WhisperwoodCamp?.npcs()||window.SenaraCitadel?.npcs()||window.SenaraDaggers?.npcs()||window.SenaraCover?.npcs()||window.SenaraArrival?.npcs()||window.EgorianExecution?.npcs()||window.EgorianMort?.npcs()||window.EgorianTrial?.npcs()||window.EgorianNight?.npcs()||window.EgorianArrival?.npcs()||window.SouthRoad?.npcs()||window.KantariaAftermath?.npcs()||window.FastnessArc?.npcs()?.filter(unit=>unit.hp!==0)||window.SupplyArc?.npcs()||DisruptionArc.npcs()||KantariaArc.npcs()||CourtArc.npcs()||FortArc.npcs()||ArmoryArc.npcs()||ChurchArc.npcs()||PoliticalMovement.npcs()||DebtsRumors.npcs()||LastStand.npcs()||(quest.chapter3?window.NextArc.npcs():window.NextChapter.npcs())).some(p=>Math.hypot(x-p.x,y-p.y)<12))||scenes[which].points.some(p=>['guard','barkeep'].includes(p.id)&&Math.hypot(x-p.x,y-p.y)<12);}
+ // Reserve the step directly below the live swordmaster. Existing checkpoints
+ // on that step may still walk out or start the conversation.
+ if(which===scene&&scene==='temple'&&!quest.victory&&x===312&&y===152)return true;
+ return (which===scene&&worldActorFootprints().some(p=>Math.hypot(x-p.x,y-p.y)<12))||scenes[which].points.some(p=>['guard','barkeep'].includes(p.id)&&Math.hypot(x-p.x,y-p.y)<12);
+}
+function worldActorFootprints(){
+ if(!quest.chapter2)return scene==='temple'&&!quest.victory?[{id:'viggo',x:312,y:136}]:[];
+ return window.BarleybridgeScout?.npcs()||window.IlniusFountain?.npcs()||window.DinyarRecon?.npcs()||window.MolthuneCoffin?.npcs()||window.SkadiParley?.npcs()||window.DarkRain?.npcs()||window.TathlumHunt?.npcs()||window.Menador?.npcs()||window.BarrowCovenant?.npcs()||window.BarrowTrail?.npcs()||window.VyreWish?.npcs()||window.SethicMansion?.npcs()||window.BellflowerBarn?.npcs()||window.BellflowerBarge?.npcs()||window.Pezzack?.npcs()||window.Rachikan?.npcs()||window.Ballerina?.npcs()||window.HinjiTavern?.npcs()||window.Belde?.npcs()||window.PaleBall?.npcs()||window.NicoloArc?.npcs()||window.SethicLedgers?.npcs()||window.SethicFarm?.npcs()||window.EgorianFeud?.npcs()||window.EgorianSting?.npcs()||window.EfisioArc?.npcs()||window.Hinji?.npcs()||window.Westcrown?.npcs()||window.RemesianaMarket?.npcs()||window.EgorianFountain?.npcs()||window.EgorianDischarge?.npcs()||window.AregoExit?.npcs()||window.AregoReturn?.npcs()||window.AregoAmbush?.npcs()||window.InfernoGate?.npcs()||window.FortArego?.npcs()||window.SenaraGraveyard?.npcs()||window.SenaraWagon?.npcs()||window.WhisperwoodGlade?.npcs()||window.WhisperwoodCamp?.npcs()||window.SenaraCitadel?.npcs()||window.SenaraDaggers?.npcs()||window.SenaraCover?.npcs()||window.SenaraArrival?.npcs()||window.EgorianExecution?.npcs()||window.EgorianMort?.npcs()||window.EgorianTrial?.npcs()||window.EgorianNight?.npcs()||window.EgorianArrival?.npcs()||window.SouthRoad?.npcs()||window.KantariaAftermath?.npcs()||window.FastnessArc?.npcs()?.filter(unit=>unit.hp!==0)||window.SupplyArc?.npcs()||DisruptionArc.npcs()||KantariaArc.npcs()||CourtArc.npcs()||FortArc.npcs()||ArmoryArc.npcs()||ChurchArc.npcs()||PoliticalMovement.npcs()||DebtsRumors.npcs()||LastStand.npcs()||(quest.chapter3?window.NextArc.npcs():window.NextChapter.npcs());
+}
 function passable(gx,gy,which=scene){if(gx<0||gy<0||gx>=COLS||gy>=ROWS)return false;const x=gx*T+8,y=gy*T+8,s=scenes[which];return s.walk.some(r=>inside(x,y,r))&&!s.blocks.some(r=>inside(x,y,r))&&!actorBlocking(x,y,which);}
 function findPath(from,to,which=scene){if(!passable(...to,which))return null; // Allow walking out of a cell occupied by a newly revealed NPC.
 const q=[from],prev=new Map([[from.join(','),null]]);for(let i=0;i<q.length;i++){const a=q[i],key=a.join(',');if(key===to.join(',')){let k=key,result=[];while(prev.get(k)!==null){result.unshift(k.split(',').map(Number));k=prev.get(k);}return result;}for(const [dx,dy] of Object.values(DIR)){const n=[a[0]+dx,a[1]+dy],k=n.join(',');if(passable(...n,which)&&!prev.has(k)){prev.set(k,key);q.push(n);}}}return null;}
@@ -49,12 +56,148 @@ function soloScout(){return scene==='tannery'&&!quest.scouted;}
 function soloParty(){return soloScout()||window.ChurchArc?.soloFlank()||(scene==='bathroom'&&!quest.bathStarted)||PoliticalMovement.soloWatch();}
 function partyRoster(){return window.NextChapter?.rosterOverride?.()||window.BarleybridgeScout?.roster()||window.IlniusFountain?.roster()||window.DinyarRecon?.roster()||window.MolthuneCoffin?.roster()||window.SkadiParley?.roster()||window.DarkRain?.roster()||window.TathlumHunt?.roster()||window.Menador?.roster()||window.BarrowCovenant?.roster()||window.BarrowTrail?.roster()||window.VyreWish?.roster()||window.SethicMansion?.roster()||window.BellflowerBarn?.roster()||window.BellflowerBarge?.roster()||window.Pezzack?.roster()||window.Rachikan?.roster()||window.Ballerina?.roster()||window.HinjiTavern?.roster()||window.PaleBall?.roster()||window.EfisioArc?.roster()||window.EgorianFountain?.roster()||window.EgorianDischarge?.roster()||window.AregoExit?.roster()||window.AregoReturn?.roster()||window.AregoAmbush?.roster()||window.SenaraDaggers?.roster()||window.SenaraCover?.roster()||window.SenaraArrival?.roster()||window.EgorianExecution?.roster()||window.EgorianMort?.roster()||window.EgorianTrial?.roster()||window.EgorianNight?.roster()||window.SouthRoad?.roster()||window.SupplyArc?.roster()||window.CovertArc?.roster()||DisruptionArc.roster()||KantariaArc.roster()||CourtArc.roster()||FortArc.roster()||ArmoryArc.roster()|| (soloParty()?['jamal']:(quest.activeRoster||(quest.reeseJoined?CORE:OPENING_ROSTER)));}
 function finished(){return !!quest.guapoBanquetComplete;}
+let fieldFormation=null;
+function fieldPeople(){return worldActorFootprints().concat(townsfolk(),scenes[scene].points.filter(p=>p.id==='guard'||p.id==='barkeep'));}
+// The desktop and handheld use different tile units in their trails. Keep this
+// short-lived plan in world pixels. Only the leader is stored in checkpoints.
+function walkingFormation(clear,worldPoint){
+ const hero=units[0];
+ if(units.length<2)return null;
+ const directions=[[0,-16],[0,16],[-16,0],[16,0]],key=(x,y)=>x+640*y;
+ const x=hero.x,y=hero.y,sy=hero.dir==='down'?-1:1;
+ // Search just the connected room around the door, up to eight steps away.
+ const queue=[[x,y,0]],seen=new Set([key(x,y)]),floor=new Set(seen);
+ for(let i=0;i<queue.length;i++){
+  const [a,b,d]=queue[i];if(d>=8)break;
+  for(const [dx,dy] of directions){
+   const cx=a+dx,cy=b+dy,k=key(cx,cy);if(seen.has(k))continue;
+   seen.add(k);if(!clear(cx,cy))continue;
+   queue.push([cx,cy,d+1]);floor.add(k);
+  }
+ }
+ if(queue.length<units.length)return null;
+ const points=visiblePoints().filter(Boolean),actors=fieldPeople();
+ for(let j=1;j<queue.length;j++){
+  const p=queue[j],[cx,cy,d]=p;
+  let cost=d*2+Math.max(0,(y-cy)*sy-16)*(y<=312?4:1.5);
+  if(cy<56||cy>384||cx<20||cx>620)cost+=100;
+  if(d<8&&(!floor.has(key(cx-16,cy))||!floor.has(key(cx+16,cy))))cost+=48;
+  if(actors.some(n=>Math.abs(cx-n.x)<24&&Math.abs(cy-n.y)<48))cost+=160;
+  if(points.some(n=>Math.abs(cx-n.x)<16&&Math.abs(cy-n.y)<24))cost+=44;
+  p[3]=cost;
+ }
+ // Fan out behind the leader. Leave space for a 55px body even when
+ // the feet have to form a single file. No follower may share a tile.
+ let planned=[[x,y]];
+ for(let i=1;i<units.length;i++){
+  const side=i%2?-1:1,width=i===5?0:i>2?4:2,depth=i===5?4:i>2?2:1;
+  const gx=x+width*side*16,gy=y+depth*sy*16;
+  let best=Infinity,pair;
+  for(let j=1;j<queue.length;j++){
+   const [cx,cy,d,base]=queue[j];
+   let cost=base+Math.abs(cx-gx)+Math.abs(cy-gy);
+   for(const [a,b] of planned){
+    const dx=Math.abs(cx-a),dy=Math.abs(cy-b);
+    if(!dx&&!dy){cost=Infinity;break;}
+    if(dx<32&&dy<56)cost+=(32-dx)*(56-dy)*.45;
+   }
+   if(cost<best){best=cost;pair=[cx,cy];}
+  }
+  planned.push(pair);units[i].x=pair[0];units[i].y=pair[1];
+ }
+ // Retain only the selected tiles. Check four neighbors and the option to
+ // wait once per leader tile, never once per animation frame.
+ let started=false;
+ const attempts=[];
+ const choices=[[0,0],...directions];
+
+ // A follower caught on the wrong side of a corner can find the leader's
+ // recent path. Stop at the first usable trail tile within four steps.
+ function rejoin(x,y){
+  const goals=new Set();
+  for(let i=0;i<Math.min(10,trail.length);i++){
+   const [a,b]=worldPoint(trail[i]);
+   if(a===x&&b===y)return i?worldPoint(trail[i-1]):null;
+   goals.add(key(a,b));
+  }
+  const search=[[x,y,null,0]],visited=new Set([key(x,y)]);
+  for(let i=0;i<search.length;i++){
+   const [a,b,first,d]=search[i];if(d>=4)break;
+   for(const [dx,dy] of directions){
+    const cx=a+dx,cy=b+dy,k=key(cx,cy);
+    if(visited.has(k))continue;
+    visited.add(k);if(!clear(cx,cy))continue;
+    const next=first||[cx,cy];
+    if(goals.has(k))return next;
+    search.push([cx,cy,next,d+1]);
+   }
+  }
+  return null;
+ }
+
+ function plan(tx,ty){
+  // Favor the same stride as the leader. Avoid both shared destinations
+  // and swapping places. Hold back in narrow halls and spread out on turns.
+  const [ox,oy]=planned[0],taken=[[tx,ty]],base=[[ox,oy]],nearby=fieldPeople();
+  for(let i=1;i<units.length;i++){
+   const f=units[i],sx=f.step?.tx??f.x,sy=f.step?.ty??f.y;
+   const [hx,hy]=worldPoint(trail[Math.min(i+1,trail.length-1)]);
+   let best=Infinity,pair;
+   const catchup=Math.hypot(sx-tx,sy-ty)>128?rejoin(sx,sy):null;
+   for(const [vx,vy] of choices){
+    const a=sx+vx,b=sy+vy;
+    if((vx||vy)&&!clear(a,b))continue;
+    const r=Math.abs(a-hx)+Math.abs(b-hy),range=Math.abs(a-tx)+Math.abs(b-ty);
+    let cost=r+range*.28+Math.max(0,r-64)*3+Math.max(0,range-80)*3;
+    if(vx===tx-ox&&vy===ty-oy)cost-=23;
+    if(!vx&&!vy)cost-=6;
+    if(a<20||a>620||b<56||b>384)cost+=16;
+    if(nearby.some(n=>Math.abs(a-n.x)<22&&Math.abs(b-n.y)<45))cost+=30;
+    for(let j=0;j<taken.length;j++){
+     const ex=Math.abs(taken[j][0]-a),ey=Math.abs(taken[j][1]-b);
+     if(!ex&&!ey)cost+=800;
+     if(ex<32&&ey<52)cost+=(32-ex)*(52-ey)*.15;
+     if(a===base[j][0]&&b===base[j][1]&&taken[j][0]===sx&&taken[j][1]===sy)cost+=70;
+    }
+    if(catchup&&catchup[0]===a&&catchup[1]===b)cost-=150;
+    if(cost<best){best=cost;pair=[a,b];}
+   }
+   taken.push(pair);base.push([sx,sy]);
+  }
+  planned=taken;started=true;attempts.length=0;
+ }
+ return i=>{
+  if(hero!==units[0])return null;
+  const tx=hero.step?.tx??hero.x,ty=hero.step?.ty??hero.y;
+  if(planned[0][0]!==tx||planned[0][1]!==ty)plan(tx,ty);
+  // A staged actor can be repositioned after seeding (Jamal in the bath).
+  // Never let a stale plan pull someone across an extra tile.
+  const f=units[i],p=planned[i];
+  if(!started||!p)return false;
+  if(f.x===p[0]&&f.y===p[1]){
+   // Allow a short walk back after a long run, then stay at rest.
+   const used=attempts[i]||0;
+   if(!hero.step&&used<3&&Math.hypot(f.x-tx,f.y-ty)>128){
+    const next=rejoin(f.x,f.y);
+    if(next&&!planned.some(q=>q[0]===next[0]&&q[1]===next[1])){
+     attempts[i]=used+1;
+     planned[i]=next;return next;
+    }
+    attempts[i]=3;
+   }
+   return false;
+  }
+  if(Math.abs(f.x-p[0])+Math.abs(f.y-p[1])!==16)return false;
+  return p;
+ };
+}
 function seedParty(x,y,dir='up'){
  const start=cell(x,y),seen=new Set([start.join(',')]);trail=[start];let cur=start,heading=dir==='up'?'down':'up';
  for(let i=0;i<16;i++){let next=null;for(const d of [heading,'left','right','up','down']){const v=DIR[d],a=[cur[0]+v[0],cur[1]+v[1]];if(passable(...a)&&!seen.has(a.join(','))){next=a;heading=d;break;}}if(!next)break;trail.push(next);seen.add(next.join(','));cur=next;}
  const roster=partyRoster(),fixed=window.NextChapter?.rosterOverride?.();
  const front=soloParty()?'jamal':!fixed&&roster.includes(lead)?lead:roster[0];
  units=[front,...roster.filter(id=>id!==front)].map((id,i)=>{const c=trail[Math.min(i*2,trail.length-1)];return {id,x:c[0]*T+8,y:c[1]*T+8,dir,step:null,anim:0};});path=[];keys.clear();
+ fieldFormation=fixed?null:walkingFormation((x,y)=>passable(...cell(x,y)),([a,b])=>[a*T+8,b*T+8]);
 }
 function setScene(next,x,y,dir='up'){$('dice-panel').hidden=true;scene=next;if(PoliticalMovement.soloWatch()){x=168;y=280;dir='right';}if(soloScout()){x=136;y=280;dir='right';}seedParty(x,y,dir);buildFlicker();$('location-name').textContent=scenes[next].name;updateObjective();window.NextChapter.syncRoster();save();}
 const JOURNEYS={
@@ -1115,6 +1258,9 @@ function nextWalkStep(u){
  return false;
 }
 function followTrail(f,i){
+ const next=fieldFormation?.(i);
+ if(next===false)return false;
+ if(next)return stepUnit(f,...cell(...next));
  const desired=trail[Math.min(i*2,trail.length-1)];
  if(!desired)return false;
  const from=cell(f.x,f.y),distance=Math.abs(from[0]-desired[0])+Math.abs(from[1]-desired[1]);
@@ -1318,7 +1464,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  window.EgorianMort?.effects(ctx);
  const guide=QuestGuide.current();if($('quest-task-text').textContent!==guide.text)$('quest-task-text').textContent=guide.text;
  if(scene==='church_watch'&&quest.watchStarted||scene==='execution_square'){ctx.fillStyle='#121a3c55';ctx.fillRect(0,0,640,400);}
- if(!finished())for(const rawTarget of guide.targets??(guide.target?[guide.target]:[])){const speaker=rawTarget.speaker||({smearReport:'ingoe',visitAccuser:'accuser',heistWarning:'gerya',missingRemains:'loyal_deputy',allamarFight:'allamar',assassinBoon:'mantis_master',churchConfront:'allamar',cimriAccount:'cimri',executionOrders:'fex',arrestBo:'bo_gramel',doctorTalk:'gerya',ingoeTalk:'ingoe',sermon:'allamar',razelago:'razelago',fexAudience:'fex',jailDecree:'rhona',owner:'owner',cimri:'cimri',guard:'guard',barkeep:'cultist',altar:'viggo'})[rawTarget.id],actor=npcs.find(n=>n.id===speaker),target=rawTarget.marker||(actor?{x:actor.x,y:actor.y-(actor.height||(speaker==='fex'?62:55))+41-53}:{x:rawTarget.x,y:rawTarget.y-53}),lift=reduce.matches?0:Math.round(Math.sin(t*2.5)*2),y=target.y+lift-(rawTarget.id==='churchWatch'?32:0);ctx.save();ctx.globalAlpha=.8;ctx.fillStyle='#f2cf7e';ctx.strokeStyle='#31202a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(target.x,y-9);ctx.lineTo(target.x+9,y);ctx.lineTo(target.x,y+10);ctx.lineTo(target.x-9,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#492a2a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.beginPath();ctx.moveTo(target.x,y-5);ctx.lineTo(target.x+4,y);ctx.lineTo(target.x,y+5);ctx.lineTo(target.x-4,y);ctx.closePath();ctx.fill();ctx.restore();}
+ if(!finished())for(const rawTarget of guide.targets??(guide.target?[guide.target]:[])){const speaker=rawTarget.speaker||({smearReport:'ingoe',visitAccuser:'accuser',heistWarning:'gerya',missingRemains:'loyal_deputy',allamarFight:'allamar',assassinBoon:'mantis_master',churchConfront:'allamar',cimriAccount:'cimri',executionOrders:'fex',arrestBo:'bo_gramel',doctorTalk:'gerya',ingoeTalk:'ingoe',sermon:'allamar',razelago:'razelago',fexAudience:'fex',jailDecree:'rhona',owner:'owner',cimri:'cimri',guard:'guard',barkeep:'cultist',altar:'viggo'})[rawTarget.id],actor=npcs.find(n=>n.id===speaker),target=rawTarget.marker||(actor?{x:actor.x,y:actor.y-(actor.height||(speaker==='fex'?62:55))+41-53}:{x:rawTarget.x,y:rawTarget.y-53}),lift=reduce.matches?0:Math.round(Math.sin(t*2.5)*2),y=Math.max(12,Math.min(387,target.y+lift-(rawTarget.id==='churchWatch'?32:0)));ctx.save();ctx.globalAlpha=.8;ctx.fillStyle='#f2cf7e';ctx.strokeStyle='#31202a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(target.x,y-9);ctx.lineTo(target.x+9,y);ctx.lineTo(target.x,y+10);ctx.lineTo(target.x-9,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#492a2a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.beginPath();ctx.moveTo(target.x,y-5);ctx.lineTo(target.x+4,y);ctx.lineTo(target.x,y+5);ctx.lineTo(target.x-4,y);ctx.closePath();ctx.fill();ctx.restore();}
 
  if(quest.burned&&scene==='tavern'){ctx.fillStyle='rgba(80,55,38,.1)';ctx.fillRect(0,0,640,400);if(!reduce.matches)for(let i=0;i<12;i++){const y=350-(t*35+i*47)%320,x=490+Math.sin(i+t)*60;rect(x,y,1,2,'#ffb97377');}}
  for(const f of fx){ctx.save();ctx.globalAlpha=Math.min(1,f.life*2);ctx.font='11px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=3;const y=f.y-(.9-f.life)*18;ctx.strokeStyle='#0b1018';ctx.strokeText(f.text,f.x,y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,y);ctx.restore();}
@@ -1354,6 +1500,29 @@ function releaseWalkInput(){
  path=[];
 }
 document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!dialogOpen&&!battle&&!taskBusy)keys.add(b.dataset.dir);};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(b.dataset.dir));});
+function approachPoint(x,y){
+ let object=null,best=25;
+ for(const p of visiblePoints()){
+  const d=Math.hypot(x-p.x,y-p.y);
+  if(d<best){best=d;object=p;}
+ }
+ if(!object)return walkTo(...cell(x,y));
+ const u=units[0],sx=u.step?.tx??u.x,sy=u.step?.ty??u.y;
+ if(interactionDistance(sx,sy,object)<INTERACTION_RADIUS)return interact(object.id);
+ // Aim for a tile where the confirmation prompt actually names the clicked point.
+ // At the Silver Star the nearest tile in reach of the rope is also on the stairs.
+ const people=fieldPeople();
+ const candidates=[];
+ for(let gy=0;gy<ROWS;gy++)for(let gx=0;gx<COLS;gx++){
+  const px=gx*T+8,py=gy*T+8;
+  if(interactionDistance(px,py,object)>=INTERACTION_RADIUS||!passable(gx,gy)||nearPoint(px,py)?.id!==object.id)continue;
+  const obscures=people.some(n=>Math.abs(n.x-px)<24&&Math.abs(n.y-py)<52);
+  candidates.push({gx,gy,score:Math.hypot(px-sx,py-sy)+(obscures?90:0)});
+ }
+ candidates.sort((a,b)=>a.score-b.score);
+ for(const c of candidates)if(walkTo(c.gx,c.gy))return true;
+ return false;
+}
 function pointAtCombatant(x,y){
  if(battle.busy||battle.reveal||battle.scripted)return;
  const c=battle.control;
@@ -1379,7 +1548,8 @@ function pointAtCombatant(x,y){
  if(c?.mode==='ally'&&battle.ally===ally.id)performAction(c.action);
  else{battle.ally=ally.id;paintBattle();}
 }
-canvas.onpointerdown=e=>{if(campaignLoading||Handheld.isOpen()||!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy)return;canvas.focus();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*SCREEN.height/r.height-(battle?0:SCREEN.mapTop);if(battle){pointAtCombatant(x,y);return;}const object=visiblePoints().find(p=>Math.hypot(x-p.x,y-p.y)<25);if(object){if(interactionDistance(units[0].x,units[0].y,object)<INTERACTION_RADIUS){interact(object.id);return;}const candidates=[];for(let gy=0;gy<25;gy++)for(let gx=0;gx<40;gx++)if(passable(gx,gy)&&interactionDistance(gx*T+8,gy*T+8,object)<INTERACTION_RADIUS)candidates.push([gx,gy]);candidates.sort((a,b)=>Math.hypot(a[0]*T+8-units[0].x,a[1]*T+8-units[0].y)-Math.hypot(b[0]*T+8-units[0].x,b[1]*T+8-units[0].y));for(const c of candidates)if(walkTo(...c))return;}else walkTo(...cell(x,y));};
+canvas.onpointerdown=e=>{if(campaignLoading||Handheld.isOpen()||!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy)return;canvas.focus();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*SCREEN.height/r.height-(battle?0:SCREEN.mapTop);if(battle){pointAtCombatant(x,y);return;}approachPoint(x,y);
+};
 const citizenCache=new Map(),CITIZEN_FRAMES=[{"frames":[{"x":96,"y":27,"w":137,"h":256},{"x":96,"y":307,"w":136,"h":260},{"x":96,"y":582,"w":137,"h":255},{"x":95,"y":852,"w":141,"h":247},{"x":120,"y":1113,"w":89,"h":259}],"maxHeight":260},{"frames":[{"x":365,"y":30,"w":117,"h":254},{"x":370,"y":306,"w":116,"h":261},{"x":367,"y":580,"w":118,"h":259},{"x":369,"y":854,"w":114,"h":247},{"x":370,"y":1118,"w":102,"h":254}],"maxHeight":261},{"frames":[{"x":623,"y":23,"w":129,"h":261},{"x":620,"y":300,"w":131,"h":270},{"x":624,"y":578,"w":133,"h":261},{"x":625,"y":851,"w":130,"h":257},{"x":644,"y":1113,"w":82,"h":263}],"maxHeight":270},{"frames":[{"x":896,"y":32,"w":118,"h":251},{"x":897,"y":310,"w":118,"h":259},{"x":899,"y":584,"w":124,"h":255},{"x":902,"y":854,"w":114,"h":247},{"x":903,"y":1119,"w":99,"h":253}],"maxHeight":259}];
 function townsfolk(){const egorian=window.EgorianExecution?.crowd();if(egorian)return egorian;if(scene==='execution_square')return PoliticalMovement.crowd();
  const plans={street:[[384,184],[424,184]],remesiana:[[280,184],[328,216],[168,232]],longacre_jail:[[232,280],[440,296]],last_stand:quest.bolgartSubdued?[]:[[200,256],[456,232],[240,288]],longacre_square:quest.sermonDispersed?(quest.decreesIssued?[[200,280],[472,312],[376,296],[176,232],[456,264],[248,296],[424,232]]:[[176,280],[488,304],[448,224],[216,216]]):[[192,224],[240,232],[288,248],[344,248],[392,232],[448,224],[208,280],[424,288]]};

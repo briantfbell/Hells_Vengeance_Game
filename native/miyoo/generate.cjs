@@ -58,6 +58,8 @@ const functions = [
   "combatFooting",
   "fallenCombatSlot",
   "walkingShadow",
+  "fieldPeople",
+  "walkingFormation",
   "impactPixels",
   "potionRefusal",
   "unarmedWeapon",

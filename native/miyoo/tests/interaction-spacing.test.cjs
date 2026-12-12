@@ -24,7 +24,8 @@ test('D-pad approach starts the real Viggo conversation from48px clear of his re
 
 test('Viggo feet are solid and an A press during a normal step uses the same clear interaction reach',async()=>{
  const a=await beneathShop();await a.run('(async()=>{for(let i=0;i<7;i++)await key(0);})()');
- assert.equal(a.evaluate('passable(312,136)'),false);assert.equal(a.evaluate('passable(312,152)'),true);
+ assert.equal(a.evaluate('passable(312,136)'),false);assert.equal(a.evaluate('passable(312,152)'),false);
+ assert.equal(a.evaluate('passable(312,168)&&passable(296,152)&&passable(328,152)&&INTERACTION_RADIUS===56'),true);
  a.evaluate('Port.press(0);Port.tick(.15);Port.press(4);Port.release(4);Port.release(0)');
  await a.run("until(()=>dialog?.speaker.includes('Viggo'),'queued approach')");assert.equal(a.evaluate('units[0].y'),184);assert.equal(a.evaluate('units[0].step'),null);assert.equal(a.evaluate('errors.length'),0);
 });
@@ -71,4 +72,22 @@ test('moving patrol footprints follow source world feet and freeze with the paus
  const first=a.evaluate('JSON.stringify(worldActorFootprints())');a.evaluate('Port.tick(1)');assert.notEqual(a.evaluate('JSON.stringify(worldActorFootprints())'),first);
  a.evaluate("openOverlay('pause')");const paused=a.evaluate('JSON.stringify(worldActorFootprints())');a.evaluate('Port.tick(2)');assert.equal(a.evaluate('JSON.stringify(worldActorFootprints())'),paused);
  assert.equal(a.evaluate('worldActorFootprints().every(n=>actorBlocking(n.x,n.y))'),true);assert.equal(a.evaluate('errors.length'),0);
+});
+
+test('walking directly to Viggo stops at his altar and old saves on the reserved step still work',async()=>{
+ const a=await beneathShop();
+ a.evaluate('Port.press(0);for(let i=0;i<90;i++)Port.tick(1/30)');
+ assert.equal(a.evaluate("units[0].x===312&&units[0].y===168&&nearPoint().id==='altar'"),true);
+ const saved=JSON.parse(a.evaluate('JSON.stringify(capture())'));
+ saved.position={x:312,y:152};
+ const old=resumed(JSON.stringify(saved));
+ assert.equal(old.evaluate("units[0].x===312&&units[0].y===152&&nearPoint().id==='altar'"),true);
+ await old.run('key(1)');
+ assert.equal(old.evaluate("units[0].y===168&&nearPoint().id==='altar'"),true);
+ old.evaluate('quest.victory=true');assert.equal(old.evaluate('passable(312,152)'),true);
+ for(const game of [a,resumed(JSON.stringify(saved))]){
+  await game.run('(async()=>{await key(4);Port.release(0);await dismiss();})()');
+  assert.equal(game.evaluate("!!battle&&battle.enemies.some(e=>e.id==='viggo')&&quest.templeWound"),true);
+  assert.equal(game.evaluate('errors.length'),0);
+ }
 });

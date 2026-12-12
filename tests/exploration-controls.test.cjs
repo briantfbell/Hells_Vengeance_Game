@@ -59,13 +59,15 @@ test('a blocked click route replans instead of jumping the next tile',()=>{
  }
  assert.deepEqual(previous,[312,200]);
 });
-test('Viggo uses the same 12 px foot collision and 56 px conversation reach as Miyoo',()=>{
+test('Viggo reserves just his feet and the altar step while keeping 56 px conversation reach',()=>{
  const w=game();w.scene='temple';
  assert.equal(w.passable(19,8),false);
- assert.equal(w.passable(19,9),true);
+ assert.equal(w.passable(19,9),false);
+ for(const [x,y] of [[18,9],[20,9],[19,10]])assert.ok(w.passable(x,y));
+ assert.equal(w.nearPoint(312,168)?.id,'altar');
  assert.equal(w.nearPoint(312,184)?.id,'altar');
  assert.equal(w.nearPoint(312,200),null);
- w.quest.victory=true;assert.equal(w.passable(19,8),true);
+ w.quest.victory=true;assert.equal(w.passable(19,8),true);assert.equal(w.passable(19,9),true);
 });
 test('entering battle preserves the world formation and its last legal checkpoint cells',()=>{
  const w=game();w.scene='temple';
