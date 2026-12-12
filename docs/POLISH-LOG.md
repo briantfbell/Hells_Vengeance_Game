@@ -61,7 +61,7 @@ The native preview exposed repeat work in the three-enemy label solver. Cache up
 
 ## 12 December 2026 • v79 candidate
 
-The [source](https://github.com/briantfbell/Hells_Vengeance_Game/tree/3317f5fc2bf88aa20ce2a14869a2849ba9da8558) is on `campaign-polish-v79`. GitHub Pages and main are unchanged. The previously released handheld build remains [v77](../native/miyoo/audits/ui-v77.md) during the new [ARM build](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/48999687171).
+The [source](https://github.com/briantfbell/Hells_Vengeance_Game/tree/2b8df3f6a2b1c3e8e9743bfd91179d36ab9c14c9) is on `campaign-polish-v79`. GitHub Pages and main are unchanged. The previously released handheld build remains [v77](../native/miyoo/audits/ui-v77.md) during the new [ARM build](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/49001303405).
 
 | Part | Result and evidence |
 | --- | --- |
@@ -82,3 +82,27 @@ Local results include 253 desktop and 434 native Node tests, 3,789 checks in a c
 3. **Battle sound.** Listen for a menu chime at attack windup and miss sounds before contact. Compare releases, impact and spell cues with normal and short rolls, muted settings and reduced motion.
 4. **Art.** Review the remaining quarter-turned figures. Start with Balisse and Vokadus in combat and the field, the manticore and Arego. Preserve Sethic's living captivity and all intentional flight, sleeping and revival sequences. Compare actual outdoor and indoor environments for distinguishing details and depth.
 5. **Campaign clarity.** Revisit optional conversations, blocked quest objectives and interactions that require backtracking. Keep the final planning session and party boat intact.
+
+### Candidate correction
+
+The first v79 run passed ARM reload and music recovery. It was superseded when a local preview showed that the cache released Reese's left-facing bow row during combat. A controlled SDL replay of the three chapter 12 fights at seed 48283 opened the file 288 times before `2b8df3f` and three times after it. The 19 captures and both checkpoint files were byte-identical. The new assertion failed on the previous code and passed on the corrected executable. The follow-up [ARM workflow](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/49001303405) includes that test.
+
+## 12 December 2026 • v80 development
+
+Work continues on [campaign-polish-v80](https://github.com/briantfbell/Hells_Vengeance_Game/tree/campaign-polish-v80) while the v79 release checkout stays separate.
+
+* **Movement.** `2a2dd51` closes gaps left by corners. All 322 stops passed at 30 and 60 updates per second, with no invalid moves or duplicate destinations across 13,408 directional inputs in each edition. `1bcb00a` advances a footfall per tile when running. [Formation and stride comparisons](FORMATION_PERFORMANCE.md) include the retained limit on temporary overlaps.
+* **Combat sound.** `cd95fd7` separates release cues from hits and misses. A replay removed 998 duplicate target confirmations and kept all 901 contact callbacks at the same times. The small-speaker simulation prompted a second mix with a softer windup. [Listen to the comparisons](COMBAT_SOUND_V80.md).
+* **Locations.** `55acc89` lights six fields, preserves the party's trail at night and redraws the front of the two tower gates over passing feet. The native packager uses the existing six map slots. [Edge and Windows SDL evidence](lighting-v80/README.md).
+* **Quest route.** `8411dee` fixes the jail marker if the gate notice went up before the square was finished. All six decree orders complete. The desktop now observes the same Chapter 13 NPC positions as Miyoo. All 118 simulated saves on a newly blocked position could load and walk away.
+* **Character art.** `1dfdef9` grounds six more [adversaries](FALLEN_ADVERSARIES.md), including the manticore. Its landing persists through the Chronicle line with and without motion. The 74-battle route shows no enemy combat rotations.
+* **Asset lifetime.** `9fd6a8d` keeps the fallen poses through combat. The isolated paired Windows SDL runs reduced repeated reads from 2,295 to six and matched 649 captures, both save files and peak asset memory. Host timing and file request counts cannot establish physical SD speed.
+* **Townsfolk.** `65c6d70` restores two missing [Kintargo residents](townsfolk-v80/README.md). A regression caught one resident moving during the approach. With motion held during movement and taps, all eight pre-sermon and four post-sermon conversation checks pass. The full controller replay and ten separate chapter ranges still return to the original party boat.
+
+### Priorities at this checkpoint
+
+1. Validate the corrected v79 download against its frozen checkout and simulate both v76 and v77 upgrades.
+2. Complete the remaining 13 rotated field identities and recheck art availability when entering later chapters directly. Keep resting, captive and restored states distinct.
+3. Check the measured walking-sheet retention across travel cards, menu transitions and repeated loads. Confirm all memory limits on ARM.
+4. Audit equipment, abilities and optional choices against the campaign record. Revisit late-party combat options and the readability of high-density menu screens on the small panel.
+5. Rebuild the complete version, run every route and review actual native captures. Keep physical controls, frame timing, battery, speaker and suspend tests open until a handheld is connected.
