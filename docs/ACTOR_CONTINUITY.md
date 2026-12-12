@@ -26,6 +26,20 @@ The cloak's idle stance follows the lowered hand at the end of the swing. An att
 
 Sethic, Luthon Malix and Parnoneryx now fade to 64 of 255 on Miyoo. Desktop sets quarter opacity when it draws these figures. The old native calculation multiplied this by a second fade and left only 14 of 255.
 
+## Outer combat slots
+
+The desktop lineup retains its original target positions and spacing. Outer figures have room for their full poses even during recoil. A rightmost El Guapo, J’Mal or Draymus turns inward around his foot anchor for the whole cycle. The actual step still follows the opponent. The third unicorn's horn, the rightmost guardian's recoil and the corners of the targeting bracket also fit. Freya's and J’Mal's strike crops include their blade tips on both platforms.
+
+These strips sample the desktop renderer at rest and at 18%, 49.5%, 70% and 97.5% of the attack. Each panel shows an unscaled crop at the outer edge of the field. A red mark below the shadow indicates the original slot center. The darker strip outside the field exposes pixels that would have been lost at the screen edge.
+
+### Before
+
+![Clipped right-edge lunges and fragments of the previous strikes](combat-edge-before.png)
+
+### After
+
+![Five complete attacks with the same ground line and timing](combat-edge-after.png)
+
 ## Packed frame margins
 
 These comparisons show actual 128-pixel cells in the prepared Miyoo bitmaps. The colored backgrounds replace the transparent key. In the first image, Riley's feather appears beneath Bolgart's boots. The captain and Draymus both reach into adjacent cells. The corrected crops, anchors and safe margins keep each pose in its own cell.

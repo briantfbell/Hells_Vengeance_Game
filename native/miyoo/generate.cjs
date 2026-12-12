@@ -258,7 +258,7 @@ for (const [row, [src, index]] of actionSources.entries()) {
   const m = sandbox.COMBAT_ART_FRAMES[src][index];
   for (const [col, f] of m.frames.entries()) {
     const fit = {};
-    if (src === "attack-party-v1.png" && col === 1) {
+    if (col === 1 && (src === "attack-party-v1.png" || src === "attack-freya-v1.png")) {
       const scale = 110 / m.maxHeight;
       const width = Math.min(126, Math.round(f.w * scale));
       const x = Math.round(64 - (f.anchorX - f.x) * scale);

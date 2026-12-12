@@ -83,3 +83,62 @@ test('loaded art never equips a disguise or restores confiscated plate before th
   assert.equal(w.calls.at(-1).args[0],w.EgorianDischarge.disguise.strikes[1][0]);
  }
 });
+function combatHarness(){
+ const draws=[],lines=[],g={
+  save(){},restore(){},beginPath(){},closePath(){},stroke(){},fill(){},
+  moveTo(x,y){lines.push([x,y]);},lineTo(x,y){lines.push([x,y]);},
+  translate(x,y){this.x=x;this.y=y;this.sign=1;},
+  scale(s){this.sign=s;},rotate(){},
+  drawImage(src,...args){draws.push({src,x:this.x,y:this.y,sign:this.sign,args});}
+ };
+ const w={ctx:g,draws,lines,quest:{},hp:{guapo:30},battle:null,units:[],CORE:['freya','jamal','jason','draymus','guapo','reese'],
+  battlefieldHeight:()=>368,activeUnit:()=>w.units.at(-1),unarmedWeapon:()=>false,performance:{now:()=>0},reduce:{matches:false},
+  inventory:{equipped:{guapo:'guapo'}},art:{'attack-party-v1.png':true}};
+ w.window=w;
+ vm.createContext(w);
+ for(const name of ['combat-art-frames','jamal-frames-v3','combat-art'])vm.runInContext(read(name+'.js'),w);
+ vm.runInContext(segment('function battlePosition(','function healthBadge(')+segment('function actionPose(','function renderAction(')+
+  segment('function drawCombatIdle(','// Pixel rows instead')+segment('function drawTargetBrackets(','function renderBattle('),w);
+ return w;
+}
+test('the rightmost rapier lunge turns inward without shifting the footprint or the central poses',()=>{
+ const w=combatHarness();
+ w.units=w.CORE.slice(0,5).map(id=>({id}));
+ const actor=w.units.at(-1),target={id:'western_star_boarder',hp:12};
+ w.battle={kind:'western_star_boarding',enemies:[{}, {},target],animation:{actor,target,type:'attack',start:0,duration:1000}};
+ for(const outer of [true,false]){
+  if(!outer)w.units.push({id:'reese'});
+  const v=w.battlePosition(actor);
+  for(const ms of [180,450,750]){
+   w.performance.now=()=>ms;
+   const pose=w.actionPose(actor);
+   assert(w.drawCombatIdle(w.ctx,actor,v,ms/1000));
+   const d=w.draws.at(-1);
+   assert.equal(d.sign,outer?-1:1);
+   assert.equal(d.x-pose.dx,v.x-(outer?10:0));
+   assert.equal(d.y-pose.dy,v.y);
+   assert.equal(Math.sign(pose.dx),Math.sign(w.battlePosition(target).x-v.x));
+   if(ms===450){
+    const reach=d.x+d.sign*(d.args[4]+d.args[6]);
+    assert(reach>0&&reach<640);
+    assert.equal(Math.sign(reach-d.x),Math.sign(pose.dx));
+   }
+  }
+ }
+});
+test('five-enemy targeting keeps every corner and its two-pixel stroke in the field',()=>{
+ const w=combatHarness();
+ w.battle={kind:'armory_heist',enemies:Array.from({length:5},()=>({id:'heist_ranger',hp:8})),target:4,control:{mode:'enemy'}};
+ w.drawTargetBrackets(0);
+ assert(w.lines.length>=12);
+ assert(w.lines.every(([x,y])=>x>=1&&x<=639&&y>=1&&y<=367));
+});
+test('Freya and J’Mal keep the ends of their strikes out of their recovery poses',()=>{
+ const frames=combatHarness().COMBAT_ART_FRAMES;
+ for(const [src,row,tip,hand]of [['attack-freya-v1.png',0,1069,1115],['attack-freya-v1.png',1,1067,1114],['jamal-lore-v3.png',4,661,695]]){
+  const [,strike,recovery]=frames[src][row].frames;
+  assert(strike.x+strike.w>tip);
+  assert(recovery.x>tip&&recovery.x<=hand);
+  assert.equal(strike.x+strike.w,recovery.x);
+ }
+});

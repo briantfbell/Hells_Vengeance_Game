@@ -58,7 +58,8 @@ test('all affected action, combat and world rows have clear margins in the baked
  for(const [name,rows]of [
   ['chapter-2-combat',[0]],['chapter-2-world',[1]],['chapter-3-world',[9]],
   ['chapter-4-combat',[0,1]],['chapter-4-world',[0,1,2]],['chapter-34-world-64',[0,1]],
-  ['chapter-36-jason-world',[0,1,2]],['chapter-36-combat-civilian',[0]],['actions',[2,3,4,8]]
+  ['chapter-36-jason-world',[0,1,2]],['chapter-36-combat-civilian',[0]],['actions',[0,1,2,3,4,5,8]],
+  ['chapter-7-combat-giant',[1]]
  ]){
   const m=manifest.extraAtlases.find(a=>a.name===name),cell=m?.cellHeight||128;
   for(const row of rows){

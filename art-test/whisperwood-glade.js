@@ -176,7 +176,9 @@ window.WhisperwoodGlade=(()=>{
   const scale=Math.min(v.height/f.h,(battle.scripted?112:132)/f.w),pose=actionPose(u);
   g.save();
   g.imageSmoothingEnabled=false;
-  g.translate(v.x+pose.dx,v.y+pose.dy);
+  // The third unicorn's horn reaches beyond the last enemy slot.
+  const right=638-f.w*scale/2-Math.max(0,pose.tilt+idle*.013)*f.h*scale;
+  g.translate(Math.min(v.x+pose.dx,right),v.y+pose.dy);
   g.rotate(u.hp===0?-.8:pose.tilt+idle*.013);
   if(u.flash>0&&!reduce.matches)g.globalAlpha*=.7;
   g.drawImage(im,f.x,f.y,f.w,f.h,Math.round(-f.w*scale/2),-Math.round(f.h*scale+idle),Math.round(f.w*scale),Math.round(f.h*scale+idle));
