@@ -38,7 +38,9 @@ async function rollDice(label,sides,count=1,modifier=0,context='',fixed=null){
 async function storyRoll(label,face,modifier,outcome){return rollDice(label,20,1,modifier,outcome+' · Story roll',[face]);}
 async function damage(spec,label,fixed=null){return rollDice(label,spec[1],spec[0],spec[2],'',fixed);}
 function point(id){return scenes[scene].points.find(p=>p.id===id);}
-function actorBlocking(x,y,which=scene){return (which===scene&&quest.chapter2&&(window.BarleybridgeScout?.npcs()||window.IlniusFountain?.npcs()||window.DinyarRecon?.npcs()||window.MolthuneCoffin?.npcs()||window.SkadiParley?.npcs()||window.DarkRain?.npcs()||window.TathlumHunt?.npcs()||window.Menador?.npcs()||window.BarrowCovenant?.npcs()||window.BarrowTrail?.npcs()||window.VyreWish?.npcs()||window.SethicMansion?.npcs()||window.BellflowerBarn?.npcs()||window.BellflowerBarge?.npcs()||window.Pezzack?.npcs()||window.Rachikan?.npcs()||window.Ballerina?.npcs()||window.HinjiTavern?.npcs()||window.Belde?.npcs()||window.PaleBall?.npcs()||window.NicoloArc?.npcs()||window.SethicLedgers?.npcs()||window.SethicFarm?.npcs()||window.EgorianFeud?.npcs()||window.EgorianSting?.npcs()||window.EfisioArc?.npcs()||window.Hinji?.npcs()||window.Westcrown?.npcs()||window.RemesianaMarket?.npcs()||window.EgorianFountain?.npcs()||window.EgorianDischarge?.npcs()||window.AregoExit?.npcs()||window.AregoReturn?.npcs()||window.AregoAmbush?.npcs()||window.InfernoGate?.npcs()||window.FortArego?.npcs()||window.SenaraGraveyard?.npcs()||window.SenaraWagon?.npcs()||window.WhisperwoodGlade?.npcs()||window.WhisperwoodCamp?.npcs()||window.SenaraCitadel?.npcs()||window.SenaraDaggers?.npcs()||window.SenaraCover?.npcs()||window.SenaraArrival?.npcs()||window.EgorianExecution?.npcs()||window.EgorianMort?.npcs()||window.EgorianTrial?.npcs()||window.EgorianNight?.npcs()||window.EgorianArrival?.npcs()||window.SouthRoad?.npcs()||window.KantariaAftermath?.npcs()||window.FastnessArc?.npcs()?.filter(unit=>unit.hp!==0)||window.SupplyArc?.npcs()||DisruptionArc.npcs()||KantariaArc.npcs()||CourtArc.npcs()||FortArc.npcs()||ArmoryArc.npcs()||ChurchArc.npcs()||PoliticalMovement.npcs()||DebtsRumors.npcs()||LastStand.npcs()||(quest.chapter3?window.NextArc.npcs():window.NextChapter.npcs())).some(p=>Math.hypot(x-p.x,y-p.y)<12))||scenes[which].points.some(p=>['guard','barkeep'].includes(p.id)&&Math.hypot(x-p.x,y-p.y)<12);}
+function actorBlocking(x,y,which=scene){
+ if(which===scene&&scene==='temple'&&!quest.victory&&Math.hypot(x-312,y-136)<12)return true;
+ return (which===scene&&quest.chapter2&&(window.BarleybridgeScout?.npcs()||window.IlniusFountain?.npcs()||window.DinyarRecon?.npcs()||window.MolthuneCoffin?.npcs()||window.SkadiParley?.npcs()||window.DarkRain?.npcs()||window.TathlumHunt?.npcs()||window.Menador?.npcs()||window.BarrowCovenant?.npcs()||window.BarrowTrail?.npcs()||window.VyreWish?.npcs()||window.SethicMansion?.npcs()||window.BellflowerBarn?.npcs()||window.BellflowerBarge?.npcs()||window.Pezzack?.npcs()||window.Rachikan?.npcs()||window.Ballerina?.npcs()||window.HinjiTavern?.npcs()||window.Belde?.npcs()||window.PaleBall?.npcs()||window.NicoloArc?.npcs()||window.SethicLedgers?.npcs()||window.SethicFarm?.npcs()||window.EgorianFeud?.npcs()||window.EgorianSting?.npcs()||window.EfisioArc?.npcs()||window.Hinji?.npcs()||window.Westcrown?.npcs()||window.RemesianaMarket?.npcs()||window.EgorianFountain?.npcs()||window.EgorianDischarge?.npcs()||window.AregoExit?.npcs()||window.AregoReturn?.npcs()||window.AregoAmbush?.npcs()||window.InfernoGate?.npcs()||window.FortArego?.npcs()||window.SenaraGraveyard?.npcs()||window.SenaraWagon?.npcs()||window.WhisperwoodGlade?.npcs()||window.WhisperwoodCamp?.npcs()||window.SenaraCitadel?.npcs()||window.SenaraDaggers?.npcs()||window.SenaraCover?.npcs()||window.SenaraArrival?.npcs()||window.EgorianExecution?.npcs()||window.EgorianMort?.npcs()||window.EgorianTrial?.npcs()||window.EgorianNight?.npcs()||window.EgorianArrival?.npcs()||window.SouthRoad?.npcs()||window.KantariaAftermath?.npcs()||window.FastnessArc?.npcs()?.filter(unit=>unit.hp!==0)||window.SupplyArc?.npcs()||DisruptionArc.npcs()||KantariaArc.npcs()||CourtArc.npcs()||FortArc.npcs()||ArmoryArc.npcs()||ChurchArc.npcs()||PoliticalMovement.npcs()||DebtsRumors.npcs()||LastStand.npcs()||(quest.chapter3?window.NextArc.npcs():window.NextChapter.npcs())).some(p=>Math.hypot(x-p.x,y-p.y)<12))||scenes[which].points.some(p=>['guard','barkeep'].includes(p.id)&&Math.hypot(x-p.x,y-p.y)<12);}
 function passable(gx,gy,which=scene){if(gx<0||gy<0||gx>=COLS||gy>=ROWS)return false;const x=gx*T+8,y=gy*T+8,s=scenes[which];return s.walk.some(r=>inside(x,y,r))&&!s.blocks.some(r=>inside(x,y,r))&&!actorBlocking(x,y,which);}
 function findPath(from,to,which=scene){if(!passable(...to,which))return null; // Allow walking out of a cell occupied by a newly revealed NPC.
 const q=[from],prev=new Map([[from.join(','),null]]);for(let i=0;i<q.length;i++){const a=q[i],key=a.join(',');if(key===to.join(',')){let k=key,result=[];while(prev.get(k)!==null){result.unshift(k.split(',').map(Number));k=prev.get(k);}return result;}for(const [dx,dy] of Object.values(DIR)){const n=[a[0]+dx,a[1]+dy],k=n.join(',');if(passable(...n,which)&&!prev.has(k)){prev.set(k,key);q.push(n);}}}return null;}
@@ -49,7 +51,9 @@ function finished(){return !!quest.guapoBanquetComplete;}
 function seedParty(x,y,dir='up'){
  const start=cell(x,y),seen=new Set([start.join(',')]);trail=[start];let cur=start,heading=dir==='up'?'down':'up';
  for(let i=0;i<16;i++){let next=null;for(const d of [heading,'left','right','up','down']){const v=DIR[d],a=[cur[0]+v[0],cur[1]+v[1]];if(passable(...a)&&!seen.has(a.join(','))){next=a;heading=d;break;}}if(!next)break;trail.push(next);seen.add(next.join(','));cur=next;}
- const front=soloParty()?'jamal':partyRoster().includes(lead)?lead:partyRoster()[0];units=[front,...partyRoster().filter(id=>id!==front)].map((id,i)=>{const c=trail[Math.min(i*2,trail.length-1)];return {id,x:c[0]*T+8,y:c[1]*T+8,dir,step:null,anim:0};});path=[];keys.clear();
+ const roster=partyRoster(),fixed=window.NextChapter?.rosterOverride?.();
+ const front=soloParty()?'jamal':!fixed&&roster.includes(lead)?lead:roster[0];
+ units=[front,...roster.filter(id=>id!==front)].map((id,i)=>{const c=trail[Math.min(i*2,trail.length-1)];return {id,x:c[0]*T+8,y:c[1]*T+8,dir,step:null,anim:0};});path=[];keys.clear();
 }
 function setScene(next,x,y,dir='up'){$('dice-panel').hidden=true;scene=next;if(PoliticalMovement.soloWatch()){x=168;y=280;dir='right';}if(soloScout()){x=136;y=280;dir='right';}seedParty(x,y,dir);buildFlicker();$('location-name').textContent=scenes[next].name;updateObjective();window.NextChapter.syncRoster();save();}
 const JOURNEYS={
@@ -177,7 +181,18 @@ function updateObjective(){
  $('objective').textContent=battle?'Defeat Viggo and the zealots.':quest.done?'A voyage south, then Longacre.':scene==='street'?(quest.burned?'Leave Kintargo under cover.':'Find the Silver Star.'):scene==='tavern'?(quest.burned?'Return to the street.':quest.ropeCut?'The bell is silent. Find the stairs.':'Find the way down.'):quest.victory?(quest.planted?'Destroy the temple.':'Take the scimitar. Plant the rapier.'):'Approach the altar.';
  $('status').textContent=quest.done?'Chapter complete. Remesiana, then the road to Longacre.':battle?'Choose an enemy, then attack or use an ability. Select a companion to receive healing.':quest.burned?'The Silver Star burns. Slip away under Freya’s cover.':'WASD / arrows to walk · Shift to run · E to interact · Click to move';
 }
-function save(){if(battle||!ready||introOpen)return;try{localStorage.setItem(SAVE,JSON.stringify({version:2,scene,lead,quest,hp,uses,potions,mendUses,progression,inventory,position:units[0]?{x:units[0].step?.sx||units[0].x,y:units[0].step?.sy||units[0].y}:null}));$('save-status').textContent='Checkpoint saved';}catch{$('save-status').textContent='Checkpoint unavailable';}}
+function captureCheckpoint(){
+ const u=units[0];
+ return {version:2,scene,lead,quest,hp,uses,potions,mendUses,progression,inventory,
+  position:u?{x:u.step?.sx??u.x,y:u.step?.sy??u.y}:null};
+}
+function save(){
+ if(battle||!ready||introOpen)return false;
+ const stored=SaveFiles.checkpoint(captureCheckpoint());
+ $('save-status').textContent=stored?'Checkpoint saved':'Checkpoint in this tab only';
+ $('save-status').dataset.temporary=String(!stored);
+ return stored;
+}
 function clearDialog(){const resolve=dialogResolve;dialogResolve=null;dialogOpen=false;$('dialog').hidden=true;keys.clear();if(resolve)resolve(null);}
 function say(name,text,choices=null){const textLimit=choices?150:240;if(text.length>textLimit){const words=text.split(/\s+/),pages=[];let page='';for(const word of words){if((page+' '+word).length>textLimit){pages.push(page);page=word;}else page+=(page?' ':'')+word;}if(page)pages.push(page);return (async()=>{let result;for(let i=0;i<pages.length;i++)result=await say(name,pages[i],i===pages.length-1?choices:null);return result;})();}if(!journeyOpen)$('journey').hidden=true;if(!battle&&name!=='Intimidation')$('dice-panel').hidden=true;const token=epoch;dialogOpen=true;dialogOpenedAt=performance.now();keys.clear();path=[];$('speaker').textContent=name?NAMES[name]||name:'Chronicle';paintPortrait(name);if(typeof name==='string'&&name.startsWith('citizen-'))$('speaker').textContent=['Townsman','Townswoman','Laborer','Local Resident','Elderly Townsman','Market Woman','Young Laborer','Local Weaver'][townsfolk().find(u=>u.id===name)?.variant||0];$('line').textContent=text;$('dialog').classList.toggle('has-choices',!!choices);$('choices').replaceChildren();$('close').hidden=!!choices;$('dialog').hidden=false;$('prompt').hidden=true;
  if(choices)choices.forEach((text,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+text;b.onclick=()=>finishDialog(i);$('choices').append(b);});
@@ -415,16 +430,28 @@ function showIntro(){introOpen=true;document.body.classList.add('is-intro');canv
 function reset(resume=false,selected=null){
  if(campaignLoading)return;
  const saved=resume?readSave():null;
+ if(resume&&!saved){
+  $('save-file-status').textContent='No readable checkpoint. Load a slot or import a save.';
+  return;
+ }
  const stage=artStage(saved);
  if(!loadedArtStages.has(stage)){
   void prepareCampaign(stage).then(loaded=>{if(loaded)reset(resume,selected);});
   return;
  }
+ if(!resume&&selected&&readSave()){
+  try{
+   localStorage.setItem(SAVE+'-before-import',JSON.stringify(readSave()));
+   $('save-restore').hidden=false;
+  }catch{
+   document.querySelector('.intro-help').textContent='New game cancelled. Free browser storage to keep your previous save.';
+   return;
+  }
+ }
  TitleScreen.hide();Handheld.close();
  epoch++;$('initiative-reveal').hidden=true;cancelJourney();cancelLevel();briefingOpen=false;$('dice-panel').hidden=true;$('dice-panel').classList.remove('rolling');clearDialog();battle=null;$('combat-log').replaceChildren();showCombatMessage('');taskBusy=false;fx=[];path=[];keys.clear();$('battle').hidden=true;$('character').disabled=false;syncBattleView();
  if(!resume&&!selected){showIntro();return;}
  introOpen=false;$('intro').hidden=true;document.body.classList.remove('is-intro');canvas.height=SCREEN.height;ctx.imageSmoothingEnabled=false;
- if(!resume&&selected){try{const previous=localStorage.getItem(SAVE);if(previous){localStorage.setItem(SAVE+'-before-import',previous);$('save-restore').hidden=false;}}catch{}}
  quest=saved?.quest||{briefed:false,ropeCut:false,bell:false,victory:false,scimitar:false,planted:false,burned:false,done:false};
  progression=saved?.progression||Progression.fresh();inventory=saved?.inventory||Inventory.fresh();applyProgression();
  hp=saved?.hp||Object.fromEntries(CORE.map(id=>[id,STATS[id].hp]));uses=saved?.uses||Object.fromEntries(CORE.map(id=>[id,0]));potions=saved?.potions??2;mendUses=saved?.mendUses??2;lead=saved?.lead||selected||'freya';$('character').value=lead;
@@ -481,7 +508,7 @@ async function awardSermonMilestone(){
  for(const id of Progression.members){const row=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('div'),skill=document.createElement('small');row.className='level-row';name.textContent=NAMES[id]+' · Lv 2';detail.textContent='HP '+BASE_STATS[id].hp+' → '+STATS[id].hp+' · Hit +'+BASE_STATS[id].atk+' → +'+STATS[id].atk;skill.textContent=SPECIAL[id].name+' '+BASE_SPECIAL[id].uses+' → '+SPECIAL[id].uses+' uses';detail.append(skill);row.append(name,detail);$('level-rows').append(row);}
  $('level-up').hidden=false;$('level-continue').focus();await new Promise(resolve=>levelResolve=resolve);if(token!==epoch)throw CANCEL;$('level-up').hidden=true;levelOpen=false;document.body.classList.remove('is-level');canvas.height=SCREEN.height;ctx.imageSmoothingEnabled=false;keys.clear();canvas.focus();save();return true;
 }
-function readSave(){try{const raw=localStorage.getItem(SAVE);return raw?window.SaveFiles.decode(raw):null;}catch{return null;}}
+function readSave(){return SaveFiles.latest();}
 // Later Ash House interactions are exposed only by their chapter’s gated points() handler.
 function storyPointAvailable(p){
  if(['western_star','western_star_corentyn','western_star_pezzack','remesiana'].includes(scene))return p.id===NextChapter.target()?.id;
@@ -498,14 +525,27 @@ function storyPointAvailable(p){
 }
 function visiblePoints(){return storyPoints().concat(window.PresentationPolish?.captivePoints()||[]);}
 function storyPoints(){const cover=window.BarleybridgeScout?.points()||window.IlniusFountain?.points()||window.DinyarRecon?.points()||window.MolthuneCoffin?.points()||window.SkadiParley?.points()||window.DarkRain?.points()||window.TathlumHunt?.points()||window.Menador?.points()||window.BarrowCovenant?.points()||window.BarrowTrail?.points()||window.VyreWish?.points()||window.SethicMansion?.points()||window.BellflowerBarn?.points()||window.BellflowerBarge?.points()||window.Pezzack?.points()||window.Rachikan?.points()||window.Ballerina?.points()||window.HinjiTavern?.points()||window.Belde?.points()||window.PaleBall?.points()||window.NicoloArc?.points()||window.SethicLedgers?.points()||window.SethicFarm?.points()||window.EgorianFeud?.points()||window.EgorianSting?.points()||window.EfisioArc?.points()||window.Hinji?.points()||window.Westcrown?.points()||window.RemesianaMarket?.points()||window.EgorianFountain?.points()||window.EgorianDischarge?.points()||window.AregoExit?.points()||window.AregoReturn?.points()||window.AregoAmbush?.points()||window.InfernoGate?.points()||window.FortArego?.points()||window.SenaraGraveyard?.points()||window.SenaraWagon?.points()||window.WhisperwoodGlade?.points()||window.WhisperwoodCamp?.points()||window.SenaraCitadel?.points()||window.SenaraDaggers?.points()||window.SenaraCover?.points();if(cover)return cover;const senara=window.SenaraArrival?.points();if(senara)return senara;const excruciation=window.EgorianExecution?.points();if(excruciation)return excruciation;const mort=window.EgorianMort?.points();if(mort)return mort;const trial=window.EgorianTrial?.points();if(trial)return trial;const night=window.EgorianNight?.points();if(night)return night;const egorian=window.EgorianArrival?.points();if(egorian)return egorian;const road=window.SouthRoad?.points();if(road)return road;const aftermath=window.KantariaAftermath?.points();if(aftermath)return aftermath;const fastness=window.FastnessArc?.points();if(fastness)return fastness;const fourteenth=window.SupplyArc?.points();if(fourteenth)return fourteenth;const thirteenth=window.CovertArc?.points();if(thirteenth)return thirteenth;const twelfth=DisruptionArc.points();if(twelfth)return twelfth;const eleventh=KantariaArc.points();if(eleventh)return eleventh;const tenth=CourtArc.points();if(tenth)return tenth;const ninth=FortArc.points();if(ninth)return ninth;const eighth=ArmoryArc.points();if(eighth)return eighth;const seventh=ChurchArc.points();if(seventh)return seventh;const sixth=PoliticalMovement.points();if(sixth)return sixth;const fifth=DebtsRumors.points();if(fifth)return fifth;if(quest.chapter3Complete&&!quest.chapter4)return [point('lastStandRoad')].filter(Boolean);const fourth=LastStand.points();if(fourth)return fourth.concat(townsfolk().map(u=>({id:u.id,x:u.x,y:u.y,label:'Speak to townsfolk'})));if(scene==='tannery')return [NextChapter.target()];if(quest.chapter2Complete&&!quest.chapter3)return [{id:'chapterThree',x:328,y:160,label:'Continue to Chapter Three'}];if(quest.done&&!quest.chapter2)return [{id:'nextChapter',x:608,y:184,label:'Continue to Chapter Two'}];return scenes[scene].points.filter(p=>storyPointAvailable(p)&&!['debtsRoad','movementRoad','feyReport','churchStandRoad','watchRoad'].includes(p.id)&&(p.id!=='longacreRoad'||quest.chapter3)&&!(quest.burned&&scene==='tavern'&&p.id==='stairs')&&!(quest.victory&&scene==='temple'&&p.id==='altar')) .concat(scene==='temple'&&quest.victory?[{id:'aftermath',x:312,y:120,label:!quest.scimitar?'Take Viggo’s scimitar':!quest.planted?'Plant the rapier':'Burn the temple'}]:[]).concat(townsfolk().map(u=>({id:u.id,x:u.x,y:u.y,label:'Speak to a townsfolk'})));}
-function nearPoint(){if(!units[0])return null;return visiblePoints().filter(p=>Math.hypot(units[0].x-p.x,units[0].y-p.y)<INTERACTION_RADIUS).sort((a,b)=>Math.hypot(units[0].x-a.x,units[0].y-a.y)-Math.hypot(units[0].x-b.x,units[0].y-b.y))[0];}
+function nearPoint(x=units[0]?.step?.tx??units[0]?.x,y=units[0]?.step?.ty??units[0]?.y){
+ if(!units[0])return null;
+ let chosen=null,best=INTERACTION_RADIUS;
+ for(const p of visiblePoints()){
+  const distance=interactionDistance(x,y,p);
+  if(distance<best){best=distance;chosen=p;}
+ }
+ return chosen;
+}
+function interactionDistance(x,y,p){
+ // The altar marker is above Viggo's head. As on Miyoo, measure from his feet.
+ if(p.id==='altar'&&scene==='temple'&&!quest.victory)return Math.hypot(x-312,y-136);
+ return Math.hypot(x-p.x,y-p.y);
+}
 async function interact(requestedId=null){
  const leader=units[0];
  if(!leader||Handheld.isOpen()||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle||finished())return;
- const p=typeof requestedId==='string'?visiblePoints().find(p=>p.id===requestedId&&Math.hypot(leader.x-p.x,leader.y-p.y)<INTERACTION_RADIUS):nearPoint();
+ const x=leader.step?.tx??leader.x,y=leader.step?.ty??leader.y;
+ const p=typeof requestedId==='string'?visiblePoints().find(p=>p.id===requestedId&&interactionDistance(x,y,p)<INTERACTION_RADIUS):nearPoint(x,y);
  if(!p)return;
  if(leader.step){
-  if(Math.hypot(leader.step.tx-p.x,leader.step.ty-p.y)>=INTERACTION_RADIUS)return;
   leader.step.interaction=p.id;
   path=[];
   return;
@@ -595,8 +635,13 @@ function paintEnemyIntent(){
  }
 }
 function startBattle(count,shaken,config=null){
- const places=[[312,280],[264,296],[360,296],[280,328],[344,328],[392,328]];
- units.forEach((u,i)=>{u.x=places[i][0];u.y=places[i][1];u.dir='up';u.step=null;u.guard=false;u.ethereal=false;});path=[];
+ // battlePosition lays out the arena. Retain each actor's last complete
+ // exploration tile so the encounter cannot write arena coordinates to a save.
+ for(const u of units){
+  if(u.step){u.x=u.step.sx;u.y=u.step.sy;u.step=null;}
+  u.guard=false;u.ethereal=false;
+ }
+ path=[];
  const enemies=config?.enemies||[{id:'viggo',name:'Viggo',x:312,y:136,hp:34,max:34,shaken:shaken?2:0},...Array.from({length:count},(_,i)=>({id:'cultist',name:'Zealot '+(i+1),x:[248,392,552][i],y:[152,152,280][i],hp:12,max:12}))];
  for(const e of enemies)e.idleOffset=Math.random()*2;
  battle={kind:config?.kind||'temple',returnPosition:config?.returnPosition,round:1,turn:0,target:0,ally:units.some(u=>u.id===lead)?lead:units[0].id,enemies,busy:false,smoke:0,pendingInit:!config?.scripted,scripted:!!config?.scripted,script:config?.script,scriptActor:config?.scriptActor};$('battle').hidden=false;$('character').disabled=true;$('combat-log').replaceChildren();battle.recent=[];battle.current='';showCombatMessage(battle.script?.opening||config?.opening||'Choose a command. Guard lasts until your next turn.');if(!battle.scripted)planEnemyRound();paintBattle();updateObjective();
@@ -856,22 +901,67 @@ async function enemyStrike(enemy,token){
 async function fail(text){await say('Defeat',text);const c=await say(null,'Return to the last checkpoint?',['[Retry the encounter]','[Restart the chapter]']);if(c===0)reset(true);else reset();}
 function stepUnit(u,gx,gy){if(!passable(gx,gy))return false;const tx=gx*T+8,ty=gy*T+8,dx=tx-u.x,dy=ty-u.y;u.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';u.step={sx:u.x,sy:u.y,tx,ty,p:0};return true;}
 function advance(u,dt,speed){if(!u.step)return false;u.step.p=Math.min(1,u.step.p+dt*speed);u.x=u.step.sx+(u.step.tx-u.step.sx)*u.step.p;u.y=u.step.sy+(u.step.ty-u.step.sy)*u.step.p;u.anim+=dt;if(u.step.p>=1){u.x=u.step.tx;u.y=u.step.ty;u.step=null;return true;}return false;}
-function walkTo(gx,gy){if(!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle)return;const u=units[0],from=u.step?cell(u.step.tx,u.step.ty):cell(u.x,u.y),p=findPath(from,[gx,gy]);if(p){path=p;return true;}return false;}
-function beginWalkTap(d){if(!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle||!DIR[d]||units[0].step)return false;const u=units[0],a=cell(u.x,u.y),v=DIR[d];path=[];u.dir=d;return stepUnit(u,a[0]+v[0],a[1]+v[1]);}
+function walkTo(gx,gy){if(!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle)return;const u=units[0],from=u.step?cell(u.step.tx,u.step.ty):cell(u.x,u.y),p=findPath(from,[gx,gy]);if(p){if(u.step)delete u.step.turn;path=p;return true;}return false;}
+function beginWalkTap(d){
+ if(!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle||!DIR[d])return false;
+ const u=units[0];
+ path=[];
+ if(u.step){
+  // Remember just the most recent turn. A confirmed interaction takes precedence.
+  if(!u.step.interaction)u.step.turn=d;
+  return false;
+ }
+ const a=cell(u.x,u.y),v=DIR[d];
+ u.dir=d;
+ return stepUnit(u,a[0]+v[0],a[1]+v[1]);
+}
+function nextWalkStep(u){
+ // D-pad diagonals prefer the newer direction, then slide along a blocked edge.
+ for(const d of [...keys].reverse())if(d!=='run'&&beginWalkTap(d))return true;
+ if(!path.length)return false;
+ const to=path.shift();
+ if(stepUnit(u,...to))return true;
+ // A patrol can cross a click route. Never skip a newly blocked cell.
+ const goal=path.at(-1);
+ path=goal?findPath(cell(u.x,u.y),goal)||[]:[];
+ return false;
+}
+function followTrail(f,i){
+ const desired=trail[Math.min(i*2,trail.length-1)];
+ if(!desired)return false;
+ const from=cell(f.x,f.y),distance=Math.abs(from[0]-desired[0])+Math.abs(from[1]-desired[1]);
+ if(!distance)return false;
+ if(distance===1)return stepUnit(f,...desired);
+ const p=findPath(from,desired);
+ return !!p?.length&&stepUnit(f,...p[0]);
+}
 function update(dt){if(campaignLoading||Handheld.isOpen()||$('save-import-dialog').open)return;if(ready&&!introOpen&&!journeyOpen&&!levelOpen&&!briefingOpen&&!dialogOpen&&!taskBusy&&!battle)updateCitizens(dt);
  for(const u of units){u.flash=Math.max(0,(u.flash||0)-dt);u.lunge=Math.max(0,(u.lunge||0)-dt);}for(const e of battle?.enemies||[]){e.flash=Math.max(0,(e.flash||0)-dt);e.lunge=Math.max(0,(e.lunge||0)-dt);}
  fx=fx.filter(f=>(f.life-=dt)>0);if(!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle)return;
  const u=units[0],speed=keys.has('run')?8:5;
- if(u.step){
-  const interaction=u.step.interaction;
-  if(advance(u,dt,speed)){
-   trail.unshift(cell(u.x,u.y));
-   trail=trail.slice(0,64);
-   if(interaction){void interact(interaction);return;}
+ // Carry the fraction of a frame left after a tile into the next tile.
+ let remaining=dt;
+ while(remaining>1e-7){
+  if(!u.step&&!nextWalkStep(u))break;
+  const {interaction,turn,p}=u.step,spent=Math.min(remaining,(1-p)/speed);
+  if(!advance(u,spent,speed))break;
+  remaining-=spent;
+  trail.unshift(cell(u.x,u.y));
+  trail=trail.slice(0,64);
+  if(interaction){void interact(interaction);return;}
+  if(window.DinyarRecon?.canSensePostern())break;
+  if(turn)beginWalkTap(turn);
+ }
+ for(let i=1;i<units.length;i++){
+  const f=units[i];
+  let left=dt;
+  while(left>1e-7){
+   if(!f.step&&!followTrail(f,i))break;
+   const spent=Math.min(left,(1-f.step.p)/speed);
+   if(!advance(f,spent,speed))break;
+   left-=spent;
   }
  }
- else{const d=['up','down','left','right'].find(d=>keys.has(d));if(d){path=[];const a=cell(u.x,u.y),v=DIR[d];u.dir=d;stepUnit(u,a[0]+v[0],a[1]+v[1]);}else if(path.length){const to=path.shift();stepUnit(u,...to);}}
- for(let i=1;i<units.length;i++){const f=units[i];if(f.step)advance(f,dt,speed);else{const desired=trail[Math.min(i*2,trail.length-1)],from=cell(f.x,f.y);if(desired&&(from[0]!==desired[0]||from[1]!==desired[1])){const p=findPath(from,desired);if(p?.length)stepUnit(f,...p[0]);}}}
  if(!u.step&&window.DinyarRecon?.canSensePostern()){
   run(()=>DinyarRecon.sensePostern());
   return;
@@ -1012,7 +1102,7 @@ $('heal-target').onclick=()=>{if(!battle||battle.busy)return;cycleCombatTarget('
 $('character').onchange=e=>{if(battle||taskBusy||dialogOpen){e.target.value=lead;return;}const old=lead;if(units[0].step){units[0].x=units[0].step.sx;units[0].y=units[0].step.sy;}lead=e.target.value;const displaced=units.find(u=>u.id===lead);if(displaced)displaced.id=old;units[0].id=lead;units[0].step=null;path=[];keys.clear();paintParty();save();canvas.focus();};
 document.addEventListener('keydown',e=>{if(e.target.id==='section-search')return;if(campaignLoading){e.preventDefault();return;}if(e.repeat&&dialogOpen&&['Enter',' ','e','E','Escape','b','B'].includes(e.key)){e.preventDefault();return;}if(Handheld.importKey(e)||TitleScreen.key(e)||Handheld.key(e)||Handheld.dialogKey(e))return;
  if(!introOpen&&!levelOpen&&!journeyOpen&&!dialogOpen&&['i','o','F1'].includes(e.key)){e.preventDefault();if(!e.repeat)Handheld.show(e.key==='i'?'inventory':e.key==='o'?'character':battle?'combat-command':'quest');return;}
- if(!introOpen&&!levelOpen&&!journeyOpen&&!dialogOpen&&(e.key.toLowerCase()==='p'||['Escape','b','B'].includes(e.key)&&(!battle||battle.control?.mode==='commands'))){e.preventDefault();if(!e.repeat)Handheld.show();return;}
+ if(!introOpen&&!levelOpen&&!journeyOpen&&!dialogOpen&&(e.key.toLowerCase()==='p'||['Escape','b','B'].includes(e.key)&&(!battle||!battle.reveal&&battle.control?.mode==='commands'))){e.preventDefault();if(!e.repeat)Handheld.show();return;}
  if(levelOpen){e.preventDefault();if(['Enter',' ','e','E'].includes(e.key)&&!e.repeat)$('level-continue').click();else if(e.key==='Tab')$('level-continue').focus();return;}
  if(journeyOpen){e.preventDefault();if(['Enter',' ','e','E'].includes(e.key)&&!e.repeat)$('journey-continue').click();else if(e.key==='Tab')$('journey-continue').focus();return;}
  if(introOpen){const d=KEY[e.key],actions=[$('intro-start'),$('intro-resume'),$('intro-import')].filter(b=>!b.hidden&&!b.disabled);if(['left','right'].includes(d)){e.preventDefault();introIndex=(introIndex+(d==='left'?-1:1)+ROSTER.length)%ROSTER.length;paintIntro();}else if(['up','down'].includes(d)){e.preventDefault();Handheld.navigate(actions,d,1);}else if(['Enter','e','E',' '].includes(e.key)){e.preventDefault();if(!e.repeat)(actions.includes(document.activeElement)?document.activeElement:$('intro-start')).click();}else if(['b','B','Escape'].includes(e.key)){e.preventDefault();if(!TitleScreen.backFromSelection())$('intro-start').focus();}return;}
@@ -1025,9 +1115,15 @@ document.addEventListener('keydown',e=>{if(e.target.id==='section-search')return
  else if(['e','E','Enter',' '].includes(e.key)&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)interact();}
  else if(battle&&/^[1-9]$/.test(e.key)){const b=$('actions').children[Number(e.key)-1];if(b&&!b.disabled)b.click();}
 });
-document.addEventListener('keyup',e=>keys.delete(KEY[e.key]));window.addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{keys.clear();last=0;});
+document.addEventListener('keyup',e=>keys.delete(KEY[e.key]));window.addEventListener('blur',releaseWalkInput);document.addEventListener('visibilitychange',()=>{releaseWalkInput();last=0;});
+function releaseWalkInput(){
+ keys.clear();
+ const step=units[0]?.step;
+ if(step){delete step.turn;delete step.interaction;}
+ path=[];
+}
 document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!dialogOpen&&!battle&&!taskBusy)keys.add(b.dataset.dir);};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(b.dataset.dir));});
-canvas.onpointerdown=e=>{if(campaignLoading||Handheld.isOpen()||!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy)return;canvas.focus();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*SCREEN.height/r.height-(battle?0:SCREEN.mapTop);if(battle){if(battle.busy)return;const i=battle.enemies.findIndex(a=>{const v=battlePosition(a);return a.hp>0&&Math.abs(x-v.x)<35&&y>v.y-v.height-22&&y<v.y+8;});if(i>=0){battle.target=i;if(battle.control?.mode==='enemy')performAction(battle.control.action);else paintBattle();}else{const ally=units.find(a=>{const v=battlePosition(a);return Math.abs(x-v.x)<44&&y>v.y-v.height&&y<v.y+38;});if(ally){battle.ally=ally.id;if(battle.control?.mode==='ally')performAction(battle.control.action);else paintBattle();}}return;}const object=visiblePoints().find(p=>Math.hypot(x-p.x,y-p.y)<25);if(object){if(Math.hypot(units[0].x-object.x,units[0].y-object.y)<INTERACTION_RADIUS){interact(object.id);return;}const candidates=[];for(let gy=0;gy<25;gy++)for(let gx=0;gx<40;gx++)if(passable(gx,gy)&&Math.hypot(gx*T+8-object.x,gy*T+8-object.y)<INTERACTION_RADIUS)candidates.push([gx,gy]);candidates.sort((a,b)=>Math.hypot(a[0]*T+8-units[0].x,a[1]*T+8-units[0].y)-Math.hypot(b[0]*T+8-units[0].x,b[1]*T+8-units[0].y));for(const c of candidates)if(walkTo(...c))return;}else walkTo(...cell(x,y));};
+canvas.onpointerdown=e=>{if(campaignLoading||Handheld.isOpen()||!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy)return;canvas.focus();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*SCREEN.height/r.height-(battle?0:SCREEN.mapTop);if(battle){if(battle.busy)return;const i=battle.enemies.findIndex(a=>{const v=battlePosition(a);return a.hp>0&&Math.abs(x-v.x)<35&&y>v.y-v.height-22&&y<v.y+8;});if(i>=0){battle.target=i;if(battle.control?.mode==='enemy')performAction(battle.control.action);else paintBattle();}else{const ally=units.find(a=>{const v=battlePosition(a);return Math.abs(x-v.x)<44&&y>v.y-v.height&&y<v.y+38;});if(ally){battle.ally=ally.id;if(battle.control?.mode==='ally')performAction(battle.control.action);else paintBattle();}}return;}const object=visiblePoints().find(p=>Math.hypot(x-p.x,y-p.y)<25);if(object){if(interactionDistance(units[0].x,units[0].y,object)<INTERACTION_RADIUS){interact(object.id);return;}const candidates=[];for(let gy=0;gy<25;gy++)for(let gx=0;gx<40;gx++)if(passable(gx,gy)&&interactionDistance(gx*T+8,gy*T+8,object)<INTERACTION_RADIUS)candidates.push([gx,gy]);candidates.sort((a,b)=>Math.hypot(a[0]*T+8-units[0].x,a[1]*T+8-units[0].y)-Math.hypot(b[0]*T+8-units[0].x,b[1]*T+8-units[0].y));for(const c of candidates)if(walkTo(...c))return;}else walkTo(...cell(x,y));};
 const citizenCache=new Map(),CITIZEN_FRAMES=[{"frames":[{"x":96,"y":27,"w":137,"h":256},{"x":96,"y":307,"w":136,"h":260},{"x":96,"y":582,"w":137,"h":255},{"x":95,"y":852,"w":141,"h":247},{"x":120,"y":1113,"w":89,"h":259}],"maxHeight":260},{"frames":[{"x":365,"y":30,"w":117,"h":254},{"x":370,"y":306,"w":116,"h":261},{"x":367,"y":580,"w":118,"h":259},{"x":369,"y":854,"w":114,"h":247},{"x":370,"y":1118,"w":102,"h":254}],"maxHeight":261},{"frames":[{"x":623,"y":23,"w":129,"h":261},{"x":620,"y":300,"w":131,"h":270},{"x":624,"y":578,"w":133,"h":261},{"x":625,"y":851,"w":130,"h":257},{"x":644,"y":1113,"w":82,"h":263}],"maxHeight":270},{"frames":[{"x":896,"y":32,"w":118,"h":251},{"x":897,"y":310,"w":118,"h":259},{"x":899,"y":584,"w":124,"h":255},{"x":902,"y":854,"w":114,"h":247},{"x":903,"y":1119,"w":99,"h":253}],"maxHeight":259}];
 function townsfolk(){const egorian=window.EgorianExecution?.crowd();if(egorian)return egorian;if(scene==='execution_square')return PoliticalMovement.crowd();
  const plans={street:[[384,184],[424,184]],remesiana:[[280,184],[328,216],[168,232]],longacre_jail:[[232,280],[440,296]],last_stand:quest.bolgartSubdued?[]:[[200,256],[456,232],[240,288]],longacre_square:quest.sermonDispersed?(quest.decreesIssued?[[200,280],[472,312],[376,296],[176,232],[456,264],[248,296],[424,232]]:[[176,280],[488,304],[448,224],[216,216]]):[[192,224],[240,232],[288,248],[344,248],[392,232],[448,224],[208,280],[424,288]]};
@@ -1068,7 +1164,7 @@ function replaySections(){
  add('ship-boarding','05B · The pirate boarding','western_star',[104,144],'voyageBoardingReady');
  add('ship-prize','05C · Take both ships to Corentyn','western_star',[520,232],'voyageBoardingWon');
  add('ship-blade','05D · Plant the disguised scimitar','western_star_corentyn',[552,200],'voyageCorentynReached');
- add('ship-prize-sale','05E · Hand over the prize','western_star_corentyn',[472,216],'scimitarDisposed');
+ add('ship-prize-sale','05E · Hand over the prize','western_star_corentyn',[504,216],'scimitarDisposed');
  add('ship-refit','05F · Refit at Corentyn','western_star_corentyn',[280,168],'voyagePrizeTurnedIn');
  add('market','06 · Remesiana harbor','remesiana',[520,280],'voyageCorentynSupplied');
  add('market-contact','06A · Meet Cimri in Remesiana','remesiana',[200,200],'supplied');
@@ -1148,7 +1244,7 @@ function replaySections(){
  add('egorian-excruciation-follow','182 · Through the crowd','egorian_excruciation',[328,216],'egorianChargesRead');
  add('egorian-excruciation-noble','183 · The young noble','egorian_excruciation',[416,216],'egorianTracked');
  add('egorian-excruciation-duel','184 · Defend J’Mal','egorian_excruciation',[464,224],'egorianAssassination');
- add('egorian-excruciation-hold','185 · The last bodyguard','egorian_excruciation',[448,232],'egorianDuelWon');
+ add('egorian-excruciation-hold','185 · The last bodyguard','egorian_excruciation',[456,264],'egorianDuelWon');
  add('egorian-excruciation-heal','186 · Stabilize J’Mal','egorian_excruciation',[480,224],'egorianLastGuardDown');
  add('egorian-excruciation-dottari','187 · The Dottari inquiry','egorian_excruciation',[448,248],'egorianJmalEscaped');
  add('egorian-excruciation-resume','188 · The ceremony resumes','egorian_excruciation',[400,216],'egorianDottariHeard');
@@ -1353,8 +1449,8 @@ function replaySections(){
  add('vyre-wish-road','383 · Follow the lead to Vyre','egorian_sethic_mansion',[328,312],'sethicMansionComplete');
  add('vyre-wish-request','384 · Ask Manticce for a Wish','vyre_wish_room',[328,344],'vyreWishReached');
  add('vyre-wish-cast','385 · El Guapo’s Wish','vyre_wish_room',[264,200],'vyreWishGranted');
- add('vyre-wish-bob','386 · Bob Applewood recovers','vyre_wish_room',[536,200],'vyreBobHealed');
- add('barrow-road','387 · Depart for the Barrowood','vyre_wish_room',[536,200],'vyreWishComplete');
+ add('vyre-wish-bob','386 · Bob Applewood recovers','vyre_wish_room',[504,216],'vyreBobHealed');
+ add('barrow-road','387 · Depart for the Barrowood','vyre_wish_room',[504,216],'vyreWishComplete');
  add('barrow-stones','388 · The first standing stones','barrow_road',[328,344],'barrowRoadReached');
  q.barrowStones=3;
  add('barrow-scouts','389 · Reclamation advance scouts','barrow_road',[328,224]);
@@ -1465,6 +1561,17 @@ function matchingReplaySections(sections,query){
  });
 }
 function replayAllowed(){return !campaignLoading&&ready&&!introOpen&&!dialogOpen&&!battle&&!taskBusy&&!journeyOpen&&!levelOpen;}
+function replayCheckpoint(section){
+ const q=structuredClone(section.quest),p=Progression.migrate(q),chosen=(q.guapoAway&&lead==='guapo'||lead==='reese'&&!q.chapter3Complete)?'freya':lead;
+ const replayHealth=Object.fromEntries(CORE.map(id=>[id,Progression.stats(BASE_STATS[id],id,p.levels[id]).hp]));
+ if(section.scene==='egorian_excruciation'&&q.egorianAssassination)replayHealth.jamal=q.egorianJmalEscaped?12:0;
+ if(section.scene==='egorian_excruciation'&&q.egorianJmalEscaped)q.mosswaterSpent=1;
+ if(q.aregoReeseCrossed&&!q.aregoCompanyFreed){
+  replayHealth.jason=replayHealth.draymus=0;
+  if(!q.aregoBoneDevilsSummoned)replayHealth.reese=Math.max(1,replayHealth.reese-12);
+ }
+ return SaveFiles.validate({version:2,scene:section.scene,position:{x:section.position[0],y:section.position[1]},lead:chosen,quest:q,progression:p,hp:replayHealth,uses:Object.fromEntries(CORE.map(id=>[id,0])),potions:2,mendUses:q.egorianJasonBack?0:2});
+}
 function installSectionReplay(){
  const sections=replaySections(),sectionsById=new Map(sections.map(section=>[section.id,section]));
  const search=$('section-search'),picker=$('section-replay'),go=$('section-go');
@@ -1486,22 +1593,28 @@ function installSectionReplay(){
   if(event.key==='Enter'&&!picker.disabled){event.preventDefault();picker.focus();}
  };
  showResults();
- $('section-restore').hidden=!localStorage.getItem(REPLAY_BACKUP);
- $('section-go').onclick=()=>{if(!replayAllowed()){$('save-file-status').textContent='Finish the conversation, journey or fight before replaying a section.';return;}
+ $('section-restore').hidden=!SaveFiles.hasBackup(REPLAY_BACKUP);
+ $('section-go').onclick=async()=>{if(!replayAllowed()){$('save-file-status').textContent='Finish the conversation, journey or fight before replaying a section.';return;}
  const section=sectionsById.get(picker.value);
  if(!section)return;
- const q=structuredClone(section.quest),p=Progression.migrate(q),chosen=(q.guapoAway&&lead==='guapo'||lead==='reese'&&!q.chapter3Complete)?'freya':lead;
- const replayHealth=Object.fromEntries(CORE.map(id=>[id,Progression.stats(BASE_STATS[id],id,p.levels[id]).hp]));
- if(section.scene==='egorian_excruciation'&&q.egorianAssassination)replayHealth.jamal=q.egorianJmalEscaped?12:0;
- if(section.scene==='egorian_excruciation'&&q.egorianJmalEscaped)q.mosswaterSpent=1;
- if(q.aregoReeseCrossed&&!q.aregoCompanyFreed){
-  replayHealth.jason=replayHealth.draymus=0;
-  if(!q.aregoBoneDevilsSummoned)replayHealth.reese=Math.max(1,replayHealth.reese-12);
- }
- const checkpoint=SaveFiles.validate({version:2,scene:section.scene,position:{x:section.position[0],y:section.position[1]},lead:chosen,quest:q,progression:p,hp:replayHealth,uses:Object.fromEntries(CORE.map(id=>[id,0])),potions:2,mendUses:q.egorianJasonBack?0:2});
- save();if(!localStorage.getItem(REPLAY_BACKUP))localStorage.setItem(REPLAY_BACKUP,localStorage.getItem(SAVE));localStorage.setItem(SAVE,JSON.stringify(checkpoint));reset(true);$('section-restore').hidden=false;$('save-file-status').textContent='Replaying '+section.name+'. Your previous progress is preserved.';
+ try{
+  const checkpoint=replayCheckpoint(section);
+  if(!save())throw Error('Replay needs browser storage to preserve your progress.');
+  await SaveFiles.activate(checkpoint,{backup:REPLAY_BACKUP,keepExisting:true});
+  $('section-restore').hidden=false;
+  $('save-file-status').textContent='Replaying '+section.name+'. Your previous progress is preserved.';
+ }catch(error){$('save-file-status').textContent=error.message;}
  };
- $('section-restore').onclick=()=>{if(!replayAllowed()){$('save-file-status').textContent='Finish the current conversation or fight first.';return;}const raw=localStorage.getItem(REPLAY_BACKUP);if(!raw)return;SaveFiles.decode(raw);localStorage.setItem(SAVE,raw);localStorage.removeItem(REPLAY_BACKUP);reset(true);$('section-restore').hidden=true;$('save-file-status').textContent='Your previous progress is restored.';};
+ $('section-restore').onclick=async()=>{
+  if(!replayAllowed()){$('save-file-status').textContent='Finish the current conversation or fight first.';return;}
+  try{
+   const checkpoint=SaveFiles.decode(localStorage.getItem(REPLAY_BACKUP)||'');
+   await SaveFiles.activate(checkpoint);
+   localStorage.removeItem(REPLAY_BACKUP);
+   $('section-restore').hidden=true;
+   $('save-file-status').textContent='Your previous progress is restored.';
+  }catch(error){$('save-file-status').textContent=error.message;}
+ };
 }
 const imageRequests=new Map();
 function imageLoad(src){
@@ -1710,7 +1823,7 @@ async function prepareCampaign(stage){
   campaignLoading=false;
   $('save-file-status').textContent='Campaign artwork could not load. Try opening the chapter or checkpoint again.';
   if(introOpen)TitleScreen.show(true);
-  else await say('Artwork unavailable','Campaign artwork could not load. Try opening the chapter again.');
+  else if(!Handheld.isOpen())await say('Artwork unavailable','Campaign artwork could not load. Try opening the chapter again.');
   return false;
  }finally{
   $('loading').hidden=true;
@@ -1731,7 +1844,7 @@ async function load(){
 $('load-retry').onclick=load;
 function loop(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;update(dt);render(now/1000);requestAnimationFrame(loop);}
 window.__chapter={state:()=>({title:TitleScreen.state(),ready,introOpen,briefingOpen,journeyOpen,levelOpen,progression:structuredClone(progression),scene,lead,quest:{...quest},hp:{...hp},potions,uses:{...uses},mendUses,interaction:nearPoint()?.id,guide:window.QuestGuide.current(),dialogOpen,taskBusy,party:units.map(u=>({id:u.id,x:u.x,y:u.y,dir:u.dir,moving:!!u.step})),pathLength:path.length,battle:battle?{round:battle.round,turn:battle.turn,actor:activeUnit()?.id,busy:battle.busy,enemies:battle.enemies.map(e=>({name:e.name,hp:e.hp})),smoke:battle.smoke}:null}),passable,findPath};
-window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsRumors.install();PoliticalMovement.install();ChurchArc.install();ArmoryArc.install();FortArc.install();CourtArc.install();KantariaArc.install();DisruptionArc.install();CovertArc.install();SupplyArc.install();FastnessArc.install();KantariaAftermath.install();SouthRoad.install();EgorianArrival.install();EgorianNight.install();EgorianTrial.install();EgorianMort.install();EgorianExecution.install();SenaraArrival.install();SenaraCover.install();SenaraDaggers.install();SenaraCitadel.install();WhisperwoodCamp.install();WhisperwoodGlade.install();SenaraWagon.install();SenaraGraveyard.install();FortArego.install();InfernoGate.install();AregoAmbush.install();AregoReturn.install();AregoExit.install();EgorianDischarge.install();EgorianFountain.install();RemesianaMarket.install();Hinji.install();Westcrown.install();EfisioArc.install();EgorianSting.install();EgorianFeud.install();SethicFarm.install();SethicLedgers.install();NicoloArc.install();PaleBall.install();Belde.install();HinjiTavern.install();Ballerina.install();Rachikan.install();Pezzack.install();BellflowerBarge.install();BellflowerBarn.install();SethicMansion.install();VyreWish.install();BarrowTrail.install();BarrowCovenant.install();Menador.install();TathlumHunt.install();DarkRain.install();SkadiParley.install();MolthuneCoffin.install();DinyarRecon.install();IlniusFountain.install();BarleybridgeScout.install();PresentationPolish.install();window.SaveFiles.install({scenes,core:CORE,stats:BASE_STATS,special:BASE_SPECIAL,names:NAMES,key:SAVE,read:readSave,capture:save,safeToCapture:()=>ready&&!campaignLoading&&!introOpen&&!battle&&!dialogOpen&&!taskBusy,canImport:()=>ready&&!campaignLoading&&!battle&&!dialogOpen&&!taskBusy,resume:()=>reset(true)});installSectionReplay();Handheld.install();GameInput.install({
+window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsRumors.install();PoliticalMovement.install();ChurchArc.install();ArmoryArc.install();FortArc.install();CourtArc.install();KantariaArc.install();DisruptionArc.install();CovertArc.install();SupplyArc.install();FastnessArc.install();KantariaAftermath.install();SouthRoad.install();EgorianArrival.install();EgorianNight.install();EgorianTrial.install();EgorianMort.install();EgorianExecution.install();SenaraArrival.install();SenaraCover.install();SenaraDaggers.install();SenaraCitadel.install();WhisperwoodCamp.install();WhisperwoodGlade.install();SenaraWagon.install();SenaraGraveyard.install();FortArego.install();InfernoGate.install();AregoAmbush.install();AregoReturn.install();AregoExit.install();EgorianDischarge.install();EgorianFountain.install();RemesianaMarket.install();Hinji.install();Westcrown.install();EfisioArc.install();EgorianSting.install();EgorianFeud.install();SethicFarm.install();SethicLedgers.install();NicoloArc.install();PaleBall.install();Belde.install();HinjiTavern.install();Ballerina.install();Rachikan.install();Pezzack.install();BellflowerBarge.install();BellflowerBarn.install();SethicMansion.install();VyreWish.install();BarrowTrail.install();BarrowCovenant.install();Menador.install();TathlumHunt.install();DarkRain.install();SkadiParley.install();MolthuneCoffin.install();DinyarRecon.install();IlniusFountain.install();BarleybridgeScout.install();PresentationPolish.install();window.SaveFiles.install({scenes,core:CORE,stats:BASE_STATS,special:BASE_SPECIAL,names:NAMES,key:SAVE,capture:save,safeToCapture:replayAllowed,canImport:()=>ready&&!campaignLoading&&!battle&&!dialogOpen&&!taskBusy&&!journeyOpen&&!levelOpen,prepare:data=>prepareCampaign(artStage(data)),resume:()=>reset(true)});installSectionReplay();Handheld.install();GameInput.install({
  context:()=>{
   if(!ready||campaignLoading)return 'blocked';
   if(Handheld.isOpen()||introOpen||dialogOpen||journeyOpen||levelOpen||$('save-import-dialog').open||battle?.reveal)return 'menu';

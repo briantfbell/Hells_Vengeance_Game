@@ -15,19 +15,44 @@ window.Handheld=(()=>{
   'warlock-library-v1':'Warlock Island · Circular library',
   'warlock-archive-v1':'Warlock Island · Museum archive'
  };
- const slots='hells-bubbies-night-of-ashes-v1-slot-';
+ let slotReview=null;
  const confirm=k=>['Enter','e','E',' '].includes(k),back=k=>['Escape','b','B'].includes(k);
- function navigate(buttons,d,cols=2){if(!buttons.length)return;let index=buttons.indexOf(document.activeElement);if(index<0)index=0;let row=Math.floor(index/cols),col=index%cols,rows=Math.ceil(buttons.length/cols);for(let i=0;i<buttons.length+cols;i++){if(d==='left')col=(col-1+cols)%cols;else if(d==='right')col=(col+1)%cols;else row=(row+(d==='up'?-1:1)+rows)%rows;const next=row*cols+col;if(buttons[next]&&!buttons[next].disabled){buttons[next].focus({preventScroll:true});return;}}}
+ function navigate(buttons,d,cols=2){
+  if(!buttons.length||!['up','down','left','right'].includes(d))return;
+  const index=buttons.indexOf(document.activeElement);
+  const focus=b=>b.focus({preventScroll:true});
+  if(index<0){
+   const first=buttons.find(b=>!b.disabled);
+   if(first)focus(first);
+   return;
+  }
+  const row=Math.floor(index/cols),col=index%cols,rows=Math.ceil(buttons.length/cols);
+  const step=d==='up'||d==='left'?-1:1;
+  const horizontal=(d==='left'||d==='right')&&cols>1;
+  // Empty slots and full-health companions can leave only diagonal neighbors.
+  // Prefer the same column, then the nearest enabled choice in that row.
+  for(let n=horizontal?0:1;n<=rows;n++){
+   const nextRow=(row+n*step+rows)%rows;
+   for(let offset=0;offset<cols;offset++){
+    const next=nextRow*cols+(col+offset*step+cols)%cols;
+    if(next!==index&&buttons[next]&&!buttons[next].disabled){focus(buttons[next]);return;}
+   }
+  }
+ }
+ function partyMembers(){return quest.reeseJoined?CORE:OPENING_ROSTER;}
+ function activeMember(){return Math.max(0,partyMembers().indexOf(units[0]?.id??lead));}
  function close(){open=false;$('pause-panel').hidden=true;keys.clear();canvas.focus({preventScroll:true});}
- function show(requested='home'){if(!ready||introOpen||dialogOpen||taskBusy||journeyOpen||levelOpen||battle?.busy)return;open=true;view=requested;if(view==='character')member=Math.max(0,CORE.indexOf(lead));if(view==='inventory')page=0;frozen=performance.now()/1000;keys.clear();path=[];paint();}
- function navigationHint(){return GameInput.movementLabel()+' · Select   '+GameInput.confirmLabel()+' · Confirm   '+GameInput.backLabel()+' · Back';}
+ function show(requested='home'){if(!ready||introOpen||dialogOpen||taskBusy||journeyOpen||levelOpen||battle?.busy)return;open=true;view=requested;if(view==='character')member=activeMember();if(view==='inventory')page=0;frozen=performance.now()/1000;releaseWalkInput();paint();}
+ function navigationHint(){
+  if(view==='home'&&$('save-status').dataset.temporary==='true')return 'Saving in this tab only. Export your save before closing.';
+  return GameInput.movementLabel()+' · Select   '+GameInput.confirmLabel()+' · Confirm   '+GameInput.backLabel()+' · Back';}
  function message(text){$('pause-help').textContent=text;}
  function entries(items){$('pause-portrait').hidden=true;$('pause-details').hidden=true;$('pause-options').hidden=false;$('pause-options').replaceChildren();items.forEach(([label,fn,disabled=false])=>{const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=fn;$('pause-options').append(b);});$('pause-options').querySelector('button:not(:disabled)')?.focus({preventScroll:true});}
- function paintCharacter(){const id=CORE[member],stat=STATS[id],skill=SPECIAL[id],away=!(quest.activeRoster||(quest.reeseJoined?CORE:OPENING_ROSTER)).includes(id);$('pause-title').textContent=NAMES[id]+' · Level '+progression.levels[id]+(away?' · Away':'');$('pause-options').hidden=true;$('pause-portrait').hidden=false;$('pause-details').hidden=false;drawIntroArt($('pause-portrait'),id);const rows=[BIOS[id].role,'HP '+hp[id]+'/'+stat.hp+' · AC '+stat.ac+' · Attack +'+stat.atk,'Weapon · '+WEAPONS[id]+' · '+rollSummary(stat.dmg),id==='jason'&&quest.egorianJasonBack?'Clerical powers revoked':skill.name+' · '+Math.max(0,skill.uses-uses[id])+'/'+skill.uses+' uses · '+rollSummary(skill.dmg),id==='jamal'?'Sneak Attack adds 1D6 against a target already hit this round.':id==='jason'?(quest.egorianJasonBack?'Jason can still attack, guard and use potions.':'Burning Hands is fire magic. Mending: '+mendUses+'/2 uses, 2D8+3 HP.'):id==='draymus'?'Chill Touch deals necromantic touch damage; no self-healing.':id==='freya'?'Challenge adds damage to the focused strike.':id==='reese'?'Aimed Shot steadies the bow for +2 to hit.':'Panache powers a daring rapier thrust.','Potions shared · '+potions+'/2 · Heal 2D4+2 HP'];if(id==='freya'&&quest.egorianStandingRestored)rows.splice(1,0,'Military and Hellknight standing restored.');if(id==='jason'&&quest.egorianStandingRestored)rows.splice(1,0,'Service recognized by the Church of Asmodeus.');if(progression.levels[id]===2){rows.push('Earned at the sermon rest: +'+Progression.hpGain[id]+' max HP, +1 to hit, +1 skill use.');if(id==='jason'&&!quest.egorianJasonBack)rows.push('Burning Hands grows from 1D4 to 2D4.');if(id==='freya')rows.push('Challenge strike gains +1 damage.');}else rows.push('No level upgrade earned yet.');$('pause-details').replaceChildren(...rows.map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));message('← → · Character   '+GameInput.confirmLabel()+' / '+GameInput.backLabel()+' · Back');}
+ function paintCharacter(){const id=partyMembers()[member],stat=STATS[id],skill=SPECIAL[id],away=!partyRoster().includes(id);$('pause-title').textContent=NAMES[id]+' · Level '+progression.levels[id]+(away?' · Away':'');$('pause-options').hidden=true;$('pause-portrait').hidden=false;$('pause-details').hidden=false;drawIntroArt($('pause-portrait'),id);const rows=[BIOS[id].role,'HP '+hp[id]+'/'+stat.hp+' · AC '+stat.ac+' · Attack +'+stat.atk,'Weapon · '+WEAPONS[id]+' · '+rollSummary(stat.dmg)+(stat.frostDice?' + 1D6 frost':''),id==='jason'&&quest.egorianJasonBack?'Clerical powers revoked':skill.name+' · '+Math.max(0,skill.uses-uses[id])+'/'+skill.uses+' uses · '+rollSummary(skill.dmg),id==='jamal'?'Sneak Attack adds 1D6 against a target already hit this round.':id==='jason'?(quest.egorianJasonBack?'Jason can still attack, guard and use potions.':'Burning Hands is fire magic. Mending: '+mendUses+'/2 uses, 2D8+3 HP.'):id==='draymus'?'Chill Touch deals necromantic touch damage; no self-healing.':id==='freya'?'Challenge adds damage to the focused strike.':id==='reese'?'Aimed Shot steadies the bow for +2 to hit.':'Panache powers a daring rapier thrust.','Potions shared · '+potions+'/2 · Heal 2D4+2 HP'];if(id==='freya'&&quest.egorianStandingRestored)rows.splice(1,0,'Military and Hellknight standing restored.');if(id==='jason'&&quest.egorianStandingRestored)rows.splice(1,0,'Service recognized by the Church of Asmodeus.');if(progression.levels[id]===2){rows.push('Earned at the sermon rest: +'+Progression.hpGain[id]+' max HP, +1 to hit, +1 skill use.');if(id==='jason'&&!quest.egorianJasonBack)rows.push('Burning Hands grows from 1D4 to 2D4.');if(id==='freya')rows.push('Challenge strike gains +1 damage.');}else rows.push('No level upgrade earned yet.');$('pause-details').replaceChildren(...rows.map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));message('← → · Character   '+GameInput.confirmLabel()+' / '+GameInput.backLabel()+' · Back');}
  function details(rows){$('pause-details').hidden=false;$('pause-details').replaceChildren(...rows.map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));}
  function itemList(){return Inventory.items(quest,potions);}
  function paintInventory(){const items=itemList(),pages=Math.ceil(items.length/4);page=Math.min(page,pages-1);$('pause-title').textContent='Inventory · '+(page+1)+'/'+pages;entries([...items.slice(page*4,page*4+4).map(item=>[item.name,()=>{itemId=item.id;view='item';paint();}]),['Previous',()=>{page--;paint();},page===0],['Next',()=>{page++;paint();},page===pages-1],['Back',()=>{view='home';paint();}]]);details(['Weapons, shared potions and mission items.','Select an item to inspect it.',battle?'Equipment and potion use are locked during combat.':'Equipment changes and potion use save immediately.']);}
- function paintItem(){const item=itemList().find(i=>i.id===itemId);if(!item){view='inventory';paint();return;}$('pause-title').textContent=item.name;const buttons=[],rows=[item.description];if(item.kind==='weapon'){const id=item.owner,selected=Inventory.stats(Progression.stats(BASE_STATS[id],id,progression.levels[id]),{equipped:{[id]:item.id}},id,quest),current=Inventory.weapon(inventory,id);rows.push(NAMES[id]+' · Hit D20'+signed(selected.atk),'Damage '+rollSummary(selected.dmg)+(selected.frostDice?' + 1D6 frost':''),'Equipped: '+current.name+' · '+rollSummary(STATS[id].dmg));if(id==='freya')rows.push('Challenge uses the equipped blade’s damage die.');const away=!(quest.activeRoster||(quest.reeseJoined?CORE:OPENING_ROSTER)).includes(id);buttons.push([inventory.equipped[id]===item.id?'Equipped':'Equip · '+NAMES[id],()=>{inventory=Inventory.equip(inventory,quest,id,item.id);applyProgression();paintParty();save();paint();message(item.name+' equipped.');},!!battle||away||inventory.equipped[id]===item.id]);if(away)rows.push('This companion is away.');}else if(item.kind==='consumable'){for(const id of partyRoster())buttons.push([NAMES[id]+' · '+hp[id]+'/'+STATS[id].hp,()=>usePotion(id),!!battle||potions<=0||hp[id]>=STATS[id].hp]);rows.push('Choose a companion to heal. Full-health companions do not consume a potion.');}else if(item.kind==='gear')rows.push('Worn by '+NAMES[item.owner]);else rows.push('Story item · Inspect only');buttons.push(['Back',()=>{view='inventory';paint();}]);entries(buttons);details(rows);}
+ function paintItem(){const item=itemList().find(i=>i.id===itemId);if(!item){view='inventory';paint();return;}$('pause-title').textContent=item.name;const buttons=[],rows=[item.description];if(item.kind==='weapon'){const id=item.owner,selected=Inventory.stats(Progression.stats(BASE_STATS[id],id,progression.levels[id]),{equipped:{[id]:item.id}},id,quest),current=Inventory.weapon(inventory,id);rows.push(NAMES[id]+' · Hit D20'+signed(selected.atk),'Damage '+rollSummary(selected.dmg)+(selected.frostDice?' + 1D6 frost':''),'Equipped: '+current.name+' · '+rollSummary(STATS[id].dmg)+(STATS[id].frostDice?' + 1D6 frost':''));if(id==='freya')rows.push('Challenge uses the equipped blade’s damage die.');const away=!partyRoster().includes(id);buttons.push([inventory.equipped[id]===item.id?'Equipped':'Equip · '+NAMES[id],()=>{if(battle||!partyRoster().includes(id))return;inventory=Inventory.equip(inventory,quest,id,item.id);applyProgression();paintParty();save();paint();message(item.name+' equipped.');},!!battle||away||inventory.equipped[id]===item.id]);if(away)rows.push('This companion is away.');}else if(item.kind==='consumable'){for(const id of partyRoster())buttons.push([NAMES[id]+' · '+hp[id]+'/'+STATS[id].hp,()=>usePotion(id),!!battle||potions<=0||hp[id]>=STATS[id].hp]);rows.push('Choose a companion to heal. Full-health companions do not consume a potion.');}else if(item.kind==='gear')rows.push('Worn by '+NAMES[item.owner]);else rows.push('Story item · Inspect only');buttons.push(['Back',()=>{view='inventory';paint();}]);entries(buttons);details(rows);}
  async function usePotion(id){if(itemBusy||battle||!open||potions<=0||!partyRoster().includes(id)||hp[id]>=STATS[id].hp)return;itemBusy=true;$('pause-options').querySelectorAll('button').forEach(b=>b.disabled=true);message('Uncorking a healing potion…');document.body.classList.add('inventory-roll');try{const before=hp[id],value=await damage([2,4,2],NAMES[id]+' · Healing potion');hp[id]=Math.min(STATS[id].hp,before+value);potions--;paintParty();save();paint();message(NAMES[id]+' healed '+(hp[id]-before)+' HP · '+potions+'/2 potions remain.');}catch(error){if(error!==CANCEL)message('The potion could not be used.');}finally{itemBusy=false;$('dice-panel').hidden=true;document.body.classList.remove('inventory-roll');}}
  function paint(){ $('pause-plan-map').hidden=true;$('pause-panel').dataset.view=view;$('pause-panel').hidden=false;$('pause-title').textContent='Pause';message(navigationHint());if(view==='character'){paintCharacter();return;}if(view==='inventory'){paintInventory();return;}if(view==='item'){paintItem();return;}
  if(view==='plan-map'){paintPlanMap();return;}
@@ -46,7 +71,7 @@ window.Handheld=(()=>{
   details(summary.split('\n\n'));
   return;
  }
- if(view==='home'){entries([['Resume',close],['Party & equipment',()=>{view='character';member=Math.max(0,CORE.indexOf(lead));paint();}],['Inventory',()=>{view='inventory';page=0;paint();}],[battle?'Combat help':'Current quest',()=>{view=battle?'combat-help':'quest';paint();}],['Progression',()=>{view='progression';historyPage=0;paint();}],['Save game',()=>{slotMode='save';view='slots';paint();},!!battle],['Load game',()=>{slotMode='load';view='slots';paint();},!!battle],['Export save',()=>{save();$('save-export').click();message('Save exported.');},!!battle],['Import save',()=>{close();$('save-import').click();},!!battle],['Audio',()=>{view='audio';paint();}],['Controls',()=>{view='controls';paint();}],['Title screen',()=>{save();close();reset();TitleScreen.show();},!!battle]]);}
+ if(view==='home'){entries([['Resume',close],['Party & equipment',()=>{view='character';member=activeMember();paint();}],['Inventory',()=>{view='inventory';page=0;paint();}],[battle?'Combat help':'Current quest',()=>{view=battle?'combat-help':'quest';paint();}],['Progression',()=>{view='progression';historyPage=0;paint();}],['Save game',()=>{slotMode='save';view='slots';paint();},!!battle],['Load game',()=>{slotMode='load';view='slots';paint();},!!battle],['Export save',()=>{SaveFiles.exportSave();message($('save-file-status').textContent);},!!battle],['Import save',()=>{close();$('save-import').click();},!!battle],['Audio',()=>{view='audio';paint();}],['Controls',()=>{view='controls';paint();}],['Title screen',()=>{save();close();reset();TitleScreen.show();},!!battle]]);}
  else if(view==='progression'){
  const rows=Progression.history(quest,progression),pages=Math.max(1,Math.ceil(rows.length/4));historyPage=Math.max(0,Math.min(historyPage,pages-1));
  $('pause-title').textContent='Campaign progression · '+(historyPage+1)+'/'+pages;
@@ -54,7 +79,28 @@ window.Handheld=(()=>{
  entries([['Previous',()=>turn(-1),historyPage===0],['Next',()=>turn(1),historyPage===pages-1],['Back',()=>{view='home';paint();}]]);
  details(rows.slice(historyPage*4,historyPage*4+4));message(navigationHint());
  }
- else if(view==='slots'){ $('pause-title').textContent=slotMode==='save'?'Save game':'Load game';const items=[];for(let i=1;i<=4;i++){let data=null;try{data=SaveFiles.decode(localStorage.getItem(slots+i)||'');}catch{}items.push(['Slot '+i+' · '+(data?scenes[data.scene].name:'Empty'),()=>{if(slotMode==='save'){save();localStorage.setItem(slots+i,localStorage.getItem(SAVE));paint();message('Saved to slot '+i+'.');}else{const raw=localStorage.getItem(slots+i);SaveFiles.decode(raw);close();localStorage.setItem(SAVE,raw);reset(true);}},slotMode==='load'&&!data]);}items.push(['Back',()=>{view='home';paint();}]);entries(items);}
+ else if(view==='slots'){
+  const saving=slotMode==='save';
+  $('pause-title').textContent=saving?'Save game':'Load game';
+  const items=[1,2,3,4].map(n=>{
+   const slot=SaveFiles.slotInfo(n);
+   return [slot.label,()=>{
+    if(saving&&slot.raw===null){void commitSlot(slot);return;}
+    slotReview=slot;
+    view='slot-confirm';
+    paint();
+   },slot.raw===undefined||!saving&&!slot.data];
+  });
+  entries([...items,['Back',()=>{view='home';paint();}]]);
+  if(items.every(item=>item[2])&&saving)message('Browser storage unavailable. Export your save before closing.');
+ }
+ else if(view==='slot-confirm'){
+  const saving=slotMode==='save';
+  $('pause-title').textContent=(saving?'Replace':'Load')+' slot '+slotReview.n+'?';
+  entries([['Cancel',()=>{view='slots';paint();}],
+   [saving?'Replace save':'Load game',()=>commitSlot(slotReview)]]);
+  details([...slotSummary(slotReview.data),saving?'This will replace the save in this slot.':'This will replace the current checkpoint.']);
+ }
  else if(view==='combat-command'){
  const command=selectedCombatCommand();
  $('pause-title').textContent=command?.heading||'Combat command';
@@ -79,6 +125,18 @@ window.Handheld=(()=>{
  }
  else if(view==='audio'){const s=GameAudio.settings();$('pause-title').textContent='Audio';entries([['Music · '+s.music+'%',()=>{GameAudio.change('music');paint();$('pause-options').children[0].focus();}],['Effects · '+s.effects+'%',()=>{GameAudio.change('effects');paint();$('pause-options').children[1].focus();}],['Sound · '+(s.muted?'Muted':'On'),()=>{GameAudio.change('muted');paint();$('pause-options').children[2].focus();}],['Back',()=>{view='home';paint();}]]);details(['Select a volume to cycle 0 / 25 / 50 / 75 / 100%.','The opening has its own score through the Silver Star fight.']);}
  else{ $('pause-title').textContent='Controls';entries([['Back',()=>{view='home';paint();}]]);$('pause-details').hidden=false;$('pause-details').replaceChildren(...GameInput.controls().map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));}
+ }
+ async function commitSlot(slot){
+  try{
+   if(slotMode==='load'){await SaveFiles.loadSlot(slot.n,slot);return;}
+   SaveFiles.saveSlot(slot.n,slot);
+   view='slots';paint();
+   $('pause-options').children[slot.n-1].focus({preventScroll:true});
+   message('Saved to slot '+slot.n+'.');
+  }catch(error){
+   view='slots';paint();
+   message(error.message);
+  }
  }
  function paintPlanningMaps(){
   $('pause-title').textContent='Tathlum planning maps';
@@ -152,9 +210,9 @@ window.Handheld=(()=>{
    if(hasPlanStops())inspectPlanStop();else togglePlanPaths();
   }else if(!e.repeat&&e.key.toLowerCase()==='i')togglePlanPaths();
  }
- function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||view==='combat-command'&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&back(e.key))return true;if(back(e.key)){if(view==='home'||view==='combat-command')close();else{view=({item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){member=(member+(d==='left'?-1:1)+CORE.length)%CORE.length;paintCharacter();}else if(confirm(e.key)){view='home';paint();}return true;}if(d)navigate([...$('pause-options').querySelectorAll('button')],view==='progression'?(d==='left'||d==='up'?'up':'down'):d,view==='progression'?1:2);else if(confirm(e.key))document.activeElement?.click();return true;}
+ function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||view==='combat-command'&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&back(e.key))return true;if(back(e.key)){if(view==='home'||view==='combat-command')close();else{view=({'slot-confirm':'slots',item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){const count=partyMembers().length;member=(member+(d==='left'?-1:1)+count)%count;paintCharacter();}else if(confirm(e.key)){view='home';paint();}return true;}if(DIR[d])navigate([...$('pause-options').querySelectorAll('button')],view==='progression'||view==='slot-confirm'?(d==='left'||d==='up'?'up':'down'):d,view==='progression'||view==='slot-confirm'?1:2);else if(confirm(e.key))document.activeElement?.click();return true;}
  function dialogKey(e){if(!dialogOpen)return false;const d=KEY[e.key],buttons=[...$('choices').querySelectorAll('button')];if(d){e.preventDefault();const columns=buttons.length<=2&&(d==='up'||d==='down')?1:2;navigate(buttons,d,columns);return true;}if(confirm(e.key)){e.preventDefault();if(!e.repeat){if(buttons.length){(buttons.includes(document.activeElement)?document.activeElement:buttons[0])?.click();}else $('close').click();}return true;}if(back(e.key)){e.preventDefault();if(!buttons.length)$('close').click();return true;}return false;}
  function importKey(e){if(!$('save-import-dialog').open)return false;const d=KEY[e.key];if(d){e.preventDefault();navigate([$ ('import-confirm'),$('import-cancel')],d);}else if(confirm(e.key)){e.preventDefault();if(!e.repeat)(['import-confirm','import-cancel'].includes(document.activeElement.id)?document.activeElement:$('import-confirm')).click();}else if(back(e.key)){e.preventDefault();$('import-cancel').click();}return true;}
- function install(){ $('pause-toggle').onclick=show;}
+ function install(){ $('pause-toggle').onclick=()=>show();}
  return {install,show,close,key,dialogKey,importKey,navigate,isOpen:()=>open,time:t=>open?frozen:t};
 })();

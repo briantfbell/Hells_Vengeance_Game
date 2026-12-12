@@ -28,18 +28,39 @@ const TitleScreen=(()=>{
   for(const [label,act,disabled=false] of rows){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',label);b.title=label;b.disabled=disabled;b.onclick=()=>{GameAudio.effect('confirm');act();if(mode==='settings')box.querySelectorAll('button')[rows.findIndex(row=>row[0]===label)]?.focus();};box.append(b);}
   box.querySelector('button:not(:disabled)')?.focus();
  }
- function slot(n){try{return SaveFiles.decode(localStorage.getItem(SAVE+'-slot-'+n)||'');}catch{return null;}}
+ function review(title,summary,label,action,backTo){
+  mode=backTo==='load'?'slot-confirm':'new-confirm';
+  panel().dataset.view=mode;
+  $('title-menu-heading').textContent=title;
+  $('title-detail').hidden=false;
+  $('title-detail').textContent=summary.join('\n');
+  buttons([['Cancel',()=>paint(backTo)],[label,action]]);
+ }
+ function newGame(){
+  const select=()=>{hide();reset();selection=true;};
+  const data=readSave();
+  if(!data){select();return;}
+  review('Start a new game?',[...slotSummary(data),'Your current checkpoint will move to Restore previous save.'],'Choose character',select,'main');
+ }
  function paint(view){
   mode=view==='main'?'menu':view;panel().dataset.view=view;panel().classList.add('menu-open');$('title-push').hidden=true;$('title-menu').hidden=false;
   $('title-menu-heading').textContent={main:'Main menu',load:'Load game',settings:'Settings',controls:'Controls'}[view];
   $('title-detail').hidden=true;
   if(view==='main')buttons([
-   ['Continue',()=>reset(true),!readSave()],['New game',()=>{hide();reset();selection=true;}],
+   ['Continue',()=>reset(true),!readSave()],['New game',newGame],
    ['Load game',()=>paint('load')],['Settings',()=>paint('settings')]
   ]);
   if(view==='load')buttons([
    ['Latest checkpoint',()=>reset(true),!readSave()],
-   ...[1,2,3,4].map(n=>{const s=slot(n);return ['Slot '+n+(s?' · '+(scenes[s.scene]?.name||s.scene):' · Empty'),()=>{localStorage.setItem(SAVE,JSON.stringify(s));reset(true);},!s];}),
+   ...[1,2,3,4].map(n=>{
+    const slot=SaveFiles.slotInfo(n);
+    return [slot.label,()=>review('Load slot '+n+'?',
+     [...slotSummary(slot.data),'This will replace your current checkpoint.'],'Load game',
+     async()=>{
+      try{await SaveFiles.loadSlot(n,slot);}
+      catch(error){$('title-detail').hidden=false;$('title-detail').textContent=error.message;}
+     },'load'),!slot.data];
+   }),
    ['Import save',()=>$('save-import').click()],['Back',()=>paint('main')]
   ]);
   if(view==='settings'){
@@ -59,7 +80,7 @@ const TitleScreen=(()=>{
   if(!mode)return false;
   const d=KEY[e.key];
   if(confirm(e.key)&&!(e.key.toLowerCase()==='a'&&mode!=='prompt')){e.preventDefault();if(!e.repeat)(mode==='prompt'?$('title-push'):document.activeElement.closest('#title-options button'))?.click();}
-  else if(back(e.key)){e.preventDefault();if(!e.repeat){if(mode==='menu')show();else if(mode!=='prompt')paint(mode==='controls'?'settings':'main');}}
+  else if(back(e.key)){e.preventDefault();if(!e.repeat){if(mode==='menu')show();else if(mode!=='prompt')paint(mode==='controls'?'settings':mode==='slot-confirm'?'load':'main');}}
   else if(d||e.key==='Tab'){e.preventDefault();if(mode!=='prompt')Handheld.navigate([...$('title-options').querySelectorAll('button')],e.key==='Tab'?(e.shiftKey?'up':'down'):d,1);}
   return true;
  }

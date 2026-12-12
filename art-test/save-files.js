@@ -513,10 +513,118 @@ window.SaveFiles=(()=>{
  function decode(text){if(text.length>131072)throw Error('Save file is too large.');let value;try{value=JSON.parse(text);}catch{throw Error('This file is not valid JSON.');}if(value?.format==='hells-bubbies-save'){if(value.formatVersion!==1)throw Error('Unsupported save-file version.');return validate(value.checkpoint);}return validate(value);}
  function encode(checkpoint){return JSON.stringify({format:'hells-bubbies-save',formatVersion:1,exportedAt:new Date().toISOString(),checkpoint:validate(checkpoint)},null,2);}
  function message(text){document.getElementById('save-file-status').textContent=text;}
- function exportSave(){try{if(cfg.safeToCapture())cfg.capture();const checkpoint=cfg.read();if(!checkpoint)throw Error('Start a game and reach a checkpoint before exporting.');const blob=new Blob([encode(checkpoint)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hells-bubbies-'+checkpoint.scene+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Save exported. Import this file on your other device.');}catch(e){message(e.message);}}
+ // A denied or full storage area must not stop play or make Retry and Export
+ // silently pick an older checkpoint. Only the latest autosave lives in memory.
+ let temporary=null;
+ const warning='Browser storage unavailable. Export before closing or reloading this tab.';
+ function checkpoint(data){
+  const raw=JSON.stringify(data);
+  try{localStorage.setItem(cfg.key,raw);}
+  catch{
+   temporary=raw;
+   message(warning);
+   return false;
+  }
+  if(temporary&&document.getElementById('save-file-status').textContent===warning)message('');
+  temporary=null;
+  return true;
+ }
+ function latest(){
+  try{
+   const raw=temporary??localStorage.getItem(cfg.key);
+   return raw?decode(raw):null;
+  }catch{return null;}
+ }
+ function hasBackup(key){
+  try{return !!localStorage.getItem(key);}catch{return false;}
+ }
+ function slotInfo(n){
+  if(!Number.isInteger(n)||n<1||n>4)throw Error('Invalid slot number.');
+  let raw,data=null;
+  try{raw=localStorage.getItem(cfg.key+'-slot-'+n);}catch{}
+  if(raw!=null)try{data=decode(raw);}catch{}
+  const status=raw===undefined?'Storage unavailable':raw===null?'Empty':data?cfg.scenes[data.scene].name:'Unreadable';
+  return {n,raw,data,label:'Slot '+n+' · '+status};
+ }
+ function readSlot(n){return slotInfo(n).data;}
+ function reviewedSlot(n,review){
+  const slot=slotInfo(n);
+  if(review&&slot.raw!==review.raw)throw Error('Slot changed. Open it again to review.');
+  return slot;
+ }
+ function saveSlot(n,review){
+  if(!cfg.safeToCapture())throw Error('Finish the current scene before saving.');
+  reviewedSlot(n,review);
+  if(!cfg.capture())throw Error(warning);
+  const data=latest();
+  if(!data)throw Error('Checkpoint unavailable. Slot unchanged.');
+  try{localStorage.setItem(cfg.key+'-slot-'+n,JSON.stringify(data));}
+  catch{throw Error('Could not write slot '+n+'. Check browser storage or export your save.');}
+ }
+ async function loadSlot(n,review){
+  const {data}=reviewedSlot(n,review);
+  if(!data)throw Error('Slot '+n+' is unavailable.');
+  await activate(data);
+ }
+ // Preload the destination before replacing progress. A failed chapter download
+ // must leave both the current checkpoint and the recovery copy intact.
+ async function activate(data,{backup,keepExisting=false}={}){
+  if(!cfg.canImport())throw Error('Finish the current scene before loading.');
+  data=validate(data);
+  if(!await cfg.prepare(data))throw Error('Campaign artwork unavailable. Checkpoint unchanged.');
+  if(!cfg.canImport())throw Error('Finish the current scene before loading.');
+  let priorBackup,changed=false;
+  try{
+   if(backup){
+    priorBackup=localStorage.getItem(backup);
+    const current=temporary??localStorage.getItem(cfg.key);
+    if(current&&!(keepExisting&&priorBackup)){
+     localStorage.setItem(backup,current);
+     changed=true;
+    }
+   }
+   localStorage.setItem(cfg.key,JSON.stringify(data));
+  }catch{
+   if(changed)try{
+    if(priorBackup===null)localStorage.removeItem(backup);
+    else localStorage.setItem(backup,priorBackup);
+   }catch{
+    throw Error('Browser storage unavailable. Check the recovery copy before retrying.');
+   }
+   throw Error('Could not update the checkpoint. Check browser storage.');
+  }
+  temporary=null;
+  cfg.resume();
+ }
+ function exportSave(){try{if(cfg.safeToCapture())cfg.capture();const checkpoint=latest();if(!checkpoint)throw Error('Start a game and reach a checkpoint before exporting.');const blob=new Blob([encode(checkpoint)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hells-bubbies-'+checkpoint.scene+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Save exported. Import this file on your other device.');}catch(e){message(e.message);}}
  async function preview(file){pending=null;try{if(!cfg.canImport())throw Error('Finish the current conversation or fight before importing.');if(!file) return;if(file.size>131072)throw Error('Save file is too large.');pending=decode(await file.text());if(!cfg.canImport())throw Error('Finish the current conversation or fight before importing.');const roster=pending.quest.activeRoster||(pending.quest.guapoAway?cfg.core.filter(id=>id!=='guapo'&&(id!=='reese'||pending.quest.reeseJoined)):cfg.core.filter(id=>id!=='reese'||pending.quest.reeseJoined));document.getElementById('import-summary').textContent=cfg.names[pending.lead]+' · '+cfg.scenes[pending.scene].name+' · '+roster.length+' companions · Lv '+pending.progression.levels[pending.lead]+' · '+pending.potions+'/2 potions. Importing replaces this browser’s current checkpoint.';document.getElementById('save-import-dialog').showModal();}catch(e){pending=null;message('Import failed: '+e.message);}finally{document.getElementById('save-import-file').value='';}}
- function confirm(){if(!pending)return;try{if(!cfg.canImport())throw Error('The game is busy. Finish the current scene first.');const previous=localStorage.getItem(cfg.key);if(previous)localStorage.setItem(cfg.key+'-before-import',previous);localStorage.setItem(cfg.key,JSON.stringify(pending));document.getElementById('save-import-dialog').close();pending=null;cfg.resume();message('Save imported.'+(previous?' Your previous checkpoint is available with Restore previous save.':''));document.getElementById('save-restore').hidden=!previous;}catch(e){message('Import failed: '+e.message);}}
- function restore(){try{if(!cfg.canImport())throw Error('Finish the current scene before restoring.');const raw=localStorage.getItem(cfg.key+'-before-import');if(!raw)throw Error('No previous checkpoint is available.');const previous=decode(raw),current=localStorage.getItem(cfg.key);if(current)localStorage.setItem(cfg.key+'-before-import',current);localStorage.setItem(cfg.key,JSON.stringify(previous));cfg.resume();message('Previous checkpoint restored.');}catch(e){message(e.message);}}
- function install(config){cfg=config;document.getElementById('save-export').onclick=exportSave;document.getElementById('save-import').onclick=()=>{if(!cfg.canImport())return message('Finish the current conversation or fight before importing.');document.getElementById('save-import-file').click();};document.getElementById('intro-import').onclick=()=>document.getElementById('save-import').click();document.getElementById('save-import-file').onchange=e=>preview(e.target.files[0]);document.getElementById('import-confirm').onclick=confirm;document.getElementById('import-cancel').onclick=()=>{pending=null;document.getElementById('save-import-dialog').close();};document.getElementById('save-restore').onclick=restore;try{document.getElementById('save-restore').hidden=!localStorage.getItem(cfg.key+'-before-import');}catch{}}
- return {install,validate,decode,encode,preview,confirm,restore};
+ async function confirm(){
+  if(!pending)return;
+  const data=pending,backup=cfg.key+'-before-import';
+  pending=null;
+  document.getElementById('save-import-dialog').close();
+  try{
+   await activate(data,{backup});
+   const previous=hasBackup(backup);
+   document.getElementById('save-restore').hidden=!previous;
+   message('Save imported.'+(previous?' Your previous checkpoint is available with Restore previous save.':''));
+  }catch(error){message('Import failed: '+error.message);}
+ }
+ async function restore(){
+  try{
+   const backup=cfg.key+'-before-import',raw=localStorage.getItem(backup);
+   if(!raw)throw Error('No previous checkpoint is available.');
+   await activate(decode(raw),{backup});
+   message('Previous checkpoint restored.');
+  }catch(error){message(error.message);}
+ }
+ function install(config){cfg=config;document.getElementById('save-export').onclick=exportSave;document.getElementById('save-import').onclick=()=>{if(!cfg.canImport())return message('Finish the current conversation or fight before importing.');document.getElementById('save-import-file').click();};document.getElementById('intro-import').onclick=()=>document.getElementById('save-import').click();document.getElementById('save-import-file').onchange=e=>preview(e.target.files[0]);document.getElementById('import-confirm').onclick=confirm;document.getElementById('import-cancel').onclick=()=>{pending=null;document.getElementById('save-import-dialog').close();};document.getElementById('save-restore').onclick=restore;document.getElementById('save-restore').hidden=!hasBackup(cfg.key+'-before-import');}
+ return {install,validate,decode,encode,preview,confirm,restore,checkpoint,latest,hasBackup,activate,saveSlot,readSlot,slotInfo,loadSlot,exportSave};
 })();
+
+function slotSummary(data){
+ if(!data)return ['This save cannot be read.'];
+ const id=data.lead;
+ return [storySectionLabel(data.quest,data.scene),scenes[data.scene].name,
+  NAMES[id]+' · Lv '+data.progression.levels[id]+' · '+data.hp[id]+' HP · Potions '+data.potions+'/2'];
+}

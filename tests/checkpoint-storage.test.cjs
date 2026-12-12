@@ -1,0 +1,164 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const read=name=>fs.readFileSync(path.join(__dirname,'..','art-test',name),'utf8');
+
+function game(){
+ const values=new Map(),nodes={};
+ const storage={
+  getItem:key=>values.get(key)??null,
+  setItem:(key,value)=>values.set(key,value),
+  removeItem:key=>values.delete(key)
+ };
+ const w={localStorage:storage,document:{getElementById:id=>nodes[id]??={}},structuredClone};
+ w.window=w;
+ vm.createContext(w);
+ for(const name of ['progression.js','inventory.js','save-files.js'])vm.runInContext(read(name),w);
+ const engine=read('chapter-engine.js');
+ const config=vm.runInContext(engine.slice(engine.indexOf('const OPENING_ROSTER='),engine.indexOf('const SAVE='))+
+  '({core:CORE,scenes,stats:BASE_STATS,special:BASE_SPECIAL,names:NAMES})',w);
+ const files=w.SaveFiles;
+ let resumed=0;
+ Object.assign(config,{key:'current',prepare:async()=>true,canImport:()=>true,safeToCapture:()=>true,
+  capture:()=>files.checkpoint(data),resume:()=>resumed++});
+ files.install(config);
+ const data={
+  version:2,scene:'street',lead:'freya',position:{x:312,y:248},quest:{briefed:true},
+  progression:w.Progression.fresh(),potions:2,mendUses:2,
+  hp:Object.fromEntries(config.core.map(id=>[id,config.stats[id].hp])),
+  uses:Object.fromEntries(config.core.map(id=>[id,0]))
+ };
+ return {w,values,files,data,storage,config,nodes,resumed:()=>resumed};
+}
+
+test('storage denied on startup still allows a session checkpoint, retry and export',()=>{
+ const {w,files,config,data,nodes}=game();
+ Object.defineProperty(w,'localStorage',{get(){throw Error('Access denied');}});
+ files.install(config);
+ assert.equal(files.hasBackup('replay'),false);
+ assert.equal(files.latest(),null);
+ assert.equal(files.checkpoint(data),false);
+ data.potions=0;
+ assert.equal(files.decode(files.encode(files.latest())).potions,2);
+ assert.match(nodes['save-file-status'].textContent,/Export/);
+ assert.throws(()=>files.saveSlot(1),/storage unavailable/);
+});
+
+test('a rejected autosave never copies stale progress into a manual slot',()=>{
+ const {storage,files,data}=game(),write=storage.setItem;
+ files.saveSlot(1);
+ data.potions=1;
+ files.checkpoint(data);
+ storage.setItem=(key,value)=>{if(key==='current')throw Error('Full');write(key,value);};
+ data.potions=0;
+ assert.throws(()=>files.saveSlot(1),/storage unavailable/);
+ assert.equal(files.latest().potions,0);
+ assert.equal(files.readSlot(1).potions,2);
+ storage.setItem=write;
+ files.saveSlot(1);
+ assert.equal(files.readSlot(1).potions,0);
+ assert.equal(files.latest().potions,0);
+});
+
+test('failed artwork loads preserve the checkpoint, slot and restore copy',async()=>{
+ const {files,data,config,values,resumed}=game();
+ files.saveSlot(1);
+ data.potions=1;
+ files.checkpoint(data);
+ values.set('backup','previous');
+ const original=new Map(values);
+ config.prepare=async()=>false;
+ await assert.rejects(files.loadSlot(1),/artwork/);
+ await assert.rejects(files.activate(files.readSlot(1),{backup:'backup'}),/artwork/);
+ assert.deepEqual(values,original);
+ assert.equal(resumed(),0);
+ config.prepare=async()=>true;
+ await files.loadSlot(1);
+ assert.equal(files.latest().potions,2);
+ assert.equal(resumed(),1);
+});
+
+test('failed checkpoint replacement rolls back a backup write',async()=>{
+ const {files,data,values,storage,resumed}=game(),write=storage.setItem;
+ files.checkpoint(data);
+ storage.setItem=(key,value)=>{if(key==='current')throw Error('Full');write(key,value);};
+ for(const existing of [false,true]){
+  if(existing)values.set('backup','older');
+  const original=new Map(values);
+  await assert.rejects(files.activate({...data,potions:1},{backup:'backup'}),/browser storage/);
+  assert.deepEqual(values,original);
+  assert.equal(resumed(),0);
+ }
+});
+
+test('chained replays keep the initial checkpoint and restore swaps the import backup',async()=>{
+ const {files,data,values}=game();
+ files.checkpoint(data);
+ for(const potions of [1,0])await files.activate({...data,potions},{backup:'replay',keepExisting:true});
+ assert.equal(files.decode(values.get('replay')).potions,2);
+ assert.equal(files.latest().potions,0);
+ await files.activate({...data,potions:1},{backup:'current-before-import'});
+ await files.restore();
+ assert.equal(files.latest().potions,0);
+ await files.restore();
+ assert.equal(files.latest().potions,1);
+});
+
+test('a busy game refuses a slot without writing a checkpoint',async()=>{
+ const {config,files,values,resumed}=game();
+ files.saveSlot(2);
+ const original=new Map(values);
+ config.canImport=config.safeToCapture=()=>false;
+ assert.throws(()=>files.saveSlot(1),/Finish/);
+ await assert.rejects(files.loadSlot(2),/Finish/);
+ assert.deepEqual(values,original);
+ assert.equal(resumed(),0);
+});
+
+test('export downloads the latest session checkpoint even when persistent storage is denied',async()=>{
+ const {w,files,data,storage,nodes}=game();
+ files.checkpoint(data);data.potions=1;storage.setItem=()=>{throw Error('Access denied');};
+ let blob,clicked=false;
+ Object.assign(w,{Blob,URL:{createObjectURL:b=>{blob=b;return 'blob:test';},revokeObjectURL(){}},setTimeout:fn=>fn()});
+ w.document.createElement=()=>({click(){clicked=true;}});
+ files.exportSave();
+ assert.equal(clicked,true);
+ assert.equal(files.decode(await blob.text()).potions,1);
+ assert.match(nodes['save-file-status'].textContent,/exported/);
+});
+
+test('a slot changed after preview cannot be loaded or overwritten until reviewed again',async()=>{
+ const {files,data,values}=game();
+ files.saveSlot(1);
+ const review=files.slotInfo(1);
+ data.potions=1;
+ files.saveSlot(1);
+ const retained=new Map(values);
+ assert.throws(()=>files.saveSlot(1,review),/changed/i);
+ await assert.rejects(files.loadSlot(1,review),/changed/i);
+ assert.deepEqual(values,retained);
+});
+
+test('corrupt and blocked slots are distinguished from empty slots',()=>{
+ const {files,values,storage}=game();
+ values.set('current-slot-2','');
+ assert.match(files.slotInfo(1).label,/Empty/);
+ assert.match(files.slotInfo(2).label,/Unreadable/);
+ storage.getItem=()=>{throw Error('Access denied');};
+ assert.match(files.slotInfo(3).label,/Storage unavailable/);
+ for(const n of [0,5,1.5,'1'])assert.throws(()=>files.readSlot(n),/Invalid slot/);
+});
+
+test('sparse rows stay reachable with D-pad when the enabled buttons lie on opposite diagonals',()=>{
+ const {w}=game();
+ vm.runInContext(read('handheld-ui.js'),w);
+ for(let mask=1;mask<16;mask++){
+  const buttons=Array.from({length:5},(_,i)=>({disabled:i!==4&&!(mask&(1<<i)),focus(){w.document.activeElement=this;}}));
+  const enabled=buttons.filter(b=>!b.disabled);
+  const reachable=new Set([enabled[0]]);
+  for(const b of reachable)for(const dir of ['up','down','left','right']){
+   b.focus();w.Handheld.navigate(buttons,dir);reachable.add(w.document.activeElement);
+  }
+  assert.deepEqual(reachable,new Set(enabled),'Unreachable row for mask '+mask);
+ }
+});

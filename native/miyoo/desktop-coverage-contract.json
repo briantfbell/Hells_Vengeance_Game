@@ -194,12 +194,21 @@
         {
           "name": "SaveFiles",
           "exports": [
+            "activate",
+            "checkpoint",
             "confirm",
             "decode",
             "encode",
+            "exportSave",
+            "hasBackup",
             "install",
+            "latest",
+            "loadSlot",
             "preview",
+            "readSlot",
             "restore",
+            "saveSlot",
+            "slotInfo",
             "validate"
           ]
         }

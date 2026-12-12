@@ -103,7 +103,7 @@ function flash(target, value, color = "#f0d5a0") {
     until: clock + 0.85,
   });
 }
-// The shared combat engine stages actors in arena coordinates. Keep that
+// The native renderer stages actors in arena coordinates. Keep that
 // presentation separate from the native world grid and its follower trail.
 let nativeBattleFormation = null, nativeBattleMotionInstalled = false;
 function restoreNativeBattleFormation() {
@@ -132,6 +132,13 @@ function installNativeBattleMotion() {
         dir: unit.dir, anim: unit.anim,
       }))};
     }
+    // Preserve the native arena anchors without moving desktop world actors.
+    const places = [[312,280],[264,296],[360,296],[280,328],[344,328],[392,328]];
+    units.forEach((u,i) => {
+      [u.x,u.y] = places[i];
+      u.dir = "up";
+      u.step = null;
+    });
     return sourceStartBattle(...args);
   };
   nativeBattleMotionInstalled = true;
@@ -456,18 +463,14 @@ function visiblePoints(){
  const all=[...base,...(early?nativeCitizenPoints():[]),...PresentationPolish.captivePoints()];
  return all.filter((p,i)=>p&&all.findIndex(q=>q?.id===p.id)===i);
 }
-function nearPoint() {
+function nearPoint(x = units[0]?.step?.tx ?? units[0]?.x, y = units[0]?.step?.ty ?? units[0]?.y) {
   if (!units[0]) return null;
-  return visiblePoints()
-    .filter(
-      (p) =>
-        interactionDistance(units[0].x, units[0].y, p) < INTERACTION_RADIUS,
-    )
-    .sort(
-      (a, b) =>
-        interactionDistance(units[0].x, units[0].y, a) -
-        interactionDistance(units[0].x, units[0].y, b),
-    )[0];
+  let nearest = null, best = INTERACTION_RADIUS;
+  for (const p of visiblePoints()) {
+    const distance = interactionDistance(x, y, p);
+    if (distance < best) { nearest = p; best = distance; }
+  }
+  return nearest;
 }
 function interact() {
   if (taskBusy || dialog || journey || battle) return;
@@ -919,7 +922,7 @@ function readSave() {
 }
 function save(force = false) {
   restoreNativeBattleFormation();
-  if (!units.length || battle || dialog || journey || (!force && taskBusy))
+  if (mode !== "game" || !units.length || battle || dialog || journey || (!force && taskBusy))
     return false;
   const raw = JSON.stringify(capture());
   if (!validateSave(raw)) return false;
@@ -944,6 +947,9 @@ function resume() {
 }
 function applyCheckpoint(s) {
   epoch++;
+  held = 0;
+  keys.clear();
+  path = [];
   rollFx = null;
   floatingTexts = [];
   pending = pending.filter((p) => p.test);
@@ -1073,6 +1079,8 @@ function combatKey(b) {
 }
 function openOverlay(kind) {
   held = 0;
+  const step = units[0]?.step;
+  if (step) { delete step.turn; delete step.interaction; }
   overlay = { kind, index: 0, page: 0 };
 }
 function pauseRows() {
@@ -1102,8 +1110,13 @@ function startBoot() {
   overlay = null;
   held = 0;
 }
+let walkPriority = 0;
 function press(b) {
-  held |= 1 << b;
+  // A menu selection or held dialogue button must not carry into exploration.
+  if (mode === "game" && !overlay && !dialog && !journey && !battle && !taskBusy) {
+    held |= 1 << b;
+    if (b < 4) walkPriority = b;
+  }
   if (
     (b === 4 || b === 5) &&
     (!battle?.busy || overlay || dialog || journey || mode !== "game")
@@ -1159,7 +1172,7 @@ function press(b) {
       const index = o.index;
       if (index === 0) overlay = null;
       if (index === 1) {
-        notice = save(true)
+        notice = !taskBusy && save(true)
           ? "Checkpoint saved"
           : "Finish the scene or battle before saving";
         noticeUntil = wallClock + 4;
@@ -1271,7 +1284,11 @@ function press(b) {
   }
   if (taskBusy) return;
   if (b === 4) interact();
-  if (b < 4) beginWalkDirection(b);
+  if (b < 4) {
+    const step = units[0]?.step;
+    if (!step) beginWalkDirection(b);
+    else if (!step.interaction) step.turn = b;
+  }
 }
 function release(b) {
   held &= ~(1 << b);
@@ -1325,6 +1342,9 @@ function followerStep(from, to) {
     const n = trail[index - 1];
     if (Math.abs(n[0] - from.x) + Math.abs(n[1] - from.y) === 16) return n;
   }
+  // An NPC on a trail tile may move again. Do not search the entire map for
+  // a currently forbidden destination on every frame while the party waits.
+  if (!passable(...to)) return null;
   const start = [from.x, from.y],
     queue = [start],
     prev = new Map([[start.join(","), null]]);
@@ -1356,10 +1376,16 @@ function updateWalking(dt) {
   let remaining = dt;
   while (remaining > 1e-7) {
     if (!u.step) {
-      const d = [0, 1, 2, 3].find((n) => held & (1 << n));
-      if (d === undefined || !beginWalkDirection(d)) break;
+      if (!(held & 15)) break;
+      // Prefer the most recent direction and slide along a blocked edge.
+      if (!(held & (1 << walkPriority)) || !beginWalkDirection(walkPriority)) {
+        for (let d = 0; d < 4; d++) {
+          if (d !== walkPriority && (held & (1 << d)) && beginWalkDirection(d)) break;
+        }
+        if (!u.step) break;
+      }
     }
-    const requested = u.step.interaction,
+    const requested = u.step.interaction, turn = u.step.turn,
       spent = Math.min(remaining, (1 - u.step.p) / speed);
     const completed = advance(u, spent, speed);
     remaining -= spent;
@@ -1375,6 +1401,8 @@ function updateWalking(dt) {
         if (p) run(() => campaignInteraction(p));
         break;
       }
+      if (window.DinyarRecon?.canSensePostern()) break;
+      if (turn !== undefined) beginWalkDirection(turn);
     } else break;
   }
   for (let i = 1; i < units.length; i++) {

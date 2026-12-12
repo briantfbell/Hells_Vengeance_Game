@@ -47,3 +47,14 @@
 #journey-title{font-size:3.4cqw;line-height:1.2;margin:0 0 3cqw;color:#efcc8a}
 #journey-summary{width:100%;max-width:82cqw;font-size:2.35cqw;line-height:1.55;text-align:left;margin:0 0 3cqw;white-space:pre-line;color:#e5d6bb}
 #journey-continue{font-size:2.2cqw;padding:1.2cqw 5cqw;margin:0}
+
+/* Room for campaign names and both confirmation choices at 640 × 480. */
+#title-screen[data-view=load] #title-menu{left:5%;right:5%;top:42%;bottom:4%}
+#title-screen[data-view=load] #title-options button{padding:.25cqw 2cqw}
+#title-screen:is([data-view=slot-confirm],[data-view=new-confirm]) #title-menu{left:16%;right:16%;top:42%;bottom:4%}
+#title-screen:is([data-view=slot-confirm],[data-view=new-confirm]) #title-detail{text-align:center;font-size:2cqw;line-height:1.45}
+#pause-panel[data-view=slot-confirm] #pause-body{flex-direction:column;align-items:stretch;justify-content:center}
+#pause-panel[data-view=slot-confirm] #pause-details{order:-1;flex:none;font-size:2.25cqw;line-height:1.5;padding:2cqw;background:#37212b80;border-left:2px solid #a97748}
+#pause-panel[data-view=slot-confirm] #pause-details p:last-child{color:#edc383;margin-top:2cqw}
+/* Pause has its own feedback line below the controls. */
+.handheld-display body:has(#pause-panel:not([hidden])) #save-file-status:not(:empty){display:none}
