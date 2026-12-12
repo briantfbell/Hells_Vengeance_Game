@@ -266,6 +266,44 @@
     play('bell',91,.008,.2,.066,-2);
     play('drum',49,.03,.187,.17,-15);
     break;
+   case 'gate-draw':
+    // A narrowing ring over Arego's ash. Leave the last part of the
+    // dissolve quiet until the gate actually shuts.
+    play('surf',0,0,.65,.19);
+    play('air',0,.227,.39,.113);
+    play('pad',50,.004,.62,.081,-1);
+    for(const [p,t] of [[86,.034],[81,.102],[77,.175],[74,.228],[69,.307],[65,.385],[62,.442]]){
+     play('bell',p,t,.21,.047);
+     play('reed',p-12,t+.018,.19,.036,-.4);
+    }
+    break;
+   case 'gate-seal':
+    play('grain',0,0,.055,.071);
+    play('air',0,.012,.185,.155);
+    play('drum',50,.004,.312,.106,-12);
+    play('body',62,.018,.197,.108,-5);
+    play('bell',86,.009,.278,.054,-1);
+    play('bell',98,.026,.19,.022);
+    play('wood',62,.068,.07,.072);
+    play('bell',81,.073,.33,.045);
+    play('bell',86,.133,.3,.035);
+    break;
+   case 'fold':
+   case 'recall':{
+    // Corrine departs in a rising fifth. Jason's barge recall takes a
+    // slower, lower turn as the party's light reaches its brightest.
+    const recall=kind==='recall',step=recall?.061:.039;
+    const pitches=recall?[60,67,72,79,83,86,83,79]:[62,69,74,81,86,88,93,98];
+    play('surf',0,.006,recall?.642:.527,.139);
+    play('reed',pitches[0],.057,recall?.54:.443,.067,1);
+    play('air',0,recall?.353:.207,.232,.103);
+    pitches.forEach((p,i)=>{
+     const t=.044+step*i;
+     play('bell',p,t,.205,.069);
+     play('bell',p-12,t+.096,.109,.028);
+    });
+    break;
+   }
    case 'splash':
     // A short slosh against porcelain, then two drops at different pitches.
     play('surf',0,.055,.176,.116);

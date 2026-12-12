@@ -1033,7 +1033,7 @@ test('Corrine and Contessa negotiate before sealing the gate, then evacuate to H
  assert.equal(w.AregoExit.mapImage().sealed,true);
  await step('aregoEscape');
  assert.equal(w.scene,'egorian_hotel_barato');
- assert.deepEqual(audio,['spell','spell','spell']);
+ assert.deepEqual(audio,['gate-seal','fold'],'reduced motion keeps the final seal and escape without a wind-up or cancelled latch');
  await step('aregoHotelReports');
  assert.deepEqual(Array.from(w.AregoExit.roster()),['jamal','draymus','guapo','reese']);
  const arrival=sections.find(s=>s.id==='arego-barato');
@@ -1669,6 +1669,8 @@ test('the Bellflower barge starts with Draymus wounded and ends with Jason’s r
  w.reduce={matches:false};
  let now=0;
  w.performance.now=()=>now;
+ const sounds=[];
+ w.GameAudio={effect:kind=>sounds.push(kind)};
  vm.runInContext(read('bellflower-barge.js'),w);
  w.BellflowerBarge.install();
  const step=async id=>assert.equal(await w.BellflowerBarge.interact(id),true,id);
@@ -1700,7 +1702,9 @@ test('the Bellflower barge starts with Draymus wounded and ends with Jason’s r
  w.quest=capture().quest;
  assert.equal(w.BellflowerBarge.target().id,'bellflowerRecall');
  w.delay=async()=>assert.equal(w.scene,'egorian_bellflower_barge');
+ assert.deepEqual(sounds,[]);
  await step('bellflowerRecall');
+ assert.deepEqual(sounds,['recall']);
  assert(w.transcript.some(line=>line.name==='jason'&&line.text==='Kendrick Lamar!'));
  const saved=capture();
  assert.equal(saved.scene,'egorian_migos_hideaway');

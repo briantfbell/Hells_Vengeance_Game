@@ -58,16 +58,17 @@ window.AregoExit=(()=>{
  async function seal(){
   const token=epoch;
   sealStart={token,at:performance.now()};
-  GameAudio.effect('spell');
+  if(!reduce.matches)GameAudio.effect('gate-draw');
   await delay(reduce.matches?80:1050);
   if(epoch!==token)throw CANCEL;
   quest.aregoGateSealed=true;
+  GameAudio.effect('gate-seal');
   sealStart=null;
  }
  async function teleport(){
   const token=epoch;
   escapeStart={token,at:performance.now()};
-  GameAudio.effect('spell');
+  GameAudio.effect('fold');
   await delay(reduce.matches?80:570);
   if(epoch!==token)throw CANCEL;
   escapeStart=null;

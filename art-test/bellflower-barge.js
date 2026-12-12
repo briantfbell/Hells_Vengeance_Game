@@ -168,6 +168,7 @@ window.BellflowerBarge=(()=>{
     return true;
    case 'bellflowerRecall':
     await say('jason','Kendrick Lamar!');
+    GameAudio.effect(reduce.matches?'fold':'recall');
     await playCutaway('recall',1000);
     await journeyCard('Migos Street · Word of recall','Jason’s recall brings the company back to its Egorian hideaway. The Bellflower Network has freed many halflings, and the trap has failed.',()=>{
      quest.bellflowerBargeComplete=true;

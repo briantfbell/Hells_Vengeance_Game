@@ -203,3 +203,26 @@ test('interrupted music releases on the audio clock before its nodes disconnect'
   checkRelease(sources[2]);
   assert.ok(!sources[3].stopped);
 });
+
+test('portal sounds use the effects setting, respect mute and leave the score alone',()=>{
+  const {c,game,sources,unlock,advance}=browser(JSON.stringify({version:2,music:50,effects:25,muted:true}));
+  c.scene='arego_inferno_gate';
+  unlock();
+  advance(.25);
+  const scoreVoice=sources[0],names=['gate-draw','gate-seal','fold','recall'];
+  for(const kind of names)game.effect(kind);
+  assert.equal(sources.length,1);
+  game.change('muted');
+  for(const kind of names){
+    game.effect(kind);
+    const voice=sources.at(-1);
+    assert.deepEqual(voice.buffer.getChannelData(0),synth(effectPlan(kind)));
+    assert.equal(voice.bus.gain.value,.25);
+    assert.notEqual(voice.bus,scoreVoice.bus);
+  }
+  assert.equal(scoreVoice.bus.gain.value,.5);
+  for(let n=0;n<4;n++)game.change('effects');
+  assert.equal(game.settings().effects,0);
+  for(const kind of names)game.effect(kind);
+  assert.equal(sources.length,5);
+});
