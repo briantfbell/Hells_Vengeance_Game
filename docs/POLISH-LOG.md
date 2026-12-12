@@ -141,3 +141,12 @@ Work continues on [campaign-polish-v80](https://github.com/briantfbell/Hells_Ven
 3. Compare enemy impact text and Quick dice waits under full, reduced and normal settings. Verify long enemy sequences never lose their last hit or cover the result.
 4. Inspect gates, wagons, props and masks in the middle chapters for hidden faces. Compare the two renderers on the original maps.
 5. Recheck save recovery on the actual SD card, input, shutdown and resume, amplifier balance, frame timing and memory on a physical unit when accessible. Until then keep hardware performance claims out of the audit.
+
+### v81 candidate checks
+
+* `f81f44c` makes space on [crowded approaches](spacing-v81/README.md). An earlier trial obscured fewer actors but stranded companions behind corners. The final settings reduce heavy overlap from 95 to 34 figures and pass all 322 stops at two rates and the whole-tile tests on both editions.
+* `58d8f20` moves [Quick dice feedback](QUICK_DICE.md) to the impact frame with the same 384 rolls, 1,557 sounds, party HP and saves in the two-chapter comparison. The desktop enemy panel no longer covers the first two companions’ hit or miss text.
+* `0188478` exercises Main menu and a manual slot from a live mine battle, including verification of the preserved backup. The Windows SDL profiles also require the matching Reese portrait and the active roster on Pause.
+* `a95dcad` draws [the wagon, gates, market bays, standing stones and coffin](scenery-v81.png) before the cast. Across 2,073 sampled field states on 172 maps, 105 of 15,809 actor draws recovered visible pixels. Actor positions and game state matched.
+
+Next checks cover the v81 ARM workflow, an exact source and package comparison, and Reese’s position during the Chapter 15 muster. On earlier releases, use Continue before trying manual recovery if a menu still thinks a scene is busy.
