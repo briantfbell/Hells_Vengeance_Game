@@ -164,3 +164,29 @@ test('one actor lookup per formation search still allows a new blocker to stop a
  }+')()');
  assert.deepEqual([...stats],[1,1,true,true]);
 });
+
+test('six companions leave faces visible on the church, market and Belde approaches',async()=>{
+ for(const [checkpoint,events,point,leader] of [
+  ['6-v8',['churchArcRoad','missingRemains','followChurchTracks','breachChurch','entryFight','hallRoad'],'hallFight',[328,264]],
+  ['12-v14',['covertRoad','covertBrief','marketRoad'],'marketSurvey',[248,216]],
+  ['48-v50',[],'hinjiTavernDepart',[344,344]]
+ ]){
+  const a=createSession({primary:JSON.stringify(require('./fixtures/checkpoint-chapter'+checkpoint+'.json'))});
+  a.evaluate('resume()');
+  for(const id of events){
+   await a.run("chapterInteract('"+id+"')");
+   if(id==='entryFight')await a.run("chapterFight('church_entry')");
+  }
+  const before=a.files().primary;
+  await a.run("walkNear('"+point+"')");
+  const party=JSON.parse(a.evaluate('JSON.stringify(units.map(u=>[u.x,u.y]))'));
+  assert.equal(party.length,6);
+  assert.deepEqual(party[0],leader);
+  assert.equal(a.files().primary,before);
+  for(const [i,[x,y]] of party.entries())for(const [tx,ty] of party.slice(i+1)){
+   const dx=Math.abs(x-tx),dy=Math.abs(y-ty);
+   assert.ok(dx>=16||dy>=48,point+' stacked faces');
+   assert.ok(dx>=32||dy>=16,point+' touching shoulders');
+  }
+ }
+});

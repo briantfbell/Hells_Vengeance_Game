@@ -164,21 +164,30 @@ function walkingFormation(clear,worldPoint){
    const f=units[i],sx=f.step?.tx??f.x,sy=f.step?.ty??f.y;
    const [hx,hy]=worldPoint(trail[Math.min(i+offset+1,trail.length-1)]);
    let best=Infinity,pair;
-   const gap=Math.hypot(sx-tx,sy-ty);
+   // Within five tiles, companions can step to the side. Farther out,
+   // keep the original trail weights for catching up around walls.
+   const gap=Math.hypot(sx-tx,sy-ty),close=gap<=80;
    const catchup=gap>128?rejoin(sx,sy,feet,gap>160?18:10,offset):null;
    for(const [vx,vy] of choices){
     const a=sx+vx,b=sy+vy;
     if((vx||vy)&&!clear(a,b,feet))continue;
     const r=Math.abs(a-hx)+Math.abs(b-hy),range=Math.abs(a-tx)+Math.abs(b-ty);
-    let cost=r+range*.28+Math.max(0,r-64)*3+Math.max(0,range-80)*3;
+    let cost=r+range*.28+Math.max(0,r-64)*(close?1.5:3)+Math.max(0,range-64)*3;
+    if(close){
+     // Prefer companions on the flanks to walking out in front of the leader.
+     const ahead=((tx-ox)*(a-tx)+(ty-oy)*(b-ty))/16;
+     cost+=Math.max(0,ahead)*3;
+    }
     if(vx===tx-ox&&vy===ty-oy)cost-=23;
-    if(!vx&&!vy)cost-=6;
+    if(!vx&&!vy)cost-=close?10:6;
     if(a<20||a>620||b<56||b>384)cost+=16;
-    if(nearby.some(n=>Math.abs(a-n.x)<22&&Math.abs(b-n.y)<45))cost+=30;
+    if(close&&nearby.some(n=>Math.abs(a-n.x)<14&&Math.abs(b-n.y)<32))cost+=160;
+    else if(nearby.some(n=>Math.abs(a-n.x)<22&&Math.abs(b-n.y)<45))cost+=close?48:30;
     for(let j=0;j<taken.length;j++){
      const ex=Math.abs(taken[j][0]-a),ey=Math.abs(taken[j][1]-b);
      if(!ex&&!ey)cost+=800;
-     if(ex<32&&ey<52)cost+=(32-ex)*(52-ey)*.15;
+     // Two 55px figures in one column can hide a face even on separate tiles.
+     if(ex<32&&ey<52)cost+=(32-ex)*(52-ey)*(!close ? .15 : ex===0 ? .35 : .22);
      if(a===base[j][0]&&b===base[j][1]&&taken[j][0]===sx&&taken[j][1]===sy)cost+=70;
     }
     if(catchup&&catchup[0]===a&&catchup[1]===b)cost-=gap>160?300:150;
