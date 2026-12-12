@@ -61,21 +61,44 @@
   drum:[.002,6,.22,0], body:[.002,5,.32,.18], pad:[.19,.3,.13,.025],
   grain:[.002,6], wood:[.0008,6], surf:[.48,1.3], gust:[1.1,.8], air:[.035,2.1]
  };
+ // Keep the angle-addition oscillator in its own loop. A first battle can
+ // mix over a million pitched samples on the frame that starts its music.
+ function steadyTone(data,index,frames,rise,fall,factor,level,delta,h2,h3,h4,h5){
+  const count=data.length;
+  const cos=Math.cos(delta),sin=Math.sin(delta);
+  let x=0,y=1;
+  for(let i=0;i<frames;i++){
+   let wave=x+2*h2*x*y+h3*x*(3-4*x*x);
+   if(h5){
+    const square=x*x;
+    wave+=4*h4*x*y*(1-2*square)+h5*x*(5+square*(16*square-20));
+   }
+   const next=x*cos+y*sin;
+   y=y*cos-x*sin;
+   x=next;
+   data[index]+=wave*level*Math.min(1,i/rise,(frames-1-i)/fall);
+   if(++index===count)index=0;
+   level*=factor;
+  }
+ }
  function synth(notes,periodSamples){
   const count=periodSamples||Math.ceil(rate*Math.max(...notes.map(n=>n.when+n.duration)));
-  const data=new Float32Array(count);
+  return mix(new Float32Array(count),notes,!!periodSamples);
+ }
+ function mix(data,notes,loop){
+  const count=data.length;
   for(const {type,midi,when,duration,gain,slide=0} of notes){
    const [attack,decay,h2,h3,h4,h5]=instruments[type];
    const frames=Math.round(duration*rate), rise=Math.min(frames/2,attack*rate);
    const fall=Math.min(frames/3,rate*(decay<2?.31:.03)), factor=Math.exp(-decay/frames);
    let level=gain, index=Math.round(when*rate)%count, phase=0;
    let delta=2*Math.PI*440*2**((midi-69)/12)/rate;
+   if(loop&&h2!==undefined&&!slide){
+    steadyTone(data,index,frames,rise,fall,factor,level,delta,h2,h3,h4,h5);
+    continue;
+   }
+   // Slides and effects keep their original phase trajectory and envelope.
    const sweep=delta*(2**(slide/12)-1)/frames;
-   // Advance steady pitched music with the angle-addition formula. Slides
-   // and effects keep their original phase trajectory and envelope.
-   const steady=periodSamples&&h2!==undefined&&!slide;
-   const cos=steady?Math.cos(delta):0,sin=steady?Math.sin(delta):0;
-   let x=0,y=1;
    // Seed each gesture separately so an added note cannot change the others.
    let seed=0x1a54f5^index,fast=0,slow=0;
    const cutoff=type==='grain'||type==='wood'?.8:type==='air'?.32:type==='gust'?.05:.16;
@@ -91,15 +114,6 @@
       wave=wave*1.45+.37*Math.sin(phase)+.24*Math.sin(phase*1.56);
       phase+=delta;
      }
-    }else if(steady){
-     wave=x+2*h2*x*y+h3*x*(3-4*x*x);
-     if(h5){
-      const square=x*x;
-      wave+=4*h4*x*y*(1-2*square)+h5*x*(5+square*(16*square-20));
-     }
-     const next=x*cos+y*sin;
-     y=y*cos-x*sin;
-     x=next;
     }else{
      const x=Math.sin(phase);
      wave=x+h2*Math.sin(phase*2)+h3*x*(3-4*x*x);
@@ -650,7 +664,9 @@
    else{
     const plan=score(cue);
     if(cache.size===2)cache.delete(cache.keys().next().value);
-    audio=buffer(synth(plan.notes,plan.periodSamples));
+    // Mix straight into the new zeroed channel, avoiding a second full loop.
+    audio=context.createBuffer(1,plan.periodSamples,rate);
+    mix(audio.getChannelData(0),plan.notes,true);
    }
    cache.set(cue,audio);
    const source=context.createBufferSource(),gain=context.createGain();

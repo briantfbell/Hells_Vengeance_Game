@@ -77,6 +77,25 @@ test('music bridges the recorded opening and later scenes without doubling the o
   assert.equal(sources.at(-1).buffer.getChannelData(0).length,score('guapo_party_boat').periodSamples);
 });
 
+test('an uncached field and march fill the playback channels without allocating extra loop copies',()=>{
+  const {c,sources,unlock,advance}=browser();
+  // Count allocations in the game only. The fake AudioContext owns its own channel data.
+  const scratch=[];
+  c.Float32Array=function(length){scratch.push(length);return new Float32Array(length);};
+  c.scene='barrow_grove';
+  unlock();
+  c.battle={kind:'barrow_guardians'};
+  advance(.25);
+  for(const [i,cue] of ['woodland','combat-2'].entries()){
+    const {notes,periodSamples}=score(cue);
+    assert.deepEqual(sources[i].buffer.getChannelData(0),synth(notes,periodSamples),cue);
+    assert.ok(!scratch.includes(periodSamples),'extra temporary channel for '+cue);
+  }
+  c.battle=null;
+  advance(.25);
+  assert.equal(sources[2].buffer,sources[0].buffer,'the field is still cached');
+});
+
 test('city streets share a clock and the covenant returns after the battle',()=>{
   const {c,sources,unlock,advance}=browser();
   const checkCue=cue=>assert.equal(sources.at(-1).buffer.getChannelData(0).length,score(cue).periodSamples);
