@@ -963,7 +963,13 @@ function tryCheckpoint(force = false) {
 function save(force = false) { return tryCheckpoint(force) === true; }
 function leavePause(exit) {
   if (exit) Native.quit();
-  else { mode = "menu"; overlay = null; selection = 0; }
+  else {
+    // Abandon the scene just as on defeat. A stale dialogue or battle would
+    // otherwise block slot and previous-campaign loads from the main menu.
+    resetCampaignInteraction();
+    mode = "menu";
+    selection = 0;
+  }
 }
 function requestLeavePause(exit) {
   if (tryCheckpoint() === false) {
