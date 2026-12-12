@@ -21,7 +21,7 @@ test('the chapel cleric spends an even turn healing a living ally, and attacks i
  plan(1);
  assert.equal(await w.FastnessArc.enemySupport(enemy),false);
  plan(2);
- assert.match(w.EnemyTactics.preview(enemy,{}),/Mend if an ally is wounded/);
+ assert.match(w.EnemyTactics.preview(enemy,{freya:'Freya'}),/Mend if an ally is wounded, else Mace strike → Freya/);
  assert.equal(await w.FastnessArc.enemySupport(enemy),true);
  assert.equal(ally.hp,26);
  assert.equal(enemy.hp,24);
@@ -42,7 +42,7 @@ test('the warpriest can spend one even turn on a prayer after reaching half heal
  plan(1);
  assert.equal(await w.FastnessArc.enemySupport(enemy),false);
  plan(2);
- assert.match(w.EnemyTactics.preview(enemy,{}),/Battle prayer at half HP/);
+ assert.match(w.EnemyTactics.preview(enemy,{freya:'Freya'}),/Battle prayer at half HP or below, else Heavy hammer → Freya/);
  assert.equal(await w.FastnessArc.enemySupport(enemy),true);
  assert.equal(enemy.hp,30);
  enemy.hp=10;

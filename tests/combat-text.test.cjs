@@ -38,6 +38,30 @@ test('health numbers sit above the gauge and scripted conditions never reveal HP
  }
 });
 
+test('the Fastness forecast fits every target and preserves support and attack alternatives',()=>{
+ const w=fixture();
+ vm.runInContext(source.slice(source.indexOf('function compactForecast('),source.indexOf('function paintEnemyIntent(')),w);
+ for(const [id,name,shortName,action] of [['fastness_cleric','Chapel Cleric','Cleric','Mend'],['fastness_warpriest','Tower Warpriest','Warpriest','Pray']]){
+  for(const target of w.CORE){
+   const enemy={id,name,shortName,hp:20};
+   w.EnemyTactics.plan([enemy],[{id:target}],{[target]:20},w.STATS,2);
+   const line=w.compactForecast(enemy),victim=w.NAMES[target].replace('El Guapo','Guapo');
+   assert.ok(line.length<=28&&line.includes(shortName)&&line.includes(action)&&/hit|attack/.test(line)&&line.endsWith(victim),line);
+   enemy.actedRound=2;
+   assert.equal(w.compactForecast(enemy),shortName+' · Done this round');
+  }
+ }
+});
+
+test('Draymus command details distinguish his usual spell from the Armory spell',()=>{
+ const w=fixture();
+ assert.match(w.commandSummary('special','draymus'),/Chill Touch.*necromantic touch, no self-healing/);
+ w.SPECIAL.draymus.name='Shocking Grasp';
+ const detail=w.commandSummary('special','draymus');
+ assert.match(detail,/Shocking Grasp.*electricity through Spectral Hand/);
+ assert.doesNotMatch(detail,/necromantic/);
+});
+
 test('the longest targeted spell retains its victim in the intent column',()=>{
  const w=fixture();
  vm.runInContext(source.slice(source.indexOf('function compactForecast('),source.indexOf('function paintEnemyIntent(')),w);

@@ -96,6 +96,16 @@ window.EnemyTactics=(()=>{
  }
  const damage=(value,guard,armor=0)=>{const through=Math.max(0,value-armor);return guard&&through>0?Math.max(1,Math.floor(through/2)):through;};
  const compactMoves={'Shield-led strike':'Shield strike','Silent Vigil aimed shot':'Aimed shot'};
- const preview=(enemy,names,compact=false)=>enemy.intent?((compact&&enemy.shortName)||enemy.name)+' · '+(enemy.actedRound===enemy.intent.round?'Done this round':(enemy.intent.canMend?'Mend if an ally is wounded':enemy.intent.battlePrayer?(compact?'Prayer at half HP':'Battle prayer at half HP'):((compact&&compactMoves[enemy.intent.move])||enemy.intent.move)+' → '+names[enemy.intent.target])):'';
+ function preview(enemy,names,compact=false){
+  const intent=enemy.intent;
+  if(!intent)return '';
+  const label=((compact&&enemy.shortName)||enemy.name)+' · ';
+  if(enemy.actedRound===intent.round)return label+'Done this round';
+  const target=' → '+names[intent.target];
+  const attack=((compact&&compactMoves[intent.move])||intent.move)+target;
+  if(intent.canMend)return label+(compact?'Mend or attack'+target:'Mend if an ally is wounded, else '+attack);
+  if(intent.battlePrayer)return label+(compact?'Pray or attack'+target:'Battle prayer at half HP or below, else '+attack);
+  return label+attack;
+ }
  return {plan,defense,damage,preview};
 })();

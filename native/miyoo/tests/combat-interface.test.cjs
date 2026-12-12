@@ -8,6 +8,20 @@ function session(name='checkpoint-chapter6-v8.json',seed=48278){const a=createSe
 async function church(){const a=session();await a.run("(async()=>{for(const id of ['churchArcRoad','missingRemains','followChurchTracks','breachChurch','entryFight'])await chapterInteract(id);if(battle.reveal)await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'actual source party turn');})()");return a;}
 function trace(a,action,phase,hit=true,reduced=false){a.context.arrowCalls=[];a.evaluate(`Native.scope();globalThis.arrowSavedRandom=Math.random;Math.random=()=>{throw Error('Arrow consumed randomness');};reduce.matches=${reduced};globalThis.arrowHandled=NativeCombatUI.arrow({save(){arrowCalls.push(['save']);},restore(){arrowCalls.push(['restore']);},translate(...args){arrowCalls.push(['translate',...args]);},rotate(...args){arrowCalls.push(['rotate',...args]);},fillRect(...args){arrowCalls.push(['rect',this.fillStyle,...args]);}},${JSON.stringify({...action,hit})},${phase},{x:100,y:282,height:110},{x:320,y:160,height:110});Math.random=arrowSavedRandom;`);return value(a,'arrowCalls');}
 
+test('Fastness target selection and inspection include the possible attack victim before a support turn',async()=>{
+ const a=session('checkpoint-chapter14-v16.json');
+ await a.run("(async()=>{setScene('fastness_landing',328,216);startBattle(0,false,FastnessArc.encounter('fastness_landing'));beginInitiative();await key(4);await until(()=>!battle.busy&&!!activeUnit(),'landing party turn');for(let i=0;i<6&&battle.round===1;i++)await chooseAction('guard');check(battle.round===2,'warpriest second round');})()");
+ const target=a.evaluate('ascii(NAMES[battle.enemies[0].intent.target])'),before=a.evaluate('JSON.stringify(capture())');
+ await a.run('key(4)');
+ assert.equal(a.evaluate('battle.control.mode'),'enemy');
+ const hint=a.evaluate('NativeCombatUI.targetHint(battle.control)');
+ assert.ok(hint.includes('Pray or attack')&&hint.endsWith(target),hint);
+ await a.run('key(9)');
+ const plans=value(a,'NativeCombatUI.inspectionRows().map(row=>row.text)').join(' ');
+ assert.ok(plans.includes('Battle prayer at half HP or below, else Heavy hammer > '+target),plans);
+ assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+});
+
 test('actual combat D-pad follows two-column geometry and skips unavailable/missing cells without spending a turn',async()=>{
  const a=await church();assert.equal(a.evaluate('activeUnit().id'),'jamal');assert.equal(a.evaluate('battle.control.index'),0);const before=a.evaluate('JSON.stringify(capture())'),turn=a.evaluate('battle.turn');
  await a.run('key(1)');assert.equal(a.evaluate('battle.control.index'),2,'Down from Attack reaches Guard');await a.run('key(3)');assert.equal(a.evaluate('battle.control.index'),3,'Right stays on the same row');await a.run('key(0)');assert.equal(a.evaluate('battle.control.index'),1,'Up from Potion reaches Skill');await a.run('key(2)');assert.equal(a.evaluate('battle.control.index'),0,'Left reaches Attack');
