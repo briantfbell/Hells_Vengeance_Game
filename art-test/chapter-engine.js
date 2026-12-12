@@ -1128,7 +1128,18 @@ function paintCombatHistory(){if(!battle)return;const panel=$('combat-log');pane
 function log(text){if(!battle)return;$('battle-message').classList.remove('command-preview');if(battle.current)battle.recent.unshift(battle.current);battle.recent=battle.recent.slice(0,2);battle.current=text;showCombatMessage(text);paintCombatHistory();}
 function activeUnit(){if(!battle)return null;if(battle.scripted)return units.find(u=>u.id===battle.scriptActor);if(!battle.order)return units[battle.turn];const entry=battle.order[battle.turn];return entry?.side==='party'?Initiative.actor(entry,units,battle.enemies):null;}
 function livingEnemy(){return battle?.enemies.find(e=>e.hp>0);}
-function flash(target,value,color='#f0d5a0'){const position=battle?battlePosition(target):{x:target.x,y:target.y,height:55};fx.push({x:position.x,y:position.y-position.height+(battle?.enemies.includes(target)?24:0),text:String(value),color,life:.9});target.flash=.18;}
+function flash(target,value,color='#f0d5a0'){
+ const position=battle?battlePosition(target):{x:target.x,y:target.y,height:55};
+ let y=position.y-position.height+(battle?.enemies.includes(target)?24:0);
+ if(battle&&units.includes(target)&&!$('enemy-intents').hidden){
+  // A five-enemy panel can hide the left party members’ numbers. Allow
+  // for the widest MISS label, its stroke and the full 14 px of rise.
+  const panel=$('enemy-intents').getBoundingClientRect(),view=canvas.getBoundingClientRect();
+  if(view.width&&view.height&&position.x-28<(panel.right-view.left)*SCREEN.width/view.width&&
+     y-32<(panel.bottom-view.top)*SCREEN.height/view.height)y=position.y-18;
+ }
+ fx.push({x:position.x,y,text:String(value),color,life:.9});target.flash=.18;
+}
 function hitTarget(attacker,target,value){GameAudio.effect('hit');target.hp=Math.max(0,target.hp-value);attacker.lunge=.22;flash(target,'−'+value);return value;}
 function paintParty(){
  syncBattleView();
@@ -1463,30 +1474,42 @@ async function enemyStrike(enemy,token){
  if(!target||hp[target.id]<=0){log(enemy.name+' · Target down.');return;}
  if(target.ethereal){log(enemy.name+' cannot strike J’Mal while he is phased.');return;}
  await window.ChurchArc?.enemyPreparation?.(enemy);if(token!==epoch||!battle)return;
+ // The last roll decides the pace, even if the setting changed during the attack.
+ const quick=()=>battle.order?.[battle.turn]?.side==='enemy'&&!battle.scripted&&!battle.reveal&&Handheld.quickDice?.()&&!reduce.matches;
+ let atImpact=quick();
+ // At full motion the 600 ms strike has 228 ms of follow-through after
+ // contact. In Quick dice that doubles as the 220 ms result hold.
+ const strike=async(hit,line,impact)=>{
+  if(atImpact&&reduce.matches)atImpact=false;
+  const report=()=>{if(!hit)flash(target,'MISS','#bfc1d1');log(line);};
+  await animateAction(enemy,target,intent.effect||'attack',hit,()=>{
+   impact?.();if(atImpact)report();
+  });
+  if(!atImpact)report();
+ };
  const penalty=(battle.smoke?4:0)+(enemy.shaken?2:0),bonus=STATS[enemy.id].atk-penalty,ac=combatAC(target.id)+(target.guard?4:0),total=await rollDice(enemy.name+' · '+intent.move+' → '+NAMES[target.id],20,1,bonus,'AC '+ac),roll=total-bonus;
  if(token!==epoch||!battle)return;
  if(roll===20||roll!==1&&total>=ac){
+  atImpact=quick();
   const rolled=await damage(STATS[enemy.id].dmg,enemy.name+' · Damage');
   const raw=rolled+intent.extra;
   const armor=intent.physical===false?0:(STATS[target.id].physicalDR||0);
   const absorbed=Math.min(raw,armor);
   const value=EnemyTactics.damage(raw,target.guard,armor);
-  await animateAction(enemy,target,intent.effect||'attack',true,()=>{
+  const protection=[];
+  if(absorbed)protection.push('Zara Geitta −'+absorbed);
+  if(target.guard)protection.push('Guard −'+(raw-absorbed-value));
+  const line=[enemy.name+' · '+intent.move,NAMES[target.id]+': −'+value+' HP',protection.join(' · ')].filter(Boolean).join('\n');
+  await strike(true,line,()=>{
    hp[target.id]=Math.max(0,hp[target.id]-value);
    GameAudio.effect('hit');
    flash(target,'−'+value,'#ee9a88');
   });
-  const protection=[];
-  if(absorbed)protection.push('Zara Geitta −'+absorbed);
-  if(target.guard)protection.push('Guard −'+(raw-absorbed-value));
-  log([enemy.name+' · '+intent.move,NAMES[target.id]+': −'+value+' HP',protection.join(' · ')].filter(Boolean).join('\n'));
  }else{
-  await animateAction(enemy,target,intent.effect||'attack',false);
-  flash(target,'MISS','#bfc1d1');
-  log(enemy.name+' misses '+NAMES[target.id]+(target.guard?'’s guard.':'.'));
+  await strike(false,enemy.name+' misses '+NAMES[target.id]+(target.guard?'’s guard.':'.'));
  }
  paintParty();
- await delay(220);
+ if(!atImpact)await delay(220);
 }
 async function fail(text){await say('Defeat',text);const c=await say(null,'Return to the last checkpoint?',['[Retry the encounter]','[Restart the chapter]']);if(c===0)reset(true);else reset();}
 function stepUnit(u,gx,gy){if(!passable(gx,gy))return false;const tx=gx*T+8,ty=gy*T+8,dx=tx-u.x,dy=ty-u.y;u.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';u.step={sx:u.x,sy:u.y,tx,ty,p:0};return true;}

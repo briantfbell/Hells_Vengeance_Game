@@ -114,6 +114,30 @@ test('pause freezes an active roll, changing the option applies next roll, busy 
   })()`);
 });
 
+test('Quick dice reports each enemy hit or miss at contact for at least the original hold',async()=>{
+  for(const quickDice of ['false','true']){
+    const app=start({quickDice});
+    await enterMine(app);
+    await app.run(`(async()=>{
+      battle.turn=battle.order.findIndex(row=>row.side==='enemy');battle.busy=true;
+      const e=Initiative.actor(battle.order[battle.turn],units,battle.enemies);
+      const write=log;let reports=[];log=s=>{write(s);reports.push({s,at:clock,contact:!!battle.animation});};
+      for(const hit of [false,true]){
+        reports=[];Math.random=()=>hit ? .999 : 0;e.actedRound=0;
+        const target=units.find(u=>u.id===e.intent.target),before=hp[target.id];
+        await enemyStrike(e,epoch);
+        check(reports.length===1&&lastLog===reports[0].s,'one enemy result');
+        check(reports[0].contact===NativeStorageMenu.quickDice(),'only Quick dice moves the log to impact');
+        check(clock-reports[0].at>=.22&&clock-reports[0].at<.27,'full result window');
+        check((hp[target.id]<before)===hit,'HP matches contact');
+        check(!battle.animation&&battle.busy,'whole animation before input');
+        Port.render();
+      }
+    })()`);
+    assert.equal(app.evaluate('errors.length'),0);
+  }
+});
+
 test('the seeded two-chapter button replay keeps rolls, audio, HP and both saves identical', async () => {
   async function replay(quickDice) {
     const app=start({quickDice});

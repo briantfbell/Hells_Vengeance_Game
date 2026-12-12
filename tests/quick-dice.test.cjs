@@ -74,6 +74,53 @@ test('desktop only shortens the ordinary in-battle tumble and preserves the visi
   await ordinary(80,120);
 });
 
+test('Quick dice shows the hostile result at impact and keeps the full animation and result hold',async()=>{
+  const slice=(name,next)=>engine.slice(engine.indexOf(name),engine.indexOf(next,engine.indexOf(name)));
+  async function strike({quick=true,hit=true,reduced=false,toggleAt=0,scripted=false,prelude=false}={}){
+    const {page}=browser(new Map([[key,String(quick)]]));
+    let time=0,number=0;
+    const log=[],flash=[],sounds=[];
+    Object.assign(page,{
+      battle:{round:1,order:prelude?null:[{side:'enemy'}],turn:0,scripted},
+      units:[{id:'freya'}],hp:{freya:38},STATS:{freya:{},cultist:{atk:3,dmg:[1,6,0]}},
+      NAMES:{freya:'Freya'},combatAC:()=>17,EnemyTactics:{damage:raw=>raw},
+      performance:{now:()=>time},GameAudio:{effect:s=>sounds.push(s)},
+      paintParty(){},log:s=>log.push([time,s]),flash:(target,value)=>flash.push([time,value]),
+      dice:n=>n===20?(hit?20:1):4,
+      delay:async ms=>{
+        time+=ms;
+        if(++number===toggleAt)page.Handheld.toggleQuickDice();
+      }
+    });
+    page.reduce.matches=reduced;
+    vm.runInContext(slice('async function damage(','\n')+slice('async function animateAction(','function actionPose(')+slice('async function enemyStrike(','async function fail('),page);
+    await page.enemyStrike({id:'cultist',name:'Zealot',intent:{target:'freya',move:'Press',extra:0}},1);
+    assert.equal(page.battle.animation,null);
+    assert.equal(page.hp.freya,hit?34:38);
+    assert.equal(flash.length,1);assert.equal(log.length,1);
+    assert.equal(log[0][1],hit?'Zealot · Press\nFreya: −4 HP':'Zealot misses Freya.');
+    return {time,report:log[0][0],flash:flash[0][0],sounds};
+  }
+  for(const hit of [true,false]){
+    const normal=await strike({hit,quick:false}),fast=await strike({hit});
+    const rolls=hit?2:1;
+    assert.equal(normal.time,rolls*750+600+220);
+    assert.equal(normal.time-normal.report,220);
+    assert.equal(fast.time,rolls*630+600);
+    assert.equal(fast.report,rolls*630+372);
+    assert.equal(fast.flash,fast.report);
+    assert.equal(fast.time-fast.report,228);
+    assert.deepEqual(fast.sounds,normal.sounds);
+    assert.equal((await strike({hit,reduced:true})).time,rolls*200+120+220);
+    assert.deepEqual(await strike({hit,scripted:true}),normal);
+    assert.deepEqual(await strike({hit,prelude:true}),normal);
+  }
+  // Toggling while the d20 turns affects the damage roll. A change while
+  // the last die turns takes effect on the following roll.
+  assert.equal((await strike({toggleAt:1})).time,630+750+600+220);
+  assert.equal((await strike({toggleAt:3})).time,630+630+600);
+});
+
 test('restarting during a quick tumble cancels the pending result', async () => {
   const {page,events} = browser(new Map([[key,'true']]));
   const result = page.rollDice('Attack',20);

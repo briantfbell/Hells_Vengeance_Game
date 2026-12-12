@@ -250,7 +250,7 @@ window.Handheld=(()=>{
    [quickDiceLabel(),()=>change(3,toggleQuickDice)],
    ['Back',()=>{view='home';paint();}]
   ]);
-  details(['Select a volume to cycle 0 / 25 / 50 / 75 / 100%.','Quick dice speeds up combat rolls only.']);
+  details(['Select a volume to cycle 0 / 25 / 50 / 75 / 100%.','Quick dice shortens rolls and enemy turns.']);
  }
  else{ $('pause-title').textContent='Controls';entries([['Back',()=>{view='home';paint();}]]);$('pause-details').hidden=false;$('pause-details').replaceChildren(...GameInput.controls().map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));}
  }

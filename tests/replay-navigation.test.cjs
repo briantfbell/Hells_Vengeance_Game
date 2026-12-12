@@ -82,6 +82,28 @@ test('Pezzack keeps El Guapo in front for the authored ambush even with J’Mal 
  assert.deepEqual([...actual],['jamal','guapo','jamal']);
 });
 
+test('party hit and miss labels clear tall enemy intentions at each canvas scale',()=>{
+ const world=campaign(),$=world.document.getElementById;
+ const show=vm.runInContext("(i)=>{fx=[];flash(i<0?battle.enemies[0]:units[i],'MISS');return fx[0];}",world);
+ vm.runInContext("units=['jamal','jason','reese','draymus'].map(id=>({id}));battle={kind:'ilnius_archons',turn:0,order:[{side:'enemy'}],enemies:Array.from({length:5},()=>({id:'ilnius_archon_statue'}))};",world);
+ const panel=$('enemy-intents');
+ for(const scale of [.5,1,1.5]){
+  $('game').getBoundingClientRect=()=>({left:24,top:48,width:640*scale,height:480*scale});
+  panel.getBoundingClientRect=()=>({right:24+227*scale,bottom:48+211*scale});
+  panel.hidden=false;
+  for(const i of [0,1]){
+   const label=show(i);
+   assert.ok(label.y-32>=211&&label.y<322,'readable from contact to fade');
+   assert.equal(label.x,50+i*180);
+  }
+  assert.equal(show(2).y,214,'unobstructed third member keeps the original anchor');
+  assert.equal(show(-1).y,122,'enemy readout remains in place');
+  panel.hidden=true;assert.equal(show(0).y,214);
+  panel.hidden=false;panel.getBoundingClientRect=()=>({right:24+227*scale,bottom:48+158*scale});
+  assert.equal(show(0).y,214,'short panel leaves the original anchor clear');
+ }
+});
+
 test('field hints follow the actual interaction, device and menu state',()=>{
  const world=campaign(),$=world.document.getElementById;
  const apply=source=>vm.runInContext(source+';updateFieldHUD()',world);

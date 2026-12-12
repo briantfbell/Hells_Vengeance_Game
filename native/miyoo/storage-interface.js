@@ -280,7 +280,7 @@ window.NativeStorageMenu = (() => {
         if (i === o.index) { box(24, y - 3, 592, 32, UI.selected); box(24, y - 3, 3, 32, UI.border); }
         text(36, y + 3, label, UI.label); text(314, y + 3, value, UI.value);
       });
-      text(24, 358, o.index === 5 ? 'Quick dice speeds up combat rolls only.' : 'Preferences are separate from campaign saves.', UI.text);
+      text(24, 358, o.index === 5 ? 'Quick dice shortens rolls and enemy turns.' : 'Preferences are separate from campaign saves.', UI.text);
       text(24, 380, o.index === 5 ? 'Reduced motion takes priority.' : 'New Game preserves a separate previous campaign.', UI.text);
       text(24, 424, 'Up/Down: Choose  Left/Right/A: Change', UI.muted);
       text(24, 446, 'B/Y: Pause menu', UI.muted);

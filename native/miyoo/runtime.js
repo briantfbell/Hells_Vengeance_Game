@@ -83,7 +83,7 @@ const $ = (id) => {
 };
 const canvas = { focus() {} };
 const GameAudio = { effect: (kind) => Native.effect(kind) },
-  Handheld = { isOpen: () => !!overlay, time: t => t };
+  Handheld = { isOpen: () => !!overlay, time: t => t, quickDice: () => window.NativeStorageMenu?.quickDice?.() };
 window.ArmoryArc = { resolvePorchFlight() {},roster:()=>null,goal:()=>null,points:()=>null,npcs:()=>null,target:()=>null };
 function showCombatMessage(s) {
   lastLog = s;
