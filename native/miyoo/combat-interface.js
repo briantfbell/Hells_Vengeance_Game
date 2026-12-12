@@ -152,8 +152,11 @@ window.NativeCombatUI = (() => {
       const [hit,damage]=rules.split(' ');
       return uiTitle(name+'  /  Hit '+hit+'    Damage '+damage,53);
     }
-    if (action==='potion' || action==='mend')
-      return (action==='potion'?'Potion':'Mending')+'  /  '+rules;
+    if (action==='potion' || action==='mend') {
+      const label=action==='potion'?'Potion':'Mending', id=commandRecipient(action);
+      const who=id ? NAMES[id] : 'No eligible ally';
+      return label+'  /  '+rules+(battle.control?.mode==='commands'?'  /  '+who:'');
+    }
     return uiTitle(name + '  /  ' + rules, 53);
   }
 
@@ -162,15 +165,15 @@ window.NativeCombatUI = (() => {
     return uiTitle(info.note.replace(/^Plan · /,'Plan  /  '),53);
   }
 
-  function drawCues() {
+  function drawCues(target) {
     if (!battle || battle.reveal || battle.busy || taskBusy) return;
-    const c = battle.control, target = c?.mode === 'ally' ? units.find(u => u.id === battle.ally) : battle.enemies[battle.target];
-    if (target && target.opacity !== 0 && (units.includes(target) || target.hp > 0)) {
-      const down = units.includes(target) && hp[target.id] === 0;
+    const friendly=target && units.includes(target);
+    if (target && target.opacity !== 0 && (friendly || target.hp > 0)) {
+      const down = friendly && hp[target.id] === 0;
       const v = battlePosition(target), radius = down ? 43 : Math.min(45, Math.max(26, v.height * .3));
       const left = Math.max(8, v.x - radius), right = Math.min(632, v.x + radius), top = Math.max(64, v.y - (down ? 36 : v.height)), bottom = Math.min(274, v.y + 2);
       for (const [x, y, dx, dy] of [[left, top, 1, 1], [right, top, -1, 1], [left, bottom, 1, -1], [right, bottom, -1, -1]]) {
-        const color = c?.mode === 'ally' ? '#92e3c0' : UI.value;
+        const color = friendly ? '#92e3c0' : UI.value;
         line(x, y, x + dx * 8, y, '#1c1220', 4); line(x, y, x, y + dy * 8, '#1c1220', 4);
         line(x, y, x + dx * 8, y, color, 2); line(x, y, x, y + dy * 8, color, 2);
       }

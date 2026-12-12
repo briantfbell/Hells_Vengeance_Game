@@ -548,9 +548,9 @@ function enemyLabelLayouts(){
 
  return specs.map((s,i)=>{const p=best[i];return {side:true,x:p.x,y:p.y,w:p.w,h:p.h,name:s.name,fullName:s.fullName,values:s.values,bar:s.bar?{x:p.x,y:p.y+36,w:Math.min(84,p.w)}:null};});
 }
-function drawEnemyLabel(e,i,row){
- if(row.side){if(battle.target===i&&battle.control?.mode!=='ally')box(row.x-3,row.y-3,row.w+6,row.h+6,'#633b42');text(row.x,row.y,row.name,UI.label,'#140c14');row.values.forEach((value,n)=>text(row.x,row.y+20+n*20,value,UI.value,'#140c14'));if(row.bar)drawCombatHPBar(row.bar.x+row.bar.w/2,row.bar.y,row.bar.w,e.hp,e.max,false,!!e.resolve);}
- else {const suffix=row.values[0];if(battle.target===i&&battle.control?.mode!=='ally')box(row.x-3,32,row.w+6,25,'#633b42');text(row.x,36,row.name,UI.label,'#140c14');text(row.x+row.name.length*11,36,suffix,UI.value,'#140c14');if(row.bar)drawCombatHPBar(battlePosition(e).x,58,row.bar.w,e.hp,e.max,false,!!e.resolve);}
+function drawEnemyLabel(e,row,selected){
+ if(row.side){if(selected)box(row.x-3,row.y-3,row.w+6,row.h+6,'#633b42');text(row.x,row.y,row.name,UI.label,'#140c14');row.values.forEach((value,n)=>text(row.x,row.y+20+n*20,value,UI.value,'#140c14'));if(row.bar)drawCombatHPBar(row.bar.x+row.bar.w/2,row.bar.y,row.bar.w,e.hp,e.max,false,!!e.resolve);}
+ else {const suffix=row.values[0];if(selected)box(row.x-3,32,row.w+6,25,'#633b42');text(row.x,36,row.name,UI.label,'#140c14');text(row.x+row.name.length*11,36,suffix,UI.value,'#140c14');if(row.bar)drawCombatHPBar(battlePosition(e).x,58,row.bar.w,e.hp,e.max,false,!!e.resolve);}
 }
 function drawBattle() {
   Native.background("combat", 0);
@@ -568,10 +568,13 @@ function drawBattle() {
   const turn='ROUND '+battle.round+(battle.reveal?' INITIATIVE':actor?' '+ascii(NAMES[actor.id]):'');
   text(12,7,uiTitle(heading,34),UI.label);text(628-turn.length*11,7,turn,UI.value);
   NativeSpellEffects.combatGround(nativeCanvas(0),clock);
-  for(const enemy of battle.enemies)combatFooting(enemy,battlePosition(enemy),actor,nativeScenePixel);
-  for(const member of units)combatFooting(member,battlePosition(member),actor,nativeScenePixel);
+  const c=battle.control, rows=actor&&!battle.reveal&&!battle.busy&&!taskBusy?commands():[];
+  const command=rows[c?.index]?.[0];
+  const focus=taskBusy?null:combatFocus(actor,command);
+  for(const enemy of battle.enemies)combatFooting(enemy,battlePosition(enemy),actor,nativeScenePixel,focus);
+  for(const member of units)combatFooting(member,battlePosition(member),actor,nativeScenePixel,focus);
   const enemyLabels=battle.reveal?null:enemyLabelLayouts();
-  battle.enemies.forEach((e,i)=>{drawCombatActor(e);if(enemyLabels&&!enemyLabels[i].side)drawEnemyLabel(e,i,enemyLabels[i]);});
+  battle.enemies.forEach((e,i)=>{drawCombatActor(e);if(enemyLabels&&!enemyLabels[i].side)drawEnemyLabel(e,enemyLabels[i],focus===e);});
   for(const s of nativeStories){if(!s.api.drawSupport)continue;const g=nativeCanvas(0);if(s.api===window.IlniusFountain&&battle.blink){const enemy=battle.blink.attacker,v=battlePosition(enemy),index=battle.enemies.indexOf(enemy);g.translate(v.x-(275+index*80),v.y-180);}s.api.drawSupport(g,clock);}
   for(const [x,y,label]of NATIVE_ART.supportLabels?.[battle.kind]||[])text(x,y,label);
   units.forEach((u) => {
@@ -588,9 +591,9 @@ function drawBattle() {
     if(!status)drawCombatHPBar(v.x,329,86,hp[u.id],STATS[u.id].hp,true);
   });
   drawChurchSupport();
-  NativeCombatUI.drawCues();
+  NativeCombatUI.drawCues(focus);
   drawAction();
-  if(enemyLabels)battle.enemies.forEach((e,i)=>{if(enemyLabels[i].side)drawEnemyLabel(e,i,enemyLabels[i]);});
+  if(enemyLabels)battle.enemies.forEach((e,i)=>{if(enemyLabels[i].side)drawEnemyLabel(e,enemyLabels[i],focus===e);});
   if (battle.reveal) {
     drawInitiative();
     return;
@@ -605,8 +608,6 @@ function drawBattle() {
     linesAt(20,UI.panelY+32,wrap(lastLog||diceLine).slice(0,TEXT_PAGE_LINES),20,UI.text);
     return;
   }
-  const c = battle.control,
-    rows = commands();
   if (c?.mode === "commands") {
     rows.forEach((r, i) => {
       const x = 18 + (i % 2) * 307,
@@ -621,7 +622,8 @@ function drawBattle() {
       box(20,426,600,1,'#594334');
       text(26,430,hint,UI.value);
     }
-    text(20,450,'A Select   SELECT Details   START Pause',UI.muted);
+    const verb = scripted ? 'Act' : command==='guard' ? 'Guard' : command==='phase' ? 'Phase' : command==='smoke' ? 'Use' : 'Target';
+    text(20,450,'D-pad Move   A '+verb+'   SELECT Details   START Pause',UI.muted);
   } else {
     const target =
       c?.mode === "ally"
@@ -640,7 +642,7 @@ function drawBattle() {
       const hint=NativeCombatUI.targetHint(c,info);
       if(hint)text(20,UI.panelY+55,hint,info?.warn?'#ffad91':UI.value);
     } else linesAt(20,UI.panelY+32,wrap(lastLog).slice(0,2),20,UI.text);
-    text(20,450,info?.warn?'D-pad Choose   B Cancel':'D-pad Choose   A Confirm   B Cancel',UI.muted);
+    text(20,450,info?.warn?'D-pad Choose   B Cancel   SELECT Details':'D-pad Choose   A Confirm   B Cancel   SELECT Details',UI.muted);
   }
 }
 function textPanelLayout(title,allLines,page,choices=null,portrait=null){

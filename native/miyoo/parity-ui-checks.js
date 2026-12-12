@@ -216,7 +216,17 @@ async function runNativeParityUIChecks() {
         check(!!full && potions > 0, 'parity combat has a full-health companion and potion');
         const beforeSeed = seed;
         await selectCombatCommand(commands().findIndex(row => row[0] === 'potion'));
+        const proposed=commandRecipient('potion'), original=battle.ally;
+        sample('healing-hover', calls => {
+          const hint=calls.find(call => call.op === 'text' && call.args[1] === 430);
+          check(hint?.args[2].includes(proposed ? ascii(NAMES[proposed]) : 'No eligible ally') &&
+            !calls.some(call => call.op === 'line' && call.args[4] === UI.value) &&
+            calls.some(call => call.op === 'line' && call.args[4] === '#92e3c0')===!!proposed,
+            'parity healing preview identifies an ally without marking an enemy');
+        });
+        check(battle.ally===original && seed===beforeSeed, 'parity healing preview preserves selection and dice');
         await key(4);
+        check(!proposed || battle.ally===proposed, 'parity A follows the suggested healing target');
         for (let n = 0; n < units.length && battle.ally !== full.id; n++) await key(3);
         check(battle.ally === full.id && battle.control.mode === 'ally', 'parity combat reaches the full-health target');
         await key(4);

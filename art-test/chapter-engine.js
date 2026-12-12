@@ -599,13 +599,11 @@ function drawCombatIdle(g,u,v,t){
  if(unarmedWeapon(u.id)){const {dx,dy}=actionPose(u);drawActor(g,{...u,x:v.x+dx,y:v.y+dy,dir:'up',step:null},v.height);return true;}if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);if(m.flipX||v.faceLeft)g.scale(-1,1);if(hp[u.id]===0||u.hp===0)g.globalAlpha=.25;else if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;(window.PresentationPolish?.draw||function(g,im,f,...d){g.drawImage(im,f.x,f.y,f.w,f.h,...d)})(g,im,f,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));g.restore();return true;}
 // Pixel rows instead of blurred ellipses keep the floor crisp on the 4:3 panel.
 // The native generator extracts these functions alongside the combat rules.
-function combatFooting(actor, pos, current, paint) {
+function combatFooting(actor, pos, current, paint, focus) {
  if (actor.opacity === 0) return;
  const ally = units.includes(actor);
  const down = (ally ? hp[actor.id] : actor.hp) === 0;
- const target = !battle.reveal && !battle.busy && !battle.scripted &&
-  (battle.control?.mode === 'ally' ? ally && battle.ally === actor.id :
-    !ally && battle.enemies[battle.target] === actor && !down);
+ const target = actor===focus && (ally || !down);
  const acting = ally && actor === current && !down && !battle.reveal;
  const x = Math.round(pos.x), y = Math.round(pos.y) - (ally ? 4 : 2);
  const radius = down ? 38 : Math.min(39, Math.max(23, Math.round(pos.height * .31)));
@@ -815,28 +813,37 @@ function drawCombatFallen(g,u,v){
  const slot=group?fallenCombatSlot(u,Math.min(3,group.poses.length)):0;
  drawFallenPose(g,u.id,v.x,v.y,true,slot);
 }
-function drawTargetBrackets(t=0){
- if(battle.busy||battle.scripted)return;const mode=battle.control?.mode==='ally'?'ally':'enemy';
- const target=mode==='enemy'?battle.enemies[battle.target]:units.find(u=>u.id===battle.ally);if(!target||mode==='enemy'&&target.hp<=0)return;
- const v=battlePosition(target),down=mode==='ally'&&hp[target.id]===0,half=Math.min(mode==='ally'?43:48,v.x-2,638-v.x),top=down?v.y-42:v.y-v.height-4,bottom=v.y+3;
+function drawTargetBrackets(t=0,target=battle.enemies[battle.target]){
+ if(battle.busy||battle.scripted||!target)return;
+ const mode=units.includes(target)?'ally':'enemy';
+ if(mode==='enemy'&&target.hp<=0)return;
+ const v=battlePosition(target),down=mode==='ally'&&hp[target.id]===0;
+ const half=Math.min(mode==='ally'?43:48,v.x-2,638-v.x),bottom=v.y+3;
+ // The five-enemy plan panel reaches y=215 at small sizes. Keep the left-hand
+ // brackets and diamond on the open side of that edge.
+ const leftAlly=mode==='ally'&&v.x-half<230&&!down;
+ const top=down?v.y-42:Math.max(leftAlly?218:0,v.y-v.height-4);
  ctx.save();ctx.strokeStyle=mode==='ally'?'#a8d8a0':'#f0ca7e';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;
  if(['enemy','ally'].includes(battle.control?.mode))for(const[x,sx]of [[v.x-half,1],[v.x+half,-1]])for(const[y,sy]of [[top,1],[bottom,-1]]){ctx.beginPath();ctx.moveTo(x,y+sy*9);ctx.lineTo(x,y);ctx.lineTo(x+sx*9,y);ctx.stroke();}
- const y=mode==='enemy'?Math.max(10,top-41):top-13,lift=reduce.matches?0:Math.round(Math.sin(t*4)*2);
- ctx.beginPath();ctx.moveTo(v.x,y-7+lift);ctx.lineTo(v.x+6,y+lift);ctx.lineTo(v.x,y+7+lift);ctx.lineTo(v.x-6,y+lift);ctx.closePath();ctx.fill();ctx.strokeStyle='#352a30';ctx.lineWidth=1;ctx.stroke();ctx.restore();
+ const x=leftAlly?v.x-32:v.x,lift=reduce.matches?0:Math.round(Math.sin(t*4)*2);
+ const y=(mode==='enemy'?Math.max(10,top-41):leftAlly?top+17:top-13)+lift;
+ ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+6,y);ctx.lineTo(x,y+7);ctx.lineTo(x-6,y);ctx.closePath();ctx.fill();ctx.strokeStyle='#352a30';ctx.lineWidth=1;ctx.stroke();ctx.restore();
 }
 function renderBattle(t){
  const field=battlefieldHeight();drawCombatBackdrop(t);
  ctx.save();
- const current = activeUnit();
- for (const u of battle.enemies) combatFooting(u,battlePosition(u),current,paintScenePixel);
- for (const u of units) combatFooting(u,battlePosition(u),current,paintScenePixel);
+ const current = activeUnit(),control=battle.control;
+ const command=control?.mode==='commands'?$('actions').children[control.index]?.dataset.action:null;
+ const focus=combatFocus(current,command);
+ for (const u of battle.enemies) combatFooting(u,battlePosition(u),current,paintScenePixel,focus);
+ for (const u of units) combatFooting(u,battlePosition(u),current,paintScenePixel,focus);
  ctx.restore();
- ChurchArc.drawSupport(t);window.AregoReturn?.drawSupport(ctx,t);window.NicoloArc?.drawSupport(ctx);for(const enemy of battle.enemies){const v=battlePosition(enemy),m=window.FUTURE_NPCS?.[enemy.id],f=m?.frame||window.CHAPTER_NPCS[enemy.id],scale=v.height/f.h;ctx.save();ctx.globalAlpha=enemy.hp>0?(enemy.opacity??1):.22;if(enemy.id==='celestial_wolf'){ctx.shadowColor='#dce4ff';ctx.shadowBlur=9;}if(!drawCombatIdle(ctx,enemy,v,t))ctx.drawImage(m?art[m.source]:art.npcs,f.x,f.y,f.w,f.h,v.x-f.w*scale/2,v.y-v.height+(enemy.lunge?-5:0),f.w*scale,v.height);ctx.restore();if(enemy.hp>0)healthBadge(v.x,v.y-v.height-35,battle.enemies.length>=5?76:battle.enemies.length>=3?94:108,((enemy.shortName||enemy.name)+(enemy.resolve?' (R)':'')),enemy.hp,enemy.max,!battle.scripted&&battle.enemies[battle.target]===enemy&&battle.control?.mode!=='ally',true,battle.script?.enemyStatus?.(enemy)||'');}
+ ChurchArc.drawSupport(t);window.AregoReturn?.drawSupport(ctx,t);window.NicoloArc?.drawSupport(ctx);for(const enemy of battle.enemies){const v=battlePosition(enemy),m=window.FUTURE_NPCS?.[enemy.id],f=m?.frame||window.CHAPTER_NPCS[enemy.id],scale=v.height/f.h;ctx.save();ctx.globalAlpha=enemy.hp>0?(enemy.opacity??1):.22;if(enemy.id==='celestial_wolf'){ctx.shadowColor='#dce4ff';ctx.shadowBlur=9;}if(!drawCombatIdle(ctx,enemy,v,t))ctx.drawImage(m?art[m.source]:art.npcs,f.x,f.y,f.w,f.h,v.x-f.w*scale/2,v.y-v.height+(enemy.lunge?-5:0),f.w*scale,v.height);ctx.restore();if(enemy.hp>0)healthBadge(v.x,v.y-v.height-35,battle.enemies.length>=5?76:battle.enemies.length>=3?94:108,((enemy.shortName||enemy.name)+(enemy.resolve?' (R)':'')),enemy.hp,enemy.max,focus===enemy,true,battle.script?.enemyStatus?.(enemy)||'');}
 
  window.IlniusFountain?.drawSupport(ctx);
  const ordered=units.map(u=>({u,v:battlePosition(u)})).sort((a,b)=>a.v.y-b.v.y);
  for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,88,NAMES[u.id],hp[u.id],STATS[u.id].hp,(battle.control?.mode==='ally'?battle.ally===u.id:activeUnit()===u),false,battle.script?.partyStatus?.(u)||'');}
- renderAction();CombatArt.impact(ctx,battle.animation);drawTargetBrackets(t);
+ renderAction();CombatArt.impact(ctx,battle.animation);drawTargetBrackets(t,focus);
  for(const f of fx){ctx.font='16px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#111';ctx.fillStyle=f.color;ctx.strokeText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));ctx.fillText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));}
  $('prompt').hidden=true;
 }
@@ -1219,18 +1226,18 @@ const signed=n=>(n>=0?'+':'−')+Math.abs(n);
 const rollSummary=spec=>spec[0]+'D'+spec[1]+(spec[2]?' '+signed(spec[2]):'');
 function combatAC(id){return STATS[id].ac+(battle?.kind==='execution'&&id==='jason'?2:0)-(battle?.kind==='armory_heist'&&['freya','jason'].includes(id)?1:0);}
 function commandSummary(action,id){
- const stat=STATS[id],skill=SPECIAL[id],hit='D20 '+signed(stat.atk+(action==='special'?(skill.bonus||0):0)),remaining=Math.max(0,skill.uses-uses[id]),ally=NAMES[battle.ally||id];
+ const stat=STATS[id],skill=SPECIAL[id],hit='D20 '+signed(stat.atk+(action==='special'?(skill.bonus||0):0)),remaining=Math.max(0,skill.uses-uses[id]),ally=NAMES[commandRecipient(action)];
  if(action==='attack'){const move=(unarmedWeapon(id)||window.SouthRoad?.lance(id,battle?.kind)||Inventory.weapon(inventory,id)).move;return 'Attack | '+move+' · Hit '+hit+' vs AC · Damage '+rollSummary(unarmedWeapon(id)?.dmg||window.SouthRoad?.damageDice(id,battle?.kind,stat.dmg)||stat.dmg)+(stat.frostDice?' + 1D6 frost':'')+'.';}
  if(action==='special'){let effect='Damage '+rollSummary(window.SouthRoad?.damageDice(id,battle?.kind,skill.dmg)||skill.dmg)+(stat.frostDice?' + 1D6 frost':'');if(id==='jamal')effect+='; +1D6 if target already hit this round';if(skill.drain)effect+='; heal self by damage dealt';if(id==='jason')effect+='; fire burst on selected foe';if(id==='draymus')effect+=skill.name==='Shocking Grasp'?'; electricity through Spectral Hand':'; necromantic touch, no self-healing';return 'Skill | '+skill.name+' ['+remaining+'/'+skill.uses+'] · '+(skill.auto?'Automatic hit':'Hit '+hit+' vs AC')+' · '+effect+'.';}
  if(action==='guard')return 'Guard | '+NAMES[id]+' braces · AC '+combatAC(id)+' → '+(combatAC(id)+4)+' until their next turn; halve damage from hits. Uses this turn.';
- if(action==='potion')return 'Potion | '+NAMES[id]+' heals '+ally+' · Restore 2D4 +2 HP (up to max) · ['+potions+'/2].';
- if(action==='mend')return 'Mend | Infernal Mending · Jason heals '+ally+' for 2D8 +3 HP (up to max) · ['+mendUses+'/2].';
+ if(action==='potion')return 'Potion | '+NAMES[id]+' heals '+(ally||'an ally')+' · Restore 2D4 +2 HP (up to max) · ['+potions+'/2].';
+ if(action==='mend')return 'Mend | Infernal Mending · Jason heals '+(ally||'an ally')+' for 2D8 +3 HP (up to max) · ['+mendUses+'/2].';
  if(action==='phase')return 'Phase | Mosswater Tunic · Avoid enemy attacks until next turn. ['+Inventory.giftCharges(quest,id)+'/5].';
  if(action==='maximize')return 'Maximize | Dragon Helm · Burning Hands deals full damage. Spends one spell use. ['+Inventory.giftCharges(quest,id)+'/3].';
  if(action==='smoke')return 'Smoke | Jamal throws a bomb · Enemies −4 to hit for 2 rounds · ['+(quest.smokeUsed?0:1)+'/1].';
 }
 function commandCardSummary(action,id){
- const stat=STATS[id],skill=SPECIAL[id],roll=d=>rollSummary(d).replaceAll(' ',''),hit='D20'+signed(stat.atk+(action==='special'?(skill.bonus||0):0)),left=Math.max(0,skill.uses-uses[id]),ally=NAMES[battle.ally||id];
+ const stat=STATS[id],skill=SPECIAL[id],roll=d=>rollSummary(d).replaceAll(' ',''),hit='D20'+signed(stat.atk+(action==='special'?(skill.bonus||0):0)),left=Math.max(0,skill.uses-uses[id]),ally=NAMES[commandRecipient(action)];
  const weapon=({freya:'Katana',jamal:'Daggers',masterwork_daggers:'Masterwork',jason:'Mace',draymus:'Dagger',guapo:'Rapier',reese:'Bow',naginata:'Naginata',lucerne:'Lucerne',kukri:'Kukri',mantis_blades:'Paired blades',scimitar:'Scimitar'})[inventory.equipped[id]]||WEAPONS[id];
  if(action==='attack'&&unarmedWeapon(id))return 'Unarmed\n'+hit+' '+roll(unarmedWeapon(id).dmg);
  if(action==='attack'&&window.SouthRoad?.lance(id,battle?.kind))return 'Lance charge\n'+hit+' '+roll(SouthRoad.damageDice(id,battle.kind,stat.dmg));
@@ -1241,7 +1248,7 @@ function commandCardSummary(action,id){
  if(action==='maximize')return 'Dragon ['+Inventory.giftCharges(quest,id)+'/3]\nFull damage';
  if(action==='special')return ({freya:'Challenge',jamal:'Sneak Attack',jason:'Burning Hands',draymus:skill.name==='Shocking Grasp'?'Shock Grasp':'Chill Touch',guapo:'Panache',reese:'Aimed Shot'})[id]+'\n'+roll(skill.dmg)+' ['+left+'/'+skill.uses+']';
  if(action==='guard')return 'AC '+combatAC(id)+' → '+(combatAC(id)+4)+'\nHalf damage';
- if(action==='potion'||action==='mend')return (ally==='El Guapo'?'Guapo':ally)+' ['+(action==='mend'?mendUses:potions)+'/2]\n'+(action==='mend'?'2D8+3':'2D4+2')+' HP';
+ if(action==='potion'||action==='mend')return (ally==='El Guapo'?'Guapo':ally||(action==='mend'?'Mending':'Potion'))+' ['+(action==='mend'?mendUses:potions)+'/2]\n'+(action==='mend'?'2D8+3':'2D4+2')+' HP';
  return 'Foes: −4 hit\n2 turns ['+(quest.smokeUsed?0:1)+'/1]';
 }
 // Selection is read-only. Use the same current gear, intent and cover as the turn.
@@ -1306,7 +1313,12 @@ function paintCombatSelection(){
  const preview=!battle.busy&&!battle.reveal&&combatTargetInfo(c,actor);
  const dock=$('battle');
  dock.dataset.targeting=preview?c.mode:'';
- combatButtons().forEach((button,i)=>{
+ const buttons=combatButtons();
+ if(c?.mode==='commands'&&actor&&!battle.busy){
+  const recipient=commandRecipient(buttons[c.index]?.dataset.action);
+  $('heal-target').textContent=(recipient&&recipient!==battle.ally?'Auto: ':'Aid: ')+NAMES[recipient||battle.ally];
+ }
+ buttons.forEach((button,i)=>{
   const chosen=!battle.busy&&!button.disabled&&i===c?.index;
   button.classList.toggle('is-chosen',chosen);
   button.setAttribute('aria-pressed',String(!!preview&&chosen));
@@ -1439,12 +1451,35 @@ function initiativeOpening(){
  return {first,status};
 }
 function chooseHealingAlly(action){
- // Keep an injured selection. Otherwise suggest the lowest HP fraction, including fallen allies.
+ const best=suggestedHealingAlly(action);
+ if(best)battle.ally=best;
+}
+// Share the proposed recipient with the card and cursor. Only opening
+// target selection may change the player's chosen ally.
+function suggestedHealingAlly(action){
  const eligible=id=>hp[id]<STATS[id].hp&&(action!=='potion'||!potionRefusal(id));
- if(units.some(u=>u.id===battle.ally&&eligible(u.id)))return;
+ if(units.some(u=>u.id===battle.ally&&eligible(u.id)))return battle.ally;
  let best=null;
  for(const {id} of units)if(eligible(id)&&(!best||hp[id]*STATS[best].hp<hp[best]*STATS[id].hp))best=id;
- if(best)battle.ally=best;
+ return best;
+}
+function commandRecipient(action){
+ if(action!=='potion'&&action!=='mend')return null;
+ return battle.control?.mode==='ally'&&battle.control.action===action?battle.ally:suggestedHealingAlly(action);
+}
+function combatFocus(actor,command){
+ if(!actor||battle.busy||battle.reveal||battle.scripted)return null;
+ const mode=battle.control?.mode;
+ if(mode==='ally')return units.find(u=>u.id===battle.ally)||null;
+ if(mode==='commands'){
+  if(command==='guard'||command==='phase')return actor;
+  if(command==='smoke')return null;
+  if(command==='potion'||command==='mend'){
+   const id=commandRecipient(command);
+   return id?units.find(u=>u.id===id):null;
+  }
+ }
+ return battle.enemies[battle.target];
 }
 function unarmedWeapon(id){return window.NextChapter?.unarmed?.(id,battle?.kind);}
 function combatOutcome(actor,target,skill,value,roll,bonus){

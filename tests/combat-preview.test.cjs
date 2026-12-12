@@ -110,3 +110,33 @@ test('maximized fire, frost and resolve use current damage and target rules',()=
   guard.hp=0;
   assert.ok(info('freya','attack').stat.endsWith(' R · AC '+w.STATS[enemy.id].ac));
 });
+
+test('the command cursor and card agree with A before any healing is committed',()=>{
+  const w=fixture(),actor=w.units.find(u=>u.id==='freya');
+  for(const u of w.units)w.hp[u.id]=w.STATS[u.id].hp;
+  Object.assign(w.battle,{kind:'temple',busy:false,reveal:false,ally:'freya',target:0,control:{mode:'commands'}});
+  const focus=action=>w.combatFocus(actor,action);
+  assert.equal(focus('potion'),null);
+  assert.equal(focus('guard'),actor);
+  assert.equal(focus('phase'),actor);
+  assert.equal(focus('attack'),w.battle.enemies[0]);
+  assert.equal(focus('smoke'),null);
+  w.hp.draymus=9;w.hp.jamal=0;w.quest.templeWound=true;
+  const before=JSON.stringify([w.battle,w.hp,w.potions,w.mendUses,w.uses]);
+  assert.equal(focus('potion').id,'draymus');
+  assert.equal(focus('mend').id,'jamal');
+  assert.match(w.commandCardSummary('potion',actor.id),/^Draymus /);
+  assert.match(w.commandSummary('potion',actor.id),/heals Draymus/);
+  assert.equal(JSON.stringify([w.battle,w.hp,w.potions,w.mendUses,w.uses]),before);
+  w.battle.control={mode:'ally',action:'potion'};
+  w.chooseHealingAlly('potion');
+  assert.equal(w.battle.ally,'draymus');
+  w.battle.ally='jamal';
+  assert.equal(focus('potion').id,'jamal','the warning must follow a manual selection');
+  assert.equal(w.combatTargetInfo(w.battle.control,actor).blocked,true);
+  for(const flag of ['reveal','busy','scripted']){
+    w.battle[flag]=true;
+    assert.equal(focus('potion'),null);
+    w.battle[flag]=false;
+  }
+});

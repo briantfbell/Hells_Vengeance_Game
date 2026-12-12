@@ -130,3 +130,33 @@ test('damage and recovery numbers stay outlined and off the enemy and party labe
     assert.ok(row[1]>=64 && row[1]+22<283);
   }
 });
+
+test('the command points to the proposed recipient with matching brackets, footing and instructions',async()=>{
+  const a=await church();
+  a.evaluate("for(const u of units)hp[u.id]=STATS[u.id].hp; battle.ally='freya';Math.random=()=>{throw Error('unexpected roll')}");
+  const draw=async action=>{
+    await a.run("selectCombatCommand(commands().findIndex(row=>row[0]==='"+action+"'))");
+    const rows=frame(a);
+    for(const [x,y,label] of rows.filter(row=>row[1]>=430))assert.ok(x+11*label.length<=620,label);
+    return rows;
+  };
+  const color=(op,ink)=>a.drawing().some(item=>item.op===op&&item.args[4]===ink);
+  assert.ok((await draw('potion')).some(r=>r[2].includes('No eligible ally')));
+  assert.ok(!color('line','#92e3c0')&&!color('box','#91dbe6'));
+  a.evaluate("hp.draymus=9;hp.guapo=18");
+  const state=()=>a.evaluate('JSON.stringify([capture(),battle.ally,battle.turn,uses,potions,mendUses])'),before=state();
+  assert.ok((await draw('attack')).some(r=>r[2].includes('A Target')));
+  assert.ok(color('line','#8fd8e3')&&color('box','#91dbe6'));
+  assert.ok((await draw('guard')).some(r=>r[2].includes('A Guard')));
+  assert.ok(color('line','#92e3c0')&&!color('box','#91dbe6'));
+  assert.ok((await draw('potion')).some(r=>r[1]===430&&r[2].endsWith('Draymus')));
+  assert.ok(color('line','#92e3c0')&&color('box','#92e3c0')&&!color('box','#91dbe6'));
+  assert.ok(!a.drawing().some(c=>c.op==='box'&&c.args[4]==='#633b42'&&c.args[1]<250));
+  assert.equal(state(),before);
+  await a.run('key(4)');
+  assert.equal(a.evaluate('battle.ally'),'draymus');
+  const view=frame(a);
+  assert.ok(view.some(r=>r[2].includes('A Confirm')&&r[2].includes('SELECT Details')));
+  await a.run('(async()=>{await key(8);await key(9);await key(5);await key(5);})()');
+  assert.equal(a.evaluate("!overlay&&battle.ally==='draymus'&&battle.control.mode==='ally'"),true);
+});
