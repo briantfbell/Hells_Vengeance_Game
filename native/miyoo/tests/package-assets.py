@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import runpy
+import struct
 from tempfile import TemporaryDirectory
 
 BASE = Path(__file__).resolve().parents[1]
@@ -41,4 +42,8 @@ with TemporaryDirectory(prefix='hv-assets-') as tmp:
 
 names = json.loads((BASE / 'build/provenance.json').read_bytes())['installAssets']
 files = list(select(BASE / 'dist/App/HellsVengeance/assets', names))
+with (BASE / 'dist/App/HellsVengeance/assets/combat.bmp').open('rb') as backdrop:
+    header = backdrop.read(30)
+    if header[:2] != b'BM' or struct.unpack_from('<iiHH', header, 18) != (640, 368, 1, 24):
+        raise AssertionError('Expected 640 x 368 RGB24 combat art above the dock')
 print(f'PASS {len(files)} declared assets, stale files excluded, invalid or missing inputs rejected')

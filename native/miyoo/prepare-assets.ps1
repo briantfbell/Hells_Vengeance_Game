@@ -31,7 +31,9 @@ foreach($map in $manifest.maps.PSObject.Properties){
  $ripples=if($mapLayer.background.type -eq 'ocean'){$manifest.oceanRows}else{$null}
  if(Test-HVAssetCache $assetCache ($map.Name+'.bmp') @{image=$map.Value;layer=$mapLayer;name=$map.Name;gatePatch=$gatePatch;ripples=$ripples} $mapSources){continue}
  $im=[Drawing.Image]::FromFile((Join-Path $repo ('art-test/'+$map.Value)))
- $height=if($map.Name -in @('title','briefing','safehouse','combat') -or $map.Name.StartsWith('journey-')){480}else{400}
+ # The original 1653 x 951 combat artwork fills the desktop's 640 x 368
+ # battlefield. Stretching to 480 squeezed its rings behind the command panel.
+ $height=if($map.Name -eq 'combat'){368}elseif($map.Name -in @('title','briefing','safehouse') -or $map.Name.StartsWith('journey-')){480}else{400}
  $bmp=[Drawing.Bitmap]::new(640,$height,[Drawing.Imaging.PixelFormat]::Format24bppRgb)
  $g=[Drawing.Graphics]::FromImage($bmp);$g.Clear([Drawing.Color]::FromArgb(11,16,24));$g.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::NearestNeighbor;$g.PixelOffsetMode=[Drawing.Drawing2D.PixelOffsetMode]::Half
  $layer=$manifest.mapLayers.($map.Name);if($layer.background.palette){$g.Clear([Drawing.ColorTranslator]::FromHtml($layer.background.palette[1]))}elseif($layer.background.color){$g.Clear([Drawing.ColorTranslator]::FromHtml($layer.background.color))};if($layer.background.type -eq 'ocean'){
