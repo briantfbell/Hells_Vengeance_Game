@@ -139,8 +139,33 @@ test('downed unicorns switch after the fourth horn is taken and each duel uses i
   world.quest.tathlumDuels=i;
   world.drawCombatFallen(ctx,giant,v);
   const {image,bounds,alpha}=calls.at(-1);
-  assert.equal(image,'sanctuary');assert.equal(alpha,.25);
+  assert.equal(image,'sanctuary');assert.equal(alpha,2/3);
   variants.add(bounds.slice(0,4).join('/'));
  }
  assert.equal(variants.size,3);assert.equal(ctx.globalAlpha,1);
+});
+
+test('giant, bear, archons and Sylvestra settle on combat shadows without moving the actor',()=>{
+ const {world,calls,ctx}=harness();
+ world.quest={};
+ for(const id of ['wilds','sanctuary'])world.art['fallen-'+id+'-v1.png']=id;
+ for(const [id,count]of [['tathlum_cave_giant',3],['darkrain_bear',1],['ilnius_archon_statue',5],['ilnius_sylvestra',1]]){
+  for(let i=0;i<count;i++){
+   const enemy=Object.freeze({id,hp:0}),feet=Object.freeze({x:320,y:180});
+   world.quest.tathlumDuels=i;
+   world.battle={enemies:[...Array(i),enemy]};
+   world.drawCombatFallen(ctx,enemy,feet);
+   const {bounds,alpha}=calls.at(-1),[left,top,w,h]=bounds.slice(4);
+   assert.equal(alpha,2/3);
+   assert.equal(left+w/2,feet.x);
+   assert(Math.abs(top+h-feet.y)<=4,id+' lies on its shadow');
+   assert.equal(ctx.globalAlpha,1);
+  }
+ }
+ world.battle=null;
+ const body=Object.freeze({id:'ilnius_sylvestra',x:328,y:216,pose:'prone'});
+ world.drawNPC(body);
+ const [x,y,w,h]=calls.at(-1).bounds.slice(4);
+ assert(x<=body.x&&x+w>body.x+50,'boots stay on the original tile, face clear of J’Mal');
+ assert(Math.abs(y+h/2-body.y)<=.5);
 });

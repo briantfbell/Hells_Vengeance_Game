@@ -31,6 +31,7 @@ const layouts={
  church_flank:{lamps:square,base:[89,122,193,2,6,16]},
  kantaria_north_tower:{lamps:tower,base:[229,215,211,3,2,3],front},
  kantaria_west_tower:{lamps:tower,base:[166,186,223,1,4,9],front},
+ frost_giant_hall:{lamps:[],base:[255,255,255,0,0,0]},
  darkrain_pass:{lamps:[],base:[218,227,236,3,4,6]},
  darkrain_skull_slope:{lamps:[],base:[255,255,255,0,0,0]}
 };
@@ -111,6 +112,17 @@ function masks(id){
   }else if(id==='kantaria_north_tower'){
    const l=ellipse(x,y,320,171,145,115);
    r+=l*24;g+=l*22;b+=l*13;u+=l*10;v+=l*4;
+  }else if(id==='frost_giant_hall'&&x>142&&x<526&&y>28&&y<222){
+   // Raking window light over the flanking chairs. A softer amber wash
+   // from the laden table sets off the blue of Skadi's mail in the center.
+   const fire=ellipse(x+.13*(y-135),y,328,143,72,79);
+   const crest=ellipse(x,y,328,105,36,29);
+   const z=y-40,dx=x-(x<320?205:461)+.06*z;
+   const beam=clamp((13+.27*z-Math.abs(dx))/14)*clamp((y-28)/64)*clamp((212-y)/60);
+   const ice=Math.floor(beam*(Math.abs(dx)<1.6?.78:1)*20+.5+check)/20;
+   const soften=clamp(fire+ice)*105+crest*147;
+   r-=soften;g-=soften;b-=soften;
+   u+=fire*102+ice*58;v+=fire*76+ice*75;w+=fire*49+ice*94;
   }else if(id==='darkrain_skull_slope'&&x>=545&&y>=90&&y<183){
    // The two winter wights are part of the painting. Backlight the ice
    // around them, leaving the silhouettes in the blue cast of the cliff.

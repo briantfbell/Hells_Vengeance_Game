@@ -158,3 +158,36 @@ test('packed encounter rows have intact margins with no upright pixels in the ne
  }
  assert.equal(rows,21); // 14 world rows, 7 combat rows including the retreat.
 });
+
+test('late combat silhouettes clear the party and share their measured origins with the readouts',()=>{
+ const app=session();
+ for(const [id,kind,count]of [
+  ['tathlum_cave_giant','tathlum_giant_duel',3],['darkrain_bear','darkrain_bear_hunt',1],
+  ['ilnius_archon_statue','ilnius_archons',5],['ilnius_sylvestra','ilnius_paladin',1]
+ ]){
+  const slots=id==='ilnius_archon_statue'?count:1;
+  app.evaluate("battle={kind:'"+kind+"',enemies:Array.from({length:"+slots+"},()=>({id:'"+id+"',hp:0,max:21}))}");
+  for(let i=0;i<count;i++){
+   const index=i%slots;
+   app.evaluate('quest.tathlumDuels='+i+';Native.scope();drawCombatActor(battle.enemies['+index+'])');
+   const [atlas,x,y,sx,sy,size,,alpha]=app.drawing().find(d=>d.op==='blit').args;
+   assert.equal(alpha,170,id);
+   assert.equal(sx/size,i%3,id+' variant');
+   const b=app.context.Native.spriteBounds(atlas,sy/size,size,3);
+   const pos=app.evaluate('battlePosition(battle.enemies['+index+'])');
+   assert.equal(x+size/2,pos.x);
+   assert(y+b.bottom<=pos.y+5&&y+b.bottom>=pos.y-5,id+' feet');
+   assert(y+b.bottom<=165,id+' leaves a gap above the party');
+   const key=atlas+':'+sy/size+':'+size;
+   const bounds=app.evaluate('enemyLabelSprites().filter(s=>s.e===battle.enemies['+index+'])');
+   assert(bounds.some(s=>s.key===key&&s.x===x&&s.y===y),id+' label bounds');
+  }
+ }
+ app.evaluate("battle=null;scene='ilnius_inner_temple';quest.ilniusPaladinSlain=true;Native.scope();drawChapterNPC(IlniusFountain.npcs()[0])");
+ const body=app.evaluate('IlniusFountain.npcs()[0]');
+ assert.deepEqual([body.x,body.y],[328,216],'original collision tile');
+ const [atlas,x,y,,sy,size]=app.drawing().find(d=>d.op==='blit').args;
+ const b=app.context.Native.spriteBounds(atlas,sy/size,size,1);
+ assert(x+b.left<=body.x&&x+b.right>body.x+50,'feet anchored and face clear of J’Mal');
+ assert(Math.abs(y+(b.top+b.bottom)/2-body.y-40)<=1);
+});

@@ -385,6 +385,7 @@ sandbox.fallenRows = function(id,model,atlas,combat=false,scripted=false) {
   const stages=group.collected&&(!combat||scripted)?2:1;
   model.proneRow=atlas.h/size;
   model.proneCount=count;
+  if(combat&&group.proneLift)model.proneLift=group.proneLift;
   if(!combat){
     model.proneColumns=cols;
     if(group.offsets)model.proneOffsets=group.offsets;

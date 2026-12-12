@@ -696,10 +696,14 @@ const FALLEN_ENCOUNTERS={
   // Compensate for the shorter crop after each horn is recovered.
   recoveredWidths:[70,68,72],offsets:[0,0,0,3,-5,2]},
  rachikan_pirate:{poses:['pirateProne','pirateSupine','pirateSide','pirateReach'],world:56,combat:90},
- tathlum_cave_giant:{poses:['giantProne','giantSide','giantSupine'],world:80,combat:116,offsets:[-14,0,14]},
- darkrain_bear:{poses:['direBear'],world:92,combat:122},
- ilnius_archon_statue:{poses:['archonSide','archonReach','archonSupine','archonWing','archonRest'],world:60,combat:84,mirror:4},
- ilnius_sylvestra:{poses:['sylvestra'],world:64,combat:104}
+ // Ground these silhouettes on their existing combat shadows. Lift is in
+ // pixels from the cell center, shared by every variant and its readout.
+ tathlum_cave_giant:{poses:['giantProne','giantSide','giantSupine'],world:80,combat:116,offsets:[-14,0,14],proneLift:25},
+ darkrain_bear:{poses:['direBear'],world:92,combat:122,proneLift:26},
+ ilnius_archon_statue:{poses:['archonSide','archonReach','archonSupine','archonWing','archonRest'],world:60,combat:84,mirror:4,proneLift:18},
+ // Sylvestra falls away from J’Mal’s strike. Keep her feet at the same
+ // tile so the path to the basin and all collision checks stay unchanged.
+ ilnius_sylvestra:{poses:['sylvestra'],world:64,combat:104,proneLift:20,offsets:[28]}
 };
 function fallenPose(id,combat,slot=0,collected=false,scripted=false){
  const group=FALLEN_ENCOUNTERS[id]||(!combat&&FALLEN_FIELD[id]);
@@ -722,12 +726,13 @@ function drawFallenPose(g,id,x,y,combat,slot=0){
  const f=fallenPose(plate?'freyaPlate':id,combat,slot,collected,scripted),im=art[f.src];
  if(!im)return;
  const group=FALLEN_ENCOUNTERS[id]||(!combat&&FALLEN_FIELD[id]);
+ if(combat&&group?.proneLift)y-=group.proneLift;
  if(!combat&&group?.dy)y+=group.dy;
  if(!combat&&group?.offsets)x+=group.offsets[slot+(collected?group.poses.length:0)];
  let left=combat||(group&&!group.anchorRight)?x-f.width/2:x-f.width;
  const top=combat&&!group?y-1-f.height:y-f.height/2;
  g.save();g.imageSmoothingEnabled=false;
- if(combat&&group)g.globalAlpha=(scripted||FALLEN_ADVERSARIES.frames[id])?2/3:.25;
+ if(combat&&group)g.globalAlpha=(scripted||group.proneLift||FALLEN_ADVERSARIES.frames[id])?2/3:.25;
  else if(combat&&id!=='viggo')g.globalAlpha*=.95;
  if(!combat&&group?.mirror===slot){
   g.translate(Math.round(x),0);g.scale(-1,1);left=group.anchorRight?0:-f.width/2;

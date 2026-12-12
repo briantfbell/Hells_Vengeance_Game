@@ -94,8 +94,8 @@ function drawCombatActor(u) {
   if(down&&extra?.proneRow!==undefined){
     const cell=extra.proneCell||extra.cell,scripted=u.id==='whisper_unicorn'&&battle.scripted;
     const col=scripted?(battle.gladeStage>=2?1:0):extra.proneCount?fallenCombatSlot(u,extra.proneCount):0;
-    Native.blit(extra.proneAtlas||extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell/2),
-      (extra.proneCol??col)*cell,extra.proneRow*cell,cell,cell,extra.proneCount&&!scripted?64:170);
+    Native.blit(extra.proneAtlas||extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell/2-(extra.proneLift||0)),
+      (extra.proneCol??col)*cell,extra.proneRow*cell,cell,cell,extra.proneCount&&!scripted&&!extra.proneLift?64:170);
     return;
   }
   if(NativeArtParity.fallen(u,extra))return;
@@ -405,7 +405,7 @@ function enemyLabelSprites(){
  return battle.enemies.flatMap(e=>{
   const base=nativeEnemyModel(e.id),m=battle.scripted&&base?.scripted||base||{atlas:'combatants',row:e.id==='viggo'?5:6,cell:128},cell=m.cell||128,v=battlePosition(e),pose=e.hp===0?{dx:0,dy:0}:actionPose(e);
   const rows=[{row:m.row,origin:cell}];if(m.attackRow!==undefined&&m.attackRow!==m.row)rows.push({row:m.attackRow,origin:cell});
-  if(m.proneRow!==undefined)rows.push({row:m.proneRow,atlas:m.proneAtlas,size:m.proneCell,origin:(m.proneCell||cell)/2});
+  if(m.proneRow!==undefined)rows.push({row:m.proneRow,atlas:m.proneAtlas,size:m.proneCell,origin:(m.proneCell||cell)/2+(m.proneLift||0)});
   return rows.map(({row,origin,atlas=m.atlas,size=cell})=>{
    const key=[atlas,row,size].join(':');let b=enemyLabelBounds.get(key);
    if(!b){b=Native.spriteBounds(atlas,row,size,3);enemyLabelBounds.set(key,b);}

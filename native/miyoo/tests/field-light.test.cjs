@@ -19,7 +19,7 @@ function pixel(b,x,y){
 test('each lit field uses the same orientation, tint and light in the two renderers',()=>{
  const assets=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../build/assets.json')));
  assert.deepEqual(assets.fieldLighting,Object.keys(FieldLight.layouts));
- assert.equal(assets.fieldLighting.length,7);
+ assert.equal(assets.fieldLighting.length,8);
  for(const id of assets.fieldLighting){
   const {shade,glow}=FieldLight.masks(id),bmp=bake(id,flat());
   for(let y=0;y<h;y+=7)for(let x=0;x<w;x+=11){
@@ -82,5 +82,19 @@ test('the frozen pair is silhouetted inside the original cliff while the giant, 
   const unchanged=(a,b)=>original.subarray(row+3*a,row+3*b).equals(lit.subarray(row+3*a,row+3*b));
   if(y<93||y>=178)assert(unchanged(0,w));
   else assert(unchanged(0,556)&&unchanged(625,w));
+ }
+});
+
+test('frost hall keeps the crown in relief and the hearth and approach untouched',()=>{
+ const source=flat(),lit=bake('frost_giant_hall',Buffer.from(source));
+ const crown=pixel(lit,328,105),throne=pixel(lit,328,143);
+ assert(crown[0]+50<throne[0]&&throne[0]>throne[2]+40);
+ for(const x of [200,456]){
+  const light=pixel(lit,x+12,136);
+  assert(light[2]>light[0]+25&&light[2]>150);
+  assert(light[2]>pixel(lit,x,136)[2]+6,'narrow mullion line');
+ }
+ for(const [x,y]of [[106,111],[328,260],[494,256],[571,110],[320,0]]){
+  assert.deepEqual(pixel(lit,x,y),pixel(source,x,y));
  }
 });
