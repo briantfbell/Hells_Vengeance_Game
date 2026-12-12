@@ -75,10 +75,17 @@ test('the surviving porch guard flees and the jail rescue gates the return to As
  assert.equal(fight.enemies[1].hp,0);
  await arc.afterBattle(fight.kind);
  assert.equal(arc.target().id,'watchJailDuel');
+ const watch=arc.target();
+ assert.deepEqual([watch.x,watch.y],[440,184]);
+ assert(watch.marker.y+12<Math.min(...arc.npcs().map(n=>n.y))-58);
  assert.equal(await arc.interact('rescueCimri'),false);
  await arc.interact('watchJailDuel');
  assert.deepEqual(Array.from(w.units,u=>u.id),['freya','jamal','jason','guapo']);
  assert.equal(arc.target().id,'rescueCimri');
+ const rescue=arc.target();
+ assert.deepEqual([rescue.x,rescue.y],[424,232]);
+ assert(rescue.marker.x+12<arc.npcs().find(n=>n.id==='rhona').x-16);
+ assert(rescue.marker.y+12<arc.npcs().find(n=>n.id==='cimri').y);
  assert.equal(arc.npcs().find(u=>u.id==='cimri').pose,'prone');
  await arc.interact('rescueCimri');
  assert(!arc.npcs().some(u=>u.id==='rhona'));
