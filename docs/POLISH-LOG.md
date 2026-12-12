@@ -50,7 +50,7 @@ The native preview exposed repeat work in the three-enemy label solver. Cache up
 * [Additional field poses](FALLEN_ENCOUNTERS.md) include 17 figures and three hornless variants. Combat reuses three poses per group to limit atlas memory.
 * The [dialogue review](dialogue-v78/README.md) found a swapped portrait, a cropped face and six missing speaking portraits. The corrected speaker artwork uses existing cast sheets. The original responses and dialogue remain intact. All 124 choices across 82 menus worked in both editions. The desktop font now includes distinct arrows, punctuation and the accented letter. Miyoo displays the unaccented equivalent.
 * The browser title and roster become interactive while the rest of the opening assets load. On a controlled 6 MiB/s link with 25ms delay the title took 1.81s vs 11.75s, selection 4.67s vs 11.82s, and the first briefing about 12s in both. The five title masks use 96,500 pixels instead of 1,536,000. Nine animation samples compared equal, and interrupted loads kept both save generations.
-* Local v78 validation at 79ac0ac passed 230 desktop and 401 native JavaScript tests, 710 sprite bounds, 496 replay starts and 3,787 continuous controller checks. All 66 chapters also passed from ten section starts. The ARM build is [run 48994395043](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/48994395043). Wait for the ARM checks and verify the archive separately before publication.
+* Local v78 validation at 79ac0ac passed 230 desktop and 401 native JavaScript tests, 710 sprite bounds, 496 replay starts and 3,787 continuous controller checks. All 66 chapters also passed from ten section starts. The ARM build is [run 48994395043](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/48994395043). A new [mine reload test](../native/miyoo/audits/ui-v78.md) failed. Withhold v78 and carry the changes forward into v79.
 
 ### Next checks, in order
 
@@ -58,3 +58,27 @@ The native preview exposed repeat work in the three-enemy label solver. Cache up
 2. Play combat at 640×480. Look for confusing turn order, cursor, enemy intent and disabled action states. Measure the pace of mandatory waits.
 3. Check the five-person formation, collisions at doors, blocked markers and rapid reversals in both editions. Inspect any lingering costume or animation mismatches on the recorded route.
 4. Audit longer play sessions, memory retention across stage switches and the ability to restore an older checkpoint while offline. Releasing a shared request cache alone saved only two of 301 image objects in the browser test.
+
+## 12 December 2026 • v79 candidate
+
+The [source](https://github.com/briantfbell/Hells_Vengeance_Game/tree/3317f5fc2bf88aa20ce2a14869a2849ba9da8558) is on `campaign-polish-v79`. GitHub Pages and main are unchanged. The previously released handheld build remains [v77](../native/miyoo/audits/ui-v77.md) during the new [ARM build](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/48999687171).
+
+| Part | Result and evidence |
+| --- | --- |
+| Opening | `219ca42` adds an original pixel-art hall and fitted portraits for all five leads. [Compare the roster](roster-v79/README.md). `c83dbe0` frames each speaker in the briefing and shows the destination on [ordinary journeys](journey-v79/README.md). |
+| Combat | `d7c0633` keeps target, action, health and restrictions together. [Target review](battle-v79/README.md) covered 2,101 combinations at six sizes. Optional [Quick dice](QUICK_DICE.md) in `c965d55` shortened the chapter 14–15 simulation from 765.53 to 605.73 seconds with the same 383 rolls, 185 commands and 153 contacts. The standard pace remains the default. |
+| Characters | `8baa3ef`, `70585e4` and `5c7599e` fix costume continuity, stray atlas pixels, outer-slot attacks and Reese's aim. [Actor comparisons](ACTOR_CONTINUITY.md) include Jason in disguise and Freya in plate. All 4,112 desktop edge samples stayed in bounds. |
+| Exploration | `fbbebf1` improved clear arrivals from 68 to 432 of 496. No arrival obscures a quarter of the lead. [Field notes](EXPLORATION_V79.md) include 7,022 leader steps and 570 pointer targets. The [long path stress test](FORMATION_PERFORMANCE.md) exposed a remaining problem with distant followers. |
+| Music | `b6a78ef` differentiates the city and covenant, extends the wilderness theme and gives the party boat a woodwind reply. [Score notes](SCORE_V79.md) cover loop lengths, mixing and memory. A missing cue no longer causes constant storage reads. |
+| Recovery | `6502771` protects [desktop loads and campaign replacement](SESSION_RECOVERY.md) during cancellation, failed requests and a second tab. `5b0b9d9` and `e17f4d4` restore input on reload, handle SDL loss of focus and give a safe default after a [failed checkpoint](MIYOO_RECOVERY.md). |
+| Distribution | `5d1920f` lists only current assets. The packager rejected an absent bow sheet on the first trial. After rebuilding it found 563 required files and omitted three leftovers. `3317f5f` adds ARM music and mine-reload checks. |
+
+Local results include 253 desktop and 434 native Node tests, 3,789 checks in a continuous controller replay to the boat and boot menu, all ten independent chapter ranges, plus 2,904 geometry samples with 7,197 label associations. Windows SDL preview, browsers and simulated controller tests cannot verify the physical display, buttons, storage speed, speakers, suspend or battery behavior.
+
+### Follow-up priorities
+
+1. **Delivery.** Check ARM logs and captures, unpack the candidate against the exact source and simulate v76 and v77 upgrades. Verify the public download after publishing. Recheck on a physical Mini Plus when accessible.
+2. **Party movement.** Recover separation on long routes through Senara and Remesiana. Preserve one-tile legal movement, spacing on arrival, responsiveness and bounded frame cost.
+3. **Battle sound.** Listen for a menu chime at attack windup and miss sounds before contact. Compare releases, impact and spell cues with normal and short rolls, muted settings and reduced motion.
+4. **Art.** Review the remaining quarter-turned figures. Start with Balisse and Vokadus in combat and the field, the manticore and Arego. Preserve Sethic's living captivity and all intentional flight, sleeping and revival sequences. Compare actual outdoor and indoor environments for distinguishing details and depth.
+5. **Campaign clarity.** Revisit optional conversations, blocked quest objectives and interactions that require backtracking. Keep the final planning session and party boat intact.
