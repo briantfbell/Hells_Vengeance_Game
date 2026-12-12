@@ -160,3 +160,34 @@ test('the command points to the proposed recipient with matching brackets, footi
   await a.run('(async()=>{await key(8);await key(9);await key(5);await key(5);})()');
   assert.equal(a.evaluate("!overlay&&battle.ally==='draymus'&&battle.control.mode==='ally'"),true);
 });
+
+test('queued A cannot spend an unseen attack, target change or potion before the field returns',async()=>{
+  const a=await church();
+  a.evaluate("hp.draymus=8; hp.guapo=14; battle.ally='draymus'");
+  const tap=(...buttons)=>{for(const b of buttons)a.evaluate('Port.press('+b+');Port.release('+b+')');};
+  const show=()=>a.evaluate('Port.tick(1/30);Port.render()');
+  const state=()=>a.evaluate('JSON.stringify([capture(),hp,battle.turn,battle.round,uses,potions,mendUses,seed77])');
+  const before=state();
+  tap(4,4);
+  assert.ok(a.evaluate("!battle.busy && battle.control.mode==='enemy'"),'second A spent the attack before showing a target');
+  show();
+  const enemy=a.evaluate('battle.target');
+  tap(3,4);
+  assert.ok(a.evaluate("!battle.busy && battle.control.mode==='enemy'"));
+  assert.notEqual(a.evaluate('battle.target'),enemy);
+  show();
+  tap(5);
+  await a.run("selectCombatCommand(commands().findIndex(row=>row[0]==='potion'))");
+  tap(4,4);
+  assert.ok(a.evaluate("!battle.busy && battle.control.mode==='ally' && battle.ally==='draymus'"));
+  show();
+  tap(3,4);
+  assert.ok(a.evaluate("!battle.busy && battle.ally==='guapo'"));
+  tap(9);show();tap(5,4);
+  assert.ok(a.evaluate("!battle.busy && battle.control.mode==='ally' && !overlay"));
+  assert.equal(state(),before);
+  show();tap(4);
+  assert.ok(a.evaluate('battle.busy'),'a fresh A on the visible choice commits the turn');
+  await a.run("until(()=>!battle.busy,'potion turn finished')");
+  assert.ok(a.evaluate('hp.guapo>14 && potions===1'));
+});

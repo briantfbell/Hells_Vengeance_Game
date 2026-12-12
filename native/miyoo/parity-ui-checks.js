@@ -202,7 +202,14 @@ async function runNativeParityUIChecks() {
     chooseAction = async (action, ally, enemy = null) => {
       if (battle?.kind === 'church_entry' && !grid) {
         grid = true; const before = JSON.stringify(capture()), turn = battle.turn;
-        sample('command-grid'); await key(1);
+        sample('command-grid');
+        const beforeConfirm=seed;
+        for(let n=0;n<2;n++){Port.press(4);Port.release(4);}
+        check(!battle.busy && battle.control.mode==='enemy' && battle.turn===turn &&
+          seed===beforeConfirm && JSON.stringify(capture())===before,
+          'parity queued A taps stop on a visible target without using the action');
+        await pause();
+        await key(5); await key(1);
         check(commands()[battle.control.index][0] === 'guard', 'parity combat Down moves from Attack to the displayed Guard row');
         sample('command-grid-down'); await key(9);
         check(overlay?.kind === 'details' && NativeCombatUI.detailsRows().join(' ').includes('halve damage'), 'parity combat SELECT explains the actual selected source command');

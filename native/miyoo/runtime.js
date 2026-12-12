@@ -1090,6 +1090,7 @@ function combatKey(b) {
             (Math.max(0, choices.indexOf(current)) + delta + choices.length) %
               choices.length
           ];
+      if (current !== next) c.targetReady = false;
       if (c.mode === "ally") battle.ally = next;
       else battle.target = next;
     }
@@ -1097,6 +1098,9 @@ function combatKey(b) {
   }
   if (b === 4) {
     if (c.mode !== "commands") {
+      // SDL can deliver the command and its confirmation in one poll.
+      // Show the recipient and any refusal before spending the turn.
+      if (!c.targetReady) return;
       performActionImpl(c.action).catch(reportError);
       return;
     }
@@ -1123,6 +1127,7 @@ function combatKey(b) {
     GameAudio.effect("confirm");
     c.action = action;
     c.mode = ["potion", "mend"].includes(action) ? "ally" : "enemy";
+    c.targetReady = false;
     if (c.mode === "ally") chooseHealingAlly(action);
   }
 }
@@ -1489,6 +1494,9 @@ function tick(dt) {
   wallClock += dt;
   const frozen = overlay || mode !== "game";
   if (dialog?.choosing) dialog.responseReady = !frozen;
+  const control = battle?.control;
+  if (control?.mode === "enemy" || control?.mode === "ally")
+    control.targetReady = !frozen && !dialog && !journey;
   if (!frozen) clock += dt;
   const due = pending.filter((p) => p.at <= (p.test ? wallClock : clock));
   pending = pending.filter((p) => p.at > (p.test ? wallClock : clock));
