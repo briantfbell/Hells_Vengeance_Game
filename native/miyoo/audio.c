@@ -24,6 +24,7 @@ static Uint32 field_position;
 static Sint16 tail[FADE_SAMPLES];
 static int fade_position=FADE_SAMPLES;
 static int score_rest;
+static int previous_gain=-1;
 
 static int valid_pcm(const SDL_AudioSpec *spec,Uint32 length) {
     return length>0 && length%2==0 && spec->freq==22050 && spec->channels==1 && spec->format==AUDIO_S16LSB;
@@ -55,7 +56,19 @@ static void callback(void *unused,Uint8 *stream,int length) {
     if(score_length) {
         Sint16 *out=(Sint16 *)stream;
         int gain=music_muted?0:music_percent;
-        for(int i=0;i<length/2;i++)out[i]=(Sint16)(score_sample()*gain/100);
+        int i=0;
+        /* A level change can land at a waveform peak. Ease just the score
+           over the first 128 samples (5.8 ms), leaving the voices alone. */
+        if(previous_gain>=0&&previous_gain!=gain) {
+            int n=length/2<128?length/2:128;
+            for(;i<n;i++) {
+                int level=previous_gain*(n-i)+gain*i;
+                out[i]=(Sint16)(score_sample()*level/(100*n));
+            }
+        }
+        for(;i<length/2;i++)out[i]=(Sint16)(score_sample()*gain/100);
+        /* No audible previous level at startup or after a full score rest. */
+        previous_gain=audio_started&&(!score_rest||fade_position<FADE_SAMPLES)?gain:-1;
     }
     for(int i=0;i<VOICES;i++)if(voices[i].effect) {
         Voice *voice=&voices[i];
@@ -82,6 +95,7 @@ int hv_audio_open(void) {
     if(SDL_OpenAudio(&spec,NULL)!=0) {
         error("SDL_OpenAudio");SDL_FreeWAV(score);score=NULL;score_length=0;return 0;
     }
+    previous_gain=-1;
     ready=1;score_rest=0;score_position=0;failed_music=-1;field_cue=-1;last_error[0]=0;
     memset(tail,0,sizeof(tail));fade_position=audio_started?0:FADE_SAMPLES;
     snprintf(score_cue,sizeof(score_cue),"title");
@@ -240,6 +254,10 @@ static int nonzero(const Uint8 *data,size_t length) {
 int hv_audio_self_test(void) {
     if(!ready||!score_length)return 0;
     Uint8 stream[4096];const int was_paused=SDL_GetAudioStatus()==SDL_AUDIO_PAUSED;SDL_PauseAudio(1);SDL_LockAudio();
+    /* Check settled levels on synthetic loops without inheriting, or
+       disturbing, a live score's gain, rest or transition. */
+    int old_started=audio_started,old_gain=previous_gain,old_rest=score_rest;
+    audio_started=0;previous_gain=-1;score_rest=0;
     Sint16 old_tail[FADE_SAMPLES];int old_fade=fade_position;
     memcpy(old_tail,tail,sizeof(tail));fade_position=FADE_SAMPLES;
     Uint8 *old_score=score;Uint32 old_length=score_length,old_position=score_position;int old_mute=music_muted,old_percent=music_percent,old_effect_percent=effects_percent,old_next=next_voice;effects_percent=100;
@@ -333,7 +351,9 @@ int hv_audio_self_test(void) {
         okay=okay&&!voices[0].effect;SDL_UnlockAudio();
     }
     okay=!hv_audio_effect_volume(-1)&&!hv_audio_effect_volume(26)&&!hv_audio_effect_volume(125)&&okay;
-    SDL_LockAudio();score=old_score;score_length=old_length;score_position=old_position;music_muted=old_mute;music_percent=old_percent;effects_percent=old_effect_percent;next_voice=old_next;memcpy(voices,old_voices,sizeof(voices));memcpy(tail,old_tail,sizeof(tail));fade_position=old_fade;SDL_UnlockAudio();SDL_PauseAudio(was_paused?1:0);
+    SDL_LockAudio();
+    audio_started=old_started;previous_gain=old_gain;score_rest=old_rest;
+    score=old_score;score_length=old_length;score_position=old_position;music_muted=old_mute;music_percent=old_percent;effects_percent=old_effect_percent;next_voice=old_next;memcpy(voices,old_voices,sizeof(voices));memcpy(tail,old_tail,sizeof(tail));fade_position=old_fade;SDL_UnlockAudio();SDL_PauseAudio(was_paused?1:0);
     fprintf(stderr,"%s ARM music levels 0/25/50/75/100, exact PCM gain, continuous phase, saturated clipping and full-strength independent effects\n",okay?"PASS":"FAIL");
     fprintf(stderr,"%s ARM looping music, music mute, and %d non-silent sound effects mixed independently\n",okay?"PASS":"FAIL",EFFECT_COUNT);
     fprintf(stderr,"%s ARM independent effects levels 0/25/50/75/100, exact PCM gain and continuous effect cursor\n",okay?"PASS":"FAIL");

@@ -31,6 +31,29 @@ int main(void) {
         callback(NULL, (Uint8 *)out, sizeof(out));
         CHECK(!memcmp(out, score + start, sizeof(out)));
     }
+    /* Wrap Off in both directions while a field track is already playing.
+       Rapid changes in one buffer should only ease to the last selection. */
+    score_position=score_length-128;
+    int previous=100;
+    const int levels[]={0,100,25,50,75,75,100};
+    for(unsigned k=0;k<sizeof(levels)/sizeof(levels[0]);k++) {
+        Uint32 start=score_position;
+        int gain=levels[k];
+        CHECK(hv_audio_volume(50) && hv_audio_volume(gain));
+        HVAudioStatus status;
+        hv_audio_status(&status);
+        CHECK(status.music_percent==gain && status.music_muted==(gain==0));
+        CHECK(score_position==start);
+        callback(NULL,(Uint8 *)out,sizeof(out));
+        CHECK(score_position==(start+sizeof(out))%score_length);
+        for(int i=0;i<1024;i++) {
+            int sample=((const Sint16 *)score)[(start/2+i)%(score_length/2)];
+            int level=i<128 ? previous*(128-i)+gain*i : gain*128;
+            CHECK(out[i]==sample*level/12800);
+        }
+        previous=gain;
+    }
+    puts("PASS SDL music gain ramp, loop wrap and exact return to selected level");
     /* Senara's Chronicle fades the battle to rest and retains the field cursor. */
     Uint32 resume=(score_position+sizeof(tail))%score_length;
     CHECK(hv_audio_music("combat-3"));
@@ -76,10 +99,15 @@ int main(void) {
     CHECK(hv_audio_music("ambient") && !score_position);
     CHECK(hv_audio_music("combat-1"));
     CHECK(hv_audio_music("senara-hush"));
+    CHECK(hv_audio_volume(0));
     hv_audio_close();
     CHECK(hv_audio_open());
     CHECK(!score_rest);
     CHECK(hv_audio_music("ambient") && !score_position);
+    hv_audio_begin();
+    SDL_PauseAudio(1);
+    callback(NULL,(Uint8 *)out,sizeof(out));
+    for(int i=0;i<1024;i++)CHECK(out[i]==0);
     hv_audio_close();
     SDL_Quit();
     puts("PASS SDL battle return, loop wrap, cache size, destination change and restart");
