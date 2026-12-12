@@ -177,23 +177,109 @@ window.AregoAmbush=(()=>{
   }
   g.restore();
  }
+ const limit=n=>Math.max(0,Math.min(1,n));
+ // Elliptical three-stop washes use the handheld's native smoke primitive.
+ function wash(g,x,y,rx,ry,ink,alpha){
+  g.save();g.translate(x,y);g.scale(1,ry/rx);
+  const shade=g.createRadialGradient(0,0,0,0,0,rx);
+  shade.addColorStop(0,ink);shade.addColorStop(.6,ink+'88');shade.addColorStop(1,ink+'00');
+  g.globalAlpha=alpha;g.fillStyle=shade;g.fillRect(-rx,-rx,rx*2,rx*2);
+  g.restore();
+ }
+ // Pixel contours from the top down. The taller lobe crests on the left.
+ const billow=[[-7,3],[-11,7],[-14,14],[-18,15],[-20,20],[-18,19],[-12,14],[-5,9]];
+ const crests=[31,11,18,36,8,28,16,6,35,13,22];
+ function cloud(g,p,floor){
+  // Roll in from Freya's end. Vary the lift of the crests, keeping the
+  // base above the status panel and the haze below the party's faces.
+  for(let i=0;i<crests.length;i++){
+   const age=limit((p-i*.022)*1.28),alpha=limit(age*4)*limit((1-p)*3.4);
+   if(alpha<.01)continue;
+   const wave=Math.sin(age*6+i*3.8),rise=crests[i]*limit(age*2.5);
+   const x=Math.round(70+i*50+(age-.45)*17+wave*6);
+   const y=Math.round(floor-22-rise+wave*4);
+   wash(g,x,Math.round(floor-27-rise*.46),48,24,'#9e9c42',.62*alpha);
+   const flip=i%2?1:-1,step=(1.48+i%3*.29)*(.6+.4*alpha),height=(3.1+i%4*.42)*(.55+.45*alpha);
+   g.fillStyle=i%2?'#b0b044':'#8a9835';
+   for(let k=0;k<billow.length;k++){
+    const row=billow[k],x1=x+Math.round(flip*step*row[0]),x2=x+Math.round(flip*step*row[1]);
+    const top=y+Math.round((k-4)*height),bottom=y+Math.round((k-3)*height);
+    g.globalAlpha=(.38-.031*k)*alpha;g.fillRect(Math.min(x1,x2),top,Math.abs(x1-x2),bottom-top);
+   }
+   const cx=x-Math.round(step*2*flip+wave*3),cy=y-Math.round(3.5*height);
+   g.globalAlpha=.44*alpha;g.fillStyle='#d6cf6c';
+   g.fillRect(cx-6,cy,10,2);g.fillRect(cx-7*flip-2,cy+2,5,2);
+   g.fillRect(cx-10*flip-1,cy+4,3,4);g.fillRect(cx-7*flip-2,cy+8,4,1);
+   g.fillRect(cx+7*flip-2,cy+1,4,1);
+   g.globalAlpha=alpha*.72;g.fillStyle='#dfdd8a';
+   g.fillRect(cx+12,cy-1-Math.round(age*7),2,2);
+   g.fillRect(x-16,y-10-i%4*3,2,1);
+  }
+ }
+ // Distances along the line and perpendicular pixel offsets keep the same
+ // broken stroke on the upright desktop arc and the diagonal handheld one.
+ const leader=[[0,0],[.10,-3],[.24,7],[.22,0],[.39,-8],[.55,8],[.51,-2],[.68,-10],[.76,2],[.83,-2],[1,0]];
+ // The reduced shot stays low for the whole action. Bend it clear of J’Mal.
+ const stillLeader=[[0,0],[.12,-5],[.24,-2],[.21,-10],[.39,-23],[.55,-8],[.51,-19],[.68,-22],[.76,-6],[.83,-10],[1,0]];
+ const twig=[[0,0],[.33,-4],[.46,1],[.67,3],[1,-2]];
+ const fork=[[0,0],[.14,-9],[.31,-6],[.44,-16],[.42,-8],[.61,-11],[.82,2],[1,0]];
+ function arc(g,x,y,tx,ty,shape,travel,alpha){
+  if(travel<=0||alpha<.01)return;
+  const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy)||1,n=shape.length-1,t=n*limit(travel);
+  g.beginPath();g.moveTo(Math.round(x),Math.round(y));
+  for(let i=1;i<=Math.ceil(t);i++){
+   const [u,r]=shape[i-1],f=Math.min(1,t-i+1);
+   const along=u+(shape[i][0]-u)*f,off=r+(shape[i][1]-r)*f;
+   g.lineTo(Math.round(x+along*dx-off*dy/d),Math.round(y+along*dy+off*dx/d));
+  }
+  if(shape===twig){
+   g.globalAlpha=.6*alpha;g.lineWidth=1;g.strokeStyle='#b2cdff';g.stroke();return;
+  }
+  g.globalAlpha=.2*alpha;g.lineWidth=7;g.strokeStyle='#7957e8';g.stroke();
+  g.globalAlpha=.85*alpha;g.lineWidth=2;g.strokeStyle='#929cf7';g.stroke();
+  g.globalAlpha=alpha;g.lineWidth=1;g.strokeStyle='#fffaff';g.stroke();
+ }
+ function spark(g,x,y,r,a){
+  if(a<.01)return;
+  x=Math.round(x);y=Math.round(y);
+  wash(g,x,y,r*3,r*3,'#797bff',a*.67);
+  g.globalAlpha=a;g.fillStyle='#b5ccff';
+  g.fillRect(x-r,y,2*r+1,1);g.fillRect(x,y-r-2,1,2*r+5);
+  g.fillRect(x-3,y-1,7,3);g.fillRect(x-1,y-3,3,7);
+  g.fillRect(x-r,y-5,2,1);g.fillRect(x+r-2,y+4,1,2);
+  g.fillStyle='#f8f9ff';g.fillRect(x-1,y-1,3,3);
+ }
+ function chain(g,a,p,to){
+  const from=battlePosition(a.actor),pose=actionPose(a.actor);
+  const other=battlePosition(units.find(u=>u.id==='draymus'));
+  // Charge at Fex's clasp, jump from Jason to Draymus by the .62 impact.
+  const x=from.x+pose.dx,y=from.y+pose.dy-from.height*.57;
+  const reduced=reduce.matches,low=reduced||hp.jason===0;
+  const y1=to.y-(low?24:to.height*.55),y2=other.y-(low?24:other.height*.55);
+  const charge=reduced?.75:limit(p*6)*limit((.7-p)*7);
+  spark(g,x,y,Math.max(1,Math.round(charge*7)),charge);
+  if(reduced||!low){
+   const trunk=reduced?stillLeader:leader;
+   arc(g,x,y,to.x,y1,trunk,reduced?1:(p-.17)/.31,charge);
+   const dx=to.x-x,dy=y1-y,d=Math.hypot(dx,dy)||1;
+   const [along,off]=trunk[4],midX=x+dx*along-off*dy/d,midY=y+dy*along+off*dx/d;
+   arc(g,midX,midY,midX+30,midY+13,twig,reduced?1:(p-.30)*9,charge);
+   arc(g,to.x,y1,to.x-21,y1-21,twig,reduced?1:(p-.47)*8,charge);
+  }
+  const link=reduced?.75:limit((1-p)*3.6);
+  arc(g,to.x,y1,other.x,y2,fork,reduced?1:(p-.47)/.14,link);
+  arc(g,other.x,y2,other.x+18,y2-15,twig,reduced?1:(p-.61)*9,link);
+  spark(g,to.x,y1,low?7:9,reduced?.66:limit((p-.42)*11)*link);
+  spark(g,other.x,y2,low?7:8,reduced?.66:limit((p-.55)*13)*link);
+ }
  function effect(g,a){
   if(!['purge','arego_cloud','arego_domination','arego_confusion','arego_chain','arego_crossing'].includes(a.type))return false;
   const p=CombatArt.phase(a),to=battlePosition(a.target),x=to.x,y=to.y-to.height*.57;
   g.save();
   g.globalAlpha=Math.sin(p*Math.PI)*.87;
-  if(a.type==='arego_chain'){
-   const from=battlePosition(a.actor),other=battlePosition(units.find(u=>u.id==='draymus'));
-   g.strokeStyle='#b9b8f0';g.lineWidth=3;g.beginPath();g.moveTo(from.x,from.y-45);
-   g.lineTo(x+76,y-53);g.lineTo(x+57,y-42);g.lineTo(x+36,y-48);g.lineTo(x,y);
-   g.lineTo((x+other.x)/2,y-22);g.lineTo(other.x,other.y-other.height*.54);g.stroke();
-  }else if(a.type==='arego_cloud'){
-   for(let i=0;i<18;i++){
-    const dx=44+i*32+Math.sin(i*4+p*7)*17,dy=244+(i*31)%47;
-    g.globalAlpha=Math.sin(p*Math.PI)*(.16+(i%3)*.1);
-    g.fillStyle=i%2?'#757844':'#a89a5f';g.fillRect(Math.round(dx),Math.round(dy),26,8);
-   }
-  }else{
+  if(a.type==='arego_chain')chain(g,a,p,to);
+  else if(a.type==='arego_cloud')cloud(g,p,to.y);
+  else{
    const color={purge:'#dbd6ae',arego_domination:'#a684cd',arego_confusion:'#dda56a',arego_crossing:'#f49a55'}[a.type];
    for(let i=0;i<18;i++){
     const angle=i*Math.PI/9+p*2,r=7+p*(a.type==='purge'?90:44);

@@ -640,6 +640,7 @@ function combatFooting(actor, pos, current, paint, focus) {
 // Integer facets fan away from contact without consuming the encounter RNG.
 function impactPixels(action, phase, from, to, paint) {
  if (!action?.hit || reduce.matches || phase < .62 || phase >= .94) return;
+ if (action.type === 'arego_cloud' || action.type === 'arego_chain') return;
  const q = (phase-.62)/.32, sweep = from.x > to.x ? -1 : 1;
  const x = Math.round(to.x), y = Math.round(to.y - to.height*.55);
  const tint = action.actor.id === 'jason' && action.type === 'special' ? '#ff9764' :
