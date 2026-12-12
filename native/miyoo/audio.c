@@ -6,8 +6,8 @@
 #include <errno.h>
 #include <string.h>
 
-enum { EFFECT_COUNT=9, VOICES=4, FADE_SAMPLES=4096 };
-static const char *effect_names[]={"dice","dice-result","confirm","hit","miss","heal","fire","spell","default"};
+static const char *effect_names[]={"dice","dice-result","confirm","hit","miss","heal","fire","spell","swing","bow","bow-short","miss-tail","default"};
+enum { EFFECT_COUNT=sizeof(effect_names)/sizeof(effect_names[0]), VOICES=4, FADE_SAMPLES=4096 };
 typedef struct { Uint8 *data; Uint32 length; int failed; } Effect;
 typedef struct { const Effect *effect; Uint32 position; } Voice;
 static Effect effects[EFFECT_COUNT];
@@ -116,9 +116,13 @@ int hv_audio_music(const char *cue) {
     fprintf(stderr,"Music %s at %d percent (%lu bytes)\n",cue,music_muted?0:music_percent,(unsigned long)length);
     return 1;
 }
+static int effect_index(const char *kind) {
+    for(int i=0;i<EFFECT_COUNT;i++)if(!strcmp(kind,effect_names[i]))return i;
+    return EFFECT_COUNT-1;
+}
 int hv_audio_effect(const char *kind) {
     if(!ready)return 0;
-    int index=EFFECT_COUNT-1;for(int i=0;i<EFFECT_COUNT;i++)if(!strcmp(kind,effect_names[i]))index=i;
+    int index=effect_index(kind);
     Effect *effect=&effects[index];
     if(effect->failed)return 0;
     if(!effect->data) {
@@ -126,7 +130,13 @@ int hv_audio_effect(const char *kind) {
         if(!SDL_LoadWAV(path,&spec,&effect->data,&effect->length)){effect->failed=1;return error(path);}
         if(!valid_pcm(&spec,effect->length)){SDL_FreeWAV(effect->data);effect->data=NULL;effect->length=0;effect->failed=1;SDL_SetError("Expected nonempty 22050 Hz mono S16 PCM");return error(path);}
     }
+    /* Advancing dialogue can immediately roll dice or play a story effect.
+       Replace only the last chime if it hasn't reached an SDL buffer yet. */
+    int story=!strcmp(kind,"dice")||!strcmp(kind,"hit")||!strcmp(kind,"spell")||!strcmp(kind,"fire");
+    const Effect *confirm=&effects[effect_index("confirm")];
     SDL_LockAudio();
+    int last=(next_voice+VOICES-1)%VOICES;
+    if(story&&voices[last].effect==confirm&&!voices[last].position)next_voice=last;
     voices[next_voice]=(Voice){effect,0};next_voice=(next_voice+1)%VOICES;effect_plays++;
     SDL_UnlockAudio();
     return 1;
@@ -211,6 +221,27 @@ int hv_audio_self_test(void) {
         if(!hv_audio_effect(effect_names[i])){okay=0;break;}
         SDL_LockAudio();memset(voices,0,sizeof(voices));voices[0]=(Voice){&effects[i],0};callback(NULL,stream,sizeof(stream));okay=okay&&nonzero(stream,sizeof(stream));memset(voices,0,sizeof(voices));SDL_UnlockAudio();
     }
+    /* Compare one-buffer and boundary cases at the real 1024-frame size.
+       The device is paused and the score muted during these callback probes. */
+    const Effect *chime=&effects[effect_index("confirm")], *roll=&effects[effect_index("dice")];
+    const Uint32 block=sizeof(stream)/2;
+    if(chime->length<2*block||roll->length<block)okay=0;
+    if(okay){
+        okay=hv_audio_effect("confirm")&&hv_audio_effect("dice");
+        callback(NULL,stream,block);
+        okay=okay&&!memcmp(stream,roll->data,block);
+        memset(voices,0,sizeof(voices));
+        okay=okay&&hv_audio_effect("confirm");
+        callback(NULL,stream,block);
+        okay=okay&&!memcmp(stream,chime->data,block);
+        okay=okay&&hv_audio_effect("dice");
+        callback(NULL,stream,block);
+        memcpy(stream+block,chime->data+block,block);
+        SDL_MixAudio(stream+block,roll->data,block,SDL_MIX_MAXVOLUME);
+        okay=okay&&!memcmp(stream,stream+block,block);
+        memset(voices,0,sizeof(voices));
+    }
+    fprintf(stderr,"%s SDL pending confirmation, single chime and next-buffer dice mix\n",okay?"PASS":"FAIL");
     okay=hv_audio_volume(0)&&okay;
     for(unsigned level=0;level<sizeof(levels)/sizeof(levels[0]);level++){
         okay=hv_audio_effect_volume(levels[level])&&okay;
@@ -222,7 +253,7 @@ int hv_audio_self_test(void) {
     okay=!hv_audio_effect_volume(-1)&&!hv_audio_effect_volume(26)&&!hv_audio_effect_volume(125)&&okay;
     SDL_LockAudio();score=old_score;score_length=old_length;score_position=old_position;music_muted=old_mute;music_percent=old_percent;effects_percent=old_effect_percent;next_voice=old_next;memcpy(voices,old_voices,sizeof(voices));memcpy(tail,old_tail,sizeof(tail));fade_position=old_fade;SDL_UnlockAudio();SDL_PauseAudio(was_paused?1:0);
     fprintf(stderr,"%s ARM music levels 0/25/50/75/100, exact PCM gain, continuous phase, saturated clipping and full-strength independent effects\n",okay?"PASS":"FAIL");
-    fprintf(stderr,"%s ARM looping music, music mute, and nine non-silent sound effects mixed independently\n",okay?"PASS":"FAIL");
+    fprintf(stderr,"%s ARM looping music, music mute, and %d non-silent sound effects mixed independently\n",okay?"PASS":"FAIL",EFFECT_COUNT);
     fprintf(stderr,"%s ARM independent effects levels 0/25/50/75/100, exact PCM gain and continuous effect cursor\n",okay?"PASS":"FAIL");
     return okay;
 }

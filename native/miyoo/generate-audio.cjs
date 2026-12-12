@@ -2,7 +2,7 @@
 // Bake the same samples used in the browser. Only signed PCM quantization differs.
 const fs = require("node:fs"), path = require("node:path");
 const { rate, synth } = require("../../art-test/game-audio.js");
-const kinds = ["dice", "dice-result", "confirm", "hit", "miss", "heal", "fire", "spell", "default"];
+const kinds = ["dice", "dice-result", "confirm", "hit", "miss", "heal", "fire", "spell", "swing", "bow", "bow-short", "miss-tail", "default"];
 function effectPlans(root) {
   const { effectPlan } = require(path.join(root, "art-test/game-audio.js"));
   return Object.fromEntries(kinds.map(kind => [kind, effectPlan(kind)]));

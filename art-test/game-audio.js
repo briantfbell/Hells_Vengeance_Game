@@ -228,6 +228,30 @@
     play('bell',91,.008,.2,.066,-2);
     play('drum',49,.03,.187,.17,-15);
     break;
+   case 'swing':
+    play('wood',52,.067,.068,.083,-4);
+    play('air',0,.135,.161,.153);
+    play('reed',73,.119,.148,.028,-8);
+    play('bell',89,.071,.154,.047,-3);
+    break;
+   case 'miss-tail':
+    play('air',0,0,.177,.153);
+    play('reed',86,0,.137,.042,-8);
+    play('reed',74,.012,.141,.024,-7);
+    break;
+   case 'bow':
+   case 'bow-short':{
+    // The drawn string releases at 38% of the animation. Keep the sound
+    // inside the flight so contact can have its own sharp hit or fading tail.
+    const long=kind==='bow',release=long?.276:.222;
+    play('wood',60,.045,.056,.066);
+    play('air',0,.053,.201,.108);
+    play('pluck',72,release,long?.182:.136,.135,-8);
+    play('pluck',79,release+.005,.119,.072,-4);
+    play('grain',0,release-.001,.061,.147);
+    play('air',0,release+.012,long?.159:.125,.203);
+    break;
+   }
    case 'miss':
     play('air',0,0,.207,.24);
     play('reed',68,0,.192,.055,-16);

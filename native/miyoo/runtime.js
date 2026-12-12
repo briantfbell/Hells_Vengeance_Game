@@ -1109,6 +1109,9 @@ function combatKey(b) {
       performActionImpl(action).catch(reportError);
       return;
     }
+    // Opening target selection is a UI action. Committing it already plays
+    // the roll, spell or guard cue, so don't sound the confirmation twice.
+    GameAudio.effect("confirm");
     c.action = action;
     c.mode = ["potion", "mend"].includes(action) ? "ally" : "enemy";
   }
@@ -1155,6 +1158,7 @@ function press(b) {
   }
   if (
     (b === 4 || b === 5) &&
+    !(b === 4 && mode === "game" && battle && !overlay && !dialog && !journey) &&
     (!battle?.busy || overlay || dialog || journey || mode !== "game")
   )
     GameAudio.effect(b === 4 ? "confirm" : "miss");

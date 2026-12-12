@@ -483,8 +483,18 @@ function healthBadge(x,y,w,name,value,max,selected=false,enemy=false,status=''){
 async function animateAction(actor,target,type,hit=true,onImpact=null){
  const token=epoch,duration=reduce.matches?120:actor.id==='reese'&&['attack','special'].includes(type)?760:['special','dismissal','purge'].includes(type)?780:['potion','mend'].includes(type)?720:600;
  const action={actor,target,type,hit,start:performance.now(),duration};battle.animation=action;
- GameAudio.effect(['balisse_flame','parnoneryx_breath'].includes(type)?'fire':(type==='dismissal'||type==='purge'||type.startsWith('arego_'))?'spell':['potion','mend'].includes(type)?'heal':type==='special'&&actor.id==='jason'?'fire':type==='special'&&actor.id==='draymus'?'spell':hit?'confirm':'miss');
- await delay(duration*.62);if(token!==epoch||!battle)throw CANCEL;onImpact?.();
+ const physical=type==='attack'||(type==='special'&&!['jason','draymus'].includes(actor.id));
+ if(physical){
+  const arrow=['reese','kuribu','ilnius_sylvestra'].includes(actor.id);
+  if(!reduce.matches)GameAudio.effect(arrow?(duration===600?'bow-short':'bow'):'swing');
+ }else if(hit||!reduce.matches){
+  const fire=['balisse_flame','parnoneryx_breath'].includes(type)||type==='special'&&actor.id==='jason';
+  const spell=['dismissal','purge','arcaneBolt','channel'].includes(type)||type.startsWith('arego_')||type==='special'&&actor.id==='draymus';
+  GameAudio.effect(fire?'fire':spell?'spell':['potion','mend'].includes(type)?'heal':type==='smoke'?'miss':'confirm');
+ }
+ await delay(duration*.62);if(token!==epoch||!battle)throw CANCEL;
+ if(!hit)GameAudio.effect('miss-tail');
+ onImpact?.();
  await delay(duration*.38);if(token!==epoch)throw CANCEL;if(battle?.animation===action)battle.animation=null;
 }
 function actionPose(u){const a=battle?.animation;if(!a||reduce.matches)return {dx:0,dy:0,tilt:0};if(a.actor!==u){const p=(performance.now()-a.start)/a.duration,q=(p-.62)/.28,reaction=a.target===u&&a.hit&&!['potion','mend','guard','smoke'].includes(a.type)&&q>=0&&q<=1?Math.sin(q*Math.PI):0;return {dx:reaction*5,dy:-reaction*2,tilt:reaction*.055};}const p=Math.min(1,(performance.now()-a.start)/a.duration),from=battlePosition(u),to=battlePosition(a.target||u),d=Math.hypot(to.x-from.x,to.y-from.y)||1,stride=Math.sin(p*Math.PI)*(['reese','ilnius_sylvestra'].includes(u.id)?0:['mend','potion','dismissal','purge'].includes(a.type)?2:a.type==='guard'?0:a.type==='special'&&['jason','draymus'].includes(u.id)?5:a.type==='special'&&u.id==='freya'?28:18);return {dx:(to.x-from.x)/d*stride,dy:(to.y-from.y)/d*stride,tilt:Math.sin(p*Math.PI)*.08};}
