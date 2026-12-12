@@ -348,9 +348,11 @@ window.NativePlayerMenu = (() => {
   function drawBearing(p, actor, y) {
     const close = nearPoint()?.id === p.id;
     const dx = p.x - actor.x, dy = p.y - actor.y;
-    // Eight directions describe the map, never a claim that a path is clear.
-    const a = Math.abs(dx) > Math.abs(dy) * .4142 ? Math.sign(dx) : 0;
-    const b = Math.abs(dy) > Math.abs(dx) * .4142 ? Math.sign(dy) : 0;
+    // The field is paused. Search only once each time SELECT opens it.
+    if (overlay.detour === undefined) overlay.detour = fieldDetour(actor, p, passable);
+    const hint = overlay.detour;
+    const a = hint ? hint.dx : Math.abs(dx) > Math.abs(dy) * .4142 ? Math.sign(dx) : 0;
+    const b = hint ? hint.dy : Math.abs(dy) > Math.abs(dx) * .4142 ? Math.sign(dy) : 0;
     const x = 409;
     for (const s of [-1,1]) for (const t of [-1,1]) {
       line(x + s*32, y + t*13, x + s*13, y + t*32, '#7a5838', 2);
@@ -375,8 +377,8 @@ window.NativePlayerMenu = (() => {
       box(x-2,y-2,5,5,'#ffd788');
     }
     const direction = [b < 0 ? 'Up' : b > 0 ? 'Down' : '', a < 0 ? 'Left' : a > 0 ? 'Right' : ''].filter(Boolean).join(' / ');
-    text(461, y-23, close ? 'In reach' : 'From party', UI.muted);
-    text(461, y+3, close ? 'Close, then A' : direction || 'Here', UI.value);
+    text(461, y-23, close ? 'In reach' : hint ? 'Start with' : 'From party', UI.muted);
+    text(461, y+3, close ? 'Close, then A' : hint ? hint.label.replace(' then ', ' > ') : direction || 'Here', UI.value);
   }
   function showingMap() {
     return overlay?.kind === 'details' && free() && !briefingOpen && units.length > 0;

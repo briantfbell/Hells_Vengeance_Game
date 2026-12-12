@@ -1101,3 +1101,17 @@ test('the battle dock leaves HP to live badges during an action and honors hidde
  assert.deepEqual(options,['Dent HIDDEN']);
  assert.ok(label.disabled);
 });
+
+test('blocked quest bearings give the opening steps to an interaction, including both Barrowood bends',()=>{
+ const world=campaign(),load=vm.runInContext('('+inspect+')',world);
+ for(const [id,label] of [['barrow-grove','Right then Up'],['covenant-road','Right then Up'],['egorian-tailor-departure','Down then Right'],['streets',null]]){
+  assert.deepEqual([...load(world.replaySections().find(s=>s.id===id))],[]);
+  const hint=vm.runInContext(`(()=>{
+   const goal=QuestGuide.current();
+   const target=goal.targets?.[0]??goal.target;
+   const step=fieldDetour(units[0],target,(x,y,f)=>passable(...cell(x,y),scene,f));
+   return step?.label??null;
+  })()`,world);
+  assert.equal(hint,label,id);
+ }
+});

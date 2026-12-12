@@ -2139,6 +2139,46 @@ function bindWalkButton(button){
  for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>keys.delete(direction));
 }
 document.querySelectorAll('[data-dir]').forEach(bindWalkButton);
+// Check only a blocked compass bearing. A marker can hang over a wall
+// or an actor, so finish at a tile that offers that exact interaction.
+function fieldDetour(actor,point,canStand){
+ const x=actor.step?.tx??actor.x,y=actor.step?.ty??actor.y;
+ if(x%16!==8||y%16!==8||nearPoint(x,y)?.id===point.id)return null;
+ const dx=point.x-x,dy=point.y-y;
+ const h=Math.abs(dx)>Math.abs(dy)*.4142?Math.sign(dx):0;
+ const v=Math.abs(dy)>Math.abs(dx)*.4142?Math.sign(dy):0;
+ const feet=worldActorFootprints();
+ if((!h||canStand(x+16*h,y,feet))&&(!v||canStand(x,y+16*v,feet)))return null;
+
+ // One bounded breadth-first search on the 40 by 25 field. Backtrack
+ // to the first two steps without changing the player's walking queue.
+ const queue=new Uint16Array(1000),parent=new Int16Array(1000);
+ const start=(x-8)/16+(y-8)/16*40;
+ parent.fill(-1);parent[start]=start;queue[0]=start;
+ const dirs=[[1,0,'Right'],[-1,0,'Left'],[0,1,'Down'],[0,-1,'Up']];
+ const direction=delta=>dirs.find(([a,b])=>a+40*b===delta);
+ let size=1;
+ for(let i=0;i<size;i++){
+  const at=queue[i],sx=at%40*16+8,sy=Math.floor(at/40)*16+8;
+  for(let d=0;d<4;d++){
+   const px=sx+16*dirs[d][0],py=sy+16*dirs[d][1];
+   if(px<8||px>=640||py<8||py>=400)continue;
+   const index=at+dirs[d][0]+40*dirs[d][1];
+   if(parent[index]!==-1)continue;
+   parent[index]=at;
+   if(!canStand(px,py,feet))continue;
+   if(interactionDistance(px,py,point)<INTERACTION_RADIUS&&nearPoint(px,py)?.id===point.id){
+    let next=index,then=null;
+    while(parent[next]!==start){then=next;next=parent[next];}
+    const first=direction(next-start),second=then===null?null:direction(then-next);
+    return {dx:first[0],dy:first[1],label:first[2]+(second&&first!==second?' then '+second[2]:'')};
+   }
+   queue[size++]=index;
+  }
+ }
+ return null;
+}
+
 function fieldMarkerPosition(rawTarget,npcs,lift=0){
  const speaker=rawTarget.speaker||FIELD_SPEAKERS[rawTarget.id],actor=npcs.find(n=>n.id===speaker);
  const target=rawTarget.marker||(actor?{x:actor.x,y:actor.y-(actor.height||(speaker==='fex'?62:55))-12}:{x:rawTarget.x,y:rawTarget.y-53});

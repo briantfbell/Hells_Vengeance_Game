@@ -222,7 +222,9 @@ window.Handheld=(()=>{
   g.restore();
   map.setAttribute('aria-label',scenes[scene].name+' · You'+targets.map((p,i)=>' · '+(targets.length>1?(i+1)+' ':'')+p.label).join(''));
   map.hidden=false;
+  const hint=targets.length===1&&fieldDetour(player,targets[0],(x,y,feet)=>passable(...cell(x,y),scene,feet));
   if(guidance)row('',guidance);
+  else if(hint)row('','Go '+hint.label.replace(' then ', ', then ')+'.');
   else if(targets.length)row('','Move close and press '+GameInput.confirmLabel()+' to interact.');
   $('pause-title').textContent=scenes[scene].name;
   details([goal.text]);$('pause-details').append(key);

@@ -153,3 +153,28 @@ test('the guide preserves the completed boat, Tathlum journal, planning map and 
  assert.equal(a.evaluate('JSON.stringify(capture())'),before);
  assert.equal(a.files().primary,file);
 });
+
+test('the compass routes around the blocked grove entrance, then confirms the interaction',async()=>{
+ const a=saved('checkpoint-chapter56-v58.json');
+ const s=JSON.parse(a.files().primary);
+ Object.assign(s.quest,{barrowRoadReached:true,barrowStones:6,barrowScoutsDefeated:true});
+ s.scene='barrow_road';
+ s.position={x:328,y:152};
+ a.context.s=s;
+ a.evaluate('applyCheckpoint(s)');
+ const before=a.evaluate('JSON.stringify(capture())');
+ assert.deepEqual(ids(a),['barrowEnterGrove']);
+ guideTap(a,9);
+ const bearing=()=>guideFrame(a).filter(([x])=>x===461).map(row=>row[2]);
+ assert.deepEqual(bearing(),['Start with','Right > Up']);
+ const cached=a.evaluate('overlay.detour');
+ assert.deepEqual(bearing(),['Start with','Right > Up']);
+ assert.strictEqual(a.evaluate('overlay.detour'),cached);
+ guideTap(a,5);
+ assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+ await a.run('key(3)');
+ await a.run('key(0)');
+ assert.equal(a.evaluate('nearPoint()?.id'),'barrowEnterGrove');
+ guideTap(a,9);
+ assert.deepEqual(bearing(),['In reach','Close, then A']);
+});
