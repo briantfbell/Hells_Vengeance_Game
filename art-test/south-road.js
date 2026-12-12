@@ -156,9 +156,66 @@ window.SouthRoad = (() => {
   }
  }
 
+ // Descend across the silhouettes so that the flight path is readable
+ // behind the guards. Keep every flame on the original impact mark.
+ function fallingFire(g,x,y,index,phase,tick){
+  const from=[-49,63,-60,48][index],r=1-phase/.48;
+  const cx=x+Math.round(from*r),cy=y-Math.round(94*r);
+  g.fillStyle='#ff7024';g.globalAlpha=.25;
+  g.fillRect(cx-10,cy-7,21,15);
+  g.fillRect(cx-7,cy-10,15,21);
+  g.globalAlpha=1;
+  for(let i=7;i>=1;i--){
+   const dx=Math.round(from*i/28+Math.sin(tick+i)*1.5),w=7-Math.floor(i*.8);
+   g.fillStyle=i>5?'#c4441f':'#fc8722';
+   g.fillRect(cx+dx-w,cy-4*i-1,2*w,6);
+   g.fillStyle=i>5?'#ffb12c':'#ffe261';
+   g.fillRect(cx+dx-1,cy-4*i,3,5);
+  }
+  g.fillStyle='#f26820';
+  g.fillRect(cx-7,cy-4,15,9);
+  g.fillRect(cx-4,cy-7,9,15);
+  g.fillStyle='#ffda44';
+  g.fillRect(cx-5,cy-3,11,7);
+  g.fillRect(cx-3,cy-6,7,12);
+  g.fillStyle='#fffbc1';g.fillRect(cx-3,cy-3,6,6);
+  g.fillRect(cx-1,cy+3,3,2);
+ }
+ function groundFire(g,x,y,index,height,tick){
+  // A thin coal bed anchors the blaze to the road. Vary the silhouettes
+  // at 15 Hz and use the same clock on the canvas and in SDL.
+  g.globalAlpha=.22;g.fillStyle='#ff9e27';
+  g.fillRect(x-20,y-4,40,10);
+  g.fillRect(x-13,y-8,26,16);
+  g.globalAlpha=1;g.fillStyle='#812c24';
+  g.fillRect(x-16,y-2,32,5);
+  for(let j=-2;j<=2;j++){
+   const z=index*5+j+2,wave=Math.sin(z*2.4+tick*1.13);
+   const flutter=Math.sin(5*z-tick*.64),drag=Math.round(3*flutter);
+   const h=Math.max(3,Math.round(height*(1.06-.13*Math.abs(j)+wave*.26+.18*flutter)));
+   const px=x+7*j+Math.round(flutter),base=y+z%3+Math.round(wave),dx=Math.round(3*wave),lean=dx+drag+1;
+   const body=Math.ceil(h*.64),tip=base-h;
+   g.fillStyle='#b73b19';g.fillRect(px-5,base-body,10,body+1);
+   g.fillStyle='#f6691a';
+   g.fillRect(px-4,base-body-1,9,body+1);
+   g.fillRect(px+dx-2,tip+Math.round(h*.18),5,Math.ceil(h*.25)+1);
+   g.fillRect(px+lean-1,tip,3,Math.ceil(h*.22)+1);
+   g.fillStyle=z%2?'#ffad21':'#ffcd3c';
+   g.fillRect(px-4,base-Math.ceil(body*.61),9,Math.ceil(body*.61)+1);
+   g.fillRect(px+dx-2,tip+Math.floor(h*.28),4,Math.ceil(h*.58));
+   g.fillStyle='#fff6a0';
+   const core=Math.max(2,Math.round(h*(.24+.12*wave)));
+   g.fillRect(px-3,base-core,7,core+1);
+   g.fillRect(px+dx-1,base-core-3,3,4);
+   if((z+tick)%3===0){
+    g.fillStyle='#ffd34e';g.fillRect(px+lean+3,tip-4-(z+tick)%9,2,2);
+   }
+  }
+ }
  function effects(g){
   if(scene!==road||!opening)return;
-  const progress=Math.min(1,(performance.now()-opening.start)/openingDuration);
+  const age=performance.now()-opening.start;
+  const progress=Math.min(1,age/openingDuration),tick=Math.floor(age*.015);
   const cavalry=opening.kind==='cavalry';
   const sites=cavalry?[[234,188],[268,188],[302,188],[336,188],[370,188],[404,188]]:
    [[200,168],[248,184],[408,168],[440,184]];
@@ -166,24 +223,10 @@ window.SouthRoad = (() => {
   sites.forEach(([x,y],index)=>{
    const phase=Math.max(0,Math.min(1,progress*1.35-index*.045));
    if(phase===0||phase===1)return;
-   if(!cavalry&&phase<.48){
-    const dy=Math.round((.48-phase)*142);
-    g.fillStyle='#df612e';
-    g.fillRect(x-3,y-dy-11,6,14);
-    g.fillStyle='#ffc665';
-    g.fillRect(x-2,y-dy-3,4,7);
-    return;
-   }
+   if(!cavalry&&phase<.48)return fallingFire(g,x,y,index,phase,tick);
    const swell=cavalry?Math.sin(phase*Math.PI):Math.sin((phase-.48)/.52*Math.PI);
    const height=Math.round(24*swell);
-   if(height<2)return;
-   g.fillStyle='#812c24';
-   g.fillRect(x-17,y-height+4,34,height);
-   for(let j=0;j<7;j++){
-    const tip=Math.max(2,Math.round(height*(.55+((index+j*3)%7)/14)));
-    g.fillStyle=j%2?'#f17b32':'#ffae45';
-    g.fillRect(x-15+j*5,y-tip,4,tip);
-   }
+   if(height>=2)groundFire(g,x,y,index,height,tick);
   });
   g.restore();
  }
