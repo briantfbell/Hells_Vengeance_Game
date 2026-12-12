@@ -27,7 +27,7 @@ test('attack sounds clear the contact frame on both hits and misses',async()=>{
     ['reese','attack',760,'bow'], ['reese','special',760,'bow'],
     ['kuribu','attack',600,'bow-short'], ['ilnius_sylvestra','attack',600,'bow-short'],
     ['armory_bo','attack',600,'crossbow'], ['luthon_malix','arcaneBolt',600,'bolt'],
-    ['fex','arego_chain',600,'bolt'], ['jason','special',780,'fire'], ['draymus','special',780,'spell']
+    ['fex','arego_chain',600,'chain'], ['jason','special',780,'fire'], ['draymus','special',780,'spell']
   ]) {
     const sound = synth(effectPlan(windup));
     assert.ok(sound.length/rate*1000 <= .62*duration,windup+' clears impact');
@@ -94,5 +94,21 @@ test('party contacts keep the hit frame, with distinct sounds for cuts, quick st
     assert.equal(pcm[0],0);
     assert.equal(pcm.at(-1),0);
     assert.notDeepEqual(pcm,synth(effectPlan('hit')));
+  }
+});
+
+test('Stinking Cloud rolls across the party while Chain Lightning jumps between allies',async()=>{
+  const cloud=effectPlan('cloud'),chain=effectPlan('chain');
+  assert.notDeepEqual(cloud,effectPlan('spell'));
+  assert.notDeepEqual(chain,effectPlan('bolt'));
+  assert.ok(synth(cloud).length/rate<.6,'cloud thins before the next command');
+  for(const phase of [.17,.47]){
+    assert.ok(chain.some(n=>n.type==='spinet'&&Math.abs(n.when-.6*phase)<.01),'spark at '+phase);
+  }
+  for(const reduced of [false,true]){
+    const {page,events,waits}=stage(reduced);
+    await page.animateAction({id:'fex'},{id:'freya'},'arego_cloud');
+    assert.deepEqual(events,[['cloud',0]],'the cloud does no direct damage');
+    assert.equal(waits[0]+waits[1],reduced?120:600);
   }
 });

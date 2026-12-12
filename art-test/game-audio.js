@@ -472,6 +472,41 @@
     play('body',66,.040,.156,.11,-18);
     play('bell',85,.041,.171,.043,-1);
     break;
+   case 'cloud':
+    // The cloud spreads from the front rank, holds, then thins out.
+    play('surf',0,.009,.306,.151);
+    play('air',0,.008,.212,.09);
+    play('gust',0,.022,.514,.306);
+    play('surf',0,.105,.403,.173);
+    play('air',0,.155,.349,.117);
+    play('gust',0,.224,.359,.102);
+    play('pad',50,.012,.432,.055,-2);
+    play('pad',55,.06,.377,.054,-.8);
+    play('reed',60,.035,.385,.033,-1.5);
+    play('pad',64,.073,.404,.031,.8);
+    play('air',0,.276,.202,.093);
+    for(const [t,g] of [[.061,.049],[.11,.056],[.176,.076],[.274,.088],[.337,.06],[.414,.029]])
+     play('air',0,t,.156,g);
+    break;
+   case 'chain':
+    // The leader leaves Fex at .17 of the cast, then jumps at .47.
+    // Keep both clear of the separate impact at .62.
+    play('reed',58,.001,.149,.065,5);
+    play('air',0,.005,.123,.121);
+    play('bell',79,.014,.134,.062,-9);
+    for(const [t,g] of [[.021,.082],[.048,.101],[.083,.064],[.105,.17],[.112,.137],[.134,.085],
+                       [.158,.113],[.191,.077],[.222,.095],[.239,.086],[.263,.134],
+                       [.283,.171],[.293,.104],[.314,.154],[.328,.097]]){
+     play('grain',0,t,.035,g);
+     play('spinet',94,t,.027,g*.28,-24);
+    }
+    play('spinet',79,.104,.178,.079,-16);
+    play('air',0,.101,.226,.149);
+    play('bell',92,.103,.164,.048,-21);
+    play('body',72,.282,.082,.124,-21);
+    play('spinet',93,.283,.076,.098,-26);
+    play('bell',92,.295,.066,.063,-18);
+    break;
    case 'bolt':
     // A brief charge, then a crackle at the first visible arc. Clear the
     // contact frame so the impact or miss can speak for itself.

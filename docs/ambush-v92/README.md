@@ -9,3 +9,9 @@ Chain Lightning begins at Fex’s clasp. It reaches Jason at 48% of the cast, th
 [Drawing tests](../../native/miyoo/tests/arego-spells.test.cjs) sample 61 phases in both formations, including bounds and reduced motion. The effects consume no campaign randomness and add no textures.
 
 A paired Chapter 33 replay on a Windows SDL host changed 36 of 134 sampled frames, all during the two spells. Both checkpoint copies matched. In the isolated drawing comparison, peak tracked assets stayed at 6,681,754 bytes and JavaScript use rose by 18,048 bytes. At 19 points per action the highest average draw time over 80 calls was 0.78 ms for the cloud and 0.27 ms for lightning. This excludes presentation. Physical display timing remains unmeasured.
+
+## Sound at the gate
+
+The cloud has a low rush and a thinning vapor trail. Lightning breaks twice, first as it leaves Fex and then as it jumps to Draymus. It ends by 364 ms, before the existing group hit. Reduced motion retains the cloud and the original lightning contact. The two generated WAV files occupy 41,854 bytes. The other 31 effects are unchanged.
+
+A fixed-seed SDL replay with the prior cue names and a second run with the new sounds matched on all 194 images and both test saves. In the campaign trace, only the two cue names changed among 21,654 events. Eight passes through the SDL mixer with a 1,024-sample buffer, two music levels and four buffer alignments peaked at 22,065 of 32,767. Neither voice clipping nor interrupted non-confirm effects were observed. Separate desktop checks covered rapid and unhurried input, full and reduced motion and the journey handoff. Handheld speaker balance still needs a device.

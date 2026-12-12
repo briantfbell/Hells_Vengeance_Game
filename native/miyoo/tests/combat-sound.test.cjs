@@ -11,7 +11,7 @@ test('all combat sounds are registered in the mixer and match the browser render
   const bank = source.match(/effect_names\[\]\s*=\s*\{([^}]+)\}/);
   assert.deepEqual(JSON.parse('['+bank[1]+']'),kinds);
   const plans = effectPlans(path.resolve(__dirname,'../../..'));
-  for(const kind of ['swing','bow','bow-short','miss-tail','bolt','crossbow','shock','sweep-hit','point-hit','hammer-hit']){
+  for(const kind of ['swing','bow','bow-short','miss-tail','bolt','cloud','chain','crossbow','shock','sweep-hit','point-hit','hammer-hit']){
     const wav = fs.readFileSync(path.join(__dirname,'../dist/App/HellsVengeance/assets/sfx',kind+'.wav'));
     assert.deepEqual(wav,pcm(plans[kind]));
     assert.ok(wav.subarray(44,44+4096).some(Boolean),kind+' starts within the SDL self-test buffer');
@@ -75,11 +75,13 @@ test('Fex lands one impact for two fallen allies, then the devil only sounds a h
       await chooseAction('special');
       await chooseAction('special');
     })()`);
+    assert.equal(app.soundEffects.at(-1),'cloud');
+    assert.equal(app.soundEffects.filter(k=>k==='cloud').length,1);
     app.evaluate('hp.reese='+(reduced?1:13));
     const index=app.soundEffects.length;
     await app.run("chooseAction('special')");
     assert.deepEqual(app.soundEffects.slice(index),reduced
-      ? ['spell','spell','hit'] : ['spell','spell','bolt','hit','swing','hit']);
+      ? ['spell','spell','hit'] : ['spell','spell','chain','hit','swing','hit']);
     assert.equal(app.evaluate('hp.jason===0 && hp.draymus===0 && hp.reese===1 && battle.ambushStage===3'),true);
   }
 });

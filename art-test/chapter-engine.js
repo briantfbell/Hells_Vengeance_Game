@@ -554,7 +554,9 @@ async function animateAction(actor,target,type,hit=true,onImpact=null,caption=nu
   const arrow=['reese','kuribu','ilnius_sylvestra'].includes(actor.id);
   if(!reduce.matches)GameAudio.effect(actor.id==='armory_bo'?'crossbow':arrow?(duration===600?'bow-short':'bow'):'swing');
  }else if(type==='arcaneBolt'||type==='arego_chain'){
-  if(!reduce.matches)GameAudio.effect('bolt');
+  if(!reduce.matches)GameAudio.effect(type==='arego_chain'?'chain':'bolt');
+ }else if(type==='arego_cloud'){
+  GameAudio.effect('cloud');
  }else if(hit||!reduce.matches){
   const fire=['balisse_flame','parnoneryx_breath'].includes(type)||type==='special'&&actor.id==='jason';
   const spell=['dismissal','purge','channel'].includes(type)||type.startsWith('arego_')||type==='special'&&actor.id==='draymus';
