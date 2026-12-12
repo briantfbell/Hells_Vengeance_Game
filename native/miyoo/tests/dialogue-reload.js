@@ -6,6 +6,10 @@ async function runDialogueReloadChecks(defeat = false) {
     seed = seed * 16807 % 2147483647;
     return (seed - 1) / 2147483646;
   };
+  // The shell supplies a fresh, isolated save directory. Keep the original
+  // chapter in the first manual slot before traveling to the mines.
+  const initial = Native.readSave(0);
+  check(Native.writeSlot(1, initial), 'prepared manual recovery from Chapter 13');
   resume();
   for (const id of ['supplyRoad','supplyBrief','mineRoad','mineSurvey','mineFight'])
     await chapterInteract(id);
@@ -37,4 +41,13 @@ async function runDialogueReloadChecks(defeat = false) {
   await until(() => !battle.busy, 'guard resolves');
   check(!errors.length && (turn !== battle.turn || round !== battle.round),
     'dialogue reload restores combat and advances initiative');
+  for (const b of [8,0,0,4]) await key(b);
+  check(mode === 'menu' && !battle && !taskBusy && !dialog && !journey, 'abandoned the mine battle');
+  for (const b of [8,7,1,1,1,4,4]) await key(b);
+  check(overlay?.kind === 'slot-load-confirm' && overlay.index === 0 && Native.readSave(0) === before,
+    'slot confirmation defaults to cancel and preserves the mine checkpoint');
+  for (const b of [1,4]) await key(b);
+  check(mode === 'game' && !overlay && !errors.length && Native.readSave(0) === initial &&
+    Native.readSave(1) === before && scene === JSON.parse(initial).scene,
+    'manual recovery from main menu retains the abandoned battle backup');
 }

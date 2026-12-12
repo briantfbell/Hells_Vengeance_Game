@@ -145,7 +145,15 @@ async function runNativeParityUIChecks() {
     await inspect('guapo', 'inventory-away-owner');
     const away = JSON.stringify(inventory); await key(4);
     check(JSON.stringify(inventory) === away, 'parity player away-owner equipment remains locked');
-    await selectMember('reese'); sample('party-reese'); await key(4);
+    await selectMember('reese');
+    sample('party-reese', calls => {
+      const portrait = dialoguePortrait('reese');
+      check(calls.some(({op,args}) => op === 'blit' && args[0] === portrait.atlas &&
+        args[3] === portrait.x && args[4] === portrait.y && args[5] === 80 && args[6] === 80) &&
+        calls.some(({op,args}) => op === 'text' && args[2] === hp.reese + '/' + STATS.reese.hp),
+        'parity player Party shows the matching face and current health');
+    });
+    await key(4);
     check(lead === 'reese' && units[0].id === 'reese' && new Set(units.map(u => u.id)).size === units.length, 'parity player Reese becomes the unique free-roam leader');
     sample('party-reese-leading'); await loadCheckpoint();
     check(lead === 'reese' && units[0].id === 'reese' && hp.jason === STATS.jason.hp && potions === stock - 1, 'parity player actual checkpoint restores Reese and inventory healing');

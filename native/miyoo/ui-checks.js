@@ -168,6 +168,10 @@ async function runNativeUIPresentationChecks() {
     await key(8);check(overlay?.kind === 'pause', 'UI START pauses the actual opening street');
     check(musicPercent === 50 && Native.audioStatus().musicPercent === 50, 'UI music begins at50percent in both controller and backend');
     const pauseFrame = renderPage('ui-pause-battery'), battery = Native.batteryStatus();
+    check(pauseFrame.calls.some(c => c[2] === 'Potions') &&
+      units.every(({id}) => pauseFrame.calls.some(c => c[2] === NAMES[id]) &&
+        pauseFrame.calls.some(c => c[2] === hp[id] + '/' + STATS[id].hp)),
+      'UI pause shows the active party and shared potions');
     const batteryAvailable = battery.available && Number.isFinite(battery.percent), batteryLabel = batteryAvailable ? clamp(Math.round(battery.percent),0,100)+'%' : '--';
     check(pauseFrame.calls.some(c => c[0] === 448 && c[2] === 'BAT') && pauseFrame.calls.some(c => c[0] === 527 && c[2] === batteryLabel && c[3] === (batteryAvailable ? UI.value : UI.muted)), 'UI pause displays the actual battery percentage or explicitly unknown--');
     check(pauseFrame.calls.some(c => c[0] === 585 && c[2] === '+') === (battery.charging === true), 'UI pause charging indicator follows the actual battery backend');
