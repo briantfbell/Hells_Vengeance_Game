@@ -1075,7 +1075,11 @@ function combatKey(b) {
     c.mode = "commands";
     return;
   }
-  if (window.NativeCombatUI?.key(b)) return;
+  const previous = c.index;
+  if (window.NativeCombatUI?.key(b)) {
+    if (c.index !== previous) c.commandMoved = true;
+    return;
+  }
   if (b < 4) {
     const delta = b === 0 || b === 2 ? -1 : 1;
     if (c.mode === "commands")
@@ -1120,6 +1124,9 @@ function combatKey(b) {
       return;
     }
     if (battle.scripted||["guard", "smoke", "phase"].includes(action)) {
+      // An SDL poll can skip a disabled cell and commit an unseen command.
+      // Targeted actions can still open a preview in the same poll.
+      if (!battle.scripted && c.commandMoved) return;
       performActionImpl(action).catch(reportError);
       return;
     }
@@ -1496,6 +1503,7 @@ function tick(dt) {
   const frozen = overlay || mode !== "game";
   if (dialog?.choosing) dialog.responseReady = !frozen;
   const control = battle?.control;
+  if (control?.commandMoved && !frozen && !dialog && !journey) control.commandMoved = false;
   if (control?.mode === "enemy" || control?.mode === "ally")
     control.targetReady = !frozen && !dialog && !journey;
   if (!frozen) clock += dt;

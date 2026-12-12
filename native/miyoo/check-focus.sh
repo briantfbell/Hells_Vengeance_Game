@@ -23,3 +23,14 @@ cd "$work"
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "$emulator" -L "$sysroot" -E LD_LIBRARY_PATH=/usr/lib ./hv-focus --self-test "$work/saves" >"$work/focus.log" 2>&1 || { cat "$work/focus.log"; exit 1; }
 grep -F 'PASS SDL focus, slot overwrite, Menu and held-direction recovery' "$work/focus.log"
 cmp "$base/tests/fixtures/checkpoint-v2.json" "$work/saves/slot-1.json"
+
+# Run a second disposable profile with the same event shim and chapter helpers.
+mkdir -p "$work/commands" "$base/build/field-checks"
+cp "$base/tests/fixtures/checkpoint-chapter64-v66.json" "$work/commands/checkpoint.json"
+cat "$base/tests/sdl-command.js" > "$work/checks.js"
+sed 's/^runChecks()\.catch(/checkCommandQueue().then(()=>{globalThis.TestDone=true;}).catch(/' "$base/checks.js" >> "$work/checks.js"
+grep -q '^checkCommandQueue().then' "$work/checks.js"
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "$emulator" -L "$sysroot" -E LD_LIBRARY_PATH=/usr/lib ./hv-focus --self-test "$work/commands" >"$work/commands.log" 2>&1 || { cat "$work/commands.log"; exit 1; }
+grep -F 'PASS queued A preserves the turn and all five charges' "$work/commands.log"
+grep -F 'PASS SDL Phase confirmation spends exactly one charge' "$work/commands.log"
+cp "$work/commands/phase-start.bmp" "$work/commands/phase-preview.bmp" "$base/build/field-checks/"

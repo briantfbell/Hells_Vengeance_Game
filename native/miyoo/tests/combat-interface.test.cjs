@@ -8,6 +8,40 @@ function session(name='checkpoint-chapter6-v8.json',seed=48278){const a=createSe
 async function church(){const a=session();await a.run("(async()=>{for(const id of ['churchArcRoad','missingRemains','followChurchTracks','breachChurch','entryFight'])await chapterInteract(id);if(battle.reveal)await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'actual source party turn');})()");return a;}
 function trace(a,action,phase,hit=true,reduced=false){a.context.arrowCalls=[];a.evaluate(`Native.scope();globalThis.arrowSavedRandom=Math.random;Math.random=()=>{throw Error('Arrow consumed randomness');};reduce.matches=${reduced};globalThis.arrowHandled=NativeCombatUI.arrow({save(){arrowCalls.push(['save']);},restore(){arrowCalls.push(['restore']);},translate(...args){arrowCalls.push(['translate',...args]);},rotate(...args){arrowCalls.push(['rotate',...args]);},fillRect(...args){arrowCalls.push(['rect',this.fillStyle,...args]);}},${JSON.stringify({...action,hit})},${phase},{x:100,y:282,height:110},{x:320,y:160,height:110});Math.random=arrowSavedRandom;`);return value(a,'arrowCalls');}
 
+test('a queued D-pad and A cannot spend Phase before its preview at St Ilnius',async()=>{
+ const a=session('checkpoint-chapter64-v66.json');
+ await a.run("(async()=>{for(const id of ['ilniusCutaway','ilniusMeetBruce','ilniusCross','ilniusWake'])await chapterInteract(id);globalThis.NativeIlniusOpeningHP=JSON.stringify(hp);await key(4);await chapterDismiss();await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'statues first turn');})()");
+ assert.equal(a.evaluate("activeUnit().id==='jamal'&&commands()[battle.control.index][0]==='attack'"),true);
+ const before=a.evaluate('JSON.stringify(capture())'),turn=a.evaluate('battle.turn'),sounds=a.soundEffects.length;
+ a.evaluate('Port.press(2);Port.release(2);Port.press(4);Port.release(4);Port.press(4);Port.release(4)');
+ assert.equal(a.evaluate('commands()[battle.control.index][0]'),'phase','skips exhausted skill, potion and smoke');
+ assert.equal(a.evaluate('battle.busy'),false);
+ assert.equal(a.soundEffects.length,sounds);
+ a.evaluate('Port.tick(1/30);Port.render()');
+ assert.ok(a.drawing().some(d=>d.op==='text'&&d.args[2].includes('A Phase')));
+ assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+ assert.equal(a.evaluate('battle.turn'),turn);
+ await a.run("key(4)");
+ assert.equal(a.evaluate('battle.busy'),true,'first visible confirmation acts without a second menu');
+ await a.run("until(()=>!battle.busy,'complete Phase')");
+ assert.equal(a.evaluate("Inventory.giftCharges(quest,'jamal')"),4);
+ assert.equal(a.evaluate('quest.mosswaterSpent'),1);
+});
+
+test('immediate commands wait one visible frame while targeting stays responsive',async()=>{
+ const a=await church();
+ const poll=buttons=>a.evaluate('for(const b of '+JSON.stringify(buttons)+'){Port.press(b);Port.release(b);}');
+ poll([3,4]);
+ assert.equal(a.evaluate('battle.control.mode'),'enemy','Right and A can preview a skill in one poll');
+ poll([5,2,1,4]);
+ assert.equal(a.evaluate('commands()[battle.control.index][0]'),'guard');
+ assert.equal(a.evaluate('battle.busy'),false);
+ poll([8]);a.evaluate('Port.tick(1/30)');poll([8,4]);
+ assert.equal(a.evaluate('battle.busy'),false,'a Pause tick does not expose the command');
+ a.evaluate('Port.tick(1/30);Port.render()');poll([4]);
+ assert.equal(a.evaluate('battle.animation.type'),'guard','one visible A still guards immediately');
+});
+
 test('Fastness target selection and inspection include the possible attack victim before a support turn',async()=>{
  const a=session('checkpoint-chapter14-v16.json');
  await a.run("(async()=>{setScene('fastness_landing',328,216);startBattle(0,false,FastnessArc.encounter('fastness_landing'));beginInitiative();await key(4);await until(()=>!battle.busy&&!!activeUnit(),'landing party turn');for(let i=0;i<6&&battle.round===1;i++)await chooseAction('guard');check(battle.round===2,'warpriest second round');})()");

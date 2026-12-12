@@ -82,6 +82,18 @@ test('smoke expands into layered soft source-colored plumes and wisps, then fade
   assert.deepEqual(a.drawing().at(-1).args.slice(0, 6), [2, 3, 4, 5, '#123456', 128], 'cloud drawing restores the caller alpha, paint, transform and clip');
 });
 
+test('same-poll A cannot spend the smoke bomb on a newly selected cell', async () => {
+  const a = await realJamalTurn();
+  await a.run("selectCombatCommand(0)");
+  a.evaluate("Port.press(0);Port.release(0);Port.press(4);Port.release(4)");
+  assert.equal(a.evaluate('commands()[battle.control.index][0]'), 'smoke');
+  assert.equal(a.evaluate('battle.busy || !!quest.smokeUsed'), false);
+  a.evaluate('Port.tick(1/30);Port.render();Port.press(4);Port.release(4)');
+  assert.equal(a.evaluate('battle.animation.type'), 'smoke');
+  await a.run("until(()=>!battle.busy,'finish smoke')");
+  assert.equal(a.evaluate('quest.smokeUsed'), true);
+});
+
 test('actual JMal smoke command retains source600ms timing, pause, once-only resource and two-round minus-four hit effect', async () => {
   const a = await realJamalTurn();
   const resources = a.evaluate('JSON.stringify({uses,potions,mendUses,inventory})'), safe = a.files().primary;
