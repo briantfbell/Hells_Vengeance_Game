@@ -18,14 +18,27 @@
   'combat-1':[45,45,52,48,47,47,50,43],
   'combat-2':[43,50,46,53,45,52,47,50],
   'combat-3':[40,47,43,50,42,49,45,52],
-  ambient:[45,48,52,47,45,43,40,43],
+  ambient:[
+   45,48,52,47,45,43,40,43, 41,48,53,52,50,47,45,40,
+   38,45,50,53,43,50,47,43, 45,52,48,47,43,40,43,47
+  ],
+  city:[
+   40,47,52,43,50,55, 45,52,57,42,49,54,
+   40,47,52,43,50,55, 48,55,60,47,54,59
+  ],
+  covenant:[38,45,50,53,39,46,51,55,38,45,50,54,33,40,45,49],
   woodland:[45,52,55,59,57,52,50,47,45,52,60,59,55,52,47,43],
   cavern:[38,45,50,53,50,48,43,45,38,45,51,50,46,45,43,39],
   pass:[40,47,52,54,55,50,47,43,40,47,55,57,54,52,50,47],
   sanctuary:[50,57,62,60,53,57,60,55,48,55,60,57,50,53,57,52],
-  guapo_party_boat:[50,57,62,55,59,62,52,59,64,57,61,64,54,57,62,55,59,62,57,61,64,50,57,62]
+  guapo_party_boat:[
+   50,57,62,55,59,62,52,59,64,57,61,64,54,57,62,55,59,62,57,61,64,50,57,62,
+   43,50,55,45,52,57,50,57,62,47,54,59,43,50,55,45,52,57,50,57,62,45,52,57
+  ]
  };
  const routes={
+  city:'longacre_jail longacre_cells longacre_armory scarlet_manor_approach scarlet_manor execution_manor kantaria_streets kantaria_market kantaria_patrol_lane kantaria_guild kantaria_manor kantaria_council senara_fex_villa egorian_bridge egorian_square egorian_manor egorian_lantern_lane egorian_guard_lane egorian_court egorian_forge egorian_lower_lane egorian_inquiry egorian_hotel_barato egorian_discharge_square egorian_fountain egorian_tailor_street egorian_efisio_apartment egorian_efisio_street egorian_sting_hall egorian_judicial_records egorian_loan_strongroom egorian_nicolo_lane egorian_migos_hideaway egorian_bellflower_barn egorian_sethic_mansion pezzack_egorian tathlum_orders egorian_westcrown_orders',
+  covenant:'church_ruins burning_jail heist_aftermath egorian_excruciation arego_inferno_gate arego_malebolge_ledge egorian_pale_graveyard barrow_covenant',
   western_star:'western_star_pezzack western_star_corentyn ballerina_deck egorian_bellflower_barge hinji_shipyard senara_waterfront senara_patrolled_quay senara_locked_quay westcrown_quay corentyn_quay longacre_north_docks smear_docks kantaria_docks kantaria_supply_wharf',
   remesiana:'remesiana_return remesiana_rival_market',
   woodland:'whisperwood_trail whisperwood_road whisperwood_night_camp whisperwood_unicorn_glade arego_forest_approach barrow_grove ilnius_forest south_road_camp',
@@ -35,9 +48,12 @@
  };
  const aliases=Object.fromEntries(Object.entries(routes).flatMap(([cue,places])=>places.split(' ').map(place=>[place,cue])));
  const instruments={
-  // attack and decay shapes, second and third harmonics. Short notes use a
+  // attack and decay shapes, second through fifth harmonics. Short notes use a
   // steep fall, held voices keep their weight until the final release.
   pluck:[.008,4,.23,.11], reed:[.055,1.2,.11,.04], bell:[.004,5,.04,.16],
+  // Short bright wire attack for the court. A gentler odd-harmonic pipe
+  // answers the toast above the ship's wash on small speakers.
+  spinet:[.005,4.3,.53,.36,.21,.14], pipe:[.05,1.1,.035,.36,0,.15],
   drum:[.002,6,.22,0], body:[.002,5,.32,.18], pad:[.19,.3,.13,.025],
   grain:[.002,6], wood:[.0008,6], surf:[.48,1.3], gust:[1.1,.8], air:[.035,2.1]
  };
@@ -45,12 +61,17 @@
   const count=periodSamples||Math.ceil(rate*Math.max(...notes.map(n=>n.when+n.duration)));
   const data=new Float32Array(count);
   for(const {type,midi,when,duration,gain,slide=0} of notes){
-   const [attack,decay,h2,h3]=instruments[type];
+   const [attack,decay,h2,h3,h4,h5]=instruments[type];
    const frames=Math.round(duration*rate), rise=Math.min(frames/2,attack*rate);
    const fall=Math.min(frames/3,rate*(decay<2?.31:.03)), factor=Math.exp(-decay/frames);
    let level=gain, index=Math.round(when*rate)%count, phase=0;
    let delta=2*Math.PI*440*2**((midi-69)/12)/rate;
    const sweep=delta*(2**(slide/12)-1)/frames;
+   // Advance steady pitched music with the angle-addition formula. Slides
+   // and effects keep their original phase trajectory and envelope.
+   const steady=periodSamples&&h2!==undefined&&!slide;
+   const cos=steady?Math.cos(delta):0,sin=steady?Math.sin(delta):0;
+   let x=0,y=1;
    // Seed each gesture separately so an added note cannot change the others.
    let seed=0x1a54f5^index,fast=0,slow=0;
    const cutoff=type==='grain'||type==='wood'?.8:type==='air'?.32:type==='gust'?.05:.16;
@@ -66,9 +87,19 @@
       wave=wave*1.45+.37*Math.sin(phase)+.24*Math.sin(phase*1.56);
       phase+=delta;
      }
+    }else if(steady){
+     wave=x+2*h2*x*y+h3*x*(3-4*x*x);
+     if(h5){
+      const square=x*x;
+      wave+=4*h4*x*y*(1-2*square)+h5*x*(5+square*(16*square-20));
+     }
+     const next=x*cos+y*sin;
+     y=y*cos-x*sin;
+     x=next;
     }else{
      const x=Math.sin(phase);
      wave=x+h2*Math.sin(phase*2)+h3*x*(3-4*x*x);
+     if(h5)wave+=h4*Math.sin(phase*4)+h5*Math.sin(phase*5);
      phase+=delta;
      delta+=sweep;
     }
@@ -82,7 +113,8 @@
  }
  function score(name){
   const fighting=name.startsWith('combat-'), boat=name==='guapo_party_boat';
-  const step=fighting?.32:boat?.46:.78;
+  const city=name==='city',covenant=name==='covenant';
+  const step=fighting?.32:boat?.46:city?.68:covenant?.94:.78;
   const motif=name==='title'?[45,52,57,55,52,50,48,52]:themes[name]||themes.ambient;
   const beats=fighting?32:motif.length;
   const notes=[];
@@ -91,6 +123,33 @@
   }
   for(let i=0;i<beats;i++){
    const pitch=motif[i%motif.length];
+   if(city){
+    // An uneven six-beat court procession. A low answer follows the bell.
+    play('spinet',pitch,i,i%3?1.7:2.6,i%3?.093:.139);
+    if(i%3===0){
+     play('pad',pitch+7,i+.04,3.45,.073);
+     play('pad',pitch,i,3.5,.078);
+     if(i%6===0)play('wood',55,i+.78,.14,.025,-2);
+    }
+    if(i%6===0)play('bell',pitch+24,i+.06,3.7,.072);
+    if(i%6===4)play('spinet',pitch+12,i+.48,.94,.058);
+    continue;
+   }
+   if(covenant){
+    // The pedal rises a semitone, then resolves to a major third.
+    if(i%4===0){
+     play('pad',pitch,i,4.45,.106);
+     play('pad',pitch+7.04,i+.19,4.1,.078);
+     play('bell',pitch+24,i+.1,5.1,.081);
+     play('pluck',pitch,i,2.5,.088);
+    }else if(i%4===2)play('pluck',pitch+7,i+.16,1.9,.064);
+    continue;
+   }
+   if(name==='ambient'&&i>=8){
+    if(i<16||i%2===0||i===27)play('pluck',pitch,i,2.3,i%2?.097:.139);
+    if(i===10||i===21||i===26)play('bell',pitch+12,i+.03,2.6,.064);
+    continue;
+   }
    play('pluck',pitch,i,boat?1.7:2.3,fighting?.19:.144);
    if(i%2===0&&!boat)play('bell',pitch+12,i+.03,1.1,.08);
    if(fighting){
@@ -102,9 +161,20 @@
     if(i>=16&&i<30&&i%2===0)play('reed',pitch+24,i+.5,1.7,.087);
    }
   }
-  if(!fighting&&!boat)for(let i=0;i<beats;i+=4){
+  if(!fighting&&!boat&&!city&&!covenant)for(let i=0;i<beats;i+=4){
    play('pad',motif[i],i,4.6,.082);
    play('pad',motif[i]+7,i+.14,4.1,.064);
+  }
+  if(city){
+   for(const [p,i,d] of [[59,1.5,1.4],[62,3,2.6],[60,6,1.7],[59,8,1.1],[54,9,2.7],
+                         [55,12,2.7],[59,15,1.5],[57,16.5,1.4],[55,18,2.3],[54,21,1.8],[51,23,.9]])
+    play('reed',p,i,d,.083);
+  }
+  if(covenant){
+   for(const [p,i,d] of [[53,.8,2.4],[52,3,1.2],[51,4.4,2.6],[46,7,1.3],
+                         [50,8,2],[54,10,1.5],[57,11.6,2.4],[52,14,1.7]])play('reed',p,i,d,.094);
+   play('gust',0,4,5.5,.07);
+   play('gust',0,12,4.9,.064);
   }
   if(boat){
    // A little three-beat toast in D, with the ship's wash underneath.
@@ -112,6 +182,12 @@
     play('reed',p,i,i===21?2.8:i%3?1:1.3,.124);
     if(i%3===0)play('bell',p+12,i+.07,1.3,.036);
    });
+   // A lower reply from the other end of the table. Give the last bar to the sea.
+   for(const [p,i,d] of [[59,24,1.8],[62,26,.9],[61,27,1.8],[64,29,.9],[66,30,2.4],
+                         [64,32,.9],[62,33,2.6],[67,36,1.5],[66,37.5,.55],[62,38,.85],
+                         [64,39,1.4],[61,40.5,1.4],[62,42,2.9]])play('pipe',p,i,d,.119);
+   for(const i of [24,30,36,42])play('air',0,i,.25,.019);
+   for(const [p,i] of [[71,25],[73,28],[74,31],[69,35],[71,37],[73,41],[74,42]])play('bell',p,i,2.3,.056);
    for(let i=0;i<beats;i+=3)play('pad',motif[i],i,3.25,.09);
   }
   if(boat||name==='western_star'){
@@ -120,6 +196,9 @@
   }
   if(name==='ambient'){
    for(const [pitch,i] of [[64,.6],[67,2.2],[64,3.3],[60,4.7],[59,6],[55,7]])play('reed',pitch,i,1.4,.073);
+   for(const [p,i,d] of [[60,9,2.1],[62,11,1.3],[59,12.4,1.5],[57,14,2.3],[53,17,2.3],
+                         [52,19,1.5],[50,21,2.5],[52,24,3.1],[55,27.5,1.9],[52,30,1.3]])
+    play('reed',p,i,d,.088);
   }
   if(name==='woodland'){
    for(const start of [2.6,9.5,10.2])for(let i=0;i<3;i++)play('bell',97+i,start+i*.1,.09,.013,-1);

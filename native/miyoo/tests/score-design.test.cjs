@@ -19,10 +19,12 @@ test('a clean native build creates its score and manifest with exact, bounded br
   const manifest=fs.readFileSync(path.join(out,'music-manifest.h'),'utf8');
   for(const cue of [...opening,...names])assert.ok(manifest.includes(JSON.stringify(cue)));
   let bytes=0;
+  const pcmBytes=[];
   for(const name of names){
     const wav=fs.readFileSync(path.join(dest,name+'.wav'));
     const {notes,periodSamples}=score(name),samples=synth(notes,periodSamples);
     bytes+=wav.length;
+    pcmBytes.push(wav.readUInt32LE(40));
     assert.equal(wav.readUInt32LE(24),rate);
     assert.equal(wav.readUInt32LE(40),periodSamples*2);
     let energy=0,peak=0;
@@ -37,7 +39,36 @@ test('a clean native build creates its score and manifest with exact, bounded br
     assert.ok(peak<16384,name+' needs mix headroom');
     assert.ok(Math.abs(samples.at(-1)-samples[0])<.018,name+' loop boundary');
   }
-  assert.ok(bytes<7*1024*1024,'keep native score storage bounded');
+  // The mixer briefly holds the incoming and outgoing WAVs during a switch.
+  // No synthesized transition should require even one full opening temple track.
+  pcmBytes.sort((a,b)=>b-a);
+  assert.ok(bytes<10*1024*1024,'keep total synthesized WAVs below 10 MiB');
+  assert.ok(pcmBytes[0]<1100*1024,'keep a single generated score below 1100 KiB');
+  assert.ok(pcmBytes[0]+pcmBytes[1]<2*1024*1024,'keep two simultaneous generated scores below 2 MiB');
+});
+
+test('city, covenant, quiet exploration and the banquet answer have distinct arrangements',()=>{
+  const city=score('city'),covenant=score('covenant'),ambient=score('ambient'),boat=score('guapo_party_boat');
+  assert.equal(aliases.egorian_court,'city');
+  assert.equal(aliases.barrow_covenant,'covenant');
+  assert.equal(aliases.heist_aftermath,'covenant');
+  assert.ok(city.notes.some(n=>n.type==='spinet'));
+  assert.ok(covenant.notes.some(n=>n.type==='gust'));
+  assert.equal(ambient.periodSamples,Math.round(rate*24.96));
+  assert.equal(boat.periodSamples,Math.round(rate*22.08));
+  const answer=boat.notes.filter(n=>n.type==='pipe');
+  assert.equal(answer[0].when,24*boat.step);
+  assert.ok(answer[0].midi<boat.notes.find(n=>n.type==='reed').midi);
+});
+
+test('steady oscillators match direct sine evaluation for complete pitched notes',()=>{
+  for(const type of ['spinet','pipe','pad','bell','reed','pluck']){
+    const notes=[{type,midi:64,when:0,duration:4,gain:.25}];
+    const reference=synth(notes),steady=synth(notes,reference.length);
+    let maxError=0;
+    for(let i=0;i<reference.length;i++)maxError=Math.max(maxError,Math.abs(steady[i]-reference[i]));
+    assert.ok(maxError<1e-6,type+' max error '+maxError);
+  }
 });
 
 test('native scene lookup shares area themes and gives battles and El Guapo their own music',()=>{

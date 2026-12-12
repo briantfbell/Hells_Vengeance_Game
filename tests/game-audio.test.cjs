@@ -77,6 +77,35 @@ test('music bridges the recorded opening and later scenes without doubling the o
   assert.equal(sources.at(-1).buffer.getChannelData(0).length,score('guapo_party_boat').periodSamples);
 });
 
+test('city streets share a clock and the covenant returns after the battle',()=>{
+  const {c,sources,unlock,advance}=browser();
+  const checkCue=cue=>assert.equal(sources.at(-1).buffer.getChannelData(0).length,score(cue).periodSamples);
+  c.scene='egorian_square';
+  unlock();
+  checkCue('city');
+  for(const scene of ['egorian_manor','egorian_lantern_lane','egorian_court']){
+    c.scene=scene;
+    advance(1);
+    assert.equal(sources.length,1,'no restart crossing the capital');
+  }
+  c.scene='barrow_covenant';
+  advance(1);
+  checkCue('covenant');
+  const ritual=sources.at(-1).buffer;
+  c.battle={kind:'barrow_malix'};
+  advance(1);
+  checkCue('combat-2');
+  c.battle=null;
+  advance(1);
+  assert.equal(sources.at(-1).buffer,ritual);
+  c.scene='barleybridge_approach';
+  advance(1);
+  checkCue('ambient');
+  c.scene='guapo_party_boat';
+  advance(1);
+  checkCue('guapo_party_boat');
+});
+
 test('visibility, muted startup, failed resume and effects reuse honor existing settings',async()=>{
   const {game,files,sources,unlock,advance,hide,saved}=browser(JSON.stringify({version:2,music:75,effects:25,muted:true}));
   unlock();

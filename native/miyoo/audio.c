@@ -16,6 +16,8 @@ static Uint8 *score;
 static Uint32 score_length,score_position,callbacks,effect_plays;
 static int audio_started,ready,music_muted,next_voice,music_percent=50,effects_percent=100;
 static char score_cue[40]="title",last_error[256];
+/* The renderer asks every frame. Retry a missing file on the next visit. */
+static int failed_music=-1;
 /* About 186 ms at 22,050 Hz. Keep 8 KiB, never a second whole track. */
 static Sint16 tail[FADE_SAMPLES];
 static int fade_position=FADE_SAMPLES;
@@ -74,7 +76,7 @@ int hv_audio_open(void) {
     if(SDL_OpenAudio(&spec,NULL)!=0) {
         error("SDL_OpenAudio");SDL_FreeWAV(score);score=NULL;score_length=0;return 0;
     }
-    ready=1;score_position=0;last_error[0]=0;
+    ready=1;score_position=0;failed_music=-1;last_error[0]=0;
     memset(tail,0,sizeof(tail));fade_position=audio_started?0:FADE_SAMPLES;
     snprintf(score_cue,sizeof(score_cue),"title");
     char driver[64]={0};SDL_AudioDriverName(driver,sizeof(driver));
@@ -94,14 +96,16 @@ void hv_audio_close(void) {
     memset(voices,0,sizeof(voices));
 }
 int hv_audio_music(const char *cue) {
-    int known=0;for(int i=0;i<MUSIC_COUNT;i++)if(!strcmp(cue,music_names[i]))known=1;
-    if(!known)return -1;
-    if(!ready)return 0;
+    int id=-1;
+    for(int i=0;i<MUSIC_COUNT;i++)if(!strcmp(cue,music_names[i])){id=i;break;}
+    if(id<0)return -1;
+    if(!ready||failed_music==id)return 0;
+    failed_music=-1;
     if(!strcmp(cue,score_cue))return 1;
     char path[100];snprintf(path,sizeof(path),"assets/%s.wav",cue);
     SDL_AudioSpec spec;Uint8 *next=NULL;Uint32 length=0;
-    if(!SDL_LoadWAV(path,&spec,&next,&length))return error(path);
-    if(!valid_pcm(&spec,length)){SDL_FreeWAV(next);SDL_SetError("Expected nonempty 22050 Hz mono S16 PCM");return error(path);}
+    if(!SDL_LoadWAV(path,&spec,&next,&length)){failed_music=id;return error(path);}
+    if(!valid_pcm(&spec,length)){SDL_FreeWAV(next);failed_music=id;SDL_SetError("Expected nonempty 22050 Hz mono S16 PCM");return error(path);}
     SDL_LockAudio();
     Uint8 *old=score;
     if(audio_started)capture_tail();

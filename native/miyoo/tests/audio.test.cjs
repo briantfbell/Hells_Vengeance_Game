@@ -81,6 +81,16 @@ test("an unavailable audio device is shown explicitly and the test action report
   assert.equal(app.evaluate("errors.length"), 0);
 });
 
-test('later scenes select the original procedural fallback while the opening keeps recorded street music',()=>{
- const app=createSession();app.evaluate("mode='game';briefingOpen=false;scene='egorian_feud_salon'");assert.equal(app.evaluate('nativeMusicCue()'),'ambient');app.evaluate("scene='street'");assert.equal(app.evaluate('nativeMusicCue()'),'street');const plan=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/score-plans.json'),'utf8')).ambient;assert.equal(plan.step,.78);assert.equal(plan.periodSamples,Math.round(8*.78*22050));assert.deepEqual(plan.notes.slice(0,3).map(n=>n.midi),[45,57,48]);const wave=fs.readFileSync(path.join(__dirname,'../dist/App/HellsVengeance/assets/ambient.wav'));assert.equal(wave.toString('ascii',0,4),'RIFF');assert.equal(wave.readUInt32LE(24),22050);let peak=0;for(let i=44;i<wave.length;i+=2)peak=Math.max(peak,Math.abs(wave.readInt16LE(i)));assert.ok(peak>100);
+test('staged music keeps single and overlapping loads within the handheld budget',()=>{
+ const {opening,themes}=require('../../../art-test/game-audio.js');
+ const sizes=[...opening,...Object.keys(themes)].map(cue=>
+   fs.statSync(path.join(__dirname,'../dist/App/HellsVengeance/assets',cue+'.wav')).size
+ ).sort((a,b)=>b-a);
+ // File lengths include RIFF headers and therefore bound the decoded mono PCM.
+ assert.ok(sizes[0]<3*1024*1024,'single track under 3 MiB');
+ assert.ok(sizes[0]+sizes[1]<6*1024*1024,'outgoing and incoming tracks under 6 MiB');
+});
+
+test('later scenes retain the opening ambient phrase while the opening keeps recorded street music',()=>{
+ const app=createSession();app.evaluate("mode='game';briefingOpen=false;scene='egorian_feud_salon'");assert.equal(app.evaluate('nativeMusicCue()'),'ambient');app.evaluate("scene='street'");assert.equal(app.evaluate('nativeMusicCue()'),'street');const plan=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/score-plans.json'),'utf8')).ambient;assert.equal(plan.step,.78);assert.equal(plan.periodSamples,Math.round(32*.78*22050));assert.deepEqual(plan.notes.slice(0,3).map(n=>n.midi),[45,57,48]);const wave=fs.readFileSync(path.join(__dirname,'../dist/App/HellsVengeance/assets/ambient.wav'));assert.equal(wave.toString('ascii',0,4),'RIFF');assert.equal(wave.readUInt32LE(24),22050);let peak=0;for(let i=44;i<wave.length;i+=2)peak=Math.max(peak,Math.abs(wave.readInt16LE(i)));assert.ok(peak>100);
 });
