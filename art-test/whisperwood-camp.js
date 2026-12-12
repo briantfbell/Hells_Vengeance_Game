@@ -79,7 +79,7 @@ window.WhisperwoodCamp=(()=>{
   const enemies=encounters[kind].ids.map((id,index)=>{
    const {name,stats}=creatures[id];
    const shortName={whisper_spider:'Spider '+(index+1),whisper_giant:'Giant',whisper_bear:'Bear'}[id];
-   return {id,name,shortName,hp:stats.hp,max:stats.hp};
+   return {id,name:id==='whisper_spider'?name+' '+(index+1):name,shortName,hp:stats.hp,max:stats.hp};
   });
   save();
   startBattle(0,false,{kind,enemies,returnPosition:[x,y,dir]});

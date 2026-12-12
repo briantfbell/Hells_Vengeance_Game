@@ -733,6 +733,7 @@ test('Whisperwood watch, battles, and Bob’s rescue keep their checkpoints in s
  assert.equal(w.rest,.5);
  assert.equal(await w.WhisperwoodCamp.interact('whisperwoodBear'),false);
  await step('whisperwoodWebs');
+ assert.deepEqual(Array.from(w.battle.enemies,e=>e.name),['Giant Spider 1','Giant Spider 2','Ettercap']);
  await victory('whisperwood_webs',['whisper_spider','whisper_spider','whisper_ettercap']);
  await step('whisperwoodGiant');
  await victory('whisperwood_giant',['whisper_giant']);
