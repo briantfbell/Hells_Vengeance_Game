@@ -81,23 +81,75 @@ window.Pezzack=(()=>{
   g.drawImage(img,-width/2,-height/2,width,height);
   g.restore();
  }
+ // Bruce's mouth is 70 px right of the centre of the 167 px flyer.
+ // The near-white core catches fire on the manse, short of the holding wing.
+ function dragonBreath(g,x,y,age){
+  const tick=Math.floor(age*16);
+  const start=Math.max(0,(age-.94)/.08),end=Math.min(1,(age-.5)/.075);
+  const run=Math.min(43,463-x),fall=124-y;
+  for(let layer=0;layer<3;layer++){
+   g.fillStyle=layer===0?'#d63d22':layer===1?'#ff9f32':'#fff3ab';
+   g.globalAlpha=layer===0 ? .72 : 1;
+   for(let i=Math.ceil(start*16);i<=end*16;i++){
+    const q=i/16,px=x+Math.round(run*q),py=y+Math.round(fall*q*(.68+.32*q));
+    const r=1+Math.floor(q*(7-layer*3))+((i+tick*3)%5===0?1:0);
+    g.fillRect(px-r,py-r,2*r+2,2*r+1);
+   }
+  }
+  if(!start){
+   g.fillStyle='#b9edff';
+   g.fillRect(x,y-1,4,2);
+   g.fillRect(x+3,y,3,2);
+  }
+ }
+ // Let tongues catch separately at the banner and three windows.
+ // The dark masonry between them and the holding wing stay visible.
+ const ignition=[[351,137],[388,144],[411,144],[435,144]];
+ function burningWindows(g,age){
+  const t=Math.floor(age*15);
+  for(const [x,y] of ignition){
+   const life=age-.57-(x-351)/300;
+   if(life<=0)break;
+   const growth=Math.min(1,life*6),size=Math.round(growth*(24+Math.min(25,life*26)));
+   if(size<4)continue;
+   g.fillStyle='#ff7823';g.globalAlpha=.13;
+   g.fillRect(x-16,y-size,32,size+6);
+   g.fillRect(x-11,y-size+6,22,size);
+   for(let i=-4;i<=4;i++){
+    const wave=Math.sin(.73*i-.54*t+x)+.6*Math.sin(1.5*i+.4*t);
+    const h=Math.round(size*(.76-.092*Math.abs(i)+.21*wave));
+    if(h<3)continue;
+    const hot=Math.max(1,Math.round(h*.45)),lean=Math.round(wave*2);
+    const px=x+2*i,base=y+(i*17+x)%3;
+    g.fillStyle='#e94317';g.globalAlpha=.69;
+    g.fillRect(px-1,base-h,4,h+1);
+    g.fillRect(px+lean,base-h-4,2,6);
+    g.fillStyle='#ff8c19';g.globalAlpha=.88;
+    g.fillRect(px,base-h+6,2,Math.max(1,h-5));
+    g.fillStyle='#ffda4e';
+    g.fillRect(px,base-hot,2,hot);
+    if(wave>0){
+     g.fillStyle='#fff7ad';
+     g.fillRect(px,base-Math.ceil(hot*.55),2,Math.ceil(hot*.55));
+    }
+    if(i%4===0)g.fillRect(px+lean,base-h-12-(t+x+i)%13,2,3);
+   }
+  }
+ }
  function effects(g,t){
   if(scene!==manse)return;
   const reduced=reduce.matches;
   const elapsed=attack?.epoch===epoch?(performance.now()-attack.at)/1000:Infinity;
-  if(elapsed<2){
-   const x=reduced?250:60+elapsed*300;
-   drawFlyer(g,art[dragon],x,reduced?69:72+Math.sin(elapsed*2.4)*17,167);
-   if(elapsed>.5&&elapsed<1.02){
-    g.save();
-    g.globalAlpha=.52;
-    g.fillStyle='#9ce3fb';
-    for(let i=0;i<13;i++){
-     const dx=i*7,dy=i*3;
-     g.fillRect(Math.round(x+59+dx),92+dy,6-i%3,2+i%3);
-    }
-    g.restore();
-   }
+  if(elapsed<2&&art[dragon]){
+   const x=reduced?250:Math.round(60+elapsed*300);
+   const y=reduced?69:Math.round(72+Math.sin(elapsed*2.4)*17);
+   const age=reduced ? .68 : elapsed;
+   g.save();
+   if(!quest.pezzackManseBurned&&elapsed>.5)burningWindows(g,age);
+   g.globalAlpha=1;
+   drawFlyer(g,art[dragon],x,y,167);
+   if(!quest.pezzackManseBurned&&elapsed>.5&&elapsed<1.02)dragonBreath(g,x+70,y+3,age);
+   g.restore();
   }
   if(quest.pezzackManseBurned||elapsed>1.15&&elapsed<2){
    g.save();
@@ -131,11 +183,23 @@ window.Pezzack=(()=>{
    g.save();
    g.fillStyle='#10172b48';
    g.fillRect(0,0,640,400);
-   g.globalAlpha=.82;
-   for(let i=0;i<5;i++){
-    const x=reduced?128+i*82:680-(Math.floor(t*(37+i%3*5))+i*113)%745;
+   // Keep five distinct shapes during long conversations. They share
+   // the same crossing time, but bank and gain on each other in flight.
+   if(art[strix])for(let i=0;i<5;i++){
+    const x=reduced?128+i*82:680-(Math.floor(t*42+4*Math.sin(t+i))+i*149)%745;
     const y=35+i%3*16+(reduced?0:Math.round(Math.sin(t*1.9+i)*5));
-    drawFlyer(g,art[strix],x,y,41-i%3*4,reduced?0:Math.sin(t*3+i)*.09);
+    const angle=reduced?0:Math.sin(t*3+i)*.09,bank=Math.round(angle*9);
+    g.globalAlpha=.82;
+    drawFlyer(g,art[strix],x,y,60-i%3*4,angle);
+    // A trace of firelight on the undersides of the feathers.
+    g.fillStyle='#ffb064';g.globalAlpha=.6;
+    g.fillRect(x-13,y-5-bank,2,2);
+    g.fillRect(x-12,y-3-bank,3,1);
+    g.fillRect(x-10,y-2-bank,2,1);
+    g.fillRect(x+8,y-6+bank,3,1);
+    g.fillRect(x+6,y-5+bank,3,1);
+    g.fillRect(x+3,y-3+bank,4,1);
+    g.fillRect(x-11,y+4,3,1);
    }
    g.restore();
   }

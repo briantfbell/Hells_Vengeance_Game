@@ -1619,6 +1619,47 @@ test('Rachikan requires scouting and victory before Draymus stays behind',async(
  assert.throws(()=>w.SaveFiles.validate(saved),/Invalid Rachikan sequence/);
 });
 
+test('Bruce’s breath tracks his jaw, lights the manse and leaves the holding wing clear',async()=>{
+ const w=world();
+ w.scene='pezzack_manse';
+ w.quest={pezzackReached:true};
+ w.scenes.rachikan_ruins.points=[];
+ w.scenes.egorian_hotel_barato={points:[]};
+ w.epoch=7;w.reduce={matches:false};
+ let now=0;w.performance.now=()=>now;
+ w.journeyCard=async(_title,_text,commit)=>commit();
+ vm.runInContext(read('pezzack.js'),w);
+ w.Pezzack.install();
+ await w.Pezzack.load(async()=>({width:192,height:128}));
+ function sample(ms){
+  now=ms;
+  const marks=[],g={
+   save(){},restore(){},rotate(){},drawImage(){},
+   translate(x,y){this.center=[x,y];},
+   fillRect(x,y,w,h){marks.push([this.fillStyle,x,y,w,h]);}
+  };
+  w.Pezzack.effects(g,now/1000);
+  return {marks,center:g.center};
+ }
+ w.delay=async duration=>{
+  assert.equal(duration,1850);
+  assert.equal(sample(480).marks.length,0);
+  for(const ms of [550,630,810,930]){
+   const {center:[x,y],marks}=sample(ms);
+   assert.deepEqual(marks.find(([c])=>c==='#b9edff'),['#b9edff',x+70,y+2,4,2]);
+   assert.ok(marks.every(([,x,y,w,h])=>x+w<480&&y+h<160));
+  }
+  const burning=sample(1420).marks;
+  assert.ok(burning.some(([c])=>c==='#ffda4e'));
+  assert.ok(!burning.some(([c])=>c==='#b9edff'));
+  w.reduce.matches=true;
+  assert.deepEqual(sample(610),sample(890));
+ };
+ assert.equal(await w.Pezzack.interact('pezzackWatchDragon'),true);
+ assert.ok(!sample(2200).marks.some(([c])=>c==='#ffda4e'||c==='#b9edff'));
+ assert.equal(w.Pezzack.npcs().length,3);
+});
+
 test('Pezzack restores the burned manse and requires the prisoners and Strix beats before the return',async()=>{
  const w=world(),replay=id=>w.replaySections().find(s=>s.id===id);
  const start=replay('pezzack-road');
