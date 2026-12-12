@@ -9,6 +9,7 @@ const source = fs.readFileSync(path.join(__dirname, '../art-test/chapter-engine.
 function loader() {
   const elements = {}, pending = new Map(), requests = [];
   class Image {
+    removeAttribute() {}
     set src(url) {
       requests.push(url);
       if (pending.has(url)) pending.get(url).push(this);
@@ -16,7 +17,7 @@ function loader() {
     }
   }
   const ctx = vm.createContext({
-    Image, keys: new Set(), $: id => elements[id] ??= {}, ready: false, introOpen: true,
+    Image, setTimeout, clearTimeout, document:{}, keys: new Set(), $: id => elements[id] ??= {focus(){}}, ready: false, introOpen: true,
     TitleScreen: { load: load => load('title.png'), show: () => {} },
     OPENING_ROSTER: ['freya'], ROSTER: ['freya'], art: {}, sheets: {},
     FALLEN_COMPANY: { src: 'fallen.png' }, LORE_CAST: {}, COMBAT_IDLES: {}, QUESTGIVER_MODELS: {},
@@ -34,7 +35,7 @@ function loader() {
       const images = pending.get(url);
       assert.equal(images.length, 1, 'one pending request for ' + asset);
       pending.delete(url);
-      for (const image of images) success ? image.onload() : image.onerror();
+      for (const image of images) success ? image.onload?.() : image.onerror?.();
     };
   }
   return { ctx, elements, hold, requests, loaded: n => vm.runInContext('loadedArtStages.has(' + n + ')', ctx) };
@@ -78,4 +79,63 @@ test('a failed preload can be retried without losing the loaded title or roster'
   assert.equal(requests.filter(url => url.endsWith('/battle.png')).length, 2);
   assert.equal(requests.filter(url => url.endsWith('/title.png')).length, 1);
   assert.equal(requests.filter(url => url.endsWith('/freya-sheet.png')).length, 1);
+});
+
+test('cancelling a slot releases its downloads and a late response cannot activate the stage', async () => {
+  const { ctx, elements, hold, requests, loaded } = loader();
+  await ctx.load();
+  const release = hold('boat.png');
+  const pending = ctx.prepareCampaign(11, false, true);
+  await settle();
+  const button = elements['load-cancel'];
+  assert.equal(button.hidden, false);
+  button.onclick();
+  assert.equal(await pending, null);
+  assert.equal(button.hidden, true);
+  assert.equal(elements.loading.hidden, true);
+  release();
+  await settle();
+  assert.equal(loaded(11), false);
+  assert.ok(await ctx.prepareCampaign(11, false, true));
+  assert.equal(requests.filter(url => url.endsWith('/boat.png')).length, 2);
+  assert.equal(requests.filter(url => url.endsWith('/title.png')).length, 1);
+});
+
+test('cancel is immediate even when the shared prologue is still warming', async () => {
+  const { ctx, elements, hold, loaded } = loader();
+  const release = hold('kintargo-map.png');
+  const boot = ctx.load();
+  await settle();
+  const pending = ctx.prepareCampaign(11, false, true);
+  elements['load-cancel'].onclick();
+  assert.equal(await pending, null);
+  release();
+  await boot;
+  assert.ok(loaded(0));
+  assert.equal(loaded(11), false);
+  assert.ok(await ctx.prepareCampaign(11, false, true));
+});
+
+test('each image extends a slow batch and a stalled request can be retried', async () => {
+  const { ctx, hold, requests } = loader();
+  const timers = new Set();
+  ctx.setTimeout = (fn, ms) => { assert.equal(ms, 30000); timers.add(fn); return fn; };
+  ctx.clearTimeout = fn => timers.delete(fn);
+  const first = hold('first.png');
+  const last = hold('last.png');
+  const progress = ctx.imageLoad('first.png');
+  const pending = ctx.imageLoad('last.png');
+  const initialTimer = [...timers][0];
+  first();
+  await progress;
+  assert.equal(timers.has(initialTimer), false);
+  assert.equal(timers.size, 1);
+  const stalled = assert.rejects(pending, /last\.png/);
+  [...timers][0]();
+  await stalled;
+  last();
+  assert.equal(timers.size, 0);
+  await ctx.imageLoad('last.png');
+  assert.equal(requests.filter(url => url.endsWith('/last.png')).length, 2);
+  assert.equal(timers.size, 0);
 });

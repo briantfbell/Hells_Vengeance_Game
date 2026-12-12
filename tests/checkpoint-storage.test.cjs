@@ -162,3 +162,46 @@ test('sparse rows stay reachable with D-pad when the enabled buttons lie on oppo
   assert.deepEqual(reachable,new Set(enabled),'Unreachable row for mask '+mask);
  }
 });
+
+test('loading rechecks the slot, checkpoint and recovery copy after the art arrives',async()=>{
+ for(const change of ['current-slot-1','current','recovery','temporary']){
+  const {files,data,values,config,resumed,storage}=game();
+  files.saveSlot(1);data.potions=1;files.checkpoint(data);
+  values.set('recovery','original');
+  let release;
+  config.prepare=()=>new Promise(resolve=>{release=resolve;});
+  const pending=change==='recovery'
+   ? files.activate(files.readSlot(1),{backup:'recovery'})
+   : files.loadSlot(1,files.slotInfo(1));
+  const newer={...data,potions:0};
+  if(change==='temporary'){
+   const write=storage.setItem;
+   storage.setItem=()=>{throw Error('Quota');};
+   assert.equal(files.checkpoint(newer),false);
+   storage.setItem=write;
+  }else values.set(change,files.encode(newer));
+  const preserved=new Map(values);
+  release(true);
+  await assert.rejects(pending,/changed/i);
+  assert.deepEqual(values,preserved);
+  if(change==='temporary')assert.equal(files.latest().potions,0);
+  assert.equal(resumed(),0);
+ }
+});
+
+test('a cancelled slot, import or replay leaves the checkpoint and backup byte-for-byte intact',async()=>{
+ const {files,config,values,data,resumed}=game();
+ files.saveSlot(1);data.potions=1;files.checkpoint(data);
+ values.set('backup','prior');
+ const preserved=new Map(values);
+ config.prepare=async()=>null;
+ await assert.rejects(files.loadSlot(1),/cancelled/);
+ for(const keepExisting of [true,false]){
+  await assert.rejects(files.activate(files.readSlot(1),{backup:'backup',keepExisting}),/cancelled/);
+ }
+ assert.equal(resumed(),0);
+ assert.deepEqual(values,preserved);
+ config.prepare=async()=>true;
+ await files.loadSlot(1);
+ assert.equal(resumed(),1);
+});

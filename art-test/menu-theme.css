@@ -93,3 +93,14 @@
  border:1px solid #ad8154;box-shadow:inset 0 1px #794137,0 2px #0c080b;
 }
 #prompt-key[hidden]+#prompt-text{color:#e2bd82;font-size:2.1875cqw}
+
+/* Keep pending downloads in front of the slot confirmation they replace. */
+#loading{z-index:42;justify-items:center;color:#f5e3bd;background:linear-gradient(#231b22,#100d13);box-shadow:inset 0 0 0 2px #151115,inset 0 0 0 3px #89704c}
+#loading[hidden],#loading button[hidden]{display:none}
+#loading #loadingText{max-width:76cqw;margin:0 0 3cqw;color:#f3dbac;font:2.5cqw/1.5 var(--game-font);text-wrap:balance}
+#loading button{
+ min-width:26cqw;padding:1.25cqw 3cqw;border:1px solid #aa8050;
+ color:#ffe5af;background:linear-gradient(#622029,#35121d);
+ font:2.5cqw/1.25 var(--game-font);cursor:pointer;
+}
+#loading button:focus-visible,#loading button:hover{outline:2px solid #ffd28a;outline-offset:2px}

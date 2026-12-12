@@ -756,7 +756,7 @@ function reset(resume=false,selected=null){
  const stage=artStage(saved);
  const selecting=!resume&&!selected;
  if(!loadedArtStages.has(stage)&&!(selecting&&selectionReady)){
-  void prepareCampaign(stage,selecting).then(loaded=>{if(loaded)reset(resume,selected);});
+  void prepareCampaign(stage,selecting,resume&&introOpen).then(loaded=>{if(loaded)reset(resume,selected);});
   return;
  }
  if(!resume&&selected&&readSave()){
@@ -1529,7 +1529,19 @@ $('paths').onclick=()=>{showPaths=!showPaths;$('paths').textContent=showPaths?'H
 $('interact').onclick=interact;
 $('heal-target').onclick=()=>{if(!battle||battle.busy)return;cycleCombatTarget('ally',1);paintBattle();};
 $('character').onchange=e=>{if(battle||taskBusy||dialogOpen){e.target.value=lead;return;}const old=lead;if(units[0].step){units[0].x=units[0].step.sx;units[0].y=units[0].step.sy;}lead=e.target.value;const displaced=units.find(u=>u.id===lead);if(displaced)displaced.id=old;units[0].id=lead;units[0].step=null;path=[];keys.clear();paintParty();save();canvas.focus();};
-document.addEventListener('keydown',e=>{if(e.target.id==='section-search')return;if(campaignLoading){e.preventDefault();return;}if(e.repeat&&dialogOpen&&(['Enter',' ','e','E','Escape','b','B'].includes(e.key)||/^[1-9]$/.test(e.key))){e.preventDefault();return;}if(Handheld.importKey(e)||TitleScreen.key(e)||Handheld.key(e)||Handheld.dialogKey(e))return;
+// Physical key repeats can outlast a download. Wait for a new press before
+// moving a loaded party or changing the selection in the restored menu.
+const loadingKeys=new Set();
+document.addEventListener('keydown',e=>{
+ if(!e.repeat)loadingKeys.delete(e.key);
+ if(campaignLoading){
+  e.preventDefault();
+  loadingKeys.add(e.key);
+  if(!e.repeat&&['Escape','b','B','Enter',' ','e','E'].includes(e.key))cancelCampaignLoad?.();
+  return;
+ }
+ if(loadingKeys.has(e.key)){e.preventDefault();return;}
+ if(e.target.id==='section-search')return;if(e.repeat&&dialogOpen&&(['Enter',' ','e','E','Escape','b','B'].includes(e.key)||/^[1-9]$/.test(e.key))){e.preventDefault();return;}if(Handheld.importKey(e)||TitleScreen.key(e)||Handheld.key(e)||Handheld.dialogKey(e))return;
  if(!introOpen&&!levelOpen&&!journeyOpen&&!dialogOpen&&['i','o','F1'].includes(e.key)){e.preventDefault();if(!e.repeat)Handheld.show(e.key==='i'?'inventory':e.key==='o'?'character':battle?'combat-command':'quest');return;}
  if(!introOpen&&!levelOpen&&!journeyOpen&&!dialogOpen&&(e.key.toLowerCase()==='p'||['Escape','b','B'].includes(e.key)&&(!battle||!battle.reveal&&battle.control?.mode==='commands'))){e.preventDefault();if(!e.repeat)Handheld.show();return;}
  if(levelOpen){e.preventDefault();if(['Enter',' ','e','E'].includes(e.key)&&!e.repeat)$('level-continue').click();else if(e.key==='Tab')$('level-continue').focus();return;}
@@ -1540,11 +1552,11 @@ document.addEventListener('keydown',e=>{if(e.target.id==='section-search')return
  const menu=dialogOpen&&$('choices').children.length?$('choices'):battle&&!battle.busy?$('actions'):null;
  if(menu&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const buttons=Array.from(menu.querySelectorAll('button')).filter(b=>!b.disabled),index=buttons.indexOf(document.activeElement),delta={ArrowUp:-2,ArrowDown:2,ArrowLeft:-1,ArrowRight:1}[e.key];buttons[index<0?0:(index+delta+buttons.length*2)%buttons.length]?.focus();return;}
  if(dialogOpen){if(['Escape','Enter',' '].includes(e.key)&&!$('close').hidden){e.preventDefault();finishDialog();}if(/^[1-9]$/.test(e.key)){const b=$('choices').children[Number(e.key)-1];if(b){e.preventDefault();b.click();}}if(e.key==='Tab'){e.preventDefault();const focusable=Array.from($('dialog').querySelectorAll('button')).filter(b=>!b.hidden);const index=focusable.indexOf(document.activeElement),next=(index+(e.shiftKey?-1:1)+focusable.length)%focusable.length;focusable[next]?.focus({preventScroll:true});}return;}
- if(KEY[e.key]){e.preventDefault();if(!battle&&!taskBusy){keys.add(KEY[e.key]);if(!e.repeat)beginWalkTap(KEY[e.key]);}}
+ if(KEY[e.key]){e.preventDefault();if(!e.repeat&&!battle&&!taskBusy){keys.add(KEY[e.key]);beginWalkTap(KEY[e.key]);}}
  else if(['e','E','Enter',' '].includes(e.key)&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)interact();}
  else if(battle&&/^[1-9]$/.test(e.key)){const b=$('actions').children[Number(e.key)-1];if(b&&!b.disabled)b.click();}
 });
-document.addEventListener('keyup',e=>keys.delete(KEY[e.key]));window.addEventListener('blur',releaseWalkInput);document.addEventListener('visibilitychange',()=>{releaseWalkInput();last=0;});
+document.addEventListener('keyup',e=>{keys.delete(KEY[e.key]);loadingKeys.delete(e.key);});window.addEventListener('blur',releaseWalkInput);document.addEventListener('visibilitychange',()=>{releaseWalkInput();last=0;});
 function releaseWalkInput(){
  keys.clear();
  const step=units[0]?.step;
@@ -2094,12 +2106,33 @@ function installSectionReplay(){
   }catch(error){$('save-file-status').textContent=error.message;}
  };
 }
-const imageRequests=new Map();
+const imageRequests=new Map(),pendingImages=new Set();
+let artworkTimer=null;
+// Measure inactivity across the entire download, so a large chapter can keep
+// loading as long as images arrive. A stalled batch can be retried.
+function watchArtwork(){
+ clearTimeout(artworkTimer);
+ if(pendingImages.size)artworkTimer=setTimeout(()=>{
+  for(const abort of pendingImages)abort();
+ },30000);
+}
 function imageLoad(src){
  if(!imageRequests.has(src))imageRequests.set(src,new Promise((resolve,reject)=>{
   const im=new Image();
-  im.onload=()=>resolve(im);
-  im.onerror=()=>{imageRequests.delete(src);reject(Error('Could not load '+src));};
+  function finish(error){
+   if(!pendingImages.delete(abort))return;
+   watchArtwork();
+   im.onload=im.onerror=null;
+   if(!error){resolve(im);return;}
+   imageRequests.delete(src);
+   im.removeAttribute('src');
+   reject(error);
+  }
+  const abort=()=>finish(Error('Could not load '+src));
+  pendingImages.add(abort);
+  watchArtwork();
+  im.onload=()=>finish();
+  im.onerror=abort;
   im.src='art-test/'+src;
  }));
  return imageRequests.get(src);
@@ -2303,7 +2336,8 @@ const ART_STAGES=[
 function requiredArtStages(stage){
  return stage>=6?[stage]:Array.from({length:stage},(_,index)=>index+1);
 }
-async function prepareCampaign(stage,selectOnly=false){
+let cancelCampaignLoad=null;
+async function prepareCampaign(stage,selectOnly=false,cancellable=false){
  if(loadedArtStages.has(stage))return true;
  if(campaignLoading)return false;
  campaignLoading=true;
@@ -2311,16 +2345,42 @@ async function prepareCampaign(stage,selectOnly=false){
  $('loadingText').textContent=ART_STAGES[stage]?.[1]||'Gathering the party…';
  $('loading').hidden=false;
  $('load-retry').hidden=true;
- try{
+ const button=$('load-cancel'),priorFocus=cancellable?document.activeElement:null;
+ let cancelled=false;
+ async function prepare(){
   if(selectOnly){await loadSelectionArt();return true;}
   await ensurePrologue();
   for(const required of requiredArtStages(stage)){
+   if(cancelled)return null;
    if(loadedArtStages.has(required))continue;
    await ART_STAGES[required][0]();
    loadedArtStages.add(required);
   }
   return true;
+ }
+ try{
+  if(!cancellable)return await prepare();
+  // A shared prologue may already be warming. Only abort this load's own
+  // requests. Returning null prevents activation even if a download finishes later.
+  const warming=new Set(pendingImages);
+  const stop=new Promise(resolve=>{
+   cancelCampaignLoad=()=>{
+    cancelled=true;
+    resolve(null);
+    for(const abort of pendingImages)if(!warming.has(abort))abort();
+   };
+  });
+  button.hidden=false;
+  button.onclick=cancelCampaignLoad;
+  button.focus({preventScroll:true});
+  const result=await Promise.race([prepare(),stop]);
+  if(cancelled&&introOpen){
+   $('title-detail').hidden=false;
+   $('title-detail').textContent='Load cancelled. Checkpoint unchanged.';
+  }
+  return cancelled?null:result;
  }catch(error){
+  if(cancelled)return null;
   console.error(error);
   $('loading').hidden=true;
   campaignLoading=false;
@@ -2333,8 +2393,11 @@ async function prepareCampaign(stage,selectOnly=false){
   else if(!Handheld.isOpen())await say('Artwork unavailable','Campaign artwork could not load. Try opening the chapter again.');
   return false;
  }finally{
+  button.hidden=true;
+  button.onclick=cancelCampaignLoad=null;
   $('loading').hidden=true;
   campaignLoading=false;
+  if(cancelled)priorFocus?.focus({preventScroll:true});
  }
 }
 async function load(){
@@ -2354,8 +2417,9 @@ async function load(){
 $('load-retry').onclick=load;
 function loop(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;update(dt);render(now/1000);requestAnimationFrame(loop);}
 window.__chapter={state:()=>({title:TitleScreen.state(),ready,introOpen,briefingOpen,journeyOpen,levelOpen,progression:structuredClone(progression),scene,lead,quest:{...quest},hp:{...hp},potions,uses:{...uses},mendUses,interaction:nearPoint()?.id,guide:window.QuestGuide.current(),dialogOpen,taskBusy,party:units.map(u=>({id:u.id,x:u.x,y:u.y,dir:u.dir,moving:!!u.step})),pathLength:path.length,battle:battle?{round:battle.round,turn:battle.turn,actor:activeUnit()?.id,busy:battle.busy,enemies:battle.enemies.map(e=>({name:e.name,hp:e.hp})),smoke:battle.smoke}:null}),passable,findPath};
-window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsRumors.install();PoliticalMovement.install();ChurchArc.install();ArmoryArc.install();FortArc.install();CourtArc.install();KantariaArc.install();DisruptionArc.install();CovertArc.install();SupplyArc.install();FastnessArc.install();KantariaAftermath.install();SouthRoad.install();EgorianArrival.install();EgorianNight.install();EgorianTrial.install();EgorianMort.install();EgorianExecution.install();SenaraArrival.install();SenaraCover.install();SenaraDaggers.install();SenaraCitadel.install();WhisperwoodCamp.install();WhisperwoodGlade.install();SenaraWagon.install();SenaraGraveyard.install();FortArego.install();InfernoGate.install();AregoAmbush.install();AregoReturn.install();AregoExit.install();EgorianDischarge.install();EgorianFountain.install();RemesianaMarket.install();Hinji.install();Westcrown.install();EfisioArc.install();EgorianSting.install();EgorianFeud.install();SethicFarm.install();SethicLedgers.install();NicoloArc.install();PaleBall.install();Belde.install();HinjiTavern.install();Ballerina.install();Rachikan.install();Pezzack.install();BellflowerBarge.install();BellflowerBarn.install();SethicMansion.install();VyreWish.install();BarrowTrail.install();BarrowCovenant.install();Menador.install();TathlumHunt.install();DarkRain.install();SkadiParley.install();MolthuneCoffin.install();DinyarRecon.install();IlniusFountain.install();BarleybridgeScout.install();PresentationPolish.install();window.SaveFiles.install({scenes,core:CORE,stats:BASE_STATS,special:BASE_SPECIAL,names:NAMES,key:SAVE,capture:save,safeToCapture:replayAllowed,canImport:()=>ready&&!campaignLoading&&!battle&&!dialogOpen&&!taskBusy&&!journeyOpen&&!levelOpen,prepare:data=>prepareCampaign(artStage(data)),resume:()=>reset(true)});installSectionReplay();Handheld.install();GameInput.install({
+window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsRumors.install();PoliticalMovement.install();ChurchArc.install();ArmoryArc.install();FortArc.install();CourtArc.install();KantariaArc.install();DisruptionArc.install();CovertArc.install();SupplyArc.install();FastnessArc.install();KantariaAftermath.install();SouthRoad.install();EgorianArrival.install();EgorianNight.install();EgorianTrial.install();EgorianMort.install();EgorianExecution.install();SenaraArrival.install();SenaraCover.install();SenaraDaggers.install();SenaraCitadel.install();WhisperwoodCamp.install();WhisperwoodGlade.install();SenaraWagon.install();SenaraGraveyard.install();FortArego.install();InfernoGate.install();AregoAmbush.install();AregoReturn.install();AregoExit.install();EgorianDischarge.install();EgorianFountain.install();RemesianaMarket.install();Hinji.install();Westcrown.install();EfisioArc.install();EgorianSting.install();EgorianFeud.install();SethicFarm.install();SethicLedgers.install();NicoloArc.install();PaleBall.install();Belde.install();HinjiTavern.install();Ballerina.install();Rachikan.install();Pezzack.install();BellflowerBarge.install();BellflowerBarn.install();SethicMansion.install();VyreWish.install();BarrowTrail.install();BarrowCovenant.install();Menador.install();TathlumHunt.install();DarkRain.install();SkadiParley.install();MolthuneCoffin.install();DinyarRecon.install();IlniusFountain.install();BarleybridgeScout.install();PresentationPolish.install();window.SaveFiles.install({scenes,core:CORE,stats:BASE_STATS,special:BASE_SPECIAL,names:NAMES,key:SAVE,capture:save,safeToCapture:replayAllowed,canImport:()=>ready&&!campaignLoading&&!battle&&!dialogOpen&&!taskBusy&&!journeyOpen&&!levelOpen,prepare:data=>prepareCampaign(artStage(data),false,true),resume:()=>reset(true)});installSectionReplay();Handheld.install();GameInput.install({
  context:()=>{
+  if(cancelCampaignLoad)return 'loading';
   if(!ready||campaignLoading)return 'blocked';
   if(Handheld.isOpen()||introOpen||dialogOpen||journeyOpen||levelOpen||$('save-import-dialog').open||battle?.reveal)return 'menu';
   if(taskBusy||battle?.busy)return 'blocked';

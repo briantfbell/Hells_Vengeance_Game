@@ -562,22 +562,34 @@ window.SaveFiles=(()=>{
   catch{throw Error('Could not write slot '+n+'. Check browser storage or export your save.');}
  }
  async function loadSlot(n,review){
-  const {data}=reviewedSlot(n,review);
-  if(!data)throw Error('Slot '+n+' is unavailable.');
-  await activate(data);
+  const slot=reviewedSlot(n,review);
+  if(!slot.data)throw Error('Slot '+n+' is unavailable.');
+  await activate(slot.data,{slot});
  }
  // Preload the destination before replacing progress. A failed chapter download
  // must leave both the current checkpoint and the recovery copy intact.
- async function activate(data,{backup,keepExisting=false}={}){
+ async function activate(data,{backup,keepExisting=false,slot}={}){
   if(!cfg.canImport())throw Error('Finish the current scene before loading.');
   data=validate(data);
-  if(!await cfg.prepare(data))throw Error('Campaign artwork unavailable. Checkpoint unchanged.');
+  // Another tab may change a slot, checkpoint or recovery copy during a
+  // chapter download. Review each value again before the first write.
+  const snapshot=()=>{
+   try{return [localStorage.getItem(cfg.key),temporary,backup&&localStorage.getItem(backup)];}
+   catch{throw Error('Could not read the checkpoint. Check browser storage.');}
+  };
+  const before=snapshot();
+  const prepared=await cfg.prepare(data);
+  if(prepared===null)throw Error('Load cancelled. Checkpoint unchanged.');
+  if(!prepared)throw Error('Campaign artwork unavailable. Checkpoint unchanged.');
   if(!cfg.canImport())throw Error('Finish the current scene before loading.');
-  let priorBackup,changed=false;
+  if(slot)reviewedSlot(slot.n,slot);
+  const after=snapshot();
+  if(before.some((value,i)=>value!==after[i]))throw Error('Save changed during loading. Review it again.');
+  const [stored,session,priorBackup]=after;
+  let changed=false;
   try{
    if(backup){
-    priorBackup=localStorage.getItem(backup);
-    const current=temporary??localStorage.getItem(cfg.key);
+    const current=session??stored;
     if(current&&!(keepExisting&&priorBackup)){
      localStorage.setItem(backup,current);
      changed=true;

@@ -366,3 +366,28 @@ test('a checkpoint on the former temple approach can still speak to Viggo or lea
  }+')()',w);
  assert.deepEqual([...result],[312,152,'altar',312,168,'altar']);
 });
+
+test('held keys cannot move a loaded character or navigate the menu after cancellation',()=>{
+ const listeners={},w=campaign(listeners),evalIn=src=>vm.runInContext(src,w);
+ evalIn("ready=true;introOpen=false;quest={briefed:true};scene='street';lead='freya';seedParty(312,248)");
+ const press=(key,repeat=false)=>listeners.keydown({key,target:{tagName:'CANVAS'},preventDefault(){},repeat});
+ let cancelled=0,navigated=0;
+ w.stopLoad=()=>cancelled++;
+ evalIn('campaignLoading=true;cancelCampaignLoad=stopLoad');
+ press('ArrowUp');press('Escape');press('Escape',true);
+ assert.equal(cancelled,1);
+ evalIn('campaignLoading=false;cancelCampaignLoad=null');
+ const original=w.Handheld.key;
+ w.Handheld.key=()=>{navigated++;return true;};
+ press('ArrowUp',true);press('Escape',true);
+ assert.equal(navigated,0);
+ w.Handheld.key=original;
+ press('ArrowUp',true);w.update(.2);
+ assert.equal(evalIn('units[0].y'),248);
+ listeners.keyup({key:'ArrowUp'});
+ press('ArrowUp');press('ArrowUp',true);w.update(.4);
+ assert.equal(evalIn('units[0].y'),216,'a fresh press still walks continuously');
+ listeners.keyup({key:'ArrowUp'});
+ press('ArrowUp',true);w.update(.2);
+ assert.equal(evalIn('units[0].y'),216);
+});

@@ -58,7 +58,7 @@ const TitleScreen=(()=>{
      [...slotSummary(slot.data),'This will replace your current checkpoint.'],'Load game',
      async()=>{
       try{await SaveFiles.loadSlot(n,slot);}
-      catch(error){$('title-detail').hidden=false;$('title-detail').textContent=error.message;}
+      catch(error){paint('load');$('title-detail').hidden=false;$('title-detail').textContent=error.message;}
      },'load'),!slot.data];
    }),
    ['Import save',()=>$('save-import').click()],['Back',()=>paint('main')]
