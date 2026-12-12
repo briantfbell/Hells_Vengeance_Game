@@ -852,6 +852,8 @@ test('the Black Daggers’ lead unlocks the graveyard, and only the fallen angel
  w.scenes[start.scene].points=[];
  w.scenes.senara_daggers_hideout={points:[],walk:[{x:0,y:0,w:640,h:400}],blocks:[]};
  vm.runInContext(read('senara-graveyard.js'),w);
+ const wind=[];
+ w.GameAudio={effect:id=>wind.push([id,w.SenaraGraveyard.hush()])};
  w.SenaraGraveyard.install();
  const step=async id=>assert.equal(await w.SenaraGraveyard.interact(id),true,id);
  assert.equal(await w.SenaraGraveyard.interact('senaraGraveRoad'),false);
@@ -866,7 +868,10 @@ test('the Black Daggers’ lead unlocks the graveyard, and only the fallen angel
  assert.equal(w.battle.enemies[0].id,'senara_balisse');
  const position=w.battle.returnPosition;
  w.battle=null;
+ assert.deepEqual(wind,[]);
  await w.SenaraGraveyard.afterBattle(position);
+ assert.deepEqual(wind,[['leaves',true]]);
+ assert.equal(w.SenaraGraveyard.hush(),false);
  assert.equal(w.SenaraGraveyard.npcs()[0].pose,'prone');
  assert(!w.Inventory.items(w.quest,2).some(i=>i.id==='senara_angel_heart'));
  await step('senaraAngelHeart');
@@ -2633,7 +2638,7 @@ test('St. Ilnius stages Bruce’s Blink and gates the inner entrance on all five
   assert.equal(w.IlniusFountain.stagePose(w.units[1]).x,368);
  };
  await step('ilniusRite');
- assert.deepEqual(sounds,['hit','spell']);
+ assert.deepEqual(sounds,['hit','basin']);
  assert.equal(w.IlniusFountain.stagePose(w.units[1]),w.units[1]);
  assert.match(w.Inventory.items(w.quest,2).find(item=>item.id==='parnoneryx_head').description,/Jason used/);
  await step('ilniusLibrary');
