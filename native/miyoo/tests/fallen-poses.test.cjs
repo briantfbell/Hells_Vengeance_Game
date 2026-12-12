@@ -156,7 +156,7 @@ test('packed encounter rows have intact margins with no upright pixels in the ne
    rows++;
   }
  }
- assert.equal(rows,21); // 14 world rows, 7 combat rows including the retreat.
+ assert.equal(rows,22); // 14 world rows, 8 combat rows including the retreat and Western Star.
 });
 
 test('late combat silhouettes clear the party and share their measured origins with the readouts',()=>{

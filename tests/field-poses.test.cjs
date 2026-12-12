@@ -38,7 +38,7 @@ function harness(){
 test('first voyage, Longacre and direct Barrowood entry load only their required pose sheets',async()=>{
  const {w,draw,loads}=harness();
  await w.loadVoyageArt();
- assert.deepEqual(loads,[crossings]);
+ assert.deepEqual(loads,[crossings,'fallen-wilds-v1.png']);
  assert.equal(draw('western_star_captain').src,crossings);
  await w.loadLongacreArt();
  assert.equal(draw('ovinnik').src,patrol);
@@ -123,6 +123,49 @@ test('the armory, Court, shrine and church keep distinct fallen costumes without
  const cult=line('supply_cult',['lamashtu_sentry','lamashtu_sentry','lamashtu_adept']);
  assert(cult.every(p=>p.src===shrine&&p.alpha===.8));
  assert.equal(new Set(cult.map(p=>p.crop.join())).size,3);
+});
+
+test('the Western Star, South Road and Fort Arego use grounded poses only for the fallen',async()=>{
+ const {w,draw,loads,draws}=harness(),road='fallen-road-v1.png',wilds='fallen-wilds-v1.png';
+ vm.runInNewContext(fragment('function drawCombatIdle(','// Pixel rows instead')+
+  fragment('async function loadKantariaArt(','async function loadAregoArt('),w);
+ Object.assign(w,{CORE:[],LORE_CAST:{},COMBAT_IDLES:{},unarmedWeapon:()=>false,CombatArt:{actor:()=>false}});
+ function line(kind,ids){
+  w.battle={kind,enemies:ids.map(id=>({id,hp:0}))};
+  return w.battle.enemies.map((u,i)=>{
+   const pos={x:275+105*i,y:180};
+   assert(w.drawCombatIdle(w.ctx,u,pos,0),kind);
+   const f=draws.pop();
+   assert.equal(f.top+f.height,pos.y-1);
+   assert.equal(f.left+f.width/2,pos.x);
+   assert(f.left>=0&&f.left+f.width<=640);
+   assert.equal(f.alpha,u.id.startsWith('western_star_')?.8:2/3);
+   u.hp=1;
+   assert.equal(w.drawCombatIdle(w.ctx,u,pos,0),false,'the live actor keeps its normal art');
+   assert.equal(draws.length,0);
+   return f;
+  });
+ }
+ await w.loadVoyageArt();
+ assert(loads.includes(wilds));assert(!loads.includes(road));
+ const pirate='western_star_boarder',captain='western_star_captain';
+ const brigands=line('western_star_pezzack_ambush',[pirate,pirate,pirate]);
+ assert(brigands.every(f=>f.src===wilds));
+ assert.equal(new Set(brigands.map(f=>f.crop.join())).size,3);
+ const deck=line('western_star_boarding',[pirate,captain,pirate]);
+ assert.deepEqual(deck[1].crop,draw(captain).crop);
+ for(const i of [0,2])assert.deepEqual(deck[i].crop,brigands[i].crop);
+ for(const key of ['FortArc','CourtArc','KantariaArc','DisruptionArc','CovertArc','SupplyArc','FastnessArc','KantariaAftermath','SouthRoad'])w[key]={load:async()=>{}};
+ w.SouthRoad.drawCombat=()=>false;
+ await w.loadKantariaArt();
+ assert(loads.includes(road));
+ const knights=line('south_road_knights',Array(4).fill('south_road_knight'));
+ const guard='arego_bearded_devil',pair=line('arego_cell_devils',[guard,guard]);
+ const figures=knights.concat(pair);
+ assert(figures.every(f=>f.src===road));
+ assert.equal(new Set(figures.map(f=>f.crop.join())).size,6);
+ assert.deepEqual(line('arego_fex_rematch',[guard,guard]),pair);
+ assert.equal(w.fallenCombatId(guard,'arego_fex_ambush'),null);
 });
 
 test('subdued survivors keep their costumes, and the tavern, gate and mansion rest poses match the field',async()=>{

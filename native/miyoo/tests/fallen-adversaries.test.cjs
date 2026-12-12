@@ -107,6 +107,45 @@ test('twelve bottom-aligned cells cover the armory, Court, shrine and city witho
  }
 });
 
+test('four dismounted knights, two guards and the Western Star crew stay inside their measured rows',()=>{
+ const app=createSession();
+ function line(kind,ids,atlas,size,row){
+  app.evaluate('battle={kind:'+JSON.stringify(kind)+',enemies:'+JSON.stringify(ids)+'.map(id=>({id,hp:0}))}');
+  const width=manifest.extraAtlases.find(a=>a.name===atlas).w;
+  const b=app.context.Native.spriteBounds(atlas,row,size,width/size);
+  assert(b.left>0&&b.top>0&&b.right<size&&b.bottom<size);
+  return ids.map((id,i)=>{
+   const actor='battle.enemies['+i+']',low=draw(app,'drawCombatActor('+actor+')');
+   assert.equal(low.name,atlas);
+   assert.equal(low.w,size);
+   assert.equal(low.frame.dy,row*size);
+   assert.equal(low.frame.rotate,undefined);
+   assert.equal(low.alpha,id.startsWith('western_star_')?204:170);
+   const pos=app.evaluate('battlePosition('+actor+')');
+   assert.equal(low.x+size/2,Math.round(pos.x));
+   assert(Math.abs(low.y+b.bottom-pos.y)<=3);
+   const bounds=app.evaluate('enemyLabelSprites().find(s=>s.e==='+actor+'&&s.key.startsWith("'+atlas+':"))');
+   assert.equal(bounds.y,low.y);
+   assert.equal(bounds.b.top,b.top,'include the fourth knight at full height');
+   const standing=draw(app,actor+'.hp=1;drawCombatActor('+actor+')');
+   assert.notEqual(standing.name,atlas);assert.equal(standing.alpha,255);
+   return low.frame.dx/size;
+  });
+ }
+ assert.deepEqual(line('south_road_knights',Array(4).fill('south_road_knight'),'fallen-knights',72,0),[0,1,2,3]);
+ const guard='arego_bearded_devil',pirate='western_star_boarder',crew='fallen-foes';
+ for(const kind of ['arego_cell_devils','arego_fex_rematch']){
+  assert.deepEqual(line(kind,[guard,guard],crew,96,1),[0,1]);
+ }
+ assert.deepEqual(line('western_star_pezzack_ambush',[pirate,pirate,pirate],crew,96,0),[0,1,2]);
+ assert.deepEqual(line('western_star_boarding',['western_star_captain'],crew,96,1),[2]);
+ const captain=draw(app,"battle=null;scene='western_star_corentyn';drawChapterNPC({id:'western_star_captain',pose:'prone',x:472,y:208})");
+ const aboard=manifest.extraAtlases.find(a=>a.name===crew).entries.find(e=>e.dx===192&&e.dy===96);
+ for(const key of ['src','x','y','w','h'])assert.equal(captain.frame[key],aboard[key]);
+ app.evaluate("battle={kind:'arego_fex_ambush',scripted:true,enemies:[{id:'arego_bearded_devil',hp:0}]}");
+ assert.notEqual(draw(app,'drawCombatActor(battle.enemies[0])').name,crew,'retain the first ambush');
+});
+
 test('survivors take nine separate poses at zero HP and keep their live field appearances',()=>{
  const app=createSession(),sheet='subdued';
  const atlas=manifest.extraAtlases.find(a=>a.name===sheet);

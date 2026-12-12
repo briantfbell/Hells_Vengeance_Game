@@ -364,7 +364,7 @@ for (const [i, f] of diceFrames.entries()) {
 }
 // Bake the same independent poses as the desktop game into existing cells.
 // Combat uses a common foot baseline. Scripted scenes center on the ground.
-for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "SUBDUED", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
+for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "SUBDUED", "FALLEN_ROAD", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
   vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
@@ -549,15 +549,23 @@ for (const [row,[rank,single]] of defenderRows.entries()) {
   }
 }
 assets.extraAtlases.push(defenderAtlas);
-// Align the feet within each three-cell row. A raised knee changes the
+// Align the feet within each combat row. A raised knee changes the
 // silhouette's height without changing the point where it meets the floor.
 const ranks={name:"fallen-ranks",w:288,h:384,cellHeight:96,entries:[]};
 const defenderOpacity=vm.runInContext("FALLEN_DEFENDERS.opacity",sandbox);
 function rankPoses(id,row,col,count=1,atlas=ranks){
-  for(let i=0;i<count;i++)atlas.entries.push(sandbox.fallenCell(id,(col+i)*96,row*96,96,true,i));
-  const down={proneAtlas:atlas.name,proneCell:96,proneRow:row,proneLift:48,
+  const size=atlas.cellHeight;
+  for(let i=0;i<count;i++)atlas.entries.push(sandbox.fallenCell(id,(col+i)*size,row*size,size,true,i));
+  const down={proneAtlas:atlas.name,proneCell:size,proneRow:row,proneLift:size/2,
     ...(count===1?{proneCol:col}:{proneCount:count})};
   if(defenderOpacity[id]!==undefined)down.proneAlpha=Math.round(defenderOpacity[id]*255);
+  // Fex's first ambush is scripted. Only the cellblock and rematch use these poses.
+  if(id==="arego_bearded_devil"){
+    for(const kind of ["arego_cell_devils","arego_fex_rematch"]){
+      (nativeArt.enemyKinds[kind]??={})[id]={...nativeArt.enemies[id],...down};
+    }
+    return;
+  }
   Object.assign(nativeArt.enemies[id],down);
   if(id==="heist_ranger")Object.assign(nativeArt.enemies.court_ranger,down);
 }
@@ -573,7 +581,15 @@ rankPoses("court_rhona",3,2);
 const subdued={name:"subdued",w:288,h:288,cellHeight:96,entries:[]};
 const survivors=["deputy1","deputy2","deputy3","deputy4","jonas","jalila","bolgart","ovinnik","sethic"];
 for(const [i,id] of survivors.entries())rankPoses(id,Math.floor(i/3),i%3,1,subdued);
-assets.extraAtlases.push(ranks,subdued);
+// Keep the four dismounted knights in one compact row. The pirate captain
+// shares the last cell of the guards' row with the same crop used on deck.
+const knights={name:"fallen-knights",w:288,h:72,cellHeight:72,entries:[]};
+rankPoses("south_road_knight",0,0,4,knights);
+const foes={name:"fallen-foes",w:288,h:192,cellHeight:96,entries:[]};
+rankPoses("western_star_boarder",0,0,3,foes);
+rankPoses("arego_bearded_devil",1,0,2,foes);
+rankPoses("western_star_captain",1,2,1,foes);
+assets.extraAtlases.push(ranks,subdued,knights,foes);
 // Eight visible inventory rows and the item view share this 36 KiB sheet.
 assets.extraAtlases.push({name:"inventory-icons",w:384,h:24,cellHeight:24,entries:[
   {src:"inventory-icons.png",x:0,y:0,w:384,h:24,size:384,dx:0,dy:0,centered:true,height:24,basis:24}

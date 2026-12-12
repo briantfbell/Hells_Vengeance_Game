@@ -424,10 +424,10 @@ function enemyLabelSprites(){
  return battle.enemies.flatMap(e=>{
   const base=nativeEnemyModel(e.id),m=battle.scripted&&base?.scripted||base||{atlas:'combatants',row:e.id==='viggo'?5:6,cell:128},cell=m.cell||128,v=battlePosition(e),pose=e.hp===0?{dx:0,dy:0}:actionPose(e);
   const rows=[{row:m.row,origin:cell}];if(m.attackRow!==undefined&&m.attackRow!==m.row)rows.push({row:m.attackRow,origin:cell});
-  if(m.proneRow!==undefined)rows.push({row:m.proneRow,atlas:m.proneAtlas,size:m.proneCell,origin:(m.proneCell||cell)/2+(m.proneLift||0)});
-  return rows.map(({row,origin,atlas=m.atlas,size=cell})=>{
+  if(m.proneRow!==undefined)rows.push({row:m.proneRow,atlas:m.proneAtlas,size:m.proneCell,frames:Math.max(3,m.proneCount||0),origin:(m.proneCell||cell)/2+(m.proneLift||0)});
+  return rows.map(({row,origin,atlas=m.atlas,size=cell,frames=3})=>{
    const key=[atlas,row,size].join(':');let b=enemyLabelBounds.get(key);
-   if(!b){b=Native.spriteBounds(atlas,row,size,3);enemyLabelBounds.set(key,b);}
+   if(!b){b=Native.spriteBounds(atlas,row,size,frames);enemyLabelBounds.set(key,b);}
    return {e,key,x:Math.round(v.x+pose.dx-size/2),y:Math.round(v.y+pose.dy-origin),cell:size,b};
   });
  });

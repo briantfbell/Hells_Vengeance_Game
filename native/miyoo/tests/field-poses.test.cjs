@@ -16,7 +16,7 @@ test('all patrol and crossing poses are contained in their baked cells, includin
  const app=createSession();
  let count=0;
  for(const a of manifest.extraAtlases){
-  if(a.name==='fallen-ranks'||a.name==='subdued')continue; // Combat uses a bottom-aligned copy, tested with the other adversaries.
+  if(a.name==='fallen-ranks'||a.name==='subdued'||a.name==='fallen-foes')continue; // Combat uses a bottom-aligned copy, tested with the other adversaries.
   for(const e of a.entries.filter(e=>/^fallen-(patrol|crossings)-v1\.png$/.test(e.src))){
    assert.equal(e.rotate,undefined);assert.equal(e.centered,true);
    assert.equal(e.cellHeight||a.cellHeight,e.size);

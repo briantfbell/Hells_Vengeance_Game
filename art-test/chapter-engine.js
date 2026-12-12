@@ -682,14 +682,18 @@ const FALLEN_COMPANY={
 const FALLEN_DEFENDERS={
  src:'fallen-defenders-v1.png',
  // Keep low, dark silhouettes readable against the combat floor.
- opacity:{heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8,ovinnik:.8},
+ opacity:{western_star_boarder:.8,western_star_captain:.8,heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8,ovinnik:.8},
  combat:{kantaria_guard:90,fastness_paladin:94,fastness_cleric:92,
   fastness_mage:88,fastness_warpriest:94,lencia:92,
   armory_bo:76,armory_dent:76,heist_ranger:76,court_rhona:92,lamashtu_sentry:94,lamashtu_adept:94,egorian_bodyguard:90,efisio:90,
+  western_star_boarder:90,western_star_captain:94,south_road_knight:68,arego_bearded_devil:94,
   deputy1:48,deputy2:66,deputy3:53,deputy4:60,jonas:78,jalila:58,bolgart:94,ovinnik:84,sethic:90},
  variants:{
   heist_ranger:['rangerCloak','rangerBelt','rangerSlump'],lamashtu_sentry:['sentryProne','sentrySupine'],
-  egorian_bodyguard:['guardBack','guardFold']
+  egorian_bodyguard:['guardBack','guardFold'],
+  western_star_boarder:['pirateProne','pirateSupine','pirateSide'],
+  south_road_knight:['knightSide','knightBack','knightReach','knightKnee'],
+  arego_bearded_devil:['devilSide','devilBowed']
  },
  frames:{
   fastness_paladin:[45,63,522,190],fastness_cleric:[616,77,552,176],
@@ -705,6 +709,14 @@ const SUBDUED={
  frames:{
   deputy1:[106,43,340,453],deputy2:[504,72,502,434],deputy3:[1064,62,391,439],
   deputy4:[29,560,451,433],jonas:[516,541,518,453],jalila:[1075,537,420,460]
+ }
+};
+const FALLEN_ROAD={
+ src:'fallen-road-v1.png',
+ frames:{
+  knightSide:[37,134,496,227],knightBack:[630,202,530,178],
+  knightReach:[47,541,535,219],knightKnee:[649,498,494,269],
+  devilSide:[27,909,553,320],devilBowed:[611,932,568,299]
  }
 };
 const FALLEN_ARMORY={
@@ -805,7 +817,7 @@ function fallenPose(id,combat,slot=0,collected=false,scripted=false){
  const group=FALLEN_ENCOUNTERS[id]||(!combat&&FALLEN_FIELD[id]);
  const variants=combat&&FALLEN_DEFENDERS.variants[id];
  const key=variants?variants[slot]:group?.poses?(collected?group.collected:group.poses)[slot]:id;
- const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY,SUBDUED].find(s=>s.frames[key]);
+ const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY,SUBDUED,FALLEN_ROAD].find(s=>s.frames[key]);
  if(!sheet)return null;
  const [x,y,w,h]=sheet.frames[key];
  let width=combat?(FALLEN_DEFENDERS.combat[id]||80):id==='bob'?46:54;
@@ -861,6 +873,7 @@ function fallenCombatSlot(u,count){
 function fallenCombatId(id,kind){
  // The hallway defenders give ground. Lencia escapes on her feet at the Court.
  if(id==='lencia'&&kind!=='fastness_gallery')return null;
+ if(id==='arego_bearded_devil'&&kind!=='arego_cell_devils'&&kind!=='arego_fex_rematch')return null;
  if(id==='church_acolyte')return kind==='church_entry'||kind==='church_sanctuary'?'kantaria_guard':null;
  // The Court uses the same ranger costume as the armory.
  return id==='court_ranger'?'heist_ranger':id;
@@ -3024,7 +3037,7 @@ async function loadPrologueArt(){
 }
 async function loadVoyageArt(){
  const cast=['farmer','cimri','owner','dog','razelago','krenshar','spirit','western_star_captain','western_star_boarder'];
- await Promise.all([window.NextChapter.load(imageLoad),loadCastArt(cast),loadFallenSheet(FALLEN_CROSSINGS)]);
+ await Promise.all([window.NextChapter.load(imageLoad),loadCastArt(cast),loadFallenSheet(FALLEN_CROSSINGS),loadFallenSheet(FALLEN_WILDS)]);
 }
 // Dinyar can be loaded directly from a late save with no Longacre art resident.
 async function loadFallenDefenders(){
@@ -3055,7 +3068,7 @@ async function loadKantariaArt(){
   await Promise.all([SupplyArc.load(imageLoad),loadFallenSheet(FALLEN_SHRINE)]);
   await FastnessArc.load(imageLoad);
   await KantariaAftermath.load(imageLoad);
-  await SouthRoad.load(imageLoad);
+  await Promise.all([SouthRoad.load(imageLoad),loadFallenSheet(FALLEN_ROAD)]);
   await Promise.all([...new Set(Object.values(COMBAT_IDLES).filter(model=>!model.deferred).map(model=>model.src))].map(async src=>{art[src]=await imageLoad(src);}));
 }
 async function loadAregoArt(){
