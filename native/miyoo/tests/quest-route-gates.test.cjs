@@ -75,3 +75,38 @@ test('all five reserved Ash House routes unlock through actual Chapters Four to 
   assert.deepEqual(stages, ['feyReport', 'churchStandRoad', 'watchRoad']);
   assert.equal(a.evaluate('quest.chapter6Complete&&quest.guapoReturned&&errors.length===0'), true);
 });
+
+test('an early western gate posting points back to the missing square notices before Rhona',async()=>{
+  const setup=start('checkpoint-chapter2-v5.json',3);
+  await setup.run("(async()=>{for(const id of ['chapterThree','sermon','ashReturn','razelago','longacreRoad'])await chapterInteract(id);})()");
+  const initial=setup.files().primary;
+  for(const [first,missing] of [[null,'board and tavern'],['noticeDecree','Last Stand notice'],['tavernDecree','board notice']]){
+    const a=createSession({primary:initial});
+    a.evaluate('resume()');
+    if(first)await a.run("chapterInteract('"+first+"')");
+    await a.run("(async()=>{await chapterInteract('jailRoad');await chapterInteract('gateDecree');})()");
+    const marker=()=>a.evaluate('NativeQuestMarker.current().targets[0]?.id');
+    assert.equal(marker(),'jailReport');
+    assert.ok(a.evaluate('objective()').includes(missing));
+    assert.ok(a.evaluate('objective()').includes(first?'[2/4]':'[1/4]'));
+    // The sheriff can still explain her orders if the player visits early.
+    await a.run("chapterInteract('jailDecree')");
+    assert.equal(a.evaluate('!!quest.rhonaDismissed'),false);
+    a.evaluate('resume()');
+    assert.equal(marker(),'jailReport');
+    await a.run("chapterInteract('jailReport')");
+    for(const id of ['noticeDecree','tavernDecree']){
+      if(id===first)continue;
+      assert.equal(marker(),id);
+      await a.run("chapterInteract('"+id+"')");
+    }
+    assert.equal(marker(),'jailRoad');
+    await a.run("chapterInteract('jailRoad')");
+    assert.equal(marker(),'jailDecree');
+    await a.run("chapterInteract('jailDecree')");
+    assert.ok(a.evaluate('quest.rhonaDismissed&&quest.jailPosted'));
+    assert.equal(marker(),'jailReport');
+    await a.run("chapterInteract('jailReport')");
+    assert.equal(a.evaluate('battle?.kind'),'deputies');
+  }
+});

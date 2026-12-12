@@ -432,3 +432,43 @@ test('companions rejoin past the chapel aisle, the quayside turn and the Remesia
  assert.deepEqual([...checkRoute('senara-grave-lockdown',360,344,quay,true)],[360,344,6]);
  assert.deepEqual([...checkRoute('remesiana-florio',472,216,wall,false)],[88,152,6]);
 });
+
+test('a jail checkpoint with unfinished square postings marks the return path',()=>{
+ const w=campaign();
+ const inspectJail=vm.runInContext('('+function(remove){
+  const original=replayCheckpoint(replaySections().find(s=>s.id==='dismissal'));
+  for(const key of remove)delete original.quest[key];
+  const s=SaveFiles.decode(SaveFiles.encode(original));
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=s);
+  applyProgression();seedParty(s.position.x,s.position.y);updateObjective();
+  const guide=QuestGuide.current();
+  return [guide.target.id,guide.text,nearPoint(328,344)?.id,visiblePoints().some(p=>p.id==='jailDecree')];
+ }+')',w);
+ for(const [flags,missing] of [[['noticePosted','tavernPosted'],'board and tavern'],[['noticePosted'],'board notice'],[['tavernPosted'],'Last Stand notice']]){
+  const [marker,goal,nearest,canTalk]=inspectJail(flags);
+  assert.equal(marker,'jailReport');
+  assert.equal(nearest,marker);
+  assert.ok(canTalk);
+  assert.ok(goal.includes(missing));
+ }
+ assert.equal(inspectJail([])[0],'jailDecree');
+});
+
+test('Kantaria traders occupy their feet until the crowd leaves, and old saves can walk out',()=>{
+ const w=campaign();
+ const result=vm.runInContext('('+function(){
+  const s=replayCheckpoint(replaySections().find(r=>r.id==='market-listen'));
+  s.position={x:216,y:184};
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=SaveFiles.decode(SaveFiles.encode(s)));
+  applyProgression();ready=true;introOpen=false;seedParty(s.position.x,s.position.y);
+  const tile=cell(216,184);
+  const blocked=!passable(...tile),wasHere=units[0].x===216&&units[0].y===184;
+  const left=['up','down','left','right'].some(d=>beginWalkTap(d));
+  update(.2);
+  const moved=Math.abs(units[0].x-216)+Math.abs(units[0].y-184)===16;
+  const target=nearPoint(200,200)?.id;
+  quest.marketRiot=true;
+  return [blocked,wasHere,left,moved,target,passable(...tile)];
+ }+')()',w);
+ assert.deepEqual([...result],[true,true,true,true,'marketSurvey',true]);
+});

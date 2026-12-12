@@ -119,6 +119,10 @@ window.QuestGuide={current(){
   if(!quest.sermonDispersed)return result('Attend Allamar’s sermon.',scene==='longacre_square'?'sermon':scene==='ash_house'?'longacreRoad':scene==='longacre_jail'?'jailReport':'manorExit');
   if(!quest.decreesIssued)return result('Report the sermon to Razelago.',scene==='ash_house'?'razelago':scene==='longacre_square'?'ashReturn':scene==='longacre_jail'?'jailReport':'manorExit');
   const count=['noticePosted','tavernPosted','gatePosted','jailPosted'].filter(k=>quest[k]).length;
+  if(scene==='longacre_jail'&&quest.gatePosted&&(!quest.noticePosted||!quest.tavernPosted)){
+   const missing=!quest.noticePosted?(!quest.tavernPosted?'board and tavern':'board notice'):'Last Stand notice';
+   return result('Return to the square for the '+missing+' ['+count+'/4].','jailReport');
+  }
   if(count<4){let id=scene==='ash_house'?'longacreRoad':scene==='longacre_jail'?(!quest.gatePosted?'gateDecree':'jailDecree'):scene==='longacre_square'?(!quest.noticePosted?'noticeDecree':!quest.tavernPosted?'tavernDecree':'jailRoad'):'manorExit';return result('Post the public notices ['+count+'/4].',id);}
   if(!quest.rhonaDismissed)return result('Deliver Rhona’s dismissal.',scene==='longacre_jail'?'jailDecree':scene==='longacre_square'?'jailRoad':scene==='ash_house'?'longacreRoad':'manorExit');
   if(!quest.deputiesDefeated)return result('Leave the jail courtyard.',scene==='longacre_jail'?'jailReport':scene==='longacre_square'?'jailRoad':scene==='ash_house'?'longacreRoad':'manorExit');
