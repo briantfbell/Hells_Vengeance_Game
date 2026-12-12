@@ -517,8 +517,14 @@ window.SaveFiles=(()=>{
  // silently pick an older checkpoint. Only the latest autosave lives in memory.
  let temporary=null;
  const warning='Browser storage unavailable. Export before closing or reloading this tab.';
- function checkpoint(data){
-  const raw=JSON.stringify(data);
+ // Only this browser’s autosave knows whether another section jump should
+ // keep the old return point. Slots and portable saves start independent runs.
+ function localCheckpoint(data,sectionReplay){
+  const marked=sectionReplay||cfg.replayBackup&&hasBackup(cfg.replayBackup);
+  return JSON.stringify(marked?{...data,sectionReplay:!!sectionReplay}:data);
+ }
+ function checkpoint(data,sectionReplay=false){
+  const raw=localCheckpoint(data,sectionReplay);
   try{localStorage.setItem(cfg.key,raw);}
   catch{
    temporary=raw;
@@ -532,7 +538,12 @@ window.SaveFiles=(()=>{
  function latest(){
   try{
    const raw=temporary??localStorage.getItem(cfg.key);
-   return raw?decode(raw):null;
+   if(!raw)return null;
+   const data=decode(raw);
+   // Older builds left no marker. Keep an existing legacy return point.
+   if(cfg.replayBackup&&hasBackup(cfg.replayBackup)&&JSON.parse(raw).sectionReplay!==false)
+    Object.defineProperty(data,'sectionReplay',{value:true});
+   return data;
   }catch{return null;}
  }
  function hasBackup(key){
@@ -568,7 +579,7 @@ window.SaveFiles=(()=>{
  }
  // Preload the destination before replacing progress. A failed chapter download
  // must leave both the current checkpoint and the recovery copy intact.
- async function activate(data,{backup,keepExisting=false,slot}={}){
+ async function activate(data,{backup,keepExisting=false,slot,sectionReplay=false}={}){
   if(!cfg.canImport())throw Error('Finish the current scene before loading.');
   data=validate(data);
   // Another tab may change a slot, checkpoint or recovery copy during a
@@ -595,7 +606,7 @@ window.SaveFiles=(()=>{
      changed=true;
     }
    }
-   localStorage.setItem(cfg.key,JSON.stringify(data));
+   localStorage.setItem(cfg.key,localCheckpoint(data,sectionReplay));
   }catch{
    if(changed)try{
     if(priorBackup===null)localStorage.removeItem(backup);

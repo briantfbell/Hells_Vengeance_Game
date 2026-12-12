@@ -159,6 +159,75 @@ test('a short inventory reminder respects prompts, recovery, stock, new loads an
  assert.equal(visible('units=units.slice(0,3)'),false);
 });
 
+function browserReplay(values=new Map()){
+ const world=campaign(),$=world.document.getElementById,run=source=>vm.runInContext(source,world);
+ world.localStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ world.scrollTo=()=>{};
+ $('character').options=[];$('section-search').value='';
+ run('ready=true;introOpen=false;paintParty=()=>{};for(let i=0;i<12;i++)loadedArtStages.add(i);installSectionReplay()');
+ const section=id=>world.replayCheckpoint(world.replaySections().find(row=>row.id===id));
+ const jump=id=>{$('section-replay').value=id;return $('section-go').onclick();};
+ return {world,values,run,$,files:world.SaveFiles,section,jump,restore:()=>$('section-restore').onclick(),key:run('SAVE'),backup:run('REPLAY_BACKUP')};
+}
+
+test('a loaded slot starts its own replay chain and returns to the new quest after refresh',async()=>{
+ const a=browserReplay();
+ a.values.set(a.key+'-slot-1',JSON.stringify(a.section('skadi-feast')));
+ await a.files.activate(a.section('temple'));
+ await a.jump('guapo-banquet');
+ const first=a.values.get(a.backup);
+ assert.equal(a.files.decode(first).scene,'temple');
+ a.files.saveSlot(2);
+ assert.equal('sectionReplay' in JSON.parse(a.values.get(a.key+'-slot-2')),false);
+ assert.equal('sectionReplay' in JSON.parse(a.files.encode(a.files.latest())).checkpoint,false);
+ await a.files.loadSlot(1);
+ a.run('quest.skadiArguments=1;seedParty(328,248);save()');
+ assert.equal(a.values.get(a.backup),first,'loading alone leaves the earlier return point intact');
+ const b=browserReplay(a.values);
+ b.world.reset(true);
+ await b.jump('ilnius-statues');
+ assert.equal(b.files.decode(b.values.get(b.backup)).quest.skadiArguments,1);
+ const c=browserReplay(b.values);
+ c.world.reset(true);
+ await c.jump('guapo-banquet');
+ await c.restore();
+ assert.equal(c.run('scene'),'frost_giant_hall');
+ assert.equal(c.run('SkadiParley.target().id'),'skadiArgument2');
+ assert.equal(c.files.latest().quest.skadiArguments,1);
+ assert.equal(c.files.readSlot(1).quest.skadiArguments??0,0);
+ assert.equal(c.values.has(c.backup),false);
+});
+
+test('legacy replay chains keep their bookmark, imports start fresh, and failed jumps preserve both saves',async()=>{
+ const a=browserReplay();
+ const earlier=a.section('temple');
+ earlier.version=1;delete earlier.progression;delete earlier.inventory;
+ a.values.set(a.backup,JSON.stringify(earlier));
+ a.values.set(a.key,JSON.stringify(a.section('guapo-banquet')));
+ a.world.reset(true);
+ await a.jump('skadi-feast');
+ assert.equal(a.values.get(a.backup),JSON.stringify(earlier));
+ const imported=a.section('ilnius-statues');
+ imported.potions=1;
+ await a.files.activate(imported,{backup:a.key+'-before-import'});
+ const prior=new Map(a.values),write=a.world.localStorage.setItem;
+ let refused=false;
+ a.world.localStorage.setItem=(k,v)=>{
+  if(k===a.key&&JSON.parse(v).scene==='frost_giant_hall'){refused=true;throw Error('Full');}
+  write(k,v);
+ };
+ await a.jump('skadi-feast');
+ assert.ok(refused,'tested the failed write after the new bookmark was staged');
+ assert.deepEqual(a.values,prior);
+ assert.equal(a.run('scene'),'ilnius_shrine');
+ a.world.localStorage.setItem=write;
+ await a.jump('skadi-feast');
+ await a.restore();
+ assert.equal(a.run('scene'),'ilnius_shrine');
+ assert.equal(a.files.latest().potions,1);
+ assert.equal(a.values.get(a.key+'-before-import'),prior.get(a.key+'-before-import'));
+});
+
 test('each replay adds journal entries in order and carries every equipped weapon',()=>{
  const w=campaign(),sections=w.replaySections();
  let previous=[];
