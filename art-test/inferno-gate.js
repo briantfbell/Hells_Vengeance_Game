@@ -148,30 +148,56 @@ window.InfernoGate=(()=>{
   g.restore();
   return true;
  }
+ // Ash tumbles out of the rift. The smallest flakes are backlit near
+ // the opening. The larger scraps cool and spread over the dark paving.
+ function shedAsh(g,t,px,py){
+  for(let i=0;i<42;i++){
+   const phase=t*(.215+i%5*.019)+i*.381966;
+   const age=phase%1,side=(i*37%41-20)/20;
+   const sway=Math.sin(i+age*5.4);
+   const x=Math.round(px+side*(21+114*age)+age*sway*19);
+   const y=Math.round(py-36+(i%6)*5+age*(132+i%7*13));
+   const broad=i%3===0,hot=i%5===0;
+   const flip=Math.floor(phase*9)%4;
+   g.globalAlpha=Math.min(1,age*10,(1-age)*4)*(broad?.91:.72);
+   g.fillStyle=hot?'#ffdf89':age<.42?'#3e1c21':broad?'#dbc6ab':'#a99b91';
+   g.fillRect(x,y,broad&&flip!==1?3:2,flip===0?2:1);
+   if(broad||hot){
+    g.fillStyle=hot?'#e85923':'#61433e';
+    g.fillRect(x+(flip<2?1:-1),y+1,2,1);
+   }
+  }
+ }
  function effects(g,t){
   if(scene!==gate||quest.aregoGateSealed||reduce.matches)return;
   const [px,py]=ashOrigin;
   g.save();
-  for(let i=0;i<24;i++){
-   const age=(t*.42+i*.107)%1;
-   const x=px+(i%7-3)*8+Math.sin(i*2+age*3)*age*39,y=py+age*(68+i%5*10);
-   g.globalAlpha=(1-age)*.48;
-   g.fillStyle=i%4?'#a99b91':'#de8650';g.fillRect(Math.round(x),Math.round(y),i%3===0?2:1,1);
-  }
+  // Follow the five cuts in the flagstones with uneven bright tips.
+  // Group by age along each run so the current reads at handheld size.
   lavaRuns.forEach(([[ax,ay],[bx,by]],n)=>{
-   for(let i=0;i<9;i++){
-    const k=(t*.27+i/9+n*.14)%1;
-    g.globalAlpha=.36+.25*Math.sin(k*Math.PI);
-    g.fillStyle=i%4?'#f69547':'#ffde82';
-    g.fillRect(Math.round(ax+(bx-ax)*k),Math.round(ay+(by-ay)*k),3,2);
+   for(let i=0;i<6;i++){
+    const k=(t*.23+i/6+n*.14+.025*Math.sin(7*i+n))%1;
+    const x=Math.round(ax+(bx-ax)*k),y=Math.round(ay+(by-ay)*k);
+    const tall=n===2||n===3;
+    g.globalAlpha=.7+.22*Math.sin(k*Math.PI);
+    g.fillStyle=i%3?'#f69547':'#bd4318';
+    g.fillRect(x-Math.round((bx-ax)*.013)-2,y-Math.round((by-ay)*.013)-1,tall?3:5,2);
+    g.fillStyle=i%3?'#fff2ab':'#ffde82';
+    g.fillRect(x-1,y-1,tall?2:4,tall?4:2);
    }
   });
+  shedAsh(g,t,px,py);
   const pulse=t%7.1;
   if(pulse<.18){
-   g.globalAlpha=.84*(1-pulse/.18);
+   const side=Math.floor(t/7.1)%2?1:-1;
+   g.globalAlpha=.9*(1-pulse/.18);
    g.strokeStyle='#160d19';g.lineWidth=3;g.beginPath();
-   g.moveTo(px+18,py-46);g.lineTo(px+5,py-28);g.lineTo(px+12,py-22);
-   g.lineTo(px-5,py-9);g.lineTo(px-2,py+3);g.lineTo(px-17,py+14);g.stroke();
+   g.moveTo(px+side*16,py-67);g.lineTo(px+side*4,py-46);
+   g.lineTo(px+side*9,py-39);g.lineTo(px-side*8,py-24);
+   g.lineTo(px-side*4,py-16);g.lineTo(px-side*21,py+5);g.stroke();
+   g.lineWidth=1;g.beginPath();
+   g.moveTo(px-side*8,py-24);g.lineTo(px-side*21,py-32);
+   g.lineTo(px-side*32,py-27);g.lineTo(px-side*49,py-39);g.stroke();
   }
   g.restore();
  }

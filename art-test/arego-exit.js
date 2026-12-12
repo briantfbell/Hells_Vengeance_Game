@@ -116,6 +116,49 @@ window.AregoExit=(()=>{
   updateObjective();
   return true;
  }
+ // At the end of the existing 1050 ms dissolve the five points cool
+ // from the outside in. Keep the sparks behind the company and confined
+ // to the space between the marked stones and the tear.
+ const gatePoints=[[160,148],[210,265],[320,92],[430,265],[480,148]];
+ function drawSeal(g,p){
+  if(p<=0||p>=1)return;
+  const strength=Math.min(1,p*6,(1-p)*8);
+  for(let i=0;i<gatePoints.length;i++){
+   const [x,y]=gatePoints[i];
+   const side=i<2?-1:i>2?1:0;
+   for(let j=8;j>=0;j--){
+    const a=(p-j*.021-i%2*.035)*1.17;
+    if(a<=0||a>=1)continue;
+    const t=a*a*(3-2*a);
+    const curl=Math.sin(a*Math.PI);
+    const sx=Math.round(x+(320-x)*t+curl*(side*15+Math.sin(9*a+i)*5));
+    const sy=Math.round(y+(44-y)*t-16*curl);
+    const w=j===0?5:j<4?3:2;
+    g.globalAlpha=strength*(1-j*.095);
+    g.fillStyle=j===0?'#fff9b3':j<4?'#ffc253':'#ef641c';
+    g.fillRect(sx-(w>>1),sy-1,w,j<2?3:2);
+    if(j===0){
+     g.fillRect(sx,sy-4,1,9);
+     g.fillRect(sx-5,sy,11,1);
+     g.globalAlpha*=.25;
+     g.fillStyle='#ff7932';g.fillRect(sx-4,sy-3,9,7);
+    }
+   }
+  }
+  // The red rim collapses to a narrow seam, then the last coal goes out.
+  const left=Math.round(31*(1-p)),h=Math.round(42*Math.min(1,(1-p)*5));
+  const lit=Math.min(1,p*2)*strength;
+  for(let y=-h;y<h;y+=4){
+   const span=Math.round(left*(1-y*y/(h*h))*.78+left*.21);
+   const dx=320+Math.round(Math.sin(y*.46+p*4)*2);
+   g.globalAlpha=lit*.23;g.fillStyle='#ff5e25';
+   g.fillRect(dx-span-4,44+y,9,4);
+   g.fillRect(dx+span-4,44+y,9,4);
+   g.globalAlpha=lit*.85;g.fillStyle='#ffca5b';
+   g.fillRect(dx-span,44+y,2,4);
+   g.fillRect(dx+span,44+y,2,4);
+  }
+ }
  function effects(g){
   if(scene!==gate||reduce.matches)return;
   if(sealStart?.token===epoch){
@@ -123,6 +166,7 @@ window.AregoExit=(()=>{
    g.save();
    g.globalAlpha=p*p;
    SceneLayers.foreground(g,art[sealedArt],{contain:true});
+   drawSeal(g,p);
    g.restore();
   }
   if(escapeStart?.token===epoch){

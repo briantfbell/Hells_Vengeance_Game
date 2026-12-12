@@ -1556,9 +1556,11 @@ function registerNativeStory(story){
  nativeStories.push(story);
  const {api}=story;
  if(!api.effects&&!api.drawWater)return;
- // Match the desktop layer for opened doors, standing stones and the coffin.
+ // Match the desktop scenery layer. In particular the dissolving gate
+ // must cover the old floor without erasing the company standing on it.
  // Classify once so each field effect still runs once per frame.
  const behindActors=api===window.SenaraWagon||api===window.FortArego||api===window.RemesianaMarket||
+  api===window.InfernoGate||api===window.AregoAmbush||api===window.AregoExit||
   api===window.BarrowTrail||api===window.MolthuneCoffin;
  (behindActors?nativeStoryScenery:nativeStoryOverlays).push(api);
 }

@@ -154,11 +154,26 @@ window.AregoAmbush=(()=>{
  function effects(g,t){
   if(scene!==hell||reduce.matches)return;
   g.save();
-  for(let i=0;i<32;i++){
-   const age=(t*.23+i*.117)%1,x=(i*41+age*103)%640,y=(i*79+age*58)%398;
-   g.globalAlpha=(1-age)*.42;
-   g.fillStyle=i%5?'#957771':'#e8ad6a';
-   g.fillRect(Math.round(x),Math.round(y),i%5===0?2:1,1);
+  // Hot fragments rise from the chasm. Cool ash blows the other way
+  // across the path, with nearer flakes moving faster than the far bank.
+  for(let i=0;i<21;i++){
+   const age=(t*(.31+.037*(i%5))+i*.381966)%1;
+   const left=i%2===0;
+   const x=Math.round((left?98:552)+Math.sin(i*18)*63+age*(left?27:-24)+Math.sin(age*8+i)*5);
+   const y=Math.round((left?169:262)+i%6*5-age*(42+i%7*10));
+   g.globalAlpha=Math.min(1,age*8,(1-age)*3)*.9;
+   g.fillStyle='#f26328';g.fillRect(x,y+2,2,2);
+   g.fillStyle='#ffdd7e';g.fillRect(x,y,i%3?2:1,2);
+  }
+  for(let i=0;i<48;i++){
+   const age=(t*(.125+i%3*.034)+i*.236068)%1;
+   const broad=i%4===0,tilt=Math.sin(i*7+age*8);
+   const x=Math.floor((i*79+age*(broad?273:186)+tilt*10)%640);
+   const y=Math.floor((i*49+age*(broad?247:138)-tilt*6+26)%394);
+   g.globalAlpha=Math.min(1,age*7,(1-age)*4)*(broad?.82:.67);
+   g.fillStyle=broad?'#ebd6bc':i%3?'#b9a39b':'#957771';
+   g.fillRect(x,y,broad&&tilt>-.35?3:2,broad&&tilt<.3?2:1);
+   if(broad){g.fillStyle='#73544d';g.fillRect(x+(tilt>0?1:-1),y+1,2,1);}
   }
   g.restore();
  }
