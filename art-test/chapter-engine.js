@@ -597,7 +597,11 @@ function drawCombatIdle(g,u,v,t){
  }else if(v.x===50){
   v={...v,x:v.x+6};
  }else if(v.x===595&&u.id==='ilnius_archon_statue')v={...v,x:v.x-2};
- if(u.hp===0&&(u.id==='viggo'||FALLEN_ENCOUNTERS[u.id])){drawCombatFallen(g,u,v);return true;}
+ if(u.hp===0){
+  // The Court escape leaves Lencia standing. Her fall belongs to the gallery.
+  const defender=FALLEN_DEFENDERS.combat[u.id]&&(u.id!=='lencia'||battle.kind==='fastness_gallery');
+  if(u.id==='viggo'||FALLEN_ENCOUNTERS[u.id]||defender){drawCombatFallen(g,u,v);return true;}
+ }
  if(unarmedWeapon(u.id)){const {dx,dy}=actionPose(u);drawActor(g,{...u,x:v.x+dx,y:v.y+dy,dir:'up',step:null},v.height);return true;}if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);if(m.flipX||v.faceLeft)g.scale(-1,1);if(hp[u.id]===0||u.hp===0)g.globalAlpha=.25;else if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;(window.PresentationPolish?.draw||function(g,im,f,...d){g.drawImage(im,f.x,f.y,f.w,f.h,...d)})(g,im,f,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));g.restore();return true;}
 // Pixel rows instead of blurred ellipses keep the floor crisp on the 4:3 panel.
 // The native generator extracts these functions alongside the combat rules.
@@ -673,6 +677,8 @@ const FALLEN_COMPANY={
 };
 const FALLEN_DEFENDERS={
  src:'fallen-defenders-v1.png',
+ combat:{kantaria_guard:90,fastness_paladin:94,fastness_cleric:92,
+  fastness_mage:88,fastness_warpriest:94,lencia:92},
  frames:{
   fastness_paladin:[45,63,522,190],fastness_cleric:[616,77,552,176],
   fastness_mage:[34,349,529,178],fastness_warpriest:[620,318,552,193],
@@ -773,7 +779,7 @@ function fallenPose(id,combat,slot=0,collected=false,scripted=false){
  const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS].find(s=>s.frames[key]);
  if(!sheet)return null;
  const [x,y,w,h]=sheet.frames[key];
- let width=combat?80:id==='bob'?46:54;
+ let width=combat?(FALLEN_DEFENDERS.combat[id]||80):id==='bob'?46:54;
  if(group){
   width=scripted?group.scripted:combat?group.combat:group.world;
   if(collected)width=Math.round(width*group.recoveredWidths[slot]/group.world);
@@ -794,25 +800,39 @@ function drawFallenPose(g,id,x,y,combat,slot=0){
  let left=combat||(group&&!group.anchorRight)?x-f.width/2:x-f.width;
  const top=combat&&!group?y-1-f.height:y-f.height/2;
  g.save();g.imageSmoothingEnabled=false;
- if(combat&&group)g.globalAlpha=(scripted||group.proneLift||FALLEN_ADVERSARIES.frames[id])?2/3:.25;
+ const defender=combat&&FALLEN_DEFENDERS.combat[id];
+ if(defender)g.globalAlpha=2/3;
+ else if(combat&&group)g.globalAlpha=(scripted||group.proneLift||FALLEN_ADVERSARIES.frames[id])?2/3:.25;
  else if(combat&&id!=='viggo')g.globalAlpha*=.95;
  if(!combat&&group?.mirror===slot){
   g.translate(Math.round(x),0);g.scale(-1,1);left=group.anchorRight?0:-f.width/2;
  }
  // Give paired defenders opposing silhouettes on either side of the hall.
- if((id==='kantaria_guard'||id==='fastness_paladin')&&x>320&&scene.startsWith('fastness_')){
+ if(defender&&slot===1){
+  g.translate(Math.round(x),0);g.scale(-1,1);left=-f.width/2;
+ }else if(!combat&&(id==='kantaria_guard'||id==='fastness_paladin')&&x>320&&scene.startsWith('fastness_')){
   g.translate(Math.round(x),0);g.scale(-1,1);left=0;
  }
  g.drawImage(im,f.x,f.y,f.w,f.h,Math.round(left),Math.round(top),f.width,f.height);
  g.restore();
 }
 function fallenCombatSlot(u,count){
+ // A mixed line can have matching guards at both ends. Count only their own rank.
+ if(count===2){
+  let ordinal=0;
+  for(const enemy of battle.enemies){
+   if(enemy===u)return ordinal%2;
+   if(enemy.id===u.id)ordinal++;
+  }
+  return 0;
+ }
  const index=u.id==='tathlum_cave_giant'?quest.tathlumDuels||0:battle.enemies.indexOf(u);
  return Math.max(0,index)%count;
 }
 function drawCombatFallen(g,u,v){
  const group=FALLEN_ENCOUNTERS[u.id];
- const slot=group?fallenCombatSlot(u,Math.min(3,group.poses.length)):0;
+ const slot=group?fallenCombatSlot(u,Math.min(3,group.poses.length)):
+  FALLEN_DEFENDERS.combat[u.id]?fallenCombatSlot(u,2):0;
  drawFallenPose(g,u.id,v.x,v.y,true,slot);
 }
 function drawTargetBrackets(t=0,target=battle.enemies[battle.target]){
@@ -2914,7 +2934,7 @@ async function loadLateSharedArt(cast=[],images={}){
 }
 async function loadBarrowoodArt(){
  await Promise.all([
-  loadFallenSheet(FALLEN_PATROL),
+  loadFallenSheet(FALLEN_PATROL),loadFallenDefenders(),
   ...[BarrowTrail,BarrowCovenant,Menador].map(chapter=>chapter.load(imageLoad)),
   loadLateSharedArt(['kantaria_guard','fastness_paladin','fastness_cleric','sethic','bob','abrogail','contessa'])
  ]);

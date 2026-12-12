@@ -41,6 +41,33 @@ test('six adversaries switch cleanly between a standing pose, their own fallen c
  }
  assert.equal(seen.size,6);
 });
+test('Kantaria defenders fall on the combat baseline and match the field, including Dinyar',()=>{
+ const app=createSession(),sheet='fallen-defenders';
+ const atlas=manifest.extraAtlases.find(a=>a.name===sheet);
+ assert.deepEqual([atlas.w,atlas.h,atlas.cellHeight,atlas.entries.length],[288,288,96,9]);
+ const roster=['kantaria_guard','fastness_paladin','fastness_cleric','fastness_mage','fastness_warpriest','lencia'];
+ for(const [i,id] of roster.entries()){
+  const kind=['dinyar_watch','dinyar_watch','barrow_malix','fastness_study','fastness_landing','fastness_gallery'][i];
+  app.evaluate("battle={kind:'"+kind+"',enemies:[{id:'"+id+"',hp:0}]}");
+  const down=draw(app,'drawCombatActor(battle.enemies[0])');
+  assert.equal(down.name,sheet);assert.equal(down.alpha,170);assert.equal(down.frame.rotate,undefined);
+  const b=app.context.Native.spriteBounds(sheet,down.frame.dy/96,96,3);
+  assert(b.left>0&&b.right<96&&b.top>0&&b.bottom<96);
+  assert(Math.abs(down.y+b.bottom-160)<=3,id+' touches the ground');
+  const stand=draw(app,'battle.enemies[0].hp=1;drawCombatActor(battle.enemies[0])');
+  assert.notEqual(stand.name,sheet);
+  const world=draw(app,"battle=null;scene='fastness_gate';drawChapterNPC({id:'"+id+"',pose:'prone',x:280,y:200})");
+  for(const k of ['src','x','y','w','h'])assert.equal(down.frame[k],world.frame[k],id);
+ }
+ app.evaluate("battle={kind:'fastness_chapel',enemies:['fastness_paladin','fastness_cleric','fastness_paladin'].map(id=>({id,hp:0}))}");
+ const first=draw(app,'drawCombatActor(battle.enemies[0])'),other=draw(app,'drawCombatActor(battle.enemies[2])');
+ assert.equal(first.frame.flip,false);assert.equal(other.frame.flip,true);
+ for(const [kind,id] of [['court_lencia','lencia'],['fastness_summit','fastness_archon'],['fastness_summit','oppian']]){
+  app.evaluate("battle={kind:'"+kind+"',enemies:[{id:'"+id+"',hp:0}]}");
+  assert.notEqual(draw(app,'drawCombatActor(battle.enemies[0])').name,sheet,id+' withdraws or staggers');
+ }
+});
+
 test('adversary artwork fits inside the two three-column combat rows and the six reused field cells',()=>{
  const app=createSession();
  let rows=0;

@@ -48,12 +48,38 @@ test('first voyage, Longacre and direct Barrowood entry load only their required
  assert.deepEqual(Array.from(late.w.requiredArtStages(6)),[6]);
  late.w.scene='barrow_covenant';
  await late.w.loadBarrowoodArt();
- assert.deepEqual(late.loads,[patrol]);
+ assert.deepEqual(late.loads,[patrol,'fallen-defenders-v1.png']);
  const mansion=draw('sethic'),altar=late.draw('sethic');
  assert.deepEqual(mansion.crop,altar.crop);
  assert.deepEqual([mansion.width,altar.width],[59,54]);
  for(const f of [mansion,altar])assert.equal(f.left+f.width,320);
 });
+test('fallen defenders keep their own costumes on the combat line and in direct Barrowood saves',async()=>{
+ const {w,draw,loads}=harness();
+ const sheet='fallen-defenders-v1.png';
+ await w.loadBarrowoodArt();
+ assert(loads.includes(sheet));
+ vm.runInNewContext(fragment('function drawCombatIdle(','// Pixel rows instead'),w);
+ const captured=[],ctx={globalAlpha:.22,save(){},restore(){this.globalAlpha=.22;this.flip=false;},translate(){},
+  scale(){this.flip=true;},drawImage(src,...args){captured.push({src,crop:args.slice(0,4),alpha:this.globalAlpha,flip:!!this.flip});}};
+ Object.assign(w,{CORE:[],scene:'fastness_chapel',unarmedWeapon:()=>false,CombatArt:{actor:()=>false}});
+ const line=['fastness_paladin','fastness_cleric','fastness_paladin','fastness_mage','fastness_warpriest','kantaria_guard'];
+ const enemies=line.map(id=>({id,hp:0}));
+ w.battle={kind:'fastness_chapel',enemies};
+ for(const [i,u] of enemies.entries()){
+  assert(w.drawCombatIdle(ctx,u,{x:300+i*20,y:180},0));
+  const pose=captured.at(-1);
+  assert.equal(pose.src,sheet);assert.deepEqual(pose.crop,draw(u.id).crop);
+  assert.equal(pose.alpha,2/3);assert.equal(pose.flip,i===2);
+ }
+ const lencia={id:'lencia',hp:0},pos={x:480,y:180};
+ w.battle={kind:'court_lencia',enemies:[lencia]};
+ assert.equal(w.drawCombatIdle(ctx,lencia,pos,0),false,'Lencia retreats on foot at the Court');
+ w.battle.kind='fastness_gallery';
+ assert(w.drawCombatIdle(ctx,lencia,pos,0));
+ assert.deepEqual(captured.at(-1).crop,draw('lencia').crop);
+});
+
 test('field variants preserve the river fade and use clear, distinct placements on the bridge and at the dais',async()=>{
  const {w,draw}=harness();await w.loadVoyageArt();await w.loadLongacreArt();
  const ids=['western_star_captain','bolgart','ovinnik','riley','accuser','court_rhona','egorian_assailant','egorian_noble','citizen-discharge-thrower','efisio','sethic'];

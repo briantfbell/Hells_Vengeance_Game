@@ -514,6 +514,27 @@ code += require("./execution-pikes-assets.cjs").extend(root,sandbox,assets,nativ
 code += require("./dialogue-parity.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./parity-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./dialogue-portraits.cjs").extend(root,sandbox,assets,nativeArt);
+// A mirrored pair and a single opponent fit each measured three-cell row.
+// Keep the Court escape, the Archon's retreat and Oppian's stagger on their feet.
+const defenderAtlas={name:"fallen-defenders",w:288,h:288,cellHeight:96,entries:[]};
+const defenderRows=[["kantaria_guard","fastness_mage"],["fastness_paladin","fastness_warpriest"],["fastness_cleric","lencia"]];
+for (const [row,[rank,single]] of defenderRows.entries()) {
+  for (const [col,id] of [rank,rank,single].entries()) {
+    const pose=sandbox.fallenPose(id,true);
+    defenderAtlas.entries.push({...sandbox.fallenCell(id,col*96,row*96,96,true),centered:true,flip:col===1});
+    if(col===1)continue;
+    const down={proneAtlas:defenderAtlas.name,proneCell:96,proneRow:row,
+      proneLift:Math.round(pose.height/2)+1,...(col?{proneCol:col}:{proneCount:2})};
+    if (id==="lencia") {
+      (nativeArt.enemyKinds.fastness_gallery??={}).lencia={...nativeArt.enemies.lencia,...down};
+    } else {
+      Object.assign(nativeArt.enemies[id],down);
+      const watch=nativeArt.enemyKinds.dinyar_watch[id];
+      if (watch)Object.assign(watch,down);
+    }
+  }
+}
+assets.extraAtlases.push(defenderAtlas);
 // Eight visible inventory rows and the item view share this 36 KiB sheet.
 assets.extraAtlases.push({name:"inventory-icons",w:384,h:24,cellHeight:24,entries:[
   {src:"inventory-icons.png",x:0,y:0,w:384,h:24,size:384,dx:0,dy:0,centered:true,height:24,basis:24}
