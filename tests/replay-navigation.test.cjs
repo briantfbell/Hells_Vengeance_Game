@@ -348,8 +348,8 @@ test('automatic gear follows the actual Pale Ball duel and leaves later player c
  assert.throws(()=>w.SaveFiles.validate(old),/Invalid equipped weapon/);
 });
 
-function desktopMenu(){
- const w=campaign(),doc=w.document,$=doc.getElementById;
+function desktopMenu(listeners){
+ const w=campaign(listeners),doc=w.document,$=doc.getElementById;
  const options=$('pause-options'),details=$('pause-details');
  const create=doc.createElement;
  doc.createElement=()=>{
@@ -817,6 +817,84 @@ test('a checkpoint on the former temple approach can still speak to Viggo or lea
   return before.concat(units[0].x,units[0].y,nearPoint()?.id);
  }+')()',w);
  assert.deepEqual([...result],[312,152,'altar',312,168,'altar']);
+});
+
+test('held combat controls cannot change the proposed recipient, next turn or target after blur',()=>{
+ const events={},w=campaign(events),run=s=>vm.runInContext(s,w);
+ const down=(key,repeat=false)=>events.keydown({key,repeat,target:{tagName:'CANVAS'},preventDefault(){}});
+ const buttons=['attack','special','guard','potion'].map(action=>({dataset:{action},focus(){}}));
+ w.combatButtons=()=>buttons;
+ w.paintBattle=w.paintCombatSelection=()=>{};
+ run("ready=true;introOpen=false;quest={briefed:true};scene='street';lead='freya';seedParty(312,248);hp.freya=10;hp.jason=11;");
+ run("battle={control:{actor:'jamal',round:1,mode:'commands',index:1},ally:'freya',target:0,enemies:[{hp:10},{hp:12},{hp:14}]}");
+ down('ArrowDown');down('Enter');
+ assert.equal(run('battle.control.mode'),'ally');
+ down('ArrowDown',true);down('ArrowDown',true);
+ assert.equal(run('battle.ally'),'freya');
+ events.keyup({key:'ArrowDown'});
+ down('ArrowDown');down('ArrowDown',true);
+ assert.equal(run('battle.ally'),run('units[2].id'),'a fresh direction still repeats in the same list');
+ events.visibilitychange();down('ArrowDown',true);
+ assert.equal(run('battle.ally'),run('units[2].id'),'focus loss requires a new press');
+ run("battle.control={actor:'freya',round:1,mode:'commands',index:0}");
+ down('d');down('Enter');down('d',true);
+ assert.equal(run('battle.control.mode'),'enemy');
+ assert.equal(run('battle.target'),0);
+ events.keyup({key:'d'});down('d');down('d',true);
+ assert.equal(run('battle.target'),2);
+ run("battle.control={actor:'freya',round:2,mode:'commands',index:0}");
+ down('d',true);assert.equal(run('battle.control.index'),0);
+ down('d');assert.equal(run('battle.control.index'),1);
+ run("battle.control={actor:'jason',round:2,mode:'commands',index:0}");
+ down('d',true);assert.equal(run('battle.control.index'),0);
+});
+
+test('held directions stop at an overlay boundary and fresh inventory navigation still repeats',()=>{
+ const events={},menu=desktopMenu(events),{w,doc,$}=menu;
+ const down=(key,repeat=false)=>events.keydown({key,repeat,target:{tagName:'CANVAS'},preventDefault(){}});
+ w.Handheld.show();
+ down('ArrowDown');assert.equal(doc.activeElement.textContent,'Inventory');
+ down('Enter');
+ assert.equal($('pause-panel').dataset.view,'inventory');
+ down('ArrowDown',true);down('ArrowDown',true);
+ assert.equal(doc.activeElement,menu.options.children[0]);
+ events.keyup({key:'ArrowDown'});down('ArrowDown');down('ArrowDown',true);
+ assert.equal(doc.activeElement,menu.options.children[2]);
+ down('Escape');down('ArrowDown',true);
+ assert.equal(doc.activeElement.textContent,'Resume');
+});
+
+test('a keyboard confirmation requires a visible frame for the chosen ally or enemy',()=>{
+ const w=campaign(),run=s=>vm.runInContext(s,w),actions=[];
+ const buttons=['attack','special','guard','potion'].map(action=>({dataset:{action},focus(){}}));
+ w.combatButtons=()=>buttons;
+ w.paintBattle=w.paintCombatSelection=()=>{};
+ w.performAction=action=>actions.push(action);
+ w.document.hasFocus=()=>true;
+ run("ready=true;introOpen=false;quest={briefed:true};scene='street';lead='freya';seedParty(312,248);hp.freya=10;hp.jason=11");
+ run("battle={control:{actor:'freya',round:1,mode:'commands',index:0},ally:'freya',target:0,enemies:[{hp:10},{hp:10}]}");
+ const key=key=>w.handleCombatKey({key,preventDefault(){}});
+ const frame=()=>run('markCombatPreview(battle.control)');
+ key('Enter');key('Enter');
+ assert.deepEqual(actions,[],'queued Enter must show the target first');
+ frame();key('ArrowRight');key('Enter');
+ assert.deepEqual(actions,[],'a changed target needs a new frame');
+ frame();key('Enter');
+ assert.deepEqual(actions,['attack']);
+ key('Escape');key('Enter');key('Enter');
+ assert.equal(actions.length,1,'reopening the same attack invalidates the old preview');
+ key('Escape');key('4');key('Enter');
+ assert.equal(actions.length,1);
+ frame();key('ArrowDown');key('Enter');
+ assert.equal(actions.length,1,'do not reuse the last ally preview');
+ frame();
+ w.Handheld.isOpen=()=>true;frame();w.Handheld.isOpen=()=>false;
+ key('Enter');assert.equal(actions.length,1,'a covered frame does not count');
+ frame();key('Enter');assert.deepEqual(actions,['attack','potion']);
+ key('Escape');key('3');
+ w.beginCombatChoice('smoke');w.beginCombatChoice('phase');
+ run('battle.scripted=true');w.beginCombatChoice('special');
+ assert.deepEqual(actions,['attack','potion','guard','smoke','phase','special']);
 });
 
 test('held keys cannot move a loaded character or navigate the menu after cancellation',()=>{

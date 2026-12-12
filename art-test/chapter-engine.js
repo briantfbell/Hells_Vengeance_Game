@@ -846,6 +846,7 @@ function renderBattle(t){
  renderAction();CombatArt.impact(ctx,battle.animation);drawTargetBrackets(t,focus);
  for(const f of fx){ctx.font='16px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#111';ctx.fillStyle=f.color;ctx.strokeText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));ctx.fillText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));}
  $('prompt').hidden=true;
+ markCombatPreview(control);
 }
 function finishDialog(value=0){if(!dialogOpen||performance.now()-dialogOpenedAt<180)return;GameAudio.effect('confirm');const resolve=dialogResolve;dialogResolve=null;dialogOpen=false;$('dialog').hidden=true;keys.clear();canvas.focus({preventScroll:true});if(resolve)resolve(value);}
 function run(fn){if(taskBusy||battle?.busy)return;taskBusy=true;const token=epoch;Promise.resolve().then(fn).catch(e=>{if(e!==CANCEL){console.error(e);$('status').textContent='The scene could not continue. Restart from the checkpoint.';}}).finally(()=>{if(token===epoch){taskBusy=false;if(battle?.pendingInit)beginInitiative();if(!journeyOpen)$('journey').hidden=true;updateObjective();}});}
@@ -1359,9 +1360,16 @@ function cancelCombatChoice(){
  paintBattle();
  combatButtons()[c.index]?.focus({preventScroll:true});
 }
+// A queued second key may arrive before the player sees the recipient.
+function markCombatPreview(c){
+ if(c?.mode!=='enemy'&&c?.mode!=='ally')return;
+ const covered=battle.busy||Handheld.isOpen()||dialogOpen||journeyOpen||document.hidden||!document.hasFocus();
+ c.previewedTarget=covered?null:c.mode==='ally'?battle.ally:battle.target;
+}
 function beginCombatChoice(action){
  if(!battle||battle.busy)return;const c=battle.control;
  if(battle.scripted||['guard','smoke','phase'].includes(action)){performAction(action);return;}
+ c.previewedTarget=null;
  c.action=action;c.mode=['potion','mend'].includes(action)?'ally':'enemy';
  if(c.mode==='ally'){chooseHealingAlly(action);paintBattle();}else paintCombatSelection();
 }
@@ -1379,7 +1387,8 @@ function handleCombatKey(e){
  if(cancel){cancelCombatChoice();return true;}
  if(c.mode!=='commands'){
   if(direction){cycleCombatTarget(c.mode,['left','up'].includes(direction)?-1:1);paintBattle();}
-  else if(confirm)performAction(c.action);return true;
+  else if(confirm&&c.previewedTarget===(c.mode==='ally'?battle.ally:battle.target))performAction(c.action);
+  return true;
  }
  if(direction){
   const cols=$('actions').classList.contains('has-aux')?3:2,rows=Math.ceil(buttons.length/cols),start=c.index;
@@ -1994,6 +2003,18 @@ $('character').onchange=e=>{if(battle||taskBusy||dialogOpen){e.target.value=lead
 // Physical key repeats can outlast a download. Wait for a new press before
 // moving a loaded party or changing the selection in the restored menu.
 const loadingKeys=new Set();
+// A held direction can repeat in its own list. It must not choose a target,
+// a new actor's command or a different menu entry after the screen changes.
+const directionOwners=new Map();
+function directionOwner(){
+ if($('save-import-dialog').open)return 'import';
+ if(Handheld.isOpen())return 'pause:'+$('pause-panel').dataset.view;
+ if(dialogOpen)return dialogResolve;
+ if(introOpen)return 'intro:'+TitleScreen.state();
+ if(!battle?.control||battle.reveal||battle.busy||taskBusy)return null;
+ const c=battle.control;
+ return c.actor+':'+c.round+':'+c.mode;
+}
 document.addEventListener('keydown',e=>{
  if(!e.repeat)loadingKeys.delete(e.key);
  if(!ready){
@@ -2011,7 +2032,17 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(loadingKeys.has(e.key)){e.preventDefault();return;}
- if(e.target.id==='section-search')return;if(e.repeat&&dialogOpen&&(['Enter',' ','e','E','Escape','b','B'].includes(e.key)||/^[1-9]$/.test(e.key))){e.preventDefault();return;}if(Handheld.importKey(e)||TitleScreen.key(e)||Handheld.key(e)||Handheld.dialogKey(e))return;
+ if(e.target.id==='section-search')return;
+ if(DIR[KEY[e.key]]){
+  const key=e.code||e.key,owner=directionOwner();
+  if(!e.repeat)directionOwners.set(key,owner);
+  else if(directionOwners.get(key)!==owner){
+   directionOwners.delete(key);
+   e.preventDefault();
+   return;
+  }
+ }
+ if(e.repeat&&dialogOpen&&(['Enter',' ','e','E','Escape','b','B'].includes(e.key)||/^[1-9]$/.test(e.key))){e.preventDefault();return;}if(Handheld.importKey(e)||TitleScreen.key(e)||Handheld.key(e)||Handheld.dialogKey(e))return;
  if(!introOpen&&!levelOpen&&!journeyOpen&&!dialogOpen&&['i','o','F1'].includes(e.key)){e.preventDefault();if(!e.repeat)Handheld.show(e.key==='i'?'inventory':e.key==='o'?'character':battle?'combat-command':'quest');return;}
  if(!introOpen&&!levelOpen&&!journeyOpen&&!dialogOpen&&(e.key.toLowerCase()==='p'||['Escape','b','B'].includes(e.key)&&(!battle||!battle.reveal&&battle.control?.mode==='commands'))){e.preventDefault();if(!e.repeat)Handheld.show();return;}
  if(levelOpen){e.preventDefault();if(['Enter',' ','e','E'].includes(e.key)&&!e.repeat)$('level-continue').click();else if(e.key==='Tab')$('level-continue').focus();return;}
@@ -2026,8 +2057,9 @@ document.addEventListener('keydown',e=>{
  else if(['e','E','Enter',' '].includes(e.key)&&(e.target.tagName!=='BUTTON'||e.target===$('prompt'))){e.preventDefault();if(!e.repeat)interact();}
  else if(battle&&/^[1-9]$/.test(e.key)){const b=$('actions').children[Number(e.key)-1];if(b&&!b.disabled)b.click();}
 });
-document.addEventListener('keyup',e=>{keys.delete(KEY[e.key]);loadingKeys.delete(e.key);});window.addEventListener('blur',releaseWalkInput);document.addEventListener('visibilitychange',()=>{releaseWalkInput();last=0;});
+document.addEventListener('keyup',e=>{keys.delete(KEY[e.key]);loadingKeys.delete(e.key);directionOwners.delete(e.code||e.key);});window.addEventListener('blur',releaseWalkInput);document.addEventListener('visibilitychange',()=>{releaseWalkInput();last=0;});
 function releaseWalkInput(){
+ directionOwners.clear();
  pressedPrompt=null;
  keys.clear();
  const step=units[0]?.step;
