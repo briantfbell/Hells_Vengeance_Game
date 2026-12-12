@@ -10,7 +10,7 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  nativeArt.enemyKinds={...nativeArt.enemyKinds,dinyar_watch:{...nativeArt.enemyKinds?.dinyar_watch}};
  for(const id of ids){nativeArt.enemyKinds.dinyar_watch[id]={...nativeArt.enemies[id],displayHeight:104};nativeArt.npcs[id]=old[id].world;nativeArt.enemies[id]=old[id].enemy;nativeArt.idleCycles[id]=old[id].cycle;}
  assets.extraAtlases=assets.extraAtlases.filter(a=>!a.name.startsWith('chapter-64-world-'));
- nativeArt.enemies.parnoneryx.displayHeight=132;nativeArt.enemies.parnoneryx.attackFrames=true;nativeArt.enemies.parnoneryx.attackTiming=[1/3,2/3];nativeArt.enemies.parnoneryx.downIdleAlpha=Math.round(.22*.25*255);
+ nativeArt.enemies.parnoneryx.displayHeight=132;nativeArt.enemies.parnoneryx.attackFrames=true;nativeArt.enemies.parnoneryx.attackTiming=[1/3,2/3];nativeArt.enemies.parnoneryx.downIdleAlpha=64;
  const models={},atlases=new Map();
  function world(id,height,cell,prone=false){const npc=sandbox.FUTURE_NPCS[id]||sandbox.QUESTGIVER_MODELS[id],f=npc?.frame||npc?.frames?.[0],src=npc?.source||npc?.src;if(!f||!src?.endsWith('.png'))throw Error('Missing Dinyar world frame '+id);const name='chapter-64-world-static-'+cell;let atlas=atlases.get(name);if(!atlas){atlas={name,w:cell,h:0,cellHeight:cell,entries:[]};atlases.set(name,atlas);}const row=atlas.h/cell,entry={src,...f,anchorX:f.x+f.w/2,basis:f.h,dx:0,dy:atlas.h,size:cell,height,targetWidth:Math.round(height*f.w/f.h)};atlas.entries.push(entry);atlas.h+=cell;const model={atlas:name,row,cell,cycle:[0],frames:1,sourceHeight:height};
   if(prone){

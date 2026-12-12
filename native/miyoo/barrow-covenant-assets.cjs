@@ -15,6 +15,6 @@ exports.extend=function(root,sandbox,assets,nativeArt){
   if(id==='sethic'){const proneRow=6;entries.push({...entry,dy:proneRow*cell,rotate:-90,rotateBottom:true,rotateInset:cell/2-1});Object.assign(models[id],{proneRow,proneAtFeet:true,proneInset:cell/2-1});}
  }
  assets.extraAtlases.push({name:atlas,w:cell,h:cell*7,cellHeight:cell,entries});nativeArt.npcScenes={...nativeArt.npcScenes,barrow_covenant:{...nativeArt.npcScenes?.barrow_covenant,...models}};
- nativeArt.enemies.luthon_malix.downIdleAlpha=Math.round(.22*.25*255);
+ nativeArt.enemies.luthon_malix.downIdleAlpha=64;
  return runtime;
 };

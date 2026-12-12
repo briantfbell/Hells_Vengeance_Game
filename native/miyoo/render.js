@@ -80,6 +80,7 @@ function drawCombatActor(u) {
         : 6;
   const down = CORE.includes(u.id) ? hp[u.id] === 0 : u.hp === 0;
   if(down&&CORE.includes(u.id)){
+    if(u.id==='jason'&&window.EgorianDischarge?.drawFallenJason(nativeCanvas(0),v.x,v.y,true))return;
     const plate=u.id==='freya'&&window.EgorianExecution?.freyaCombat()&&NATIVE_ART.plateCombat;
     const cell=plate?plate.cell:128;
     const col=plate||u.id==='reese'?0:row%3;
@@ -131,9 +132,11 @@ function drawCombatActor(u) {
   if(u.id==="freya"&&NativeArtParity.enlarged(battle.kind)){Native.blit("chapter-7-combat-giant",Math.round(v.x+pose.dx-96),Math.round(v.y+pose.dy-192),f*192,acting?192:0,192,192);return;}
   const alpha = u.ethereal?128:!reduce.matches&&u.flash > 0 && Math.floor(clock * 28) % 2 ? 145 : 255;
   const cell=extra?.cell||128;
+  const shift=atlas==='actions'&&f===1&&NATIVE_ART.actionOffsets[r];
+  const left=v.x+pose.dx-cell/2;
   Native.blit(
     atlas,
-    Math.round(v.x + pose.dx - cell/2),
+    Math.round(shift?clamp(left+shift,1,639-cell):left),
     Math.round(v.y + pose.dy - cell),
     f * cell,
     r * cell,
@@ -843,6 +846,10 @@ function drawChapterNPC(u){
  const guest=NATIVE_ART.npcWalking?.[u.id];if(guest){const cell=guest.nativeWalkingCell,facing=Math.max(0,['up','down','left','right'].indexOf(u.dir||'down')),frame=u.step?guest.cycle[Math.floor((u.anim||0)*10)%4]:0;Native.blit(guest.nativeWalkingAtlas,Math.round(u.x-cell/2),Math.round(u.y+40-cell),(facing*4+frame)*cell,0,cell,cell,Math.round((u.opacity??1)*255));return;}
  if(CORE.includes(u.id)){
   if(u.pose==='prone'||u.hp===0){
+   if(u.id==='jason'&&window.EgorianDischarge){
+    const g=nativeCanvas();g.globalAlpha=u.opacity??(u.pose==='prone'?1:.65);
+    if(EgorianDischarge.drawFallenJason(g,u.x,u.y,false))return;
+   }
    const col=u.id==='freya'&&window.EgorianExecution?.freyaCombat()?CORE.length:CORE.indexOf(u.id);
    Native.blit('party-prone-world',Math.round(u.x-59),Math.round(u.y+8),col*64,0,64,64,Math.round((u.opacity??(u.pose==='prone'?1:.65))*255));
    return;

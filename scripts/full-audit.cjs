@@ -17,6 +17,10 @@ const fallenSheets=vm.runInContext(engine.slice(engine.indexOf('const FALLEN_COM
 for(const sheet of fallenSheets)for(const [id,[x,y,w,h]] of Object.entries(sheet.frames)){
  inspect({x,y,w,h},'fallen.'+id,sheet.src);
 }
+const disguise=w.EgorianDischarge.disguise;
+for(const [i,[x,y,w,h]] of [...disguise.walk,...disguise.strikes,disguise.down].entries()){
+ inspect({x,y,w,h},'disguise.'+i,disguise.src);
+}
 for(const[id,m]of Object.entries(w.PARTY_FRAMES))inspect(m,'PARTY_FRAMES.'+id,m.src||id+'-sheet.png');
 for(const k of ['COMBAT_IDLES','COMBAT_ART_FRAMES','MOVEMENT_FRAMES','LORE_CAST','FUTURE_NPCS','QUESTGIVER_MODELS','EXTRA_CITIZEN_FRAMES','LORE_CREATURE_IDLES','CHURCH_WEAPON_FRAMES'])inspect(w[k],k);
 inspect(w.CHAPTER_NPCS,'CHAPTER_NPCS','chapter-npcs.png');inspect(w.NEXT_NPCS,'NEXT_NPCS','longacre-cast.png');inspect(w.CITIZEN_FRAMES,'CITIZEN_FRAMES','townsfolk-sheet-v1.png');

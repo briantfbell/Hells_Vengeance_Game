@@ -18,14 +18,19 @@ exports.extend=function(root,sandbox,assets,nativeArt){
   if(!frames[0])throw Error('Missing native NPC '+id);
   nativeArt.npcs[id]={atlas:'chapter-2-world',row,cycle:m?.cycle||[0],frames:frames.length};
   for(let col=0;col<3;col++){
-   const f=frames[col%frames.length];
+   let f=frames[col%frames.length];
+   // The captain's extended arm crosses the left edge of a centered stance.
+   if(id==='western_star_captain'&&col===1)f={...f,anchorX:f.x+f.w/2};
    world.push({src,...f,basis:m?.maxHeight||f.h,dx:col*64,dy:row*64,size:64,height:['dog','krenshar'].includes(id)?35:55});
   }
   if(['western_star_captain','western_star_boarder'].includes(id)){
    const r=Object.keys(nativeArt.enemies).length;
    nativeArt.enemies[id]={atlas:'chapter-2-combat',row:r,attackFrames:!!m.attackFrames};
    nativeArt.idleCycles[id]=m.cycle||[0,1,0,2];
-   for(let col=0;col<3;col++)combat.push({src,...m.frames[col],basis:m.maxHeight,dx:col*128,dy:r*128,size:128,height:110});
+   for(let col=0;col<3;col++){
+    const f=m.frames[col],anchorX=id==='western_star_captain'&&col===1?f.x+f.w/2:f.anchorX;
+    combat.push({src,...f,anchorX,basis:m.maxHeight,dx:col*128,dy:r*128,size:128,height:110});
+   }
   }
  }
  const shipFrames=[];

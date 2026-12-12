@@ -1404,12 +1404,16 @@
         {
           "name": "EgorianDischarge",
           "exports": [
+            "disguise",
+            "disguiseSize",
             "drawActor",
+            "drawFallenJason",
             "effects",
             "goal",
             "install",
             "interact",
             "load",
+            "loadDisguise",
             "mapImage",
             "npcs",
             "points",
@@ -1419,9 +1423,11 @@
         }
       ],
       "native": [
-        "generate.cjs"
+        "generate.cjs",
+        "egorian-discharge-assets.cjs",
+        "render.js"
       ],
-      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+      "note": "Shared civilian costume, action and downed poses. Native uses the same crop definitions and story flags."
     },
     {
       "source": "art-test/egorian-fountain.js",

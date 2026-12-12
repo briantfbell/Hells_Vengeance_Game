@@ -617,6 +617,7 @@ function fallenPose(id,combat,slot=0,collected=false,scripted=false){
  return {src:sheet.src,x,y,w,h,width,height:Math.round(h*width/w)};
 }
 function drawFallenPose(g,id,x,y,combat,slot=0){
+ if(id==='jason'&&window.EgorianDischarge?.drawFallenJason(g,x,y,combat))return;
  const plate=id==='freya'&&window.EgorianExecution?.freyaCombat();
  const scripted=combat&&id==='whisper_unicorn'&&battle.scripted;
  const collected=id==='whisper_unicorn'&&(combat?scripted&&battle.gladeStage>=2:quest.whisperwoodThreeHorns);
@@ -2189,18 +2190,23 @@ async function loadCheliaxArt(){
   await VyreWish.load(imageLoad);
   art['bruce-portrait']=await imageLoad('bruce-foundry-portrait.webp');
 }
+// Direct late saves skip the Egorian chapters. Keep the walking costumes
+// available even on the party boat, which has no combat art of its own.
+async function loadLateWalkingArt(){
+ const src='freya-zara-geitta-walk-v1.png';
+ await Promise.all([EgorianDischarge.loadDisguise(imageLoad),imageLoad(src).then(im=>{art[src]=im;})]);
+}
 async function loadLateSharedArt(cast=[],images={}){
  const spriteSources=new Set(['reese',...cast].flatMap(id=>[
   LORE_CAST[id]?.src,FUTURE_NPCS[id]?.source,COMBAT_IDLES[id]?.src
  ]).filter(Boolean));
  const files={
   'reese-portrait':'reese-early-portrait.png',
-  'freya-zara-geitta-walk-v1.png':'freya-zara-geitta-walk-v1.png',
   'freya-zara-geitta-combat-v1.png':'freya-zara-geitta-combat-v1.png',
   ...Object.fromEntries([...spriteSources].map(src=>[src,src])),
   ...images
  };
- await Promise.all(Object.entries(files).map(async ([id,src])=>{art[id]=await imageLoad(src);}));
+ await Promise.all([loadLateWalkingArt(),...Object.entries(files).map(async ([id,src])=>{art[id]=await imageLoad(src);})]);
 }
 async function loadBarrowoodArt(){
  await Promise.all([
@@ -2241,7 +2247,7 @@ const ART_STAGES=[
  [loadMolthuneArt,'Loading the Frost Giant settlement and Molthune…'],
  [loadDinyarArt,'Loading Citadel Dinyar…'],
  [loadIlniusArt,'Loading St. Ilnius…'],
- [()=>BarleybridgeScout.load(imageLoad),'Loading Barleybridge…']
+ [()=>Promise.all([BarleybridgeScout.load(imageLoad),loadLateWalkingArt()]),'Loading Barleybridge…']
 ];
 function requiredArtStages(stage){
  return stage>=6?[stage]:Array.from({length:stage},(_,index)=>index+1);

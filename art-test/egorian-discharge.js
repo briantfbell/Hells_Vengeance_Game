@@ -5,6 +5,30 @@ window.EgorianDischarge=(()=>{
  const map='egorian-discharge-square-v1.png',civilian='egorian-discharge-civilians-v1.png',helmet='egorian-zara-helmet-v1.png';
  const disguised='jason_disguised',zara='zara_helmeted',thrower='citizen-discharge-thrower';
  const freyaFront={x:146,y:23,w:314,h:848},freyaBack={x:711,y:22,w:303,h:852};
+ // Shared crops for the civilian costume. The original standing figure remains
+ // the hotel NPC and forward-facing rest pose. The hood stays up throughout.
+ const disguise={
+  src:'egorian-jason-disguise-v1.png',
+  walk:[
+   [73,11,177,399],[381,13,176,397],
+   [695,13,175,395],[1008,13,182,397],[69,435,174,388],
+   [396,426,126,398],[669,426,209,398],[995,427,213,397]
+  ],
+  strikes:[[26,854,241,382],[311,889,352,349],[647,865,233,371]],
+  down:[912,1085,336,137]
+ };
+ function disguiseSize(frame,height){
+  const [x,y,w,h]=frame,combat=height>=90;
+  if(frame===disguise.down){
+   const width=combat?80:54;
+   return {x,y,w,h,width,height:Math.round(h*width/w)};
+  }
+  const scale=height/(combat?375:h);
+  return {x,y,w,h,width:Math.round(w*scale),height:Math.round(h*scale)};
+ }
+ async function loadDisguise(loader){
+  await Promise.all([civilian,disguise.src].map(async src=>{art[src]=await loader(src);}));
+ }
  const zaraInLane={id:zara,x:356,y:254,height:63};
  const throwerInLane={id:thrower,x:384,y:258,dir:'left',variant:3};
  let strike=null,throwsAt=null,helmetEpoch=-1;
@@ -37,7 +61,8 @@ window.EgorianDischarge=(()=>{
  async function load(loader){
   await Promise.all([
    (async()=>{art[square]=await loader(map);})(),
-   ...[civilian,helmet].map(async src=>{art[src]=await loader(src);})
+   loadDisguise(loader),
+   (async()=>{art[helmet]=await loader(helmet);})()
   ]);
  }
  function mapImage(){return scene===square?art[scene]:null;}
@@ -143,7 +168,50 @@ window.EgorianDischarge=(()=>{
   updateObjective();
   return true;
  }
+ function drawFallenJason(g,x,y,combat){
+  const im=art[disguise.src];
+  if(!quest.egorianJasonBack||!im)return false;
+  const f=disguiseSize(disguise.down,combat?110:55);
+  g.save();g.imageSmoothingEnabled=false;
+  if(combat)g.globalAlpha*=.95;
+  g.drawImage(im,f.x,f.y,f.w,f.h,Math.round(x-(combat?f.width/2:f.width)),
+   Math.round(y-(combat?1+f.height:f.height/2)),f.width,f.height);
+  g.restore();
+  return true;
+ }
+ function drawDisguise(g,u,height){
+  const im=art[disguise.src],combat=height>=90;
+  if(!im)return false;
+  let index,frame,lift=0;
+  if(combat){
+   const a=battle?.animation,attacking=a?.actor?.id===u.id&&a.type==='attack';
+   const p=attacking&&!reduce.matches?(performance.now()-a.start)/a.duration:.5;
+   index=attacking?(p<.25?0:p<.62?1:2):2;
+   frame=disguise.strikes[index];
+   if(!attacking&&!reduce.matches)lift=[0,1,0,-1][Math.floor(performance.now()/520)%4];
+  }else{
+   const step=u.step&&!reduce.matches?[1,0,2,0][Math.floor((u.anim||0)*10)%4]:0;
+   if(u.dir==='down'&&!step)return false;
+   index=u.dir==='down'?step-1:u.dir==='up'?2+step:5+step;
+   frame=disguise.walk[index];
+  }
+  const f=disguiseSize(frame,height);
+  // Anchor the stride under the hips. The extended arm must not pull
+  // the whole body backward at the point of impact.
+  const anchor=combat?[.50,.39,.54][index]:index>=5?.57:.5;
+  const x=-Math.round(f.width*anchor);
+  g.save();g.imageSmoothingEnabled=false;
+  g.translate(Math.round(u.x),Math.round(u.y)-lift);
+  if(!combat&&u.dir==='left')g.scale(-1,1);
+  if(hp.jason===0)g.globalAlpha*=.4;
+  else if(u.flash>0&&!reduce.matches)g.globalAlpha*=.65;
+  if(window.PresentationPolish?.draw)PresentationPolish.draw(g,im,f,x,-f.height,f.width,f.height);
+  else g.drawImage(im,f.x,f.y,f.w,f.h,x,-f.height,f.width,f.height);
+  g.restore();
+  return true;
+ }
  function drawActor(g,u,height){
+  if(u.id==='jason'&&quest.egorianJasonBack&&drawDisguise(g,u,height))return true;
   const f=u.id==='freya'&&scene===square?(u.dir==='up'?freyaBack:freyaFront):
    u.id==='jason'&&quest.egorianJasonBack?FUTURE_NPCS[disguised].frame:null;
   if(!f||!art[civilian])return false;
@@ -179,5 +247,5 @@ window.EgorianDischarge=(()=>{
    g.restore();
   }
  }
- return {install,load,mapImage,roster,points,target,goal,npcs,interact,drawActor,effects};
+ return {install,load,mapImage,roster,points,target,goal,npcs,interact,drawActor,effects,loadDisguise,disguise,disguiseSize,drawFallenJason};
 })();

@@ -23,6 +23,7 @@ function loader() {
     PARTY_FRAMES: { freya: { oppositeStep: { src: 'opposite.png' } } },
     CombatArt: { load: load => load('battle.png') }, PresentationPolish: { load: async () => {} },
     BarleybridgeScout: { load: load => load('boat.png') },
+    EgorianDischarge: { loadDisguise: load => load('egorian-jason-disguise-v1.png') },
     console: { warn() {}, error() {} },
   });
   vm.runInContext(source.slice(source.indexOf('const imageRequests='), source.indexOf("$('load-retry').onclick=load;")), ctx);
@@ -59,6 +60,8 @@ test('the title and roster can open during a slow map download while gameplay an
   await boot;
   assert.equal(await late, true);
   assert.ok(loaded(0) && loaded(11));
+  assert.ok(requests.includes('art-test/freya-zara-geitta-walk-v1.png'));
+  assert.ok(requests.includes('art-test/egorian-jason-disguise-v1.png'));
   assert.equal(new Set(requests).size, requests.length, 'shared requests are deduplicated');
 });
 

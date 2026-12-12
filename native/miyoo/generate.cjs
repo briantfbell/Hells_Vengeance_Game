@@ -241,6 +241,9 @@ for (const [i, id] of ["freya", "jason"].entries()) {
     flip: true,
   });
 }
+// A few extended attack frames exceed the old fixed grid. Fit their
+// horizontal spans and retain their body origins when blitting the atlas.
+const actionOffsets = {};
 const actionSources = [
   ["attack-freya-v1.png", 0],
   ["jamal-lore-v3.png", 4],
@@ -253,10 +256,21 @@ const actionSources = [
 ];
 for (const [row, [src, index]] of actionSources.entries()) {
   const m = sandbox.COMBAT_ART_FRAMES[src][index];
-  for (const [col, f] of m.frames.entries())
+  for (const [col, f] of m.frames.entries()) {
+    const fit = {};
+    if (src === "attack-party-v1.png" && col === 1) {
+      const scale = 110 / m.maxHeight;
+      const width = Math.min(126, Math.round(f.w * scale));
+      const x = Math.round(64 - (f.anchorX - f.x) * scale);
+      const left = Math.max(1, Math.min(x, 127 - width));
+      fit.targetWidth = width;
+      fit.anchorX = f.x + (64 - left) / scale;
+      if (left !== x) actionOffsets[row] = x - left;
+    }
     assets.actions.push({
       src,
       ...f,
+      ...fit,
       basis: m.maxHeight,
       anchorBottom: true,
       dx: col * 128,
@@ -264,6 +278,7 @@ for (const [row, [src, index]] of actionSources.entries()) {
       size: 128,
       height: 110,
     });
+  }
 }
 for (const [row, m] of sandbox.COMBAT_ART_FRAMES[
   "spell-effects-v1.png"
@@ -377,6 +392,7 @@ for (const [i,id] of sandbox.data.roster.entries()) {
 // The last cell of the second row was unused.
 assets.combat.push(sandbox.fallenCell("viggo",256,1024,128,true));
 const nativeArt = {
+  actionOffsets,
   walkCycles: Object.fromEntries(
     sandbox.data.roster.map((id) => [id, sandbox.PARTY_FRAMES[id].walkCycle]),
   ),

@@ -17,7 +17,7 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  assets.extraAtlases.push({name,w:cell,h:cell*5,cellHeight:cell,entries});
  nativeArt.npcScenes={...nativeArt.npcScenes,egorian_sethic_mansion:{...nativeArt.npcScenes?.egorian_sethic_mansion,sethic:models.sethic,egorian_bodyguard:models.egorian_bodyguard},egorian_sethic_cellar:{...nativeArt.npcScenes?.egorian_sethic_cellar,bob:models.bob}};
  // Source renderBattle fades a defeated enemy idle (.22 * .25), then the world poses him prone.
- nativeArt.enemies.sethic.downIdleAlpha=Math.round(.22*.25*255);
+ nativeArt.enemies.sethic.downIdleAlpha=64;
  const fx=sandbox.COMBAT_ART_FRAMES['spell-effects-v1.png'][2],atlas='chapter-55-combat-arcane-bolt';assets.extraAtlases.push({name:atlas,w:1024,h:128,cellHeight:128,entries:fx.frames.map((f,i)=>({src:'spell-effects-v1.png',...f,basis:f.h,dx:i*128,dy:0,size:128,height:108,targetWidth:108,centered:true}))});nativeArt.arcaneBolt={atlas,cell:128,size:108};
  return runtime;
 };
