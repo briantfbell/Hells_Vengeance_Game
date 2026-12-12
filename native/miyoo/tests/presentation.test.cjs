@@ -54,6 +54,32 @@ test("briefing draws Corrine, Freya and Jason above the compact panel with stabl
   app.evaluate("Port.tick(.8);Port.render()");
   assert.deepEqual(blits(app, "briefing-cast"), poses);
 });
+test("companions plant both feet while the Westcrown berth message pauses a step", async () => {
+  const file = require.resolve("./fixtures/checkpoint-chapter39-v41.json");
+  const app = createSession({primary: require("node:fs").readFileSync(file, "utf8")});
+  await app.run(`(async () => {
+    resume();
+    for (const id of ["westcrownDepart", "westcrownMeetBrado", "westcrownCheckManifest", "westcrownDeliverNote"])
+      await chapterInteract(id);
+    await walkNear("westcrownCheckBerth");
+    await key(4);
+  })()`);
+  assert.equal(app.evaluate("dialog.speakerId"), "Chronicle");
+  const snapshot = () => app.evaluate("JSON.stringify(units)");
+  const before = snapshot(), save = app.files().primary;
+  assert.ok(JSON.parse(before).some(u => u.step && Math.floor(u.anim*10)%2 === 0));
+  app.evaluate("Native.scope(); for (const u of units) if (u.step) sprite(u.id,u.x,u.y+40,u.dir)");
+  const planted = blits(app, "walking").map(d => d.args);
+  assert.ok(planted.length);
+  app.evaluate("Port.tick(.8); Port.render()");
+  const actual = blits(app, "walking").map(d => d.args);
+  for (const row of planted) assert.ok(actual.some(r => r.every((v,i) => v === row[i])));
+  assert.equal(snapshot(), before);
+  assert.equal(app.files().primary, save);
+  await app.run("chapterDismiss()");
+  assert.equal(app.evaluate("units.every(u => listeningPose(u) === u)"), true);
+  assert.notEqual(snapshot(), before);
+});
 test("the watch and Titus take turns speaking without moving the party at Hinji", async () => {
   const file = require.resolve("./fixtures/checkpoint-chapter48-v50.json");
   const app = createSession({primary: require("node:fs").readFileSync(file, "utf8")});

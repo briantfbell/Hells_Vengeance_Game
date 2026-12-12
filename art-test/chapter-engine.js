@@ -1269,7 +1269,11 @@ function turnListeners(turns,actor){
  }
 }
 function listeningPose(u){
- const dir=dialogOpen&&!u.step&&(lineTurns.size?lineTurns:fieldTurns).get(u);
+ if(!dialogOpen)return u;
+ // A conversation can pause a follower halfway through a stride. Plant
+ // both feet for the panel and keep the real step intact for the next tick.
+ if(u.step)return !u.pose&&Number.isFinite(u.step.p)&&units.indexOf(u)>0?{...u,step:null}:u;
+ const dir=(lineTurns.size?lineTurns:fieldTurns).get(u);
  return dir&&dir!==u.dir?{...u,dir}:u;
 }
 async function interact(requestedId=null){

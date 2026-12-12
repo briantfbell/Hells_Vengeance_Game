@@ -726,7 +726,17 @@ test('field listeners turn only for a present speaker during dialogue',()=>{
  w.dialogOpen=true;
  assert.equal(w.listeningPose(leader).dir,'left');
  assert.equal(leader.dir,'up');
+ const paused=w.listeningPose(walker);
+ assert.equal(paused.step,null);
+ assert.equal(paused.dir,walker.dir);
+ assert.equal(paused.x,walker.x);
+ assert.equal(paused.y,walker.y);
+ assert.equal(walker.step.p,.6);
+ const scripted={...walker};
+ assert.equal(w.listeningPose(scripted),scripted);
+ w.dialogOpen=false;
  assert.equal(w.listeningPose(walker),walker);
+ w.dialogOpen=true;
  assert.equal(w.listeningPose(distant),distant);
  const staged={...leader,dir:'right'};
  assert.equal(w.listeningPose(staged),staged);
