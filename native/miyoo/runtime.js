@@ -1196,6 +1196,14 @@ function press(b) {
     if(NativePlayerMenu.key(b))return;
     if(nativePlanningKey(b))return;
     const o = overlay;
+    if (o.kind === "pause" && b === 9) {
+      overlay = {kind: "controls", from: o};
+      return;
+    }
+    if (o.kind === "controls") {
+      if (b === 5 || b === 9) overlay = o.from;
+      return;
+    }
     if (o.kind === "pause" && b === 6) {
       const audio = Native.audioStatus();
       notice = !audio.ready ? "Audio unavailable - see launch.log"

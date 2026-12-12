@@ -21,6 +21,43 @@ test('main menu is a short wide two-column grid with spatial D-pad navigation an
  a.evaluate('TitleScreen.show(true)');key(a,3);key(a,1);key(a,4);assert.equal(a.quitRequests(),1);assert.equal(a.files().primary,saved.files().primary);
 });
 
+test('SELECT opens the same controls from Pause without losing the row, sound notice or save',async()=>{
+ const a=await opening(), before=a.files(), state=a.evaluate('JSON.stringify(capture())');
+ key(a,8);
+ for(let i=0;i<3;i++)key(a,1);
+ key(a,6); // Test chime leaves a five-second notice at y=400.
+ key(a,9);
+ assert.equal(a.evaluate('overlay.kind'),'controls');
+ const controls=app=>{
+   app.evaluate('Port.render()');
+   const rows=textRows(app),start=rows.findLastIndex(r=>r.args[2]==='CONTROLS');
+   assert.ok(start>=0);
+   const card=rows.slice(start).filter(r=>r.args[2]!=='Playing test chime');
+   for(const {args:[x,y,label]} of card){
+     assert.ok(x>=20&&x+11*label.length<=620,label);
+     assert.ok(y+20<=400||y>=422,label+' clear of notice');
+   }
+   return card.map(r=>r.args[2]);
+ };
+ const labels=controls(a);
+ for(const label of ['D-pad','A','B','X','Y','START','SELECT','B or SELECT: Back'])assert.ok(labels.includes(label),label);
+ assert.ok(textRows(a).some(r=>r.args[2]==='Playing test chime'));
+ for(const b of [0,1,2,3,4,6,7])key(a,b);
+ assert.equal(a.evaluate('overlay.kind'),'controls');
+ key(a,9);
+ assert.ok(a.evaluate("overlay.kind==='pause' && overlay.index===3 && musicPercent===50"));
+ key(a,9);key(a,5);
+ assert.ok(a.evaluate("overlay.kind==='pause' && overlay.index===3"));
+ key(a,5);
+ assert.equal(a.evaluate('JSON.stringify(capture())'),state);
+ assert.deepEqual(a.files(),before);
+ const menu=createSession({primary:before.primary});
+ key(menu,4);key(menu,3);key(menu,4);
+ assert.deepEqual(controls(menu),labels);
+ key(menu,9);
+ assert.ok(menu.evaluate("!overlay && mode==='menu' && selection===2"));
+});
+
 test('music starts at50 and actual pause controls cycle every permitted level without affecting effects or saved campaign data',async()=>{
  const a=await opening(),saved=a.files().primary;assert.equal(a.evaluate('musicPercent'),50);assert.equal(a.audioState.musicPercent,50);
  key(a,8);for(let i=0;i<3;i++)key(a,1);assert.equal(a.evaluate('overlay.index'),3);a.evaluate('Port.render()');assert.ok(textRows(a).some(r=>r.args[2]==='50%'&&r.args[3]==='#8fd8e3'));

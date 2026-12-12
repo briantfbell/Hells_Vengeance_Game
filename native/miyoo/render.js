@@ -697,11 +697,61 @@ function drawJourney() {
   paintTextPanel(l, journey.page, l.last ? "A: Continue" : "A: Next page");
 }
 
+// The pause shortcut and the main menu share one controller reference.
+const CONTROL_ROWS = [
+  ['D-pad', 'Move or choose a command'],
+  ['A', 'Talk, read the next page or confirm'],
+  ['B', 'Go back. Hold while moving to run.'],
+  ['X', 'Open inventory to equip or use an item'],
+  ['Y', 'View party, change lead or read history'],
+  ['SELECT', 'Open the area map or inspect a battle'],
+  ['START', 'Pause, save, load or exit'],
+];
+function drawControlKey(cx, y, name) {
+  const face = name.length === 1, half = face ? 16 : 41;
+  const x = cx - half, w = 2 * half;
+  function cap(inset, color) {
+    // Each pass shrinks all four edges, including the steps in the corners.
+    function band(dx, dy) {
+      box(x+dx+inset, y+dy+inset, w-2*(dx+inset), 30-2*(dy+inset), color);
+    }
+    if (face) {
+      band(9, 0); band(5, 2); band(2, 5); band(0, 9);
+    } else {
+      band(4, 0); band(2, 2); band(0, 4);
+    }
+  }
+  cap(0, '#b78951');
+  cap(1, '#4b2e2c');
+  cap(2, face ? '#712c35' : '#312333');
+  box(x+10, y+2, w-20, 1, '#f7cb7c');
+  text(cx-name.length*5.5, y+6, name, '#fff1bc');
+}
+function drawControls(top) {
+  panel(10, top, 620, 468-top);
+  text(28, top+12, 'CONTROLS', UI.label);
+  const version = "Hell's Vengeance / Miyoo v82";
+  text(611-version.length*11, top+12, version, UI.muted);
+  box(26, top+39, 588, 1, UI.border);
+  CONTROL_ROWS.forEach(([button, meaning], i) => {
+    const y = top+50+i*(top===48 ? 38 : 42);
+    drawControlKey(77, y, button);
+    text(143, y+6, meaning, UI.text);
+  });
+  box(26, 364, 588, 1, UI.border);
+  text(28, 377, 'From Pause', UI.label);
+  text(162, 377, 'Y: Settings and save slots  X: Test sound', UI.value);
+  text(28, 435, 'B or SELECT: Back', UI.muted);
+}
 function drawOverlay() {
+  const top=mode==='game'&&!battle&&!briefingOpen&&!journey?.illustration?48:24;
+  if (overlay.kind === 'controls' || overlay.kind === 'details' && mode === 'menu') {
+    drawControls(top);
+    return;
+  }
   if(NativeStorageMenu.draw())return;
   if(NativePlayerMenu.draw())return;
   if(drawNativePlanning())return;
-  const top=mode==='game'&&!battle&&!briefingOpen&&!journey?.illustration?48:24;
   panel(10,top,620,468-top);
   const o = overlay;
   text(24,top+11,o.kind === "pause" ? "PAUSED" : o.kind.toUpperCase());
@@ -722,7 +772,7 @@ function drawOverlay() {
     if (audio.error || !audio.ready)
       text(26, 402, wrap(audio.error || "Press X to retry audio")[0]);
     text(26,424,o.index===3?'Left/Right: volume  A: next  B: return':'D-pad: choose   A: confirm   B: return',UI.muted);
-    text(26, 446, "X: Test sound   Y: Settings / saves");
+    text(26, 446, "X: Test sound  Y: Settings / saves  SELECT: Controls");
     return;
   }
   let rows = [];

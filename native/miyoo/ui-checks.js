@@ -144,7 +144,7 @@ async function runNativeUIPresentationChecks() {
     await key(3);check(selection === 2, 'UI Right moves horizontally from Continue to Controls');renderPage('ui-main-menu-controls');
     await key(4);check(overlay?.kind === 'details', 'UI A opens actual Controls');
     const controls = renderPage('ui-main-menu-controls-open');
-    check(controls.calls.some(c => c[2] === 'D-pad: move / navigate') && controls.calls.some(c => c[2] === 'A: confirm / interact'), 'UI Controls displays the actual movement and confirmation bindings');
+    check(['D-pad', 'Move or choose a command', 'A', 'Talk, read the next page or confirm', 'SELECT', 'Open the area map or inspect a battle'].every(label => controls.calls.some(c => c[2] === label)), 'UI Controls displays the actual movement and confirmation bindings');
     await key(5);check(!overlay && mode === 'menu' && selection === 2, 'UI B closes Controls at the same menu cell');
     await key(2);check(selection === 0, 'UI Left returns from Controls to Continue');
     await key(1);check(selection === 1, 'UI Down moves vertically from Continue to New Game');renderPage('ui-main-menu-new-game');
@@ -195,6 +195,12 @@ async function runNativeUIPresentationChecks() {
     }
     await key(2);check(musicPercent === 25 && Native.audioStatus().musicPercent === 25 && overlay.index === 3, 'UI Left reduces volume without moving the selected row');
     await key(3);check(musicPercent === 50 && Native.audioStatus().musicPercent === 50 && overlay.index === 3, 'UI Right restores50percent without moving the selected row');
+    await key(9);
+    const help = renderPage('ui-pause-controls');
+    check(overlay?.kind === 'controls' && help.calls.some(c => c[2] === 'CONTROLS') &&
+      help.calls.some(c => c[2] === 'B or SELECT: Back'), 'UI SELECT brings up Controls from Pause');
+    await key(5);
+    check(overlay?.kind === 'pause' && overlay.index === 3, 'UI B restores the selected Music row from Controls');
     await key(5);check(!overlay && mode === 'game', 'UI B returns from pause to the original street');
     check(JSON.stringify(capture()) === beforePause && Native.readSave(0) === savedBeforePause, 'UI battery and audio controls preserve all campaign and checkpoint fields');
 
