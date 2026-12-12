@@ -26,7 +26,18 @@ static int native_water_load_mask(const char *key){
  unsigned runs=native_water_u32(header+8);if(!runs||runs>640u*400u){fclose(file);return 0;}
  free(native_water_alpha);native_water_alpha=NULL;native_water_mask_name[0]=0;
  unsigned char *alpha=malloc(640u*400u);if(!alpha){fclose(file);return 0;}unsigned at=0;
- for(unsigned i=0;i<runs;i++){unsigned char row[3];if(fread(row,1,3,file)!=3){free(alpha);fclose(file);return 0;}unsigned count=native_water_u16(row);if(!count||count>640u*400u-at){free(alpha);fclose(file);return 0;}memset(alpha+at,row[2],count);at+=count;}
+ /* Read complete runs in batches. Reject partial records and trailing bytes. */
+ unsigned char batch[512*3];
+ for(unsigned i=0;i<runs;){
+  unsigned n=runs-i;if(n>512)n=512;
+  if(fread(batch,3,n,file)!=n){free(alpha);fclose(file);return 0;}
+  for(unsigned j=0;j<n;j++){
+   const unsigned char *row=batch+j*3;unsigned count=native_water_u16(row);
+   if(!count||count>640u*400u-at){free(alpha);fclose(file);return 0;}
+   memset(alpha+at,row[2],count);at+=count;
+  }
+  i+=n;
+ }
  int okay=at==640u*400u&&fgetc(file)==EOF;fclose(file);if(!okay){free(alpha);return 0;}
  free(native_water_alpha);native_water_alpha=alpha;snprintf(native_water_mask_name,sizeof(native_water_mask_name),"%s",key);return 1;
 }
@@ -44,6 +55,9 @@ static int native_water_build_tile(const Uint32 *colors){
 }
 static Uint32 native_water_composite(Uint32 old,Uint32 before,Uint32 after,int foreground_alpha){
  int reveal=255-foreground_alpha;Uint32 result=0;if(!reveal)return old;if(!foreground_alpha)return after;
+ /* A stationary ocean sample contributes zero delta through the mask.
+  * Keep only RGB, matching the three-channel composite below. */
+ if(before==after)return old&0x00ffffffu;
  for(int shift=0;shift<=16;shift+=8){int delta=(((int)((after>>shift)&255)-(int)((before>>shift)&255))*reveal),value=(int)((old>>shift)&255)+(delta>=0?(delta+127)/255:-((-delta+127)/255));if(value<0)value=0;if(value>255)value=255;result|=(Uint32)value<<shift;}return result;
 }
 /* Source order is ocean -> pursuing ship -> foreground. Applying ordinary SDL
