@@ -57,33 +57,52 @@ window.Handheld=(()=>{
   return GameInput.movementLabel()+' · Select   '+GameInput.confirmLabel()+' · Confirm   '+GameInput.backLabel()+' · Back';}
  function message(text){$('pause-help').textContent=text;}
  function entries(items){$('pause-portrait').hidden=true;$('pause-details').hidden=true;$('pause-options').hidden=false;$('pause-options').replaceChildren();items.forEach(([label,fn,disabled=false])=>{const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=fn;$('pause-options').append(b);});$('pause-options').querySelector('button:not(:disabled)')?.focus({preventScroll:true});}
+ function turnMember(direction){
+  const count=partyMembers().length;
+  member=(member+direction+count)%count;
+  paintCharacter();
+ }
  function paintCharacter(){
   const id=partyMembers()[member],stat=STATS[id],skill=SPECIAL[id],away=!partyRoster().includes(id);
   const revoked=id==='jason'&&quest.egorianJasonBack;
   $('pause-title').textContent=NAMES[id]+' · Level '+progression.levels[id]+(away?' · Away':'');
-  $('pause-options').hidden=true;$('pause-portrait').hidden=false;$('pause-details').hidden=false;
+  // Confirm keeps its established Back action. The other two controls also
+  // make this view navigable with a pointer or touch alone.
+  entries([['Back',()=>{view='home';paint();}],['Prev',()=>turnMember(-1)],['Next',()=>turnMember(1)]]);
+  $('pause-portrait').hidden=false;
+  $('pause-portrait').setAttribute('aria-label',NAMES[id]+' ('+(member+1)+'/'+partyMembers().length+')');
   drawPartyArt($('pause-portrait'),id);
-  const rows=[BIOS[id].role];
-  if(id==='freya'&&quest.egorianStandingRestored)rows.push('Military and Hellknight standing restored.');
-  if(id==='jason'&&quest.egorianStandingRestored)rows.push('Service recognized by the Church of Asmodeus.');
-  rows.push('HP '+hp[id]+'/'+stat.hp+' · AC '+stat.ac+' · Attack '+signed(stat.atk),
-   'Weapon · '+WEAPONS[id]+' · '+weaponDamage(stat),
-   revoked?'Clerical powers revoked':skill.name+' · '+Math.max(0,skill.uses-uses[id])+'/'+skill.uses+' uses · '+rollSummary(skill.dmg)+(stat.frostDice?' + 1D6 frost':''));
+  const ratio=Math.max(0,Math.min(1,hp[id]/stat.hp));
+  const warning=ratio===0?' DOWN':ratio<=.25?' LOW':'';
+  const panel=$('pause-details');
+  panel.style.setProperty('--health',100*ratio+'%');
+  panel.dataset.condition=warning?'hurt':'well';
+  const compactDice=dice=>rollSummary(dice).replace(/ /g,'');
+  const rows=[BIOS[id].role,
+   'HP '+hp[id]+'/'+stat.hp+warning+' · AC '+stat.ac+' · Attack '+signed(stat.atk),
+   WEAPONS[id]+' · '+compactDice(stat.dmg),
+   revoked?'Clerical powers revoked':skill.name+' · '+Math.max(0,skill.uses-uses[id])+'/'+skill.uses+' · '+compactDice(skill.dmg),
+   'Shared potions · '+potions+'/2 · Heal 2D4+2 HP'];
+  if(stat.frostDice)rows.push('Bow and skill add 1D6 frost damage.');
   for(const item of itemList())if(item.owner===id&&item.bonus)rows.push(item.bonus);
   rows.push({
    jamal:'Sneak Attack adds 1D6 against a target already hit this round.',
    jason:revoked?'Jason can still attack, guard and use potions.':'Burning Hands deals fire damage. Mending · '+mendUses+'/2 uses, 2D8+3 HP.',
    draymus:skill.name==='Shocking Grasp'?'Shocking Grasp strikes through Spectral Hand.':'Chill Touch deals necromantic damage without healing Draymus.',
-   freya:'Challenge adds damage to the focused strike.',
-   reese:'Aimed Shot steadies the bow for +2 to hit.',
+   freya:'Challenge boosts a focused strike.',
+   reese:'Aimed Shot adds +2 to hit.',
    guapo:'Panache Thrust adds +2 to hit.'
-  }[id],'Potions shared · '+potions+'/2 · Heal 2D4+2 HP');
+  }[id]);
+  if(id==='freya'&&quest.egorianStandingRestored)rows.push('Military and Hellknight standing restored.');
+  if(id==='jason'&&quest.egorianStandingRestored)rows.push('Service recognized by the Church of Asmodeus.');
   if(progression.levels[id]===2){
    rows.push('Ash House rest · +'+Progression.hpGain[id]+' max HP, +1 to hit'+(revoked?'':', +1 skill use')+'.');
    if(id==='jason'&&!revoked)rows.push('Burning Hands grows from 1D4 to 2D4.');
    if(id==='freya')rows.push('Challenge strike gains +1 damage.');
-  }else rows.push('No level upgrade earned yet.');
+  }
   details(rows);
+  panel.children[2].dataset.field='Weapon';
+  panel.children[3].dataset.field='Skill';
   message('← → · Character   '+GameInput.confirmLabel()+' / '+GameInput.backLabel()+' · Back');
  }
  function details(rows){$('pause-details').hidden=false;$('pause-details').replaceChildren(...rows.map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));}
@@ -325,7 +344,7 @@ window.Handheld=(()=>{
   const button=$('pause-options').children[forward?1:0];
   if(!button.disabled)button.focus({preventScroll:true});
  }
- function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||view==='combat-command'&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&back(e.key))return true;if(back(e.key)){if(view==='home'||view==='combat-command')close();else{view=({'slot-confirm':'slots',item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){const count=partyMembers().length;member=(member+(d==='left'?-1:1)+count)%count;paintCharacter();}else if(confirm(e.key)){view='home';paint();}return true;}if(view==='inventory'&&DIR[d]){moveInventory(d);return true;}if(view==='progression'&&DIR[d]){
+ function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||view==='combat-command'&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&back(e.key))return true;if(back(e.key)){if(view==='home'||view==='combat-command')close();else{view=({'slot-confirm':'slots',item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){turnMember(d==='left'?-1:1);}else if(confirm(e.key)){view='home';paint();}return true;}if(view==='inventory'&&DIR[d]){moveInventory(d);return true;}if(view==='progression'&&DIR[d]){
    turnHistory(({left:0,right:Infinity,up:historyPage-1,down:historyPage+1})[d]);
   }else if(DIR[d])navigate([...$('pause-options').querySelectorAll('button')],view==='slot-confirm'?(d==='left'||d==='up'?'up':'down'):d,view==='slot-confirm'?1:2);else if(confirm(e.key))document.activeElement?.click();return true;}
  function dialogKey(e){

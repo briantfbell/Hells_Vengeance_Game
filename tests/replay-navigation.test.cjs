@@ -218,6 +218,30 @@ function desktopMenu(){
  return {w,doc,$,options,key,text,choose};
 }
 
+test('Party supports touch, member wrap and low health without spending stock or changing the lead',()=>{
+ const {w,$,key,text,choose}=desktopMenu();
+ const art=[],meter=[];
+ w.drawPartyArt=(c,id)=>art.push(id);
+ $('pause-details').style.setProperty=(name,value)=>{if(name==='--health')meter.push(value);};
+ vm.runInContext("units=[{id:'freya'}];hp.freya=1;hp.reese=0;",w);
+ const state=()=>vm.runInContext('JSON.stringify({lead,hp,potions,inventory,progression})',w);
+ const before=state();
+ w.Handheld.show('character');
+ assert.match(text(),/LOW/);
+ choose('Prev');
+ assert.equal(art.at(-1),'reese');
+ assert.match(text(),/DOWN/);
+ assert.equal(meter.at(-1),'0%');
+ assert.match(text(),/1D6 frost/);
+ choose('Next');assert.equal(art.at(-1),'freya');
+ key('ArrowRight');assert.equal(art.at(-1),'jamal');
+ key('ArrowRight');assert.match(text(),/Clerical powers revoked/);
+ choose('Back');assert.equal($('pause-panel').dataset.view,'home');
+ choose('Party & equipment');key('Enter');
+ assert.equal($('pause-panel').dataset.view,'home');
+ assert.equal(state(),before);
+});
+
 test('desktop journal jumps to recent and first pages, and inventory restores the inspected selection',()=>{
  const {w,doc,$,options,key,text,choose}=desktopMenu();
  w.Handheld.show();choose('Progression');
