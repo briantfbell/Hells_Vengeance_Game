@@ -92,7 +92,7 @@ test('fresh mid-story saves load their own maps and shared cast without replayin
    const groups={
     3:[SUBDUED,FALLEN_PATROL,FALLEN_ARMORY,FALLEN_WARDENS],
     4:[FALLEN_ADVERSARIES,FALLEN_ROAD,FALLEN_WILDS,FALLEN_GLADE],
-    5:[FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_WILDS]
+    5:[FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_WILDS,GRAY_MEN_RETREAT]
    };
    for(const sheet of [FALLEN_DEFENDERS,FALLEN_CROSSINGS,...groups[stage]])if(!art[sheet.src])missing.push(sheet.src);
    if(!art['reese-portrait'])missing.push('Reese');

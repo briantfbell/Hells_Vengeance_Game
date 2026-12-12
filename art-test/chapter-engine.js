@@ -742,16 +742,17 @@ const FALLEN_COMPANY={
 const FALLEN_DEFENDERS={
  src:'fallen-defenders-v1.png',
  // Keep low, dark silhouettes readable against the combat floor.
- opacity:{loranReach:.8,lacallBrace:.8,barrow_druid:.8,western_star_boarder:.8,western_star_captain:.8,heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8,ovinnik:.8},
+ opacity:{gray_man:.8,loranReach:.8,lacallBrace:.8,barrow_druid:.8,western_star_boarder:.8,western_star_captain:.8,heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8,ovinnik:.8},
  combat:{kantaria_guard:90,fastness_paladin:94,fastness_cleric:92,
   fastness_mage:88,fastness_warpriest:94,lencia:92,
   armory_bo:76,armory_dent:76,heist_ranger:76,court_rhona:92,lamashtu_sentry:94,lamashtu_adept:94,egorian_bodyguard:90,efisio:90,
-  angel_bro:94,fastness_archon:66,barrow_druid:88,loranReach:90,lacallBrace:90,lacallFallen:94,
+  gray_man:64,angel_bro:94,fastness_archon:66,barrow_druid:88,loranReach:90,lacallBrace:90,lacallFallen:94,
   western_star_boarder:90,western_star_captain:94,south_road_knight:68,arego_bearded_devil:94,
   deputy1:48,deputy2:66,deputy3:53,deputy4:60,jonas:78,jalila:58,bolgart:94,ovinnik:84,sethic:90},
  variants:{
   heist_ranger:['rangerCloak','rangerBelt','rangerSlump'],lamashtu_sentry:['sentryProne','sentrySupine'],
   egorian_bodyguard:['guardBack','guardFold'],
+  gray_man:['grayLead','graySeated','grayBowed'],
   angel_bro:['angelSeated'],fastness_archon:['archonKneeling'],barrow_druid:['druidRest'],
   western_star_boarder:['pirateProne','pirateSupine','pirateSide'],
   south_road_knight:['knightSide','knightBack','knightReach','knightKnee'],
@@ -778,6 +779,14 @@ const FALLEN_WARDENS={
  src:'fallen-wardens-v1.png',
  frames:{
   angelSeated:[74,217,651,442],archonKneeling:[876,191,438,458],druidRest:[1501,205,638,450]
+ }
+};
+// Nicolo wounds the first Gray Man. The three are beaten back and leave the lane.
+// A fifth crop value sets a wider silhouette while keeping the same body scale.
+const GRAY_MEN_RETREAT={
+ src:'egorian-gray-men-retreat-v1.png',
+ frames:{
+  grayLead:[31,111,560,559],graySeated:[640,123,846,551,94],grayBowed:[1535,151,605,517,68]
  }
 };
 // The brothers give ground together in the hall. Lacall falls in the sanctuary.
@@ -893,10 +902,10 @@ function fallenPose(id,combat,slot=0,collected=false,scripted=false){
  const group=FALLEN_ENCOUNTERS[id]||(!combat&&FALLEN_FIELD[id]);
  const variants=combat&&FALLEN_DEFENDERS.variants[id];
  const key=variants?variants[slot]:group?.poses?(collected?group.collected:group.poses)[slot]:id;
- const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY,SUBDUED,FALLEN_ROAD,FALLEN_WARDENS,FALLEN_TWINS].find(s=>s.frames[key]);
+ const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY,SUBDUED,FALLEN_ROAD,FALLEN_WARDENS,FALLEN_TWINS,GRAY_MEN_RETREAT].find(s=>s.frames[key]);
  if(!sheet)return null;
- const [x,y,w,h]=sheet.frames[key];
- let width=combat?(FALLEN_DEFENDERS.combat[id]||80):id==='bob'?46:54;
+ const [x,y,w,h,combatWidth]=sheet.frames[key];
+ let width=combat?(combatWidth||FALLEN_DEFENDERS.combat[id]||80):id==='bob'?46:54;
  if(group){
   width=scripted?group.scripted:combat?group.combat:group.world;
   if(collected)width=Math.round(width*group.recoveredWidths[slot]/group.world);
@@ -3330,7 +3339,7 @@ async function loadCheliaxArt(){
   await EgorianFeud.load(imageLoad);
   await SethicFarm.load(imageLoad);
   await SethicLedgers.load(imageLoad);
-  await NicoloArc.load(imageLoad);
+  await Promise.all([NicoloArc.load(imageLoad),loadFallenSheet(GRAY_MEN_RETREAT)]);
   await PaleBall.load(imageLoad);
   await Belde.load(imageLoad);
   await HinjiTavern.load(imageLoad);

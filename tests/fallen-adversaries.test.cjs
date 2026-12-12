@@ -48,6 +48,25 @@ test('the six adversaries share their distinct field and combat crops at the aut
  }
 });
 
+test('the wounded leader and his two companions recover in separate poses during Nicolo’s rescue',()=>{
+ const src='egorian-gray-men-retreat-v1.png',calls=[],enemies=[0,1,2].map(()=>({id:'gray_man',hp:0}));
+ const g={save(){},restore(){},drawImage(im,...args){calls.push([im,...args,this.globalAlpha]);}};
+ const w={battle:{kind:'nicolo_gray_men',enemies},art:{[src]:src}};w.window=w;
+ vm.runInNewContext(fragment('const FALLEN_COMPANY=','function drawTargetBrackets(')+
+  fragment('function drawCombatIdle(','// Pixel rows instead'),w);
+ for(const i of [1,2,0]){
+  const x=300+i*140;
+  assert(w.drawCombatIdle(g,enemies[i],{x,y:180,height:104},1));
+  const [image,,,,,left,top,width,height,alpha]=calls.at(-1);
+  assert.equal(image,src);assert.equal(alpha,.8);
+  assert.equal(width,[64,94,68][i]);
+  assert.equal(left+width/2,x);assert.equal(top+height,179);
+  assert.ok(height>=56&&height<=66);
+ }
+ assert.equal(new Set(calls.map(row=>row[1])).size,3);
+ assert.equal(w.fallenPose('gray_man',false),null);
+});
+
 test('the Allamar brothers give ground before Lacall falls in the sanctuary',()=>{
  const src='fallen-allamar-twins-v1.png',calls=[];
  const g={save(){},restore(){},drawImage(im,...args){calls.push([im,...args,this.globalAlpha]);}};
