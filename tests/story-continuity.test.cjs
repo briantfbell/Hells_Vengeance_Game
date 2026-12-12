@@ -703,3 +703,26 @@ test('the custody report and Ingoe agreement survive each travel boundary',async
  assert(w.quest.chapter5Complete);
  assert.equal(w.PoliticalMovement.target().id,'movementRoad');
 });
+
+test('field listeners turn only for a present speaker during dialogue',()=>{
+ const w=world(),s=read('chapter-engine.js');
+ vm.runInContext(s.slice(s.indexOf('const FIELD_SPEAKERS='),s.indexOf('async function interact(')),w);
+ const point={id:'stingBriefing',speaker:'corrine'},actor={id:'corrine',x:280,y:248};
+ const leader={id:'freya',x:328,y:264,dir:'up'};
+ const walker={...leader,id:'jason',step:{p:.6}},distant={...leader,id:'jamal',x:480};
+ Object.assign(w,{dialogOpen:false,units:[leader,walker,distant],worldActorFootprints:()=>[actor]});
+ w.faceFieldSpeaker(point);
+ assert.equal(w.listeningPose(leader),leader);
+ w.dialogOpen=true;
+ assert.equal(w.listeningPose(leader).dir,'left');
+ assert.equal(leader.dir,'up');
+ assert.equal(w.listeningPose(walker),walker);
+ assert.equal(w.listeningPose(distant),distant);
+ const staged={...leader,dir:'right'};
+ assert.equal(w.listeningPose(staged),staged);
+ w.faceFieldSpeaker({id:'door'});
+ assert.equal(w.listeningPose(leader),leader);
+ actor.pose='prone';
+ w.faceFieldSpeaker(point);
+ assert.equal(w.listeningPose(leader),leader);
+});

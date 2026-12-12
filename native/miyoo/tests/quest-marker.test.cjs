@@ -72,3 +72,28 @@ test('Jaquen’s quest diamond stays clear of the header at both ends of the idl
   assert.ok(edge.every(([,x,y])=>y>=1&&y<399));
  }
 });
+
+test('Corrine’s debrief turns the listening party without changing their approach or travel direction',async()=>{
+ const a=saved('checkpoint-chapter41-v43.json');
+ await a.run("(async()=>{await chapterInteract('stingGoToCorrine');await walkNear('stingBriefing');})()");
+ const formation=()=>a.evaluate('JSON.stringify(units.map(u=>[u.id,u.x,u.y,u.dir]))');
+ const poses=()=>{
+  a.evaluate('Port.render()');
+  const walking=a.drawing().filter(d=>d.op==='blit'&&d.args[0]==='walking');
+  return ['freya','guapo','reese'].map(id=>{
+   const row=a.evaluate("NATIVE_ART.partyRows['"+id+"']");
+   const actor=walking.find(d=>d.args[4]===row*64);
+   assert.ok(actor,id+' on the field');
+   return ['up','down','left','right'][actor.args[3]/(4*64)];
+  });
+ };
+ const before=formation(),approach=poses();
+ assert.deepEqual(approach,['up','up','right']);
+ await a.run('key(4)');
+ assert.equal(a.evaluate('dialog.speakerId'),'corrine');
+ assert.deepEqual(poses(),['left','left','up']);
+ assert.equal(formation(),before);
+ await a.run('chapterDismiss()');
+ assert.deepEqual(poses(),approach);
+ assert.equal(formation(),before);
+});

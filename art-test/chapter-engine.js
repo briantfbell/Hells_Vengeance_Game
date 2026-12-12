@@ -1041,6 +1041,38 @@ function interactionDistance(x,y,p){
  if(p.id==='altar'&&scene==='temple'&&!quest.victory)return Math.hypot(x-312,y-136);
  return Math.hypot(x-p.x,y-p.y);
 }
+const FIELD_SPEAKERS={
+  smearReport: 'ingoe', visitAccuser: 'accuser', heistWarning: 'gerya',
+  missingRemains: 'loyal_deputy', allamarFight: 'allamar',
+  assassinBoon: 'mantis_master', churchConfront: 'allamar',
+  cimriAccount: 'cimri', executionOrders: 'fex', arrestBo: 'bo_gramel',
+  doctorTalk: 'gerya', ingoeTalk: 'ingoe', sermon: 'allamar',
+  razelago: 'razelago', fexAudience: 'fex', jailDecree: 'rhona',
+  owner: 'owner', cimri: 'cimri', guard: 'guard', barkeep: 'cultist',
+  altar: 'viggo',
+};
+// Facing during a conversation is presentation only. Some encounters reuse
+// the arrival direction when rebuilding the formation after battle.
+const fieldTurns=new Map();
+function faceFieldSpeaker(p){
+ fieldTurns.clear();
+ const citizen=p.id.startsWith('citizen-'),id=p.speaker||FIELD_SPEAKERS[p.id];
+ if(!id&&!citizen)return;
+ const actor=citizen?townsfolk().find(n=>n.id===p.id):
+  !quest.chapter2&&(p.id==='barkeep'||p.id==='guard')?p:worldActorFootprints().find(n=>n.id===id);
+ if(!actor||actor.hp===0||actor.pose==='prone'||actor.opacity===0)return;
+ for(const u of units){
+  if(u.step||u.pose||u.id===actor.id||hp[u.id]===0)continue;
+  const dx=actor.x-u.x,dy=actor.y-u.y,range=Math.hypot(dx,dy);
+  if(range<4||range>128)continue;
+  const dir=Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';
+  if(dir!==u.dir)fieldTurns.set(u,dir);
+ }
+}
+function listeningPose(u){
+ const dir=dialogOpen&&!u.step&&fieldTurns.get(u);
+ return dir?{...u,dir}:u;
+}
 async function interact(requestedId=null){
  const leader=units[0];
  if(!leader||Handheld.isOpen()||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle||finished())return;
@@ -1053,6 +1085,7 @@ async function interact(requestedId=null){
   return;
  }
  path=[];
+ faceFieldSpeaker(p);
  if(p.id==='rileyBanter'){run(()=>PresentationPolish.banter());return;}
  run(async()=>{
   if(p.id.startsWith('citizen-')){await say(p.id,citizenLine(p.id));return;}
@@ -1801,7 +1834,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  if(captivePoint&&!npcs.some(n=>n.id==='riley'))npcs=npcs.concat({id:'riley',x:captivePoint.x,y:captivePoint.y});
   const freyaMounted=PoliticalMovement.mountedVisible()||LastStand.mountedFinish();
   const partyDrawables=units.filter(u=>(!battle||hp[u.id]>0)&&!(freyaMounted&&u.id==='freya'));
-  const drawables=[...partyDrawables.map(u=>window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u),...npcs,...townsfolk()].map(u=>DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(NextArc.compactPose(NextArc.sermonPose(PoliticalMovement.executionPose(ChurchArc.ritualPose(FortArc.scoutPose(u))))))))).sort((a,b)=>a.y-b.y);
+  const drawables=[...partyDrawables.map(u=>listeningPose(window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u)),...npcs,...townsfolk()].map(u=>DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(NextArc.compactPose(NextArc.sermonPose(PoliticalMovement.executionPose(ChurchArc.ritualPose(FortArc.scoutPose(u))))))))).sort((a,b)=>a.y-b.y);
  for(const u of drawables){
   const pose=window.MolthuneCoffin?.flightPose(u)||window.DinyarRecon?.departurePose(u)||window.SkadiParley?.feastPose(u,t)||CourtArc.escapePose(u);
   if(pose){
@@ -1825,7 +1858,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  window.EgorianMort?.effects(ctx);
  const guide=QuestGuide.current();if($('quest-task-text').textContent!==guide.text)$('quest-task-text').textContent=guide.text;
  if(scene==='church_watch'&&quest.watchStarted||scene==='execution_square'){ctx.fillStyle='#121a3c55';ctx.fillRect(0,0,640,400);}
- if(!finished())for(const rawTarget of guide.targets??(guide.target?[guide.target]:[])){const speaker=rawTarget.speaker||({smearReport:'ingoe',visitAccuser:'accuser',heistWarning:'gerya',missingRemains:'loyal_deputy',allamarFight:'allamar',assassinBoon:'mantis_master',churchConfront:'allamar',cimriAccount:'cimri',executionOrders:'fex',arrestBo:'bo_gramel',doctorTalk:'gerya',ingoeTalk:'ingoe',sermon:'allamar',razelago:'razelago',fexAudience:'fex',jailDecree:'rhona',owner:'owner',cimri:'cimri',guard:'guard',barkeep:'cultist',altar:'viggo'})[rawTarget.id],actor=npcs.find(n=>n.id===speaker),target=rawTarget.marker||(actor?{x:actor.x,y:actor.y-(actor.height||(speaker==='fex'?62:55))+41-53}:{x:rawTarget.x,y:rawTarget.y-53}),lift=reduce.matches?0:Math.round(Math.sin(t*2.5)*2),y=Math.max(12,Math.min(387,target.y+lift-(rawTarget.id==='churchWatch'?32:0)));ctx.save();ctx.globalAlpha=.8;ctx.fillStyle='#f2cf7e';ctx.strokeStyle='#31202a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(target.x,y-9);ctx.lineTo(target.x+9,y);ctx.lineTo(target.x,y+10);ctx.lineTo(target.x-9,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#492a2a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.beginPath();ctx.moveTo(target.x,y-5);ctx.lineTo(target.x+4,y);ctx.lineTo(target.x,y+5);ctx.lineTo(target.x-4,y);ctx.closePath();ctx.fill();ctx.restore();}
+ if(!finished())for(const rawTarget of guide.targets??(guide.target?[guide.target]:[])){const speaker=rawTarget.speaker||FIELD_SPEAKERS[rawTarget.id],actor=npcs.find(n=>n.id===speaker),target=rawTarget.marker||(actor?{x:actor.x,y:actor.y-(actor.height||(speaker==='fex'?62:55))+41-53}:{x:rawTarget.x,y:rawTarget.y-53}),lift=reduce.matches?0:Math.round(Math.sin(t*2.5)*2),y=Math.max(12,Math.min(387,target.y+lift-(rawTarget.id==='churchWatch'?32:0)));ctx.save();ctx.globalAlpha=.8;ctx.fillStyle='#f2cf7e';ctx.strokeStyle='#31202a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(target.x,y-9);ctx.lineTo(target.x+9,y);ctx.lineTo(target.x,y+10);ctx.lineTo(target.x-9,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#492a2a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.beginPath();ctx.moveTo(target.x,y-5);ctx.lineTo(target.x+4,y);ctx.lineTo(target.x,y+5);ctx.lineTo(target.x-4,y);ctx.closePath();ctx.fill();ctx.restore();}
 
  if(quest.burned&&scene==='tavern'){ctx.fillStyle='rgba(80,55,38,.1)';ctx.fillRect(0,0,640,400);if(!reduce.matches)for(let i=0;i<12;i++){const y=350-(t*35+i*47)%320,x=490+Math.sin(i+t)*60;rect(x,y,1,2,'#ffb97377');}}
  for(const f of fx){ctx.save();ctx.globalAlpha=Math.min(1,f.life*2);ctx.font='11px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=3;const y=f.y-(.9-f.life)*18;ctx.strokeStyle='#0b1018';ctx.strokeText(f.text,f.x,y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,y);ctx.restore();}

@@ -306,7 +306,7 @@ function drawWorldBackdrop(){
 }
 function sortWorldActors(actors){return actors.sort((a,b)=>a.y-b.y||Number(!!a.party)-Number(!!b.party));}
 function openingWorldActors(){
- const actors=units.map(u=>({...u,party:true}));
+ const actors=units.map(u=>({...listeningPose(u),party:true}));
  if(scene==='temple')actors.push({id:'viggo',x:312,y:136,frame:2,hp:quest.victory?0:undefined});
  if(scene==='street')actors.push({id:'guard',x:472,y:184,frame:0},...townsfolk());
  if(scene==='tavern')actors.push({id:'barkeep',x:264,y:120,frame:1});
@@ -984,7 +984,7 @@ function drawChapterWorld(){
  drawNativeExecutionPikes(nativeCanvas());drawChurchEffectsBeforeActors();
  const npcs=[...campaignNPCs()],captive=PresentationPolish.captivePoints()[0];
  if(captive&&!npcs.some(u=>u.id==='riley'))npcs.push({id:'riley',x:captive.x,y:captive.y});
- const actors=[...units.map(u=>({...((window.MolthuneCoffin?.scoutPose(u))||window.IlniusFountain?.stagePose(u)||u),party:true})),...npcs,...townsfolk()].map(u=>{
+ const actors=[...units.map(u=>({...listeningPose(window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u),party:true})),...npcs,...townsfolk()].map(u=>{
   if(quest.chapter3)u=NextArc.compactPose(NextArc.sermonPose(u));
   u=DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(u)));
   return FortArc.scoutPose(ChurchArc.ritualPose(PoliticalMovement.executionPose(u)));

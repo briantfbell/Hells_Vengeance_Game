@@ -1,17 +1,5 @@
 /* Native presentation of the desktop QuestGuide; no progression or save writes. */
 window.NativeQuestMarker = (() => {
-  // Original chapter-engine.js marker speaker associations.
-  const speakers = {
-    smearReport: 'ingoe', visitAccuser: 'accuser', heistWarning: 'gerya',
-    missingRemains: 'loyal_deputy', allamarFight: 'allamar',
-    assassinBoon: 'mantis_master', churchConfront: 'allamar',
-    cimriAccount: 'cimri', executionOrders: 'fex', arrestBo: 'bo_gramel',
-    doctorTalk: 'gerya', ingoeTalk: 'ingoe', sermon: 'allamar',
-    razelago: 'razelago', fexAudience: 'fex', jailDecree: 'rhona',
-    owner: 'owner', cimri: 'cimri', guard: 'guard', barkeep: 'cultist',
-    altar: 'viggo',
-  };
-
   // These routes are installed in Ash House long before they become usable.
   // Desktop storyPoints excludes them from its fallback; only the owning
   // chapter's gated points() handler can expose them.
@@ -47,7 +35,7 @@ window.NativeQuestMarker = (() => {
     if (!targets.length) return 0;
     const npcs = actors();
     for (const rawTarget of targets) {
-      const speaker = rawTarget.speaker || speakers[rawTarget.id];
+      const speaker = rawTarget.speaker || FIELD_SPEAKERS[rawTarget.id];
       const actor = npcs.find(n => n.id === speaker);
       const target = rawTarget.marker || (actor
         ? { x: actor.x, y: actor.y - (actor.height || (speaker === 'fex' ? 62 : 55)) + 41 - 53 }

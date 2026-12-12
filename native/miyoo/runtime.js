@@ -499,6 +499,7 @@ function interact() {
   }
 }
 async function campaignInteraction(p){
+ faceFieldSpeaker(p);
  if(p.id==="rileyBanter"){await PresentationPolish.banter();return;}
  if(p.id==="nativeNextChapter"){await say("Chronicle","Chapter "+nativeStories[nativeStories.length-1].chapter+" is complete. Your checkpoint is saved for the next chapter.");return;}
  if(await nativeStoryInteract(p.id))return;
