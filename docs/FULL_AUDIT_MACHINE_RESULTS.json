@@ -1,20 +1,20 @@
 {
   "scripts": 101,
-  "scenes": 168,
-  "replays": 475,
-  "framesInspected": 657,
-  "framesChecked": 657,
+  "scenes": 175,
+  "replays": 496,
+  "framesInspected": 690,
+  "framesChecked": 690,
   "uncheckedFrames": [],
   "frameErrors": [],
   "missingLiteralAssets": [],
   "invalidGeometry": [],
-  "combatStats": 68,
+  "combatStats": 70,
   "enemiesWithoutKnownFrames": [],
   "prematureImport": {
     "accepted": false,
     "error": "Premature campaign location: church_sanctuary"
   },
-  "assetBytes": 714315154,
+  "assetBytes": 802057092,
   "largestAssets": [
     {
       "name": "menador-pass-v1.png",
@@ -37,6 +37,10 @@
       "bytes": 3852398
     },
     {
+      "name": "western-star-pezzack-v1.png",
+      "bytes": 3822564
+    },
+    {
       "name": "pale-graveyard-v1.png",
       "bytes": 3763759
     },
@@ -51,16 +55,12 @@
     {
       "name": "ilnius-shrine-v1.png",
       "bytes": 3654051
-    },
-    {
-      "name": "barleybridge-approach-v1.png",
-      "bytes": 3652420
     }
   ],
   "startupComplete": true,
-  "startupAssets": 37,
-  "startupCompressedBytes": 65464005,
-  "startupDecodedRgbaBytes": 233328716,
+  "startupAssets": 38,
+  "startupCompressedBytes": 67133000,
+  "startupDecodedRgbaBytes": 239618780,
   "startupAssetFiles": [
     "attack-freya-v1.png",
     "attack-party-v1.png",
@@ -77,6 +77,7 @@
     "draymus-opposite-step-v3.png",
     "draymus-sheet.png",
     "egorian-tria-falco-v1.png",
+    "fallen-company-v1.png",
     "freya-opposite-step-v2.png",
     "freya-sheet.png",
     "guapo-opposite-step-v2.png",
@@ -100,46 +101,46 @@
     "townsfolk-sheet-v1.png",
     "townsfolk-sheet-v2.png"
   ],
-  "voyageAssets": 44,
-  "voyageCompressedBytes": 82767919,
-  "longacreAssets": 75,
-  "longacreCompressedBytes": 153910188,
+  "voyageAssets": 52,
+  "voyageCompressedBytes": 98721325,
+  "longacreAssets": 92,
+  "longacreCompressedBytes": 177238540,
   "laterArtStages": {
     "kantaria": {
-      "files": 46,
-      "bytes": 116221999
+      "files": 45,
+      "bytes": 114948531
     },
     "arego": {
       "files": 64,
       "bytes": 138837758
     },
     "cheliax": {
-      "files": 50,
-      "bytes": 123635676
+      "files": 49,
+      "bytes": 119783278
     },
     "barrowood": {
-      "files": 8,
-      "bytes": 19716448
+      "files": 9,
+      "bytes": 22164166
     },
     "darkRain": {
       "files": 11,
       "bytes": 30513818
     },
     "molthune": {
-      "files": 10,
-      "bytes": 26016645
+      "files": 11,
+      "bytes": 27635505
     },
     "dinyar": {
-      "files": 5,
-      "bytes": 13618259
+      "files": 8,
+      "bytes": 19489080
     },
     "ilnius": {
       "files": 6,
       "bytes": 15049630
     },
     "barleybridge": {
-      "files": 1,
-      "bytes": 3652420
+      "files": 3,
+      "bytes": 9587521
     }
   },
   "missingReplayArt": [],
@@ -147,30 +148,30 @@
   "deferredCombatArtErrors": [],
   "lateCheckpointArt": {
     "barrowood": {
-      "files": 55,
-      "bytes": 104000347
+      "files": 57,
+      "bytes": 108117060
     },
     "darkRain": {
-      "files": 52,
-      "bytes": 105876292
+      "files": 53,
+      "bytes": 107545287
     },
     "molthune": {
-      "files": 51,
-      "bytes": 99907805
+      "files": 53,
+      "bytes": 103195660
     },
     "dinyar": {
-      "files": 49,
-      "bytes": 94636903
+      "files": 53,
+      "bytes": 102176719
     },
     "ilnius": {
-      "files": 47,
-      "bytes": 87397923
+      "files": 48,
+      "bytes": 89066918
     },
     "barleybridge": {
-      "files": 38,
-      "bytes": 69116425
+      "files": 41,
+      "bytes": 76720521
     }
   },
-  "campaignAssets": 276,
-  "campaignCompressedBytes": 641172841
+  "campaignAssets": 298,
+  "campaignCompressedBytes": 675247827
 }
