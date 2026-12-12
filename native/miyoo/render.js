@@ -371,9 +371,15 @@ function drawCombatHPBar(center,y,width,current,maximum,party=false,resolve=fals
 }
 // Sparse fights use the transparent atlas padding for side readouts. Bounds
 // are cached only for the current battle; no actor or combat state is changed.
-let enemyLabelBattle=null,enemyLabelBounds=new Map(),enemyLabelPlanKey=null,enemyLabelPlan=null;
+let enemyLabelBattle=null;
+const enemyLabelBounds=new Map(),enemyLabelPlans=new Map();
+function syncEnemyLabels(){
+ if(enemyLabelBattle===battle)return;
+ enemyLabelBattle=battle;
+ enemyLabelBounds.clear();
+ enemyLabelPlans.clear();
+}
 function enemyLabelSprites(){
- if(enemyLabelBattle!==battle){enemyLabelBattle=battle;enemyLabelBounds.clear();enemyLabelPlanKey=null;enemyLabelPlan=null;}
  return battle.enemies.flatMap(e=>{
   const base=nativeEnemyModel(e.id),m=battle.scripted&&base?.scripted||base||{atlas:'combatants',row:e.id==='viggo'?5:6,cell:128},cell=m.cell||128,v=battlePosition(e),pose=e.hp===0?{dx:0,dy:0}:actionPose(e);
   const rows=[{row:m.row,origin:cell}];if(m.attackRow!==undefined&&m.attackRow!==m.row)rows.push({row:m.attackRow,origin:cell});if(m.proneRow!==undefined)rows.push({row:m.proneRow,origin:cell/2});
@@ -400,6 +406,7 @@ function enemyLabelSupports(){
  return {sprites,rects};
 }
 function enemyLabelLayouts(){
+ syncEnemyLabels();
  if(!battle)return [];
  const count=battle.enemies.length;
  if(count>3)return battle.enemies.map(e=>{
@@ -411,47 +418,75 @@ function enemyLabelLayouts(){
  const sprites=enemyLabelSprites(),support=enemyLabelSupports(),overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
  sprites.push(...support.sprites);
  const specs=battle.enemies.map(e=>{const name=ascii(e.shortName||e.name),status=battle.script?.enemyStatus,values=[status?ascii(status(e)):String(e.hp).padStart(String(e.max).length,' ')+'/'+e.max+(e.resolve?' RES':'')],w=Math.max(60,...[name,...values].map(t=>t.length*11+5));return {e,name,fullName:name,values,w,h:40,bar:!status};});
- function blocked(rect){
-  if(support.rects.some(r=>overlap(rect,r)))return true;
-  for(const s of sprites){const start=Math.max(0,Math.floor(rect.y-s.y)),end=Math.min(s.cell,Math.ceil(rect.y+rect.h-s.y));for(let y=start;y<end;y++){const l=s.b.rows[y*2],r=s.b.rows[y*2+1];if(r>=l&&rect.x<s.x+r+1&&rect.x+rect.w>s.x+l)return true;}}
-  // Source enlarged party artwork reaches into the enemy region.
-  if(NativeArtParity.enlarged(battle.kind)){const v=battlePosition(units.find(u=>u.id==='freya')||units[0]);if(overlap(rect,{x:v.x-90,y:v.y-145,w:180,h:145}))return true;}
-  return false;
+ // Positions are shared by successive passes through an animation. Only
+ // cache geometry. HP and scripted status text must stay live on every hit.
+ const large=NativeArtParity.enlarged(battle.kind)?battlePosition(units.find(u=>u.id==='freya')||units[0]):null;
+ const partyBounds=large&&{x:large.x-90,y:large.y-145,w:180,h:145};
+ const planKey=JSON.stringify([sprites.map(s=>[s.key,s.x,s.y]),specs.map(s=>[s.fullName,s.w,s.values[0].length]),support.rects,partyBounds]);
+ const cached=enemyLabelPlans.get(planKey);
+ let best=cached?.positions;
+ // All readouts are 40px high. Scan the atlas rows once per band, even
+ // when several enemies or several name lengths need the same space.
+ const bands=[];
+ function gapsAt(y,h){
+  if(bands[y])return bands[y];
+  const occupied=[];
+  for(const s of sprites){
+   const first=Math.max(0,Math.floor(y-4-s.y)),end=Math.min(s.cell,Math.ceil(y+h+4-s.y));
+   let l=640,r=-1;
+   for(let py=first;py<end;py++){
+    const a=s.b.rows[py*2],b=s.b.rows[py*2+1];
+    if(b>=a){l=Math.min(l,s.x+a-3);r=Math.max(r,s.x+b+4);}
+   }
+   if(r>=l)occupied.push([l,r]);
+  }
+  for(const r of support.rects)if(y-3<r.y+r.h&&y+h+3>r.y)occupied.push([r.x-3,r.x+r.w+3]);
+  occupied.sort((a,b)=>a[0]-b[0]);
+  const gaps=[];
+  let left=8;
+  for(const [l,r]of occupied){if(l>left)gaps.push([left,Math.min(l,632)]);left=Math.max(left,r);}
+  if(left<632)gaps.push([left,632]);
+  return bands[y]=gaps;
  }
- const planKey=JSON.stringify([sprites.map(s=>[s.key,s.x,s.y]),specs.map(s=>[s.fullName,s.w,s.h]),support.rects]);
- let best=enemyLabelPlanKey===planKey?enemyLabelPlan:null;
  function place(){
  const candidates=specs.map((spec,index)=>{
   const v=battlePosition(spec.e),items=[],laneLeft=index?(battlePosition(battle.enemies[index-1]).x+v.x)/2+1:8,laneRight=index+1<count?(v.x+battlePosition(battle.enemies[index+1]).x)/2-1:632;
   for(let y=30;y+spec.h<=166;y+=4){
-   const occupied=[];
-   for(const s of sprites){let l=640,r=-1;for(let py=Math.max(0,y-4-s.y);py<Math.min(s.cell,y+spec.h+4-s.y);py++){const a=s.b.rows[py*2],b=s.b.rows[py*2+1];if(b>=a){l=Math.min(l,s.x+a-3);r=Math.max(r,s.x+b+4);}}if(r>=l)occupied.push([l,r]);}
-   for(const r of support.rects)if(y-3<r.y+r.h&&y+spec.h+3>r.y)occupied.push([r.x-3,r.x+r.w+3]);
-   occupied.sort((a,b)=>a[0]-b[0]);const gaps=[];let left=8;for(const [l,r]of occupied){if(l>left)gaps.push([left,Math.min(l,632)]);left=Math.max(left,r);}if(left<632)gaps.push([left,632]);
+   const gaps=gapsAt(y,spec.h);
    for(const [l,r]of gaps){const minX=Math.max(l,laneLeft-spec.w/2),maxX=Math.min(r-spec.w,laneRight-spec.w/2);if(minX>maxX)continue;for(const x of new Set([Math.ceil(minX),Math.floor(maxX),Math.round(clamp(v.x+(v.x<=320?60:-60-spec.w),minX,maxX))])){
     if(x<minX||x>maxX)continue;
     if(!(x+spec.w<=v.x-12||x>=v.x+12))continue;
-    const rect={x:Math.round(x),y,w:spec.w,h:spec.h},back={x:rect.x-3,y:y-3,w:spec.w+6,h:spec.h+6};if(blocked(back))continue;
+    const rect={x,y,w:spec.w,h:spec.h};
+    if(partyBounds&&overlap({x:x-3,y:y-3,w:spec.w+6,h:spec.h+6},partyBounds))continue;
     const distance=Math.abs(x+spec.w/2-v.x),edge=(v.x<320&&x<v.x||v.x>320&&x>v.x)?18:0;
     items.push({...rect,cost:distance*.32+Math.abs(y+spec.h/2-(v.y-v.height*.52))*.7+edge});
    }}
   }
   return items.sort((a,b)=>a.cost-b.cost).slice(0,72);
  });
- const clear=(a,b)=>!overlap({x:a.x-4,y:a.y-4,w:a.w+8,h:a.h+8},b);
+ const clear=(a,b)=>a.x+a.w+4<=b.x||b.x+b.w+4<=a.x||a.y+a.h+4<=b.y||b.y+b.h+4<=a.y;
  if(candidates.some(list=>!list.length))return null;
  if(candidates.length===1)return [candidates[0][0]];
  if(candidates.length===2){for(const a of candidates[0])for(const b of candidates[1])if(clear(a,b))return [a,b];return null;}
  // With at most three enemies, pairwise compatibility bitsets replace an
  // exhaustive placement tree. This also bounds failed full-name attempts.
  const third=candidates[2],words=Math.ceil(third.length/32);
- const masks=candidates.slice(0,2).map(list=>list.map(candidate=>{const bits=new Uint32Array(words);for(let k=0;k<third.length;k++)if(clear(candidate,third[k]))bits[k>>>5]|=1<<(k&31);return bits;}));
+ // Only test the third lane against pairs that survived the cost bound.
+ // Keep the original sorted order and tie breaks, including failed searches.
+ const masks=[[],[]];
+ function mask(lane,index){
+  if(masks[lane][index])return masks[lane][index];
+  const candidate=candidates[lane][index],bits=new Uint32Array(words);
+  for(let k=0;k<third.length;k++)if(clear(candidate,third[k]))bits[k>>>5]|=1<<(k&31);
+  return masks[lane][index]=bits;
+ }
  let result=null,bestCost=Infinity;
  for(let i=0;i<candidates[0].length;i++){
   const a=candidates[0][i];if(a.cost+candidates[1][0].cost+third[0].cost>=bestCost)break;
   for(let j=0;j<candidates[1].length;j++){
    const b=candidates[1][j],cost=a.cost+b.cost;if(cost+third[0].cost>=bestCost)break;if(!clear(a,b))continue;
-   for(let word=0;word<words;word++){const bits=masks[0][i][word]&masks[1][j][word];if(bits){const k=word*32+31-Math.clz32(bits&-bits),total=cost+third[k].cost;if(total<bestCost){bestCost=total;result=[a,b,third[k]];}break;}}
+   const first=mask(0,i),second=mask(1,j);
+   for(let word=0;word<words;word++){const bits=first[word]&second[word];if(bits){const k=word*32+31-Math.clz32(bits&-bits),total=cost+third[k].cost;if(total<bestCost){bestCost=total;result=[a,b,third[k]];}break;}}
   }
  }
  return result;
@@ -463,8 +498,9 @@ function enemyLabelLayouts(){
    best=place();
   }
   if(!best)throw Error('No unobscured side-label layout for '+battle.kind);
-  enemyLabelPlanKey=planKey;enemyLabelPlan={positions:best,names:specs.map(s=>s.name),widths:specs.map(s=>s.w)};
- }else{best=best.positions;specs.forEach((s,i)=>{s.name=enemyLabelPlan.names[i];s.w=enemyLabelPlan.widths[i];});}
+  if(enemyLabelPlans.size>=48)enemyLabelPlans.delete(enemyLabelPlans.keys().next().value);
+  enemyLabelPlans.set(planKey,{positions:best,names:specs.map(s=>s.name)});
+ }else specs.forEach((s,i)=>{s.name=cached.names[i];});
 
  return specs.map((s,i)=>{const p=best[i];return {side:true,x:p.x,y:p.y,w:p.w,h:p.h,name:s.name,fullName:s.fullName,values:s.values,bar:s.bar?{x:p.x,y:p.y+36,w:Math.min(84,p.w)}:null};});
 }
@@ -707,6 +743,7 @@ function drawMainMenu(){
  rows.forEach((label,i)=>{const x=i<2?28:334,y=370+(i%2)*39;if(i===selection){box(x,y,278,31,UI.selected);box(x,y,3,31,UI.border);}text(x+8,y+5,label,UI.label);});
 }
 function render() {
+  syncEnemyLabels();
   Native.scope(
     mode === "boot" || mode === "title" || mode === "menu"
       ? "title"

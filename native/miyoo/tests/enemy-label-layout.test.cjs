@@ -245,3 +245,22 @@ test('actual Nicolo support art and its original label stay clear of Gray Men ba
  for(const [x,y,label]of supportLabels)assert.equal(calls.filter(call=>call.op==='text'&&call.args[0]===x&&call.args[1]===y&&call.args[2]===label).length,1,'the final frame paints each original support label once');
  assert.equal(app.evaluate('errors.length'),0);
 });
+
+test('returning to the idle layout reuses only geometry, with live HP and a bounded battle lifetime',()=>{
+ const app=fastness('fastness_hall');
+ const first=value(app,'enemyLabelLayouts()');
+ app.evaluate('const initialPlan=enemyLabelPlans.values().next().value;'+
+  'battle.animation={type:"attack",actor:battle.enemies[1],target:units[0],hit:true,start:performance.now()-336,duration:600};enemyLabelLayouts()');
+ assert.ok(app.evaluate('enemyLabelPlans.size')>1);
+ app.evaluate('battle.animation=null;battle.enemies[0].hp=2');
+ const idle=value(app,'enemyLabelLayouts()');
+ assert.equal(app.evaluate('enemyLabelPlans.values().next().value===initialPlan'),true);
+ assert.deepEqual(idle.map(({x,y})=>[x,y]),first.map(({x,y})=>[x,y]));
+ assert.equal(idle[0].values[0].trim(),'2/24');
+ // Exercise more distinct, equal-width labels than the cap.
+ app.evaluate('for(let i=10;i<70;i++){battle.enemies[0].shortName="Unit "+i;enemyLabelLayouts();}');
+ assert.equal(app.evaluate('enemyLabelPlans.size'),48);
+ assert.equal(app.evaluate('enemyLabelLayouts()[0].name'),'Unit 69');
+ app.evaluate('battle=null;Port.render()');
+ assert.equal(app.evaluate('enemyLabelPlans.size+enemyLabelBounds.size'),0);
+});
