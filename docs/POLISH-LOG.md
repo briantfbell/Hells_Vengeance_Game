@@ -325,3 +325,19 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 3. Check fresh desktop loads, especially old checkpoints. On a cold local server the Remesiana save requested more than 500 MiB of images, many from previous regions. Require story and replay access before deferring any of them.
 4. Follow the wind described in the Chronicle in Senara. Compare the sound of the basin at St. Ilnius. Review Jason’s equipment at the end of a spell, Draymus’s casting direction and the reduced-motion replay assertions.
 5. Actual Miyoo controls, screen, speaker, clock, SD timings, suspend and power events remain unverified. The original campaign ending, main branch, Pages, saves, theme and Onion startup remain untouched.
+
+## 12 December 2026 • v90
+
+### Wind among the graves
+
+* `61dfe7b` and `edc00b1` let [a gust lift three feathers](senara-v90/README.md) under the Chronicle. The score fades beneath the rustle and rests until A. A fast tap never waits. On reduced motion the cleared field held a single still frame through 122 samples. The St Ilnius basin sounds at the original contact point. The two effects add 57,552 bytes in memory. `6e20153` checks both story cues and `a69b229` gives ARM a separate held reading.
+* `50f236c` reduced fresh [desktop image downloads](desktop-resume-v90.md) on a Remesiana Continue from 545.27 to 223.08 MiB. A local Edge trial under a 64 MiB/s cap took 4.16 seconds, down from 10.43. All 496 replay entries and 73 old checkpoints matched on map and sprite draw sources. A failed court download, retry, four stage crossings and restoring the boat bookmark worked.
+* `dbbdc49` clears [Rhona and Cimri](porch-v90/jail.png) during the duel without moving the original targets. `4726d59` lets [Jason and Draymus turn](casts-v90/README.md) toward the selected target. At contact Jason returns to his current equipment. A paired replay using the same 640 × 368 background changed only the caster on 42 of 81 sampled frames. All ten primary and backup files matched.
+* `27c9335` checks the expected motion and immediate results separately. All four combinations of Quick dice and Reduced motion matched primary and backup hashes within each of 71 routes, including four complete campaigns.
+
+### Verification and priorities
+
+1. The [v88 audit](../native/miyoo/audits/ui-v88.md) records the public ZIP and protected upgrades. Finish v89 and v90 in order. All new section commits are visible together in [campaign-polish](https://github.com/briantfbell/Hells_Vengeance_Game/commits/campaign-polish/) and on each version branch. Keep main and Pages untouched.
+2. v90 passed 345 desktop and 567 native tests, 768 art frames, 593 declared assets, 3,789 controller checks, ten ranges, 10,267 combat label checks, 1,775 guide cases, 2,304 inventory layouts and 12,606 browser HUD checks. Windows SDL reached the boat, Continue and Exit. Both saves and 645 of 649 captures matched v89. Only the two casts, duel and graveyard changed. Peak tracked assets were 10,537,942 bytes.
+3. Next, check why desktop Razelago can stay hidden after the reveal, move diamonds off speakers, compare Loran and Lacall in the hall and sanctuary, and listen for repeated bass figures in the Longacre square, jail and procession. Inspect the pale, flat hand in Shocking Grasp alongside the detailed fire effect.
+4. Continue checking the longer route for avoidable pauses and for interaction errors. The campaign ending and the party boat stay intact. Physical controls, display, sound, SD latency, suspend and power behavior still need a handheld.

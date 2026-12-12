@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 90 • Wind among the graves
+
+* The battle music fades beneath a single gust as the Chronicle opens in Senara. Feathers settle on the stones. Reduced motion shows the still scene and A advances immediately.
+* Water and a falling bell tone now mark the rite at St Ilnius. The strike keeps its own sound.
+* Draymus and Jason turn toward spell targets. Jason returns to his equipped stance at contact. The jail diamond clears both duelists and points to Cimri after she falls.
+* Desktop Continue skips earlier regions’ unused maps on the way into Kantaria, Senara and Remesiana. Checkpoint contents, story, rolls and timing remain unchanged.
+* Replay checks now distinguish actions that reduced motion skips from story beats that both modes share. The ARM test holds the Chronicle and checks that field music returns.
+
 ## Build 89 • The last stair
 
 * Rally and retry is available after defeat in the linked Supply and Fastness battles if the whole party had less than 25% of its combined health at the checkpoint. It brings each companion up to at least a quarter. Ordinary Retry still loads the same wounds. Spent abilities and supplies stay spent.
