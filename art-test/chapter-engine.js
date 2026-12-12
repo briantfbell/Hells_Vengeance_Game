@@ -661,8 +661,58 @@ function paintScenePixel(x,y,w,h,color,alpha) {
  ctx.globalAlpha=alpha;
  ctx.fillRect(x,y,w,h);
 }
+// Move just the excess red in the smoky portions of the combat painting.
+// The original neutral shadows and gold tracery remain in place.
+function battleTint(kind){
+ switch(kind){
+  case 'western_star_pezzack_ambush':case 'western_star_boarding':
+  case 'disruption_docks':case 'rachikan_raid':case 'bellflower_boarding':return 0x124e9e;
+  case 'whisperwood_webs':case 'whisperwood_giant':case 'whisperwood_bear':
+  case 'whisperwood_unicorn_assault':case 'whisperwood_glade_retreat':
+  case 'barrow_scouts':case 'barrow_guardians':case 'barrow_malix':return 0x285d26;
+  case 'pale_vokadus_duel':case 'dinyar_watch':case 'dinyar_parnoneryx':return 0x722ecb;
+  default:return 0;
+ }
+}
+function tintSmoke(pixels,tint){
+ const tr=tint>>16,tg=(tint>>8)&255,tb=tint&255;
+ for(let i=0;i<pixels.length;i+=4){
+  const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+  const red=r-g-Math.max(0,g-b);
+  if(red<=0)continue;
+  pixels[i]=r-red+((red*tr)>>8);
+  pixels[i+1]=g+((red*tg)>>8);
+  pixels[i+2]=Math.min(255,b+((red*tb)>>8));
+ }
+}
+// Keep a single 640 x 368 regional variant. Hosts that deny canvas
+// readback still get the original painting, without retrying each frame.
+const battlePaint=new WeakMap();
+function combatPainting(source,tint){
+ if(!tint)return source;
+ const cached=battlePaint.get(source);
+ if(cached===false)return source;
+ if(cached?.tint===tint)return cached.canvas;
+ try{
+  const canvas=cached?.canvas||document.createElement('canvas');
+  canvas.width=SCREEN.width;canvas.height=battlefieldHeight();
+  const g=canvas.getContext('2d',{willReadFrequently:true});
+  g.imageSmoothingEnabled=false;
+  g.drawImage(source,0,0,canvas.width,canvas.height);
+  const image=g.getImageData(0,0,canvas.width,canvas.height);
+  tintSmoke(image.data,tint);
+  g.putImageData(image,0,0);
+  battlePaint.set(source,{tint,canvas});
+  return canvas;
+ }catch{
+  battlePaint.set(source,false);
+  return source;
+ }
+}
 function drawCombatBackdrop(t){
- rect(0,0,SCREEN.width,battlefieldHeight(),'#14151f');if(art['combat-void-v2.png'])ctx.drawImage(art['combat-void-v2.png'],0,0,640,battlefieldHeight());
+ rect(0,0,SCREEN.width,battlefieldHeight(),'#14151f');
+ const source=art['combat-void-v2.png'];
+ if(source)ctx.drawImage(combatPainting(source,battleTint(battle.kind)),0,0,640,battlefieldHeight());
  // A quiet combat void: translucent drifting bands, no scenery or floor grid.
  ctx.save();ctx.fillStyle='#85323d';ctx.globalAlpha=.018;
  for(let i=0;i<4;i++){const shift=reduce.matches?0:Math.sin(t*.18+i*1.7)*18;ctx.beginPath();ctx.ellipse(105+i*155+shift,78+i%2*102,165,30+i*6,-.16,0,Math.PI*2);ctx.fill();}

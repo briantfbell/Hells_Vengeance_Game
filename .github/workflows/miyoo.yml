@@ -150,6 +150,8 @@ jobs:
             xargs -n 1 -P 3 sh -c 'node tests/campaign-ranges.cjs "$1" "$(command -v qemu-arm)" -L "$SYSROOT" -E LD_LIBRARY_PATH=/usr/lib' _ 2>&1 |
             tee -a build/arm.log
           test "$(grep -c '^PASS ROUTE ' build/arm.log)" -eq 10
+      - name: Compare ARM battle paintings with the browser colors
+        run: node tests/battle-color-output.cjs
       - name: Stage tested runtime and check ZIP
         run: |
           python3 tests/package-assets.py

@@ -174,9 +174,33 @@ static JSValue native_scope(JSContext *c,JSValueConst self,int argc,JSValueConst
  JS_FreeCString(c,portrait);JS_FreeCString(c,scope);return JS_UNDEFINED;
 }
 
+/* Tint once while the loaded RGB24 source is resident. Both the handheld
+ * and the SDL preview are little endian. Other layouts retain the original. */
+static void tint_combat(SDL_Surface *s, Uint32 tint) {
+    if (!s || !tint || s->format->BytesPerPixel != 3 || SDL_BYTEORDER != SDL_LIL_ENDIAN) return;
+    const int r=s->format->Rshift/8, g=s->format->Gshift/8, b=s->format->Bshift/8;
+    if (r>2 || g>2 || b>2 || r==g || r==b || g==b) return;
+    const int tr=(tint>>16)&255, tg=(tint>>8)&255, tb=tint&255;
+    if (SDL_MUSTLOCK(s) && SDL_LockSurface(s)<0) return;
+    for (int y=0; y<s->h; y++) {
+        Uint8 *p=(Uint8 *)s->pixels+y*s->pitch;
+        for (int x=0; x<s->w; x++, p+=3) {
+            int warm=p[g]-p[b];
+            int red=p[r]-p[g]-(warm>0?warm:0);
+            if (red<=0) continue;
+            p[r]=p[r]-red+((red*tr)>>8);
+            p[g]+=((red*tg)>>8);
+            int blue=p[b]+((red*tb)>>8);
+            p[b]=blue>255?255:blue;
+        }
+    }
+    if (SDL_MUSTLOCK(s)) SDL_UnlockSurface(s);
+}
+static Uint32 combat_tint;
+
 /* Scene BMPs are opaque RGB24. Convert once after dropping the old scene's
  * atlases, instead of asking SDL to expand every pixel on every frame. */
-static void load_background(const char *name) {
+static void load_background(const char *name, Uint32 tint) {
     native_water_reset();
     if (overlay_image) {
         SDL_FreeSurface(overlay_image);
@@ -191,6 +215,8 @@ static void load_background(const char *name) {
     }
     if (background) SDL_FreeSurface(background);
     background = load_bmp(name, 0);
+    combat_tint=tint;
+    tint_combat(background,tint);
     snprintf(background_name, sizeof(background_name), "%s", name);
     if (background && background->format->BitsPerPixel == 24 && screen->format->BitsPerPixel == 32) {
         SDL_Surface *converted = SDL_ConvertSurface(background, screen->format, SDL_SWSURFACE);
@@ -233,14 +259,15 @@ static JSValue native_background(JSContext *c, JSValueConst self, int argc, JSVa
     if (argc < 2) return JS_UNDEFINED;
     const char *name = JS_ToCString(c, argv[0]);
     if (!name) return JS_EXCEPTION;
-    if (!background || strcmp(name, background_name)) {
+    const Uint32 tint=argc>2 && !strcmp(name,"combat") ? (Uint32)number(c,argv[2]) : 0;
+    if (!background || strcmp(name, background_name) || tint!=combat_tint) {
         int i = 0;
         while (i < SCENE_COUNT && strcmp(name, scene_names[i])) i++;
         if (i == SCENE_COUNT) {
             JS_FreeCString(c, name);
             return JS_ThrowTypeError(c, "Unknown scene asset");
         }
-        load_background(name);
+        load_background(name,tint);
     }
     SDL_Rect to = {0, number(c, argv[1]), WIDTH, HEIGHT};
     if (background) SDL_BlitSurface(background, NULL, screen, &to);

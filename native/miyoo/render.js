@@ -584,7 +584,7 @@ function drawEnemyLabel(e,row,selected){
  }
 }
 function drawBattle() {
-  Native.background("combat", 0);
+  Native.background("combat", 0, battleTint(battle.kind));
   for (let i = 0; !reduce.matches&&i < 10; i++)
     box(
       (i * 97 + 33) % 640,
