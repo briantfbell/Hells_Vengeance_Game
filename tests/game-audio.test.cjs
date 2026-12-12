@@ -204,12 +204,12 @@ test('interrupted music releases on the audio clock before its nodes disconnect'
   assert.ok(!sources[3].stopped);
 });
 
-test('portal sounds use the effects setting, respect mute and leave the score alone',()=>{
+test('portal and church sounds use the effects setting, respect mute and leave the score alone',()=>{
   const {c,game,sources,unlock,advance}=browser(JSON.stringify({version:2,music:50,effects:25,muted:true}));
   c.scene='arego_inferno_gate';
   unlock();
   advance(.25);
-  const scoreVoice=sources[0],names=['gate-draw','gate-seal','fold','recall'];
+  const scoreVoice=sources[0],names=['gate-draw','gate-seal','fold','recall','glass','splinter','fire'];
   for(const kind of names)game.effect(kind);
   assert.equal(sources.length,1);
   game.change('muted');
@@ -224,7 +224,7 @@ test('portal sounds use the effects setting, respect mute and leave the score al
   for(let n=0;n<4;n++)game.change('effects');
   assert.equal(game.settings().effects,0);
   for(const kind of names)game.effect(kind);
-  assert.equal(sources.length,5);
+  assert.equal(sources.length,1+names.length);
 });
 
 test('one Remesiana loop follows the inland detour and the two watch melodies keep their samples',()=>{

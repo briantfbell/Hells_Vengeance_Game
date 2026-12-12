@@ -63,8 +63,15 @@ window.DebtsRumors=(()=>{
   await say('Chronicle','The doors of Iomedae’s church are locked. The party calls inside and gets no answer. People on the square have started watching.');
   await say('freya','I’ll break the boards. Draymus, put a spell on the latch.');
   const token=epoch;
+  const duration=reduce.matches?0:breachDuration;
   breach={epoch:token,at:performance.now()};
-  await delay(reduce.matches?0:breachDuration);
+  // The first boards fly halfway through the Acid Splash animation.
+  if(duration){
+   await delay(duration/2);
+   if(token!==epoch)return;
+  }
+  GameAudio.effect('splinter');
+  await delay(Math.max(0,duration-(performance.now()-breach.at)));
   if(token!==epoch)return;
   await say('Chronicle','Polearm blows split the boards. Draymus casts Acid Splash at the latch, and the main doors break open with a crash that carries across the square.');
   await travel('longacre_church',328,344);

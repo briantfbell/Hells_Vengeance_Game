@@ -348,6 +348,46 @@
     play('grain',0,.167,.068,.142);
     play('air',0,.179,.153,.202);
     break;
+   case 'splinter':
+    // A hollow knock as the latch goes, a crack, then boards hitting stone.
+    play('wood',54,0,.126,.045);
+    play('body',60,.001,.174,.107,-3);
+    play('body',67,.006,.126,.084,-2);
+    play('drum',47,.012,.373,.141,-9);
+    play('air',0,.024,.21,.112);
+    play('grain',0,.046,.187,.086);
+    for(const [p,t,g] of [
+     [69,.036,.064],[77,.043,.077],[54,.052,.071],[74,.063,.082],
+     [72,.071,.044],[73,.093,.079],[64,.118,.058],[57,.139,.046]
+    ]){
+     play('wood',p,t,.085,g);
+    }
+    play('body',57,.181,.189,.066,-3);
+    play('body',69,.184,.092,.042,-4);
+    play('wood',58,.186,.138,.074);
+    play('wood',61,.217,.104,.043);
+    play('body',63,.314,.148,.055,-2);
+    play('wood',55,.318,.109,.044);
+    play('wood',65,.38,.097,.026);
+    break;
+   case 'glass':
+    // The iron frame buckles. Brittle shards scatter on stone.
+    play('wood',55,0,.102,.079);
+    play('body',55,.004,.263,.126,-13);
+    play('grain',0,.003,.213,.126);
+    play('air',0,.006,.298,.199);
+    play('bell',72,.014,.297,.079,-7);
+    for(const [at,level] of [
+     [.012,.034],[.034,.036],[.065,.026],[.092,.028],[.137,.022],[.181,.031],
+     [.206,.018],[.245,.016],[.286,.02],[.357,.012],[.394,.014],[.47,.009]
+    ]){
+     const pitch=88+(at*160)%13;
+     play('bell',pitch,at,.159,level,.3);
+     play('bell',pitch+6.13,at+.002,.132,level*.8,-.24);
+     play('bell',pitch+10.2,at+.003,.104,level*.63,1);
+     play('grain',0,at,.115,level*2.15);
+    }
+    break;
    case 'gate-draw':
     // A narrowing ring over Arego's ash. Leave the last part of the
     // dissolve quiet until the gate actually shuts.

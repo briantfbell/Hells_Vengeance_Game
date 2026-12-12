@@ -585,8 +585,18 @@ test('Riley’s interrogation yields both facts before the letter unlocks the ho
   assert.equal(await w.DebtsRumors.interact('churchInspect'),false);
   w.epoch=1;
   w.reduce={matches:false};
-  w.delay=async()=>assert.equal(w.DebtsRumors.doorPose({id:'draymus'}).x,352);
+  const impacts=[];
+  let elapsed=0;
+  w.performance={now:()=>elapsed};
+  w.GameAudio={effect:key=>impacts.push([key,elapsed])};
+  w.delay=async ms=>{
+   assert.equal(w.DebtsRumors.doorPose({id:'draymus'}).x,352);
+   // One slow frame on impact should not extend the original animation.
+   elapsed+=ms+(elapsed===0?25:0);
+  };
   await w.DebtsRumors.interact('churchForceDoor');
+  assert.deepEqual(impacts,[['splinter',450]]);
+  assert.equal(elapsed,850);
   assert.equal(w.scene,'longacre_church');
   assert(w.transcript.some(line=>line.text.includes('Acid Splash')));
   assert.equal(await w.DebtsRumors.interact('churchRepair'),false);

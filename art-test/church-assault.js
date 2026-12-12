@@ -90,6 +90,8 @@ window.ChurchArc=(()=>{
  async function playBreach(kind){
   const token=epoch;
   breachBeat={kind,epoch:token,start:performance.now()};
+  if(kind==='glass'||kind==='fire')GameAudio.effect(kind);
+  else if(kind==='innerDoors')GameAudio.effect('splinter');
   await delay(reduce.matches?0:breachDuration);
   if(token!==epoch)throw CANCEL;
   breachBeat=null;
