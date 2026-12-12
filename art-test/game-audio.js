@@ -8,13 +8,11 @@
   gate_watch:[40,43,47,42,40,38,43,47],
   church_watch:[40,47,52,55,52,48,47,43],
   escape_jail:[38,45,41,48,40,47,42,45],
-  gramel_gate:[40,43,47,42,40,38,43,47],
   execution_square:[36,43,40,47,38,45,41,43],
   western_star:[48,55,60,59,55,52,50,55],
   remesiana:[50,57,60,62,57,55,53,57],
   longacre_square:[43,50,55,53,50,48,46,50],
   rohalendi_hospice:[48,52,55,59,55,52,50,52],
-  longacre_church:[40,47,52,55,52,48,47,43],
   'combat-1':[45,45,52,48,47,47,50,43],
   'combat-2':[43,50,46,53,45,52,47,50],
   'combat-3':[40,47,43,50,42,49,45,52],
@@ -38,6 +36,9 @@
   ]
  };
  const routes={
+  // Each pair already used the same notes and samples. Keep one WAV per pair.
+  gate_watch:'gramel_gate',
+  church_watch:'longacre_church',
   city:'longacre_jail longacre_cells longacre_armory scarlet_manor_approach scarlet_manor execution_manor kantaria_streets kantaria_market kantaria_patrol_lane kantaria_guild kantaria_manor kantaria_council senara_fex_villa egorian_bridge egorian_square egorian_manor egorian_court egorian_forge egorian_inquiry egorian_hotel_barato egorian_tailor_street egorian_efisio_apartment egorian_efisio_street egorian_sting_hall egorian_judicial_records egorian_loan_strongroom egorian_nicolo_lane egorian_migos_hideaway egorian_bellflower_barn egorian_sethic_mansion pezzack_egorian tathlum_orders egorian_westcrown_orders',
   lantern:'egorian_lantern_lane egorian_guard_lane egorian_lower_lane egorian_fountain',
   covenant:'egorian_discharge_square church_ruins burning_jail heist_aftermath egorian_excruciation arego_inferno_gate arego_malebolge_ledge egorian_pale_graveyard barrow_covenant',
@@ -114,6 +115,7 @@
   return data;
  }
  function score(name){
+  name=aliases[name]||name;
   const fighting=name.startsWith('combat-'), boat=name==='guapo_party_boat';
   const city=name==='city',covenant=name==='covenant';
   const step=fighting?.32:boat?.46:city?.68:covenant?.94:.78;
@@ -231,6 +233,31 @@
    play('bell',74,13.53,2.2,.038);
    play('wood',52,11.6,.15,.012,-2);
    return {step,periodSamples:Math.round(2*beats*step*rate),notes};
+  }
+  if(name==='remesiana'){
+   // Keep the eight-beat landing. A pipe answers from the quay, then a
+   // lower reed settles under the market dialogue before the return to D.
+   for(const [p,i] of [[41,8],[48,12],[43,16],[45,20]]){
+    play('pad',p,i,4.6,.093);
+    play('pad',p+7,i+.14,4.1,.071);
+   }
+   for(const [p,i] of [[41,8],[48,9.5],[53,10],[57,11.5],[48,12],[55,13.5],
+                       [52,15],[43,16],[50,17.5],[58,18.5],[45,20],[52,21.5],[57,23]])
+    play(i%1?'spinet':'pluck',p,i,2.4,i%4?.092:.126);
+   for(const [p,i,d] of [[65,8.5,2.1],[64,10.6,1.3],[62,12,1.4],[60,13.5,2.5],
+                         [58,16.3,1.7],[57,18.2,1.2],[55,19.4,1.3],[52,21,2.4]])
+    play(i<16?'pipe':'reed',p,i,d,i<16?.077:.091);
+   play('bell',72,9.52,3.7,.052);
+   play('bell',67,13.54,3.4,.043);
+   play('bell',74,17.57,4.4,.042);
+   play('bell',74,18.68,4.2,.023);
+   for(const [i,g] of [[.15,.048],[4.2,.062],[7.9,.038],[11.8,.055],[16.7,.059],[20.1,.048]])
+    play('surf',0,i,4.4,g);
+   play('wood',50,6.23,.23,.017);
+   play('wood',54,6.46,.18,.012);
+   play('wood',53,17.07,.21,.015);
+   play('gust',0,18.5,5.6,.077);
+   return {step,periodSamples:Math.round(3*beats*step*rate),notes};
   }
   if(name==='ambient'){
    for(const [pitch,i] of [[64,.6],[67,2.2],[64,3.3],[60,4.7],[59,6],[55,7]])play('reed',pitch,i,1.4,.073);

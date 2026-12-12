@@ -11,7 +11,13 @@ test('real church support cannot kill, Allamar channels, and her wolf vanishes o
 });
 test('ruined sanctuary precedes conversion, and all original synthesized scene cues remain selectable',()=>{
  const a=start();a.evaluate(`quest.chapter7=true;quest.mantisTraining=true;scene='church_asmodeus';Port.render()`);assert.ok(a.drawing().some(d=>d.op==='background'&&d.args[0]==='church-broken'));a.evaluate('quest.churchConverted=true;Port.render()');assert.ok(a.drawing().some(d=>d.op==='background'&&d.args[0]==='church_asmodeus'));
- for(const cue of ['gate_watch','church_watch','escape_jail','gramel_gate','execution_square','rohalendi_hospice']){a.evaluate('scene='+JSON.stringify(cue));assert.equal(a.evaluate('nativeMusicCue()'),cue);}a.evaluate("scene='church_entry'");assert.equal(a.evaluate('nativeMusicCue()'),'ambient');
+ const expected={gate_watch:'gate_watch',church_watch:'church_watch',escape_jail:'escape_jail',
+  gramel_gate:'gate_watch',longacre_church:'church_watch',execution_square:'execution_square',
+  rohalendi_hospice:'rohalendi_hospice',church_entry:'ambient'};
+ for(const [location,cue] of Object.entries(expected)){
+  a.evaluate('scene='+JSON.stringify(location));
+  assert.equal(a.evaluate('nativeMusicCue()'),cue,location);
+ }
 });
 
 test('enlarged Freya leaves all four enemy HP readouts visible in the header',async()=>{

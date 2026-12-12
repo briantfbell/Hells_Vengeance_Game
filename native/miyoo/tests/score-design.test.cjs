@@ -85,3 +85,24 @@ test('native scene lookup shares area themes and gives battles and El Guapo thei
   assert.equal(app.evaluate("nativeMusicCue()"),'combat-2');
   assert.equal(app.evaluate("battle={kind:'other'};nativeMusicCue()"),'combat-3');
 });
+
+test('shared watch cues keep the original phrases while Remesiana gets three sections',()=>{
+  const {installAssets}=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/provenance.json'),'utf8'));
+  for(const [area,cue,melody] of [
+    ['longacre_church','church_watch',[40,47,52,55,52,48,47,43]],
+    ['gramel_gate','gate_watch',[40,43,47,42,40,38,43,47]]
+  ]){
+    assert.equal(aliases[area],cue);
+    assert.deepEqual(score(area),score(cue));
+    assert.deepEqual(score(cue).notes.filter(n=>n.type==='pluck').map(n=>n.midi),melody);
+    assert.ok(installAssets.includes(cue+'.wav'));
+    assert.ok(!installAssets.includes(area+'.wav'));
+  }
+  const port=score('remesiana'),section=8*port.step;
+  assert.equal(port.periodSamples,Math.round(rate*18.72));
+  const first=port.notes.filter(n=>n.type==='pluck'&&n.when<section);
+  assert.deepEqual(first.map(n=>n.midi),[50,57,60,62,57,55,53,57]);
+  assert.ok(port.notes.some(n=>n.type==='pipe'&&n.when>=section&&n.when<2*section));
+  assert.ok(port.notes.some(n=>n.type==='reed'&&n.when>=2*section));
+  assert.ok(port.notes.some(n=>n.type==='surf'));
+});

@@ -226,3 +226,26 @@ test('portal sounds use the effects setting, respect mute and leave the score al
   for(const kind of names)game.effect(kind);
   assert.equal(sources.length,5);
 });
+
+test('one Remesiana loop follows the inland detour and the two watch melodies keep their samples',()=>{
+  const {c,game,sources,unlock,advance}=browser();
+  c.scene='remesiana_return';
+  unlock();
+  advance(.25);
+  const port=sources[0];
+  assert.equal(port.buffer.getChannelData(0).length,Math.round(rate*18.72));
+  for(const scene of ['remesiana_rival_market','remesiana_return','remesiana']){
+    c.scene=scene;
+    advance(6.5);
+    assert.equal(game.status().mode,scene);
+    assert.equal(sources.length,1);
+    assert.ok(!port.stopped);
+  }
+  for(const [location,cue] of [['gramel_gate','gate_watch'],['longacre_church','church_watch']]){
+    c.scene=location;
+    advance(.01);
+    const plan=score(cue);
+    assert.deepEqual(sources.at(-1).buffer.getChannelData(0),synth(plan.notes,plan.periodSamples));
+    advance(.25);
+  }
+});
