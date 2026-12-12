@@ -774,7 +774,17 @@ function drawDialogue() {
 function drawJourney() {
  if(journey.outro){Native.background(NATIVE_ART.journeyMaps[journey.illustration]||scene,0);NativeJourneyEffects.draw();paintTextPanel(textPanelLayout('Folken Games presents',[ascii(journey.title),...journey.lines],0),0,'A: Return to main menu');return;}
   if(journey.illustration)Native.background(NATIVE_ART.journeyMaps[journey.illustration]||scene,0);
-  else{drawWorldBackdrop();drawNativeWorldAmbientBeforeActors(clock);drawNativeWorldAmbientAfterActors(clock);drawMapHeader(journey.title);}
+  else{
+    drawWorldBackdrop();
+    drawNativeWorldAmbientBeforeActors(clock);
+    // Hold the company on deck between the toast and the final illustration.
+    if(scene==='guapo_party_boat'&&speakerMarker.id==='guapoBanquet'&&speakerMarker.leader===units[0]){
+      const stage=NextChapter.nativeStage();
+      for(const u of sortWorldActors(units.map(u=>listeningPose(u,true))))chapterActor(u,stage);
+    }
+    drawNativeWorldAmbientAfterActors(clock);
+    drawMapHeader(journey.title);
+  }
   if(journey.illustration)NativeJourneyEffects.draw();
   const l = textPanelLayout(journey.title, journey.lines, journey.page);
   if(!journey.illustration){l.headers=[];l.bodyTop=14;}

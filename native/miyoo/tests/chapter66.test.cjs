@@ -27,3 +27,35 @@ test('reference maps and original marker/path/passages run inside the native ove
  for(const entry of a.evaluate('NATIVE_ART.planningMaps')){assert.equal(assets.maps[entry.scene],entry.id+'.png');assert.equal(assets.mapLayers[entry.scene].contain,true);}
  assert.equal(a.evaluate('errors.length'),0);
 });
+
+test('the closing pages hold all six guests in the same poses until the banquet illustration',async()=>{
+ const a=start();await plans(a);await a.run("chapterInteract('guapoInvite')");
+ const deck=()=>{
+  a.evaluate('Port.render()');
+  return a.drawing().filter(c=>c.op==='blit'&&/walking|jason-world/.test(c.args[0])).map(c=>c.args);
+ };
+ for(const leader of ['freya','guapo']){
+  a.evaluate("lead='"+leader+"';seedParty(328,344);save(true);resume()");
+  const saved=a.files().primary;
+  await a.run("walkNear('guapoBanquet')");
+  const before=a.evaluate('JSON.stringify(capture())');
+  await a.run("key(4)");
+  assert.equal(a.evaluate("dialog?.speakerId"),'guapo');
+  assert.equal(a.evaluate("showFieldMarker(nearPoint())"),false);
+  const toast=deck();
+  assert.equal(toast.length,6);
+  await a.run("(async()=>{while(dialog)await key(4);await until(()=>!!journey,'recorded end');})()");
+  for(const page of [0,1]){
+   if(page)await a.run('key(4)');
+   assert.equal(a.evaluate('journey.page'),page);
+   assert.deepEqual(deck(),toast);
+   assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+   assert.equal(a.files().primary,saved);
+  }
+  await a.run('key(4)');
+  assert.equal(a.evaluate('journey.outro'),true);
+  assert.equal(deck().length,0);
+  a.evaluate('resume()');
+  assert.equal(a.evaluate("BarleybridgeScout.target().id"),'guapoBanquet');
+ }
+});

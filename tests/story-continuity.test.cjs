@@ -746,3 +746,23 @@ test('field listeners turn only for a present speaker during dialogue',()=>{
  w.faceFieldSpeaker(point);
  assert.equal(w.listeningPose(leader),leader);
 });
+
+test('the company turns toward the toast without changing the party’s heading or position',()=>{
+ const w=world(),s=read('chapter-engine.js');
+ vm.runInContext(s.slice(s.indexOf('const FIELD_SPEAKERS='),s.indexOf('async function interact(')),w);
+ const p={id:'guapoBanquet'};
+ const units=[['freya',328,232],['guapo',296,248],['jamal',360,264],
+  ['jason',264,232],['draymus',392,232],['reese',312,200]]
+  .map(([id,x,y])=>Object.freeze({id,x,y,dir:'up'}));
+ Object.assign(w,{units,dialogOpen:true,battle:null,quest:{chapter2:true},hp:{}});
+ w.faceFieldSpeaker(p);
+ w.faceDialogueSpeaker('guapo');
+ assert.equal(w.showFieldMarker(p),false);
+ assert.equal(w.showFieldMarker({id:'other'}),true);
+ const poses=units.map(u=>w.listeningPose(u));
+ assert.deepEqual(poses.map(u=>u.dir),['left','right','left','right','left','down']);
+ assert.deepEqual(poses.map(u=>[u.x,u.y]),units.map(u=>[u.x,u.y]));
+ w.dialogOpen=false;
+ for(const u of units)assert.equal(w.listeningPose(u),u);
+ assert.equal(w.showFieldMarker(p),true);
+});

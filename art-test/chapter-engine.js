@@ -1253,6 +1253,18 @@ function showFieldMarker(p){
 function faceFieldSpeaker(p){
  speakerMarker.id=null;speakerMarker.leader=null;
  fieldTurns.clear();lineTurns.clear();
+ // The host can be anywhere in the formation. Face the toast from the
+ // current tiles, with El Guapo looking back towards the group.
+ if(p.id==='guapoBanquet'){
+  const host=units.find(u=>u.id==='guapo');
+  if(!host)return;
+  speakerMarker.id=p.id;speakerMarker.leader=units[0];
+  turnListeners(fieldTurns,host);
+  let dx=0,dy=0;
+  for(const u of units){dx+=u.x-host.x;dy+=u.y-host.y;}
+  fieldTurns.set(host,Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down');
+  return;
+ }
  const citizen=p.id.startsWith('citizen-'),id=p.speaker||FIELD_SPEAKERS[p.id];
  if(!id&&!citizen)return;
  const actor=citizen?townsfolk().find(n=>n.id===p.id):
@@ -1277,8 +1289,8 @@ function turnListeners(turns,actor){
   turns.set(u,dir);
  }
 }
-function listeningPose(u){
- if(!dialogOpen)return u;
+function listeningPose(u,holdToast=false){
+ if(!dialogOpen&&!holdToast)return u;
  // A conversation can pause a follower halfway through a stride. Plant
  // both feet for the panel and keep the real step intact for the next tick.
  if(u.step)return !u.pose&&Number.isFinite(u.step.p)&&units.indexOf(u)>0?{...u,step:null}:u;
