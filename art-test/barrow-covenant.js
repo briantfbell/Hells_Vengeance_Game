@@ -195,9 +195,18 @@ window.BarrowCovenant=(()=>{
     await say('jason','Asmodeus stands with the Queen. So do I.');
     quest.covenantLoyal=true;
     break;
-   case 'covenantBattle':
+   case 'covenantBattle': {
+    // Malix's scripted opening removes Jason before anyone can act. A save
+    // with Jason as the last survivor must still offer a playable first turn.
+    const company=units.filter(u=>u.id!=='jason');
+    if(company.length && company.every(u=>hp[u.id]===0)){
+     await say('Chronicle','The company stops to tend the wounded before facing Malix. Your fallen companions recover their health.');
+     for(const u of company)hp[u.id]=STATS[u.id].hp;
+     paintParty();
+    }
     beginFight();
     return true;
+   }
    case 'covenantSacrifice':
     await say('Chronicle','The survivors bring Sethic to the fourteenth stone. Freya marks it with his blood and cuts his throat at the altar.');
     quest.barrowStones=14;
