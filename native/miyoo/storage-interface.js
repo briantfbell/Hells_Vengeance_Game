@@ -72,8 +72,7 @@ window.NativeStorageMenu = (() => {
     const equipment = Inventory.validate(saved.inventory, q);
     const progression = saved.version === 2 ? saved.progression : Progression.migrate(q);
     const {chapter, title} = chapterInfo(q);
-    const history = NativePlayerMenu.historyRecords(q, progression);
-    const currentMilestones = history.filter(row => row.chapter === chapter);
+    const currentMilestones = NativePlayerMenu.historyRecords(q, progression, chapter);
     // Source history is grouped by chapter rather than treating its original
     // array order as chronology. A chapter with no source milestone uses its
     // actual title, never an unrelated earlier chapter's final array entry.

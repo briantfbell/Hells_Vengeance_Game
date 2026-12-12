@@ -25,11 +25,14 @@ window.NativePlayerMenu = (() => {
       return lines.map((part, i) => ({label: i ? '' : label, value: part, field: true}));
     });
   }
-  function historyRecords(q = quest, p = progression) {
+  function historyRecords(q = quest, p = progression, chapter = null) {
     const source = Progression.history(q, p), records = source.map((text, sourceIndex) => ({text, chapter: 0, sourceIndex}));
     // Save previews need the chapter for each entry. Keep every original
     // string, including duplicate entries, in its source order per chapter.
     for (const story of nativeStories) {
+      // A preview needs one chapter. Earlier matches cannot win attribution,
+      // but a later match can still claim a shared milestone.
+      if (chapter !== null && story.chapter < chapter) continue;
       const keys = [...new Set([...(story.flags || []), ...Object.keys(story.fields || {}), story.started, story.complete].filter(Boolean))].filter(key => Object.prototype.hasOwnProperty.call(q, key));
       if (!keys.length) continue;
       const without = {...q};
@@ -42,6 +45,7 @@ window.NativePlayerMenu = (() => {
         else record.chapter = Math.max(record.chapter, story.chapter);
       }
     }
+    if (chapter !== null) return records.filter(row => row.chapter === chapter);
     return records.sort((a, b) => a.chapter - b.chapter || a.sourceIndex - b.sourceIndex);
   }
   // The shared journal already emits campaign order. Only save previews

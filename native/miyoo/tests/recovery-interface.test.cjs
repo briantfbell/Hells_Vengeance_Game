@@ -49,6 +49,31 @@ test('the independent previous API rejects unsafe payloads and restores its vali
  previous(a);key(a,1);key(a,4);assert.equal(a.files().primary,early);assert.equal(a.files().backup,files.primary);assert.equal(a.context.Native.readPrevious(),early);assert.equal(a.evaluate('errors.length'),0);
 });
 
+test('slot objectives match full history while late slots skip earlier chapter reconstruction',()=>{
+ const a=start({slots:{1:finished,2:finished,3:finished,4:finished}}),before=a.files();
+ for(const name of fs.readdirSync(path.join(__dirname,'fixtures')).filter(n=>/^checkpoint-.*\.json$/.test(n))){
+  a.context.rawPreview=fixture(name);
+  const result=value(a,`(()=>{
+   const entry=NativeStorageMenu.preview(rawPreview),saved=JSON.parse(rawPreview);
+   const p=saved.version===2?saved.progression:Progression.migrate(saved.quest);
+   const all=NativePlayerMenu.historyRecords(saved.quest,p);
+   const matching=all.filter(row=>row.chapter===entry.chapter);
+   return [entry.objective,matching.at(-1)?.text||entry.title];
+  })()`);
+  assert.equal(result[0],result[1],name);
+ }
+ a.evaluate(`globalThis.previewCalls=0;
+  const originalHistory=Progression.history;
+  Progression.history=(...args)=>{previewCalls++;return originalHistory(...args);};`);
+ for(const b of [8,7,1,1,1])key(a,b);
+ a.evaluate('previewCalls=0');key(a,4);
+ assert.equal(a.evaluate('overlay.kind'),'save-slots');
+ assert.ok(a.evaluate('previewCalls')<=8,'at most two journal reads per final chapter slot');
+ key(a,4);
+ assert.match(a.evaluate('overlay.existing.objective'),/Barleybridge/);
+ assert.deepEqual(a.files(),before);
+});
+
 test('source-derived slot previews distinguish equal-location campaigns and never mutate current story, stats, saves or RNG',()=>{
  const a=start(),before=a.evaluate('JSON.stringify({state:capture(),stats:STATS,epoch,notice,lastSave})'),files=a.files();a.evaluate('Math.random=()=>{throw Error("Preview consumed dice")}');const previews=[];
  for(const [chapter,version]of [[18,20],[19,21],[20,22],[21,23]]){const raw=fixture('checkpoint-chapter'+chapter+'-v'+version+'.json');a.context.slotPreviewRaw=raw;const meta=value(a,'NativeStorageMenu.preview(slotPreviewRaw)');previews.push(meta);assert.equal(meta.chapter,chapter);assert.ok(meta.title&&meta.objective&&meta.condition);assert.match(meta.objective,({18:/^EGORIAN ARRIVAL$/,19:/Jaquen/,20:/Zara Geitta/,21:/Draymus/})[chapter],'summary milestone belongs to the saved chapter');assert.doesNotMatch(meta.objective,/Corrine assigned/);for(const h of meta.health)assert.ok(Number.isInteger(h.hp)&&h.hp>=0&&h.hp<=h.max);}
