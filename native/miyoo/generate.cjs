@@ -67,6 +67,7 @@ const functions = [
   "faceFieldSpeaker",
   "listeningPose",
   "fieldPeople",
+  "fieldMarkerPosition",
   "walkingFormation",
   "impactPixels",
   "fieldAidVisible",
