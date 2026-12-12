@@ -6,7 +6,7 @@
 #include <errno.h>
 #include <string.h>
 
-static const char *effect_names[]={"dice","dice-result","confirm","hit","sweep-hit","point-hit","hammer-hit","miss","heal","fire","spell","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","crossbow","splinter","glass","ripple","default"};
+static const char *effect_names[]={"dice","dice-result","confirm","hit","sweep-hit","point-hit","hammer-hit","miss","heal","fire","spell","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","crossbow","splinter","glass","ripple","basin","leaves","default"};
 enum { EFFECT_COUNT=sizeof(effect_names)/sizeof(effect_names[0]), VOICES=4, FADE_SAMPLES=4096 };
 typedef struct { Uint8 *data; Uint32 length; int failed; } Effect;
 typedef struct { const Effect *effect; Uint32 position; } Voice;
@@ -23,14 +23,18 @@ static Uint32 field_position;
 /* About 186 ms at 22,050 Hz. Keep 8 KiB, never a second whole track. */
 static Sint16 tail[FADE_SAMPLES];
 static int fade_position=FADE_SAMPLES;
+static int score_rest;
 
 static int valid_pcm(const SDL_AudioSpec *spec,Uint32 length) {
     return length>0 && length%2==0 && spec->freq==22050 && spec->channels==1 && spec->format==AUDIO_S16LSB;
 }
 static Sint16 score_sample(void) {
-    int sample=((const Sint16 *)score)[score_position/2];
-    score_position+=2;
-    if(score_position==score_length)score_position=0;
+    int sample=0;
+    if(!score_rest) {
+        sample=((const Sint16 *)score)[score_position/2];
+        score_position+=2;
+        if(score_position==score_length)score_position=0;
+    }
     if(fade_position<FADE_SAMPLES) {
         int i=fade_position++;
         sample=(tail[i]*(FADE_SAMPLES-i)+sample*i)/FADE_SAMPLES;
@@ -78,7 +82,7 @@ int hv_audio_open(void) {
     if(SDL_OpenAudio(&spec,NULL)!=0) {
         error("SDL_OpenAudio");SDL_FreeWAV(score);score=NULL;score_length=0;return 0;
     }
-    ready=1;score_position=0;failed_music=-1;field_cue=-1;last_error[0]=0;
+    ready=1;score_rest=0;score_position=0;failed_music=-1;field_cue=-1;last_error[0]=0;
     memset(tail,0,sizeof(tail));fade_position=audio_started?0:FADE_SAMPLES;
     snprintf(score_cue,sizeof(score_cue),"title");
     char driver[64]={0};SDL_AudioDriverName(driver,sizeof(driver));
@@ -105,12 +109,26 @@ static int music_index(const char *cue) {
     for(int i=0;i<MUSIC_COUNT;i++)if(!strcmp(cue,music_names[i]))return i;
     return -1;
 }
+/* Let the outgoing score die away under the Senara Chronicle. Preserve
+   the field return and leave both user gains and effect voices alone. */
+static void rest_score(int rest) {
+    if(score_rest==rest)return;
+    SDL_LockAudio();
+    if(audio_started)capture_tail();
+    score_rest=rest;
+    SDL_UnlockAudio();
+}
 int hv_audio_music(const char *cue) {
+    if(!strcmp(cue,"senara-hush")) {
+        if(!ready)return 0;
+        rest_score(1);
+        return 1;
+    }
     int id=music_index(cue);
     if(id<0)return -1;
     if(!ready||failed_music==id)return 0;
     failed_music=-1;
-    if(!strcmp(cue,score_cue))return 1;
+    if(!strcmp(cue,score_cue)){rest_score(0);return 1;}
     int combat=!strncmp(cue,"combat-",7);
     /* A different destination ends the return even if its WAV fails to load. */
     if(!combat&&id!=field_cue)field_cue=-1;
@@ -133,7 +151,7 @@ int hv_audio_music(const char *cue) {
         if(id==field_cue&&id>=RECORDED_MUSIC_COUNT&&field_position<length)position=field_position;
         field_cue=-1;
     }
-    score=next;score_length=length;score_position=position;
+    score_rest=0;score=next;score_length=length;score_position=position;
     SDL_UnlockAudio();
     if(old)SDL_FreeWAV(old);
     snprintf(score_cue,sizeof(score_cue),"%s",cue);
@@ -157,7 +175,7 @@ int hv_audio_effect(const char *kind) {
     /* Advancing dialogue can immediately roll dice or play a story effect.
        Replace only the last chime if it hasn't reached an SDL buffer yet. */
     int story=!strcmp(kind,"dice")||!strcmp(kind,"hit")||!strcmp(kind,"spell")||!strcmp(kind,"fire")||!strcmp(kind,"splash")||
-        !strcmp(kind,"splinter")||!strcmp(kind,"glass")||!strcmp(kind,"ripple")||
+        !strcmp(kind,"splinter")||!strcmp(kind,"glass")||!strcmp(kind,"ripple")||!strcmp(kind,"leaves")||!strcmp(kind,"basin")||
         !strcmp(kind,"bolt")||!strcmp(kind,"gate-draw")||!strcmp(kind,"gate-seal")||!strcmp(kind,"fold")||!strcmp(kind,"recall");
     const Effect *confirm=&effects[effect_index("confirm")];
     SDL_LockAudio();

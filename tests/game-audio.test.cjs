@@ -324,3 +324,60 @@ test('field music resumes past the fade after battle and forgets a different des
   advance(.25);
   assert.equal(sources.at(-1).offset,0,'discard the previous field cursor');
 });
+
+test('Senara waits through the Chronicle, then resumes the field at its saved frame',()=>{
+  for(const quick of [true,false]){
+    const {c,game,sources,unlock,advance,hide}=browser();
+    let quiet=false;
+    c.scene='senara_graveyard';
+    c.window.SenaraGraveyard={hush:()=>quiet};
+    unlock();
+    const field=sources[0].buffer;
+    c.battle={kind:'senara_graveyard_angel'};
+    advance(1);
+    advance(1);
+    const combat=sources.at(-1);
+    c.battle=null;
+    quiet=true;
+    game.effect('leaves');
+    advance(.01);
+    const count=sources.length;
+    assert.equal(game.status().playing,false);
+    if(!quick){
+      advance(.25);
+      assert.ok(combat.stopped);
+      game.change('muted');
+      game.effect('leaves');
+      hide(true);
+      hide(false);
+      advance(4);
+      assert.equal(sources.length,count);
+    }
+    quiet=false;
+    advance(.02);
+    assert.equal(sources.length,count+1);
+    assert.equal(sources.at(-1).buffer,field);
+    assert.equal(Math.round(sources.at(-1).offset*rate),rate+4096);
+    advance(.3);
+    assert.equal(sources.at(-1).bus.gain.value,quick?.5:0);
+    if(!quick)game.change('muted');
+    assert.equal(sources.at(-1).bus.gain.value,.5);
+  }
+});
+
+test('the Chronicle rest cannot silence another scene or bypass the effects volume',()=>{
+  const {c,game,sources,unlock,advance}=browser(JSON.stringify({version:2,music:50,effects:0,muted:false}));
+  c.scene='senara_graveyard';
+  c.window.SenaraGraveyard={hush:()=>true};
+  unlock();
+  game.effect('leaves');
+  game.effect('basin');
+  advance(.25);
+  assert.equal(sources.length,0);
+  c.scene='senara_locked_quay';
+  advance(.1);
+  advance(.25);
+  assert.equal(sources.length,1);
+  assert.equal(sources[0].offset,0);
+  assert.equal(sources[0].bus.gain.value,.5);
+});

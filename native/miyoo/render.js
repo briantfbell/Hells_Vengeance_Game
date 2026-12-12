@@ -1203,6 +1203,7 @@ function nativeMusicCue(){
     }
     return scoredCue;
   }
+  if(scene==="senara_graveyard"&&window.SenaraGraveyard?.hush?.())return "senara-hush";
   return NATIVE_ART.musicAliases?.[scene]||(NATIVE_ART.musicCues.includes(scene)?scene:"ambient");
 }
 /* The small Canvas subset used by the original church effects. */

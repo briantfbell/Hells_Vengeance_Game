@@ -143,7 +143,7 @@ window.IlniusFountain=(()=>{
   const impact=Math.round(length*.52);
   await delay(impact);
   if(token!==epoch)return false;
-  GameAudio.effect(kind==='strike'?'hit':'spell');
+  GameAudio.effect(kind==='strike'?'hit':'basin');
   await delay(length-impact);
   return token===epoch;
  }

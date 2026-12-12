@@ -126,6 +126,7 @@ window.SenaraGraveyard=(()=>{
   quiet=true;
   const token=epoch;
   try{
+    GameAudio.effect('leaves');
     await say('Chronicle','The angel falls by the graves. For a moment the only sound is the wind through the trees.');
   }finally{
    if(token===gustEpoch)quiet=false;

@@ -576,6 +576,42 @@
     play('body',51,.023,.34,.19,-16);
     for(let i=0;i<5;i++)play('grain',0,.08+i*.051,.047,.092-i*.009);
     break;
+
+   case 'basin':
+    // Water closes over the offering. A fifth from the sanctuary bells
+    // bends apart above the receding wash.
+    play('surf',0,0,.153,.174);
+    play('body',54,.012,.14,.074,-7);
+    for(const [pitch,t] of [[58,.006],[64,.029],[68,.05],[71,.079],[66,.11],[72,.136],[77,.212],[69,.313]]){
+     play('bell',pitch,t,.04,.071,7);
+     play('surf',0,t,.057,.076);
+    }
+    play('bell',74,.127,.51,.079,-.4);
+    play('bell',81,.133,.462,.041,-1.5);
+    play('bell',86,.149,.435,.048,-.3);
+    play('reed',62,.106,.506,.07,-1.2);
+    play('pad',51,.086,.49,.067,-1);
+    break;
+
+   case 'leaves':
+    // The rustle crests as the battle fades. Taper the tiny leaf sounds
+    // before the last gust falls away.
+    play('gust',0,0,.549,.52);
+    play('gust',0,.003,.665,.233);
+    play('surf',0,.044,.548,.152);
+    play('air',0,.105,.178,.06);
+    play('air',0,.236,.127,.064);
+    play('air',0,.305,.196,.047);
+    play('air',0,.412,.151,.018);
+    for(const [t,v] of [[.121,.046],[.123,.053],[.149,.035],[.16,.02],[.171,.043],[.179,.041],
+                        [.22,.035],[.259,.032],[.265,.059],[.287,.054],[.325,.022],[.342,.035],
+                        [.38,.05],[.392,.032],[.40,.041],[.426,.023],[.442,.014],[.451,.013],
+                        [.469,.017],[.482,.012],[.506,.005],[.527,.003]]){
+     play('grain',0,t,.014,v);
+    }
+    play('reed',70,.147,.369,.017,-.88);
+    play('reed',82,.196,.278,.006,-1.1);
+    break;
    case 'spell':
     [64,67,55].forEach((pitch,i)=>play('reed',pitch,i*.05,.285,.092,7));
     play('bell',83,.075,.37,.1,-12);
@@ -750,13 +786,23 @@
   const path=failedCue!==selected&&window.MUSIC_TRACKS?.[selected];
   let cue=path?selected:aliases[selected]||selected;
   if(!path&&!themes[cue]&&cue!=='title')cue=cue==='silver-star-battle'?'combat-1':'ambient';
-  if(!current||current.cue!==cue||!!current.file!==!!path)start(cue,path);
-  if(current.music!==volume('music')){
+  // Let the battle fade out under the Chronicle. Keep the field cursor
+  // until the line closes. The leaves play through the usual effects gain.
+  if(next==='senara_graveyard'&&window.SenaraGraveyard?.hush?.()){
+   if(current){
+    stop(outgoing);
+    outgoing=current;
+    outgoing.from=current.level;
+    current=null;
+    started=context.currentTime;
+   }
+  }else if(!current||current.cue!==cue||!!current.file!==!!path)start(cue,path);
+  if(current&&current.music!==volume('music')){
    current.music=volume('music');
    setLevel(current,current.level);
   }
   const fade=Math.min(1,(context.currentTime-started)*rate/4096);
-  if(current.level!==fade)setLevel(current,fade);
+  if(current&&current.level!==fade)setLevel(current,fade);
   if(outgoing){
    setLevel(outgoing,outgoing.from*(1-fade));
    if(fade===1){stop(outgoing);outgoing=null;}

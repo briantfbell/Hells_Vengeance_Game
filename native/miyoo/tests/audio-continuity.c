@@ -31,6 +31,32 @@ int main(void) {
         callback(NULL, (Uint8 *)out, sizeof(out));
         CHECK(!memcmp(out, score + start, sizeof(out)));
     }
+    /* Senara's Chronicle fades the battle to rest and retains the field cursor. */
+    Uint32 resume=(score_position+sizeof(tail))%score_length;
+    CHECK(hv_audio_music("combat-3"));
+    callback(NULL,(Uint8 *)out,sizeof(out));
+    size_t held_bytes=hv_audio_bytes();
+    CHECK(hv_audio_music("senara-hush"));
+    Uint32 held_position=score_position;
+    for(int i=0;i<9;i++){
+        CHECK(hv_audio_music("senara-hush"));
+        callback(NULL,(Uint8 *)out,sizeof(out));
+        if(i==0)CHECK(out[0]==tail[0]);
+        if(i>=4)for(int j=0;j<1024;j++)CHECK(out[j]==0);
+    }
+    CHECK(score_position==held_position && hv_audio_bytes()==held_bytes);
+    CHECK(hv_audio_volume(0));
+    CHECK(hv_audio_music("ambient") && score_position==resume);
+    CHECK(hv_audio_bytes()==bytes);
+    callback(NULL,(Uint8 *)out,sizeof(out));
+    for(int j=0;j<1024;j++)CHECK(out[j]==0);
+    CHECK(hv_audio_volume(100));
+    CHECK(hv_audio_music("senara-hush"));
+    CHECK(hv_audio_music("ambient"));
+    for(int i=0;i<5;i++)callback(NULL,(Uint8 *)out,sizeof(out));
+    CHECK(!memcmp(out,score+score_position-sizeof(out),sizeof(out)));
+    CHECK(hv_audio_music("senara-hush"));
+    CHECK(hv_audio_music("city") && !score_position);
     CHECK(hv_audio_music("combat-2"));
     CHECK(hv_audio_music("cavern") && !score_position);
     CHECK(hv_audio_music("ambient") && !score_position);
@@ -49,8 +75,10 @@ int main(void) {
     music_names[missing] = name;
     CHECK(hv_audio_music("ambient") && !score_position);
     CHECK(hv_audio_music("combat-1"));
+    CHECK(hv_audio_music("senara-hush"));
     hv_audio_close();
     CHECK(hv_audio_open());
+    CHECK(!score_rest);
     CHECK(hv_audio_music("ambient") && !score_position);
     hv_audio_close();
     SDL_Quit();
