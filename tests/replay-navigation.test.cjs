@@ -566,6 +566,59 @@ test('pointer routes end at the clicked interaction, including overlapping hit a
  assert.deepEqual(w.replaySections().flatMap(check).join('\n'),'');
 });
 
+test('a pointer on the floating diamond selects the live objective in every recorded section',()=>{
+ const w=campaign();
+ vm.runInContext("ready=true;introOpen=false;canvas.getBoundingClientRect=()=>({top:0,left:0,width:640,height:480})",w);
+ function check(section){
+  const checkpoint=replayCheckpoint(section);
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=checkpoint);
+  applyProgression();
+  seedParty(checkpoint.position.x,checkpoint.position.y);
+  const guide=QuestGuide.current(),errors=[];
+  let immediate=null;
+  interact=id=>{immediate=id;};
+  for(const raw of guide.targets??(guide.target?[guide.target]:[])){
+   const marker=fieldMarkerPosition(raw,worldActorFootprints());
+   immediate=null;path=[];
+   canvas.onpointerdown({clientX:marker.x,clientY:marker.y+SCREEN.mapTop});
+   const goal=path.at(-1);
+   const prompt=immediate||(goal&&nearPoint(goal[0]*T+8,goal[1]*T+8)?.id);
+   if(prompt!==raw.id)errors.push(section.id+' '+raw.id+' routed to '+prompt);
+  }
+  return errors;
+ }
+ const inspect=vm.runInContext('('+check+')',w);
+ assert.deepEqual(w.replaySections().flatMap(inspect).join('\n'),'');
+});
+
+test('the diamond above a blocked door, actor heads and the hanging rope use reachable approach tiles',()=>{
+ const listeners={},w=campaign(listeners),read=s=>vm.runInContext(s,w);
+ read("ready=true;introOpen=false;scene='street';quest={briefed:true};lead='freya';seedParty(312,248);canvas.getBoundingClientRect=()=>({top:0,left:0,width:640,height:480})");
+ const tap=(x,y)=>read('canvas.onpointerdown({clientX:'+x+',clientY:'+y+'+SCREEN.mapTop})');
+ const end=()=>read('path.length&&nearPoint(path.at(-1)[0]*T+8,path.at(-1)[1]*T+8)?.id');
+ assert.equal(read('passable(...cell(142,79))'),false);
+ tap(142,77);
+ assert.equal(end(),'silver');
+ const key={key:'ArrowRight',target:{tagName:'CANVAS'},preventDefault(){}};
+ listeners.keydown(key);listeners.keyup(key);
+ for(let i=0;i<60;i++)w.update(1/30);
+ assert.equal(read('path.length'),0);
+ assert.equal(read('units[0].x'),328);
+ tap(472,144);
+ assert.equal(end(),'guard');
+ read("scene='tavern';seedParty(312,280)");
+ assert.equal(read('pointerObject(142,79)?.id'),undefined);
+ tap(264,78);
+ assert.equal(end(),'barkeep');
+ for(const y of [44,57,61,85,112]){
+  tap(584,y);
+  assert.equal(end(),'rope');
+ }
+ read('quest.ropeCut=true');
+ tap(536,83);
+ assert.equal(end(),'stairs');
+});
+
 test('the Silver Star keeps five bodies clear and reverses from the rope to the stairs',()=>{
  const w=campaign();
  vm.runInContext("ready=true;introOpen=false;scene='tavern';quest={briefed:true,entered:true};lead='freya';seedParty(312,280)",w);

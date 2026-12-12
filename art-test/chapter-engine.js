@@ -1906,7 +1906,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  window.EgorianMort?.effects(ctx);
  const guide=QuestGuide.current();if($('quest-task-text').textContent!==guide.text)$('quest-task-text').textContent=guide.text;
  if(scene==='church_watch'&&quest.watchStarted||scene==='execution_square'){ctx.fillStyle='#121a3c55';ctx.fillRect(0,0,640,400);}
- if(!finished())for(const rawTarget of guide.targets??(guide.target?[guide.target]:[])){const speaker=rawTarget.speaker||FIELD_SPEAKERS[rawTarget.id],actor=npcs.find(n=>n.id===speaker),target=rawTarget.marker||(actor?{x:actor.x,y:actor.y-(actor.height||(speaker==='fex'?62:55))+41-53}:{x:rawTarget.x,y:rawTarget.y-53}),lift=reduce.matches?0:Math.round(Math.sin(t*2.5)*2),y=Math.max(12,Math.min(387,target.y+lift-(rawTarget.id==='churchWatch'?32:0)));ctx.save();ctx.globalAlpha=.8;ctx.fillStyle='#f2cf7e';ctx.strokeStyle='#31202a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(target.x,y-9);ctx.lineTo(target.x+9,y);ctx.lineTo(target.x,y+10);ctx.lineTo(target.x-9,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#492a2a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.beginPath();ctx.moveTo(target.x,y-5);ctx.lineTo(target.x+4,y);ctx.lineTo(target.x,y+5);ctx.lineTo(target.x-4,y);ctx.closePath();ctx.fill();ctx.restore();}
+ if(!finished())for(const rawTarget of guide.targets??(guide.target?[guide.target]:[])){const target=fieldMarkerPosition(rawTarget,npcs,reduce.matches?0:Math.round(Math.sin(t*2.5)*2)),y=target.y;ctx.save();ctx.globalAlpha=.8;ctx.fillStyle='#f2cf7e';ctx.strokeStyle='#31202a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(target.x,y-9);ctx.lineTo(target.x+9,y);ctx.lineTo(target.x,y+10);ctx.lineTo(target.x-9,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#492a2a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.beginPath();ctx.moveTo(target.x,y-5);ctx.lineTo(target.x+4,y);ctx.lineTo(target.x,y+5);ctx.lineTo(target.x-4,y);ctx.closePath();ctx.fill();ctx.restore();}
 
  if(quest.burned&&scene==='tavern'){ctx.fillStyle='rgba(80,55,38,.1)';ctx.fillRect(0,0,640,400);if(!reduce.matches)for(let i=0;i<12;i++){const y=350-(t*35+i*47)%320,x=490+Math.sin(i+t)*60;rect(x,y,1,2,'#ffb97377');}}
  for(const f of fx){ctx.save();ctx.globalAlpha=Math.min(1,f.life*2);ctx.font='11px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=3;const y=f.y-(.9-f.life)*18;ctx.strokeStyle='#0b1018';ctx.strokeText(f.text,f.x,y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,y);ctx.restore();}
@@ -1962,12 +1962,37 @@ function releaseWalkInput(){
  path=[];
 }
 document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!dialogOpen&&!battle&&!taskBusy)keys.add(b.dataset.dir);};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(b.dataset.dir));});
-function approachPoint(x,y){
+function fieldMarkerPosition(rawTarget,npcs,lift=0){
+ const speaker=rawTarget.speaker||FIELD_SPEAKERS[rawTarget.id],actor=npcs.find(n=>n.id===speaker);
+ const target=rawTarget.marker||(actor?{x:actor.x,y:actor.y-(actor.height||(speaker==='fex'?62:55))-12}:{x:rawTarget.x,y:rawTarget.y-53});
+ return {x:target.x,y:Math.max(12,Math.min(387,target.y+lift-(rawTarget.id==='churchWatch'?32:0)))};
+}
+function pointerObject(x,y){
+ const points=visiblePoints(),guide=QuestGuide.current(),npcs=worldActorFootprints();
+ // A diamond can float over a wall. Hit the live marker (including its two-pixel
+ // bob) before looking for feet, then approach the actual interaction as usual.
+ if(!finished())for(const raw of guide.targets??(guide.target?[guide.target]:[])){
+  const marker=fieldMarkerPosition(raw,npcs);
+  if(Math.hypot(x-marker.x,y-marker.y)<=14){
+   const point=points.find(p=>p.id===raw.id);
+   if(point)return point;
+  }
+ }
  let object=null,best=25;
- for(const p of visiblePoints()){
+ for(const p of points){
   const d=Math.hypot(x-p.x,y-p.y);
   if(d<best){best=d;object=p;}
  }
+ if(object||quest.chapter2)return object;
+ // The tall opening sprites and hanging rope extend above their foot targets.
+ return points.find(p=>{
+  if(scene==='tavern'&&p.id==='rope')return Math.abs(x-p.x)<=9&&y>=44&&y<=(quest.ropeCut?80:p.y);
+  if((scene==='street'&&p.id==='guard')||(scene==='tavern'&&p.id==='barkeep'))
+   return Math.abs(x-p.x)<=13&&y>=p.y-52&&y<=p.y;
+ });
+}
+function approachPoint(x,y){
+ const object=pointerObject(x,y);
  if(!object)return walkTo(...cell(x,y));
  const u=units[0],sx=u.step?.tx??u.x,sy=u.step?.ty??u.y;
  if(interactionDistance(sx,sy,object)<INTERACTION_RADIUS)return interact(object.id);
