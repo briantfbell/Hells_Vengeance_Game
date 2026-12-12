@@ -512,7 +512,10 @@ window.SaveFiles=(()=>{
   if(!s.walk.some(inside)||s.blocks.some(inside))throw Error('Checkpoint position is outside the walkable map.');out.position={x,y};}return out;}
  function decode(text){if(text.length>131072)throw Error('Save file is too large.');let value;try{value=JSON.parse(text);}catch{throw Error('This file is not valid JSON.');}if(value?.format==='hells-bubbies-save'){if(value.formatVersion!==1)throw Error('Unsupported save-file version.');return validate(value.checkpoint);}return validate(value);}
  function encode(checkpoint){return JSON.stringify({format:'hells-bubbies-save',formatVersion:1,exportedAt:new Date().toISOString(),checkpoint:validate(checkpoint)},null,2);}
- function message(text){document.getElementById('save-file-status').textContent=text;}
+ function message(text){
+  document.getElementById('save-file-status').textContent=text;
+  if(window.Handheld?.isOpen())document.getElementById('pause-help').textContent=text;
+ }
  // A denied or full storage area must not stop play or make Retry and Export
  // silently pick an older checkpoint. Only the latest autosave lives in memory.
  let temporary=null;
@@ -620,7 +623,10 @@ window.SaveFiles=(()=>{
   cfg.resume();
  }
  function exportSave(){try{if(cfg.safeToCapture())cfg.capture();const checkpoint=latest();if(!checkpoint)throw Error('Start a game and reach a checkpoint before exporting.');const blob=new Blob([encode(checkpoint)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hells-bubbies-'+checkpoint.scene+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Save exported. Import this file on your other device.');}catch(e){message(e.message);}}
- async function preview(file){pending=null;try{if(!cfg.canImport())throw Error('Finish the current conversation or fight before importing.');if(!file) return;if(file.size>131072)throw Error('Save file is too large.');pending=decode(await file.text());if(!cfg.canImport())throw Error('Finish the current conversation or fight before importing.');const roster=pending.quest.activeRoster||(pending.quest.guapoAway?cfg.core.filter(id=>id!=='guapo'&&(id!=='reese'||pending.quest.reeseJoined)):cfg.core.filter(id=>id!=='reese'||pending.quest.reeseJoined));document.getElementById('import-summary').textContent=cfg.names[pending.lead]+' · '+cfg.scenes[pending.scene].name+' · '+roster.length+' companions · Lv '+pending.progression.levels[pending.lead]+' · '+pending.potions+'/2 potions. Importing replaces this browser’s current checkpoint.';document.getElementById('save-import-dialog').showModal();}catch(e){pending=null;message('Import failed: '+e.message);}finally{document.getElementById('save-import-file').value='';}}
+ async function preview(file){pending=null;try{if(!cfg.canImport())throw Error('Finish the current conversation or fight before importing.');if(!file) return;if(file.size>131072)throw Error('Save file is too large.');pending=decode(await file.text());if(!cfg.canImport())throw Error('Finish the current conversation or fight before importing.');const roster=pending.quest.activeRoster||(pending.quest.guapoAway?cfg.core.filter(id=>id!=='guapo'&&(id!=='reese'||pending.quest.reeseJoined)):cfg.core.filter(id=>id!=='reese'||pending.quest.reeseJoined));
+  const recovery=hasBackup(cfg.key+'-before-import')&&latest()?' Your current checkpoint will replace the previous recovery copy.':'';
+  document.getElementById('import-summary').textContent=cfg.names[pending.lead]+' · '+cfg.scenes[pending.scene].name+' · Party of '+roster.length+' · Lv '+pending.progression.levels[pending.lead]+' · '+pending.potions+'/2 potions. Importing replaces this browser’s current checkpoint.'+recovery;
+  document.getElementById('save-import-dialog').showModal();}catch(e){pending=null;message('Import failed: '+e.message);}finally{document.getElementById('save-import-file').value='';}}
  async function confirm(){
   if(!pending)return;
   const data=pending,backup=cfg.key+'-before-import';

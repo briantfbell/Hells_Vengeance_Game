@@ -245,7 +245,7 @@ window.Handheld=(()=>{
   details(summary.split('\n\n'));
   return;
  }
- if(view==='home'){entries([['Resume',close],['Party & equipment',()=>{view='character';member=activeMember();paint();}],['Inventory',()=>{view='inventory';page=0;itemId=null;paint();}],[battle?'Combat help':'Current quest',()=>{view=battle?'combat-help':'quest';paint();}],['Progression',()=>{view='progression';historyPage=Infinity;paint();}],['Save game',()=>{slotMode='save';view='slots';paint();},!!battle],['Load game',()=>{slotMode='load';view='slots';paint();},!!battle],['Export save',()=>{SaveFiles.exportSave();message($('save-file-status').textContent);},!!battle],['Import save',()=>{close();$('save-import').click();},!!battle],['Audio & dice',()=>{view='audio';paint();}],['Controls',()=>{view='controls';paint();}],['Title screen',()=>{save();close();reset();TitleScreen.show();},!!battle]]);}
+ if(view==='home'){entries([['Resume',close],['Party & equipment',()=>{view='character';member=activeMember();paint();}],['Inventory',()=>{view='inventory';page=0;itemId=null;paint();}],[battle?'Combat help':'Current quest',()=>{view=battle?'combat-help':'quest';paint();}],['Progression',()=>{view='progression';historyPage=Infinity;paint();}],['Save game',()=>{slotMode='save';view='slots';paint();},!!battle],['Load game',()=>{slotMode='load';view='slots';paint();},!!battle],['Export save',()=>{SaveFiles.exportSave();message($('save-file-status').textContent);},!!battle],['Import save',()=>{message(navigationHint());$('save-import').click();},!!battle],['Audio & dice',()=>{view='audio';paint();}],['Controls',()=>{view='controls';paint();}],['Title screen',()=>{save();close();reset();TitleScreen.show();},!!battle]]);}
  else if(view==='progression'){
  const rows=Progression.history(quest,progression),pages=Math.max(1,Math.ceil(rows.length/4));historyPage=Math.max(0,Math.min(historyPage,pages-1));
  $('pause-title').textContent='Campaign progression · '+(historyPage+1)+'/'+pages;
@@ -427,7 +427,19 @@ window.Handheld=(()=>{
   if(back(e.key)){e.preventDefault();if(!buttons.length)$('close').click();return true;}
   return false;
  }
- function importKey(e){if(!$('save-import-dialog').open)return false;const d=KEY[e.key];if(d){e.preventDefault();navigate([$ ('import-confirm'),$('import-cancel')],d);}else if(confirm(e.key)){e.preventDefault();if(!e.repeat)(['import-confirm','import-cancel'].includes(document.activeElement.id)?document.activeElement:$('import-confirm')).click();}else if(back(e.key)){e.preventDefault();$('import-cancel').click();}return true;}
+ function importKey(e){
+  if(!$('save-import-dialog').open)return false;
+  const d=KEY[e.key],cancel=$('import-cancel'),buttons=[cancel,$('import-confirm')];
+  if(d||confirm(e.key)||back(e.key)){
+   e.preventDefault();
+   if(e.repeat)return true;
+   if(back(e.key))cancel.click();
+   else if(d)navigate(buttons,d);
+   else if(buttons.includes(document.activeElement))document.activeElement.click();
+   else cancel.focus({preventScroll:true});
+  }
+  return true;
+ }
  function install(){ $('pause-toggle').onclick=()=>show();}
  return {install,show,close,key,dialogKey,importKey,navigate,isOpen:()=>open,time:t=>open?frozen:t,quickDice:()=>quickDice,quickDiceLabel,toggleQuickDice};
 })();

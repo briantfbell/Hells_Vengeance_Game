@@ -149,6 +149,50 @@ test('corrupt and blocked slots are distinguished from empty slots',()=>{
  for(const n of [0,5,1.5,'1'])assert.throws(()=>files.readSlot(n),/Invalid slot/);
 });
 
+test('import confirmation never chooses a file on focus loss or held input',async()=>{
+ const {w,files,data,nodes,values,resumed}=game(),doc=w.document;
+ w.KEY={ArrowRight:'right',ArrowDown:'down'};
+ w.$=id=>doc.getElementById(id);
+ vm.runInContext(read('handheld-ui.js'),w);
+ const modal=w.$('save-import-dialog'),cancel=w.$('import-cancel'),load=w.$('import-confirm');
+ for(const button of [cancel,load]){
+  button.focus=()=>doc.activeElement=button;
+  button.click=()=>button.onclick();
+ }
+ modal.showModal=()=>{modal.open=true;cancel.focus();};
+ modal.close=()=>modal.open=false;
+ const key=(key,repeat=false)=>w.Handheld.importKey({key,repeat,preventDefault(){}});
+ files.checkpoint(data);
+ values.set('current-before-import','previous');
+ const before=new Map(values);
+ await files.preview({text:async()=>files.encode({...data,potions:0})});
+ assert.match(nodes['import-summary'].textContent,/recovery copy/);
+ doc.activeElement=modal;
+ key('Enter');key('ArrowDown',true);key('Enter',true);
+ assert.equal(doc.activeElement,cancel);
+ assert.equal(modal.open,true);
+ assert.deepEqual(values,before);
+ key('ArrowRight');assert.equal(doc.activeElement,load);
+ key('Escape');assert.equal(modal.open,false);
+ await files.confirm();assert.equal(resumed(),0);
+ assert.deepEqual(values,before);
+ await files.preview({text:async()=>files.encode({...data,potions:0})});
+ key('ArrowRight');key('Enter');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(resumed(),1);
+ assert.equal(files.latest().potions,0);
+ assert.equal(values.get('current-before-import'),before.get('current'));
+});
+
+test('failed imports report in the open pause menu and preserve the current checkpoint',async()=>{
+ const {w,files,data,nodes}=game();
+ w.Handheld={isOpen:()=>true};
+ files.checkpoint(data);
+ await files.preview({text:async()=>'invalid'});
+ assert.match(nodes['pause-help'].textContent,/not valid JSON/);
+ assert.equal(files.latest().potions,2);
+});
+
 test('sparse rows stay reachable with D-pad when the enabled buttons lie on opposite diagonals',()=>{
  const {w}=game();
  vm.runInContext(read('handheld-ui.js'),w);
