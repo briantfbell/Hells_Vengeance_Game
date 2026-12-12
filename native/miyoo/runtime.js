@@ -42,7 +42,8 @@ let mode = "title",
   musicPercent = 50;
 let trail = [];
 let bootSession = false,
-  bootCheckpointAvailable = false;
+  bootCheckpointAvailable = false,
+  bootCheckpointHint = "";
 let pending = [],
   lastSave = "",
   lastLog = "",
@@ -942,16 +943,31 @@ function validateSave(raw) {
     return false;
   }
 }
-function readSave() {
+// The optional launcher can be revisited after a save or a slot load.
+// Keep only display text from validated checkpoints, never live quest data.
+function rememberBootCheckpoint(saved, backup) {
+  const chapter = NativeStorageMenu.chapterInfo(saved.quest).chapter;
+  bootCheckpointAvailable = true;
+  bootCheckpointHint = (backup ? "Backup" : "Resume") + " Ch " + chapter + "  " + scenes[saved.scene].name;
+}
+function readSave(announce = true) {
+  let found = false;
   for (let n = 0; n < 2; n++) {
     const raw = Native.readSave(n);
+    if (raw) found = true;
     if (validateSave(raw)) {
-      if (n) {
+      if (n && announce) {
         notice = "Recovered backup checkpoint";
         noticeUntil = wallClock + 5;
       }
-      return JSON.parse(raw);
+      const saved = JSON.parse(raw);
+      if (bootSession) rememberBootCheckpoint(saved, n);
+      return saved;
     }
+  }
+  if (bootSession) {
+    bootCheckpointAvailable = false;
+    bootCheckpointHint = found ? "No valid checkpoint - Choose your lead" : "New Game - Choose your lead";
   }
   return null;
 }
@@ -966,7 +982,11 @@ function tryCheckpoint(force = false) {
   if (raw === lastSave && !force && !checkpointError) return true;
   let ok = false;
   try { ok = Native.writeSave(raw); } catch {}
-  if (ok) { lastSave = raw; clearCheckpointError(); }
+  if (ok) {
+    lastSave = raw;
+    if (bootSession) rememberBootCheckpoint({scene, quest}, false);
+    clearCheckpointError();
+  }
   else setCheckpointError();
   return !!ok;
 }
@@ -1001,6 +1021,11 @@ function platformQuit() {
 function resume(rallyKind = null) {
   const s = readSave();
   if (!s) {
+    if (mode === "boot") {
+      mode = "selection";
+      selection = 0;
+      return;
+    }
     notice = "No valid checkpoint";
     noticeUntil = wallClock + 5;
     return;
@@ -1174,7 +1199,7 @@ window.TitleScreen={show(menu=false){
 }};
 function startBoot() {
   bootSession = true;
-  bootCheckpointAvailable = !!readSave();
+  readSave(false);
   mode = "boot";
   overlay = null;
   held = 0;
@@ -1204,11 +1229,7 @@ function press(b) {
   if (mode === "boot") {
     if (b === 4) {
       held = 0;
-      if (readSave()) resume();
-      else {
-        mode = "selection";
-        selection = 0;
-      }
+      resume();
     } else if (b === 5 || b === 10) Native.quit();
     return;
   }

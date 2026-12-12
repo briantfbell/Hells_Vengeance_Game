@@ -995,13 +995,11 @@ function render() {
   if (mode === "boot" || mode === "title" || mode === "menu") {
     Native.background("title", 0);
     if (mode === "boot") {
-      panel(75, 386, 490, 79);
-      text(
-        98,
-        396,
-        "A: Play Hell's Vengeance",
-      );
-      text(98,430,"B: Exit to Root Menu");
+      panel(8, 386, 624, 79);
+      text(18, 397, "A: Play Hell's Vengeance");
+      text(402, 397, "B: Exit to Root Menu");
+      box(18, 422, 604, 1, "#644239");
+      text(18, 433, uiTitle(bootCheckpointHint, 55), bootCheckpointAvailable ? UI.value : UI.text);
     } else if (mode === "title") {
       panel(140, 407, 360, 46);
       text(172, 421, "HELL'S VENGEANCE - A TO START");

@@ -10,6 +10,47 @@ test('boot always presents Play and Exit to Root Menu while retaining new-game a
  const saved=await opening(),b=createSession({primary:saved.files().primary});b.evaluate('Port.startBoot();Port.render()');rows=textRows(b).map(r=>r.args[2]);assert.ok(rows.includes("A: Play Hell's Vengeance"));key(b,4);assert.equal(b.evaluate('mode'),'game');assert.equal(b.files().primary,saved.files().primary);
 });
 
+const bootFixture=name=>require('node:fs').readFileSync(require('node:path').join(__dirname,'fixtures',name),'utf8');
+function bootRows(a){
+ a.evaluate('Port.render()');
+ return textRows(a).map(r=>r.args[2]);
+}
+
+test('boot displays only the eligible checkpoint and defers recovery until A',()=>{
+ const saved=bootFixture('checkpoint-chapter42-v44.json'),other=bootFixture('checkpoint-chapter66-v68.json');
+ for(const [primary,backup,hint,count] of [
+  [saved,other,"Resume Ch 42  Egorian - The Crown's Debrief",1],
+  ['broken',saved,"Backup Ch 42  Egorian - The Crown's Debrief",2],
+  ['broken','invalid','No valid checkpoint - Choose your lead',2],
+  ['','','New Game - Choose your lead',2],
+ ]){
+  const a=createSession({primary,backup,slots:{1:other,2:'invalid'},previous:other}),files=a.files();
+  a.evaluate('let probes=0;const read=Native.readSave;Native.readSave=n=>{probes++;return read(n)};Native.readSlot=Native.readPrevious=()=>{probes+=1000};Port.startBoot()');
+  for(let i=0;i<5;i++)assert.deepEqual(bootRows(a),["A: Play Hell's Vengeance",'B: Exit to Root Menu',hint]);
+  assert.equal(a.evaluate('probes'),count);
+  for(const row of textRows(a))assert.ok(row.args[0]>=14&&row.args[0]+row.args[2].length*11<=626);
+  key(a,4);
+  assert.equal(a.evaluate('probes'),2*count,'single fresh eligibility check on Play');
+  assert.equal(a.evaluate('mode'),primary===saved||backup===saved?'game':'selection');
+  assert.equal(a.evaluate('noticeText()'),backup===saved?'Recovered backup checkpoint':'');
+  assert.deepEqual(a.files(),files);
+ }
+});
+
+test('boot rechecks changed files on Play and reflects a later slot load on return',()=>{
+ const original=bootFixture('checkpoint-chapter42-v44.json'),next=bootFixture('checkpoint-chapter15-v17.json');
+ const a=createSession({primary:original,slots:{1:next}});
+ a.evaluate('Port.startBoot()');a.setFiles('invalid','');key(a,4);assert.equal(a.evaluate('mode'),'selection');
+ key(a,5);assert.ok(bootRows(a).includes('No valid checkpoint - Choose your lead'));
+ a.setFiles(original,'');key(a,4);assert.equal(a.evaluate('scene'),'egorian_sting_hall');
+ for(const b of [8,7,1,1,1,4,4,1,4])key(a,b);
+ assert.equal(a.evaluate('scene'),'fastness_tower_base');
+ for(const b of [8,0,0,4,1,4,5])key(a,b);
+ assert.equal(a.evaluate('mode'),'boot');
+ assert.ok(bootRows(a).includes("Resume Ch 15  Valor's Fastness - Tower Base"));
+ const files=a.files();key(a,5);assert.equal(a.quitRequests(),1);assert.deepEqual(a.files(),files);
+});
+
 test('main menu is a short wide two-column grid with spatial D-pad navigation and all four working actions',async()=>{
  const saved=await opening(),a=createSession({primary:saved.files().primary});key(a,4);a.evaluate('Port.render()');
  const positions=Object.fromEntries(textRows(a).filter(r=>['Continue Checkpoint','New Game','Controls','Exit to Root Menu'].includes(r.args[2])).map(r=>[r.args[2],r.args.slice(0,2)]));
