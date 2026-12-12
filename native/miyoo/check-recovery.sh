@@ -39,3 +39,13 @@ printf '\n' >> "$driver"
 sed 's/^runChecks()\.catch(/runDialogueReloadChecks().then(()=>{globalThis.TestDone=true;}).catch(/' "$base/checks.js" >> "$driver"
 grep -q '^runDialogueReloadChecks().then' "$driver"
 (cd "$scratch/app" && run_arm ./hv-campaign --self-test "$scratch/saves")
+
+# A separate late-game checkpoint exercises the real SELECT, D-pad and A flow.
+mkdir -p "$scratch/field" "$base/build/field-checks"
+cp "$base/tests/fixtures/checkpoint-chapter56-v58.json" "$scratch/field/checkpoint.json"
+cat "$base/tests/field-returns.js" > "$driver"
+printf '\n' >> "$driver"
+sed 's/^runChecks()\.catch(/checkFieldReturns().then(()=>{globalThis.TestDone=true;}).catch(/' "$base/checks.js" >> "$driver"
+grep -q '^checkFieldReturns().then' "$driver"
+(cd "$scratch/app" && run_arm ./hv-campaign --self-test "$scratch/field")
+cp "$scratch/field/"*.bmp "$base/build/field-checks/"
