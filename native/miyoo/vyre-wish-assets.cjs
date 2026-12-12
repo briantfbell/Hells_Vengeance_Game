@@ -12,7 +12,8 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  if(!src||!frames[0]||!basis)throw Error('Missing original Bob model for Vyre');
  const name='chapter-56-bob-rise',cell=64,entries=[],heightRows={};
  for(let height=30;height<=46;height++){const row=height-30;heightRows[height]=row;frames.forEach((frame,index)=>entries.push({src,...frame,basis,dx:index*cell,dy:row*cell,size:cell,height}));}
- const proneRow=17,proneHeight=46;entries.push({src,...frames[0],basis,dx:0,dy:proneRow*cell,size:cell,height:proneHeight,rotate:-90});
+ const proneRow=17,proneHeight=sandbox.fallenPose('bob',false).width;
+ entries.push(sandbox.fallenCell('bob',0,proneRow*cell,cell));
  assets.extraAtlases.push({name,w:frames.length*cell,h:18*cell,cellHeight:cell,entries});
  const bob={atlas:name,cell,row:heightRows[46],cycle:model?.cycle||[0],frames:frames.length,heightRows,defaultHeight:46,proneRow,proneShiftX:-proneHeight/2};
  nativeArt.npcScenes={...nativeArt.npcScenes,vyre_wish_room:{...nativeArt.npcScenes?.vyre_wish_room,bob}};

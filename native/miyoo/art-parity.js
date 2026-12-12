@@ -22,14 +22,18 @@ window.NativeArtParity=(()=>{
  }
  function fallen(u,extra){
   if(!battle||CORE.includes(u.id)||u.hp!==0||extra?.proneRow!==undefined||extra?.downIdleAlpha!==undefined)return false;
-  const model=extra||(['viggo','cultist'].includes(u.id)?{atlas:'combatants',row:u.id==='viggo'?5:6,cell:128}:null);if(!model)return false;
+  if(u.id==='viggo'){
+   const v=battlePosition(u);
+   Native.blit('combatants',Math.round(v.x-64),Math.round(v.y-128),256,1024,128,128,64);return true;
+  }
+  const model=extra||(u.id==='cultist'?{atlas:'combatants',row:6,cell:128}:null);if(!model)return false;
   const v=battlePosition(u),cell=model.cell||128;
   Native.blit(model.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell),0,model.row*cell,cell,cell,64);return true;
  }
  function world(u){
   if(u.id!=='viggo'||!(u.hp===0||u.pose==='prone'))return false;
   const m=NATIVE_ART.parityArt?.viggoWorld;if(!m)return false;
-  Native.blit(m.atlas,Math.round(u.x-m.cell/2),Math.round(u.y+40-m.pivotY),0,0,m.cell,m.cell,Math.round((u.opacity??(u.pose==='prone'?1:.65))*255));return true;
+  Native.blit(m.atlas,Math.round(u.x-(m.width+m.cell)/2),Math.round(u.y+40-m.cell/2),0,0,m.cell,m.cell,Math.round((u.opacity??(u.pose==='prone'?1:.65))*255));return true;
  }
  return Object.freeze({actor,fallen,world,enlarged});
 })();

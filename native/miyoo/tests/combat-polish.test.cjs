@@ -1,0 +1,80 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {createSession} = require('../test-node.cjs');
+const fixture = fs.readFileSync(__dirname + '/fixtures/checkpoint-chapter6-v8.json','utf8');
+
+async function church() {
+  const app = createSession({primary:fixture});
+  app.evaluate('resume(); let seed77=48278; Math.random=()=>{seed77=seed77*16807%2147483647;return(seed77-1)/2147483646;}');
+  await app.run(`(async()=>{
+    for (const id of ['churchArcRoad','missingRemains','followChurchTracks','breachChurch','entryFight'])
+      await chapterInteract(id);
+    if (battle.reveal) await key(4);
+    await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'ready for a party command');
+  })()`);
+  return app;
+}
+function frame(app) {
+  app.evaluate('Native.scope();Port.render()');
+  return app.drawing().filter(op=>op.op==='text').map(op=>op.args);
+}
+
+test('party command, target and healing previews update without using actions or rolling dice', async()=>{
+  const a=await church();
+  const before=a.evaluate('JSON.stringify([capture(),battle.turn,uses])');
+  a.evaluate('Math.random=()=>{throw Error("presentation must not roll")};');
+  const attack=frame(a).find(r=>r[1]===430);
+  assert.match(attack[2],/D20/);
+  assert.ok(attack[0]+11*attack[2].length<630);
+  await a.run('key(4)');
+  const target=frame(a);
+  assert.equal(a.evaluate('battle.control.mode'),'enemy');
+  assert.ok(target.some(row=>row[2]===attack[2]));
+  const plan=a.evaluate('EnemyTactics.preview(battle.enemies[battle.target],NAMES,true)');
+  assert.ok(plan && target.some(row=>row[2].startsWith('Plan') && row[2].includes(plan.split(' · ')[1].replace('→','>'))));
+  await a.run('(async()=>{await key(5);await key(1);await key(3);await key(4);})()');
+  assert.equal(a.evaluate('battle.control.mode'),'ally');
+  assert.ok(frame(a).some(row=>row[2].includes('2D4+2 HP')));
+  assert.equal(a.evaluate('JSON.stringify([capture(),battle.turn,uses])'),before);
+  a.evaluate("battle.ally='freya';hp.freya=0");
+  const rows=frame(a);
+  assert.ok(rows.some(row=>row[2]==='DOWN'));
+  assert.ok(rows.some(row=>row[2].startsWith('Missing ')));
+  assert.ok(a.drawing().some(op=>op.op==='line'&&op.args[4]==='#92e3c0'));
+  a.evaluate("battle.ally='jamal';battle.kind='temple';quest.templeWound=true");
+  assert.match(a.evaluate('NativeCombatUI.targetHint(battle.control)'),/injured/);
+});
+
+test('impact facets peak on contact and never fire for a miss or reduced motion',async()=>{
+  const a=await church();
+  a.evaluate(`Math.random=()=>{throw Error('unexpected roll')};
+    function facets(p,hit=true,reduced=false){
+      reduce.matches=reduced;
+      const rows=[];
+      impactPixels({actor:units[0],hit,type:'attack'},p,battlePosition(units[0]),
+        battlePosition(battle.enemies[0]),(...args)=>rows.push(args));
+      return rows;
+    }`);
+  for(const args of ['.61','.94','.65,false','.65,true,true'])
+    assert.equal(a.evaluate('facets('+args+').length'),0);
+  const rows=JSON.parse(a.evaluate('JSON.stringify(facets(.62))'));
+  assert.ok(rows.length>10 && rows.length<20);
+  for(const [x,y,w,h,,alpha] of rows){
+    assert.ok([x,y,w,h].every(Number.isInteger));
+    assert.ok(x>=0 && x+w<=640 && y>=20 && y+h<282 && alpha>=0 && alpha<=1);
+  }
+});
+
+test('damage and recovery numbers stay outlined and off the enemy and party labels',async()=>{
+  const app=await church();
+  app.evaluate("flash(units[1],'−12');flash(units[2],'+7');flash(battle.enemies[0],'MISS')");
+  const rows=frame(app);
+  for(const [value,color] of [['-12','#ffab92'],['+7','#a9ecb6'],['MISS','#c9d2ec']]){
+    const row=rows.find(r=>r[2]===value);
+    assert.equal(row[3],color);
+    assert.equal(row[4],'#100913');
+    assert.ok(row[1]>=64 && row[1]+22<283);
+  }
+});

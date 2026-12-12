@@ -29,7 +29,7 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  const m=sandbox.PARTY_FRAMES.reese;nativeArt.partyRows={...Object.fromEntries(sandbox.data.roster.map((id,i)=>[id,i])),reese:6};nativeArt.partyCombat={...Object.fromEntries(sandbox.data.roster.map((id,i)=>[id,i])),reese:9};nativeArt.walkCycles.reese=m.walkCycle;nativeArt.idleCycles.reese=sandbox.COMBAT_IDLES.reese.cycle;
  for(let dir=0;dir<4;dir++)for(let col=0;col<4;col++){const facing=dir===0?2:dir===1?0:1,f=col===3?m.oppositeStep.frames[facing]:m.frames[facing*3+col];assets.walking.push({src:col===3?m.oppositeStep.src:m.src||'reese-sheet.png',...f,basis:f.scaleBasis||m.maxHeight,dx:(dir*4+col)*64,dy:384,size:64,height:55,flip:dir===2});}
  const idle=sandbox.COMBAT_IDLES.reese;for(let col=0;col<3;col++)assets.combat.push({src:idle.src,...idle.frames[col],basis:idle.maxHeight,dx:col*128,dy:1152,size:128,height:110});
- assets.combat.push({src:idle.src,...idle.frames[0],basis:idle.maxHeight,rotate:-90,dx:0,dy:1280,size:128,height:74});
+ assets.combat.push(sandbox.fallenCell('reese',0,1280,128,true));
  const attack=sandbox.COMBAT_ART_FRAMES['reese-early-sheet-v1.png'][0];for(const [col,f] of attack.frames.entries())assets.actions.push({src:'reese-early-sheet-v1.png',...f,basis:attack.maxHeight,anchorBottom:true,dx:col*128,dy:1024,size:128,height:110});
  return '\n'+chapter+'\nNextArc.install();\n';
 };

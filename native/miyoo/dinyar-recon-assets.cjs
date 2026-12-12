@@ -12,7 +12,15 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  assets.extraAtlases=assets.extraAtlases.filter(a=>!a.name.startsWith('chapter-64-world-'));
  nativeArt.enemies.parnoneryx.displayHeight=132;nativeArt.enemies.parnoneryx.attackFrames=true;nativeArt.enemies.parnoneryx.attackTiming=[1/3,2/3];nativeArt.enemies.parnoneryx.downIdleAlpha=Math.round(.22*.25*255);
  const models={},atlases=new Map();
- function world(id,height,cell,prone=false){const npc=sandbox.FUTURE_NPCS[id]||sandbox.QUESTGIVER_MODELS[id],f=npc?.frame||npc?.frames?.[0],src=npc?.source||npc?.src;if(!f||!src?.endsWith('.png'))throw Error('Missing Dinyar world frame '+id);const name='chapter-64-world-static-'+cell;let atlas=atlases.get(name);if(!atlas){atlas={name,w:cell,h:0,cellHeight:cell,entries:[]};atlases.set(name,atlas);}const row=atlas.h/cell,entry={src,...f,anchorX:f.x+f.w/2,basis:f.h,dx:0,dy:atlas.h,size:cell,height,targetWidth:Math.round(height*f.w/f.h)};atlas.entries.push(entry);atlas.h+=cell;const model={atlas:name,row,cell,cycle:[0],frames:1,sourceHeight:height};if(prone){model.proneRow=atlas.h/cell;model.proneAtFeet=true;atlas.entries.push({...entry,dy:atlas.h,rotate:-90,rotateBottom:true});atlas.h+=cell;}models[id+'-'+height]=model;return model;}
+ function world(id,height,cell,prone=false){const npc=sandbox.FUTURE_NPCS[id]||sandbox.QUESTGIVER_MODELS[id],f=npc?.frame||npc?.frames?.[0],src=npc?.source||npc?.src;if(!f||!src?.endsWith('.png'))throw Error('Missing Dinyar world frame '+id);const name='chapter-64-world-static-'+cell;let atlas=atlases.get(name);if(!atlas){atlas={name,w:cell,h:0,cellHeight:cell,entries:[]};atlases.set(name,atlas);}const row=atlas.h/cell,entry={src,...f,anchorX:f.x+f.w/2,basis:f.h,dx:0,dy:atlas.h,size:cell,height,targetWidth:Math.round(height*f.w/f.h)};atlas.entries.push(entry);atlas.h+=cell;const model={atlas:name,row,cell,cycle:[0],frames:1,sourceHeight:height};
+  if(prone){
+   // The old bottom pivot cropped the left half of both guards in 64px cells.
+   model.proneRow=atlas.h/cell;
+   model.proneShiftX=-sandbox.fallenPose(id,false).width/2;
+   atlas.entries.push(sandbox.fallenCell(id,0,atlas.h,cell));
+   atlas.h+=cell;
+  }
+  models[id+'-'+height]=model;return model;}
  const corrine53=world('corrine',53,64),corrine58=world('corrine',58,64),violetta=world('violetta',57,64),guards=Object.fromEntries(ids.map(id=>[id,world(id,55,64,true)])),dragon=world('parnoneryx',94,192),fallen=world('parnoneryx_fallen',72,192),recovered=world('parnoneryx_head_recovered',72,192);
  assets.extraAtlases.push(...atlases.values());nativeArt.npcScenes={...nativeArt.npcScenes,molthune_waystation:{...nativeArt.npcScenes?.molthune_waystation,corrine:corrine53,violetta},nidal_arrival_court:{corrine:corrine53,violetta},dinyar_lower_works:guards,dinyar_bridge_ward:{parnoneryx:dragon,parnoneryx_fallen:fallen,parnoneryx_head_recovered:recovered},egorian_westcrown_orders:{corrine:corrine58}};
  // Source foreground cache and postern calls retain their full-map geometry.

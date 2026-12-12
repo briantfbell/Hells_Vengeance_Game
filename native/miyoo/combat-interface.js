@@ -143,14 +143,39 @@ window.NativeCombatUI = (() => {
     return p < .25 ? 0 : p < (a.actor.id === 'reese' ? .38 : .62) ? 1 : 2;
   }
 
+  function commandHint(action, actor) {
+    const [name, rules] = commandCardSummary(action, actor.id).split('\n');
+    // Use the same equipment, costs and dice as the desktop command card.
+    return uiTitle(name + '  /  ' + rules, 53);
+  }
+
+  function targetHint(c) {
+    if (c.mode === 'ally') {
+      const id = battle.ally;
+      if (!id || !STATS[id]) return '';
+      const blocked = c.action === 'potion' ? potionRefusal(id) : '';
+      if (blocked) return uiTitle(blocked, 53);
+      const missing = STATS[id].hp - hp[id];
+      return missing ? 'Missing ' + missing + ' HP' : 'Full health';
+    }
+    const enemy = battle.enemies[battle.target];
+    if (!enemy || battle.script?.enemyStatus) return '';
+    const plan = EnemyTactics.preview(enemy, NAMES, true);
+    if (!plan) return '';
+    return uiTitle('Plan  /  ' + plan.slice(plan.indexOf(' · ') + 3),53);
+  }
+
   function drawCues() {
     if (!battle || battle.reveal || battle.busy || taskBusy) return;
     const c = battle.control, target = c?.mode === 'ally' ? units.find(u => u.id === battle.ally) : battle.enemies[battle.target];
-    if (target && target.opacity !== 0 && (units.includes(target) ? hp[target.id] > 0 : target.hp > 0)) {
-      const v = battlePosition(target), radius = Math.min(45, Math.max(26, v.height * .3));
-      const left = Math.max(8, v.x - radius), right = Math.min(632, v.x + radius), top = Math.max(64, v.y - v.height), bottom = Math.min(274, v.y + 2);
+    if (target && target.opacity !== 0 && (units.includes(target) || target.hp > 0)) {
+      const down = units.includes(target) && hp[target.id] === 0;
+      const v = battlePosition(target), radius = down ? 43 : Math.min(45, Math.max(26, v.height * .3));
+      const left = Math.max(8, v.x - radius), right = Math.min(632, v.x + radius), top = Math.max(64, v.y - (down ? 51 : v.height)), bottom = Math.min(274, v.y + 2);
       for (const [x, y, dx, dy] of [[left, top, 1, 1], [right, top, -1, 1], [left, bottom, 1, -1], [right, bottom, -1, -1]]) {
-        line(x, y, x + dx * 8, y, UI.value, 1); line(x, y, x, y + dy * 8, UI.value, 1);
+        const color = c?.mode === 'ally' ? '#92e3c0' : UI.value;
+        line(x, y, x + dx * 8, y, '#1c1220', 4); line(x, y, x, y + dy * 8, '#1c1220', 4);
+        line(x, y, x + dx * 8, y, color, 2); line(x, y, x, y + dy * 8, color, 2);
       }
     }
     if (battle.order?.length) {
@@ -159,5 +184,5 @@ window.NativeCombatUI = (() => {
     }
   }
 
-  return Object.freeze({ available, filterCommands, normalize, navigate, key, detailsRows, inspectionRows, commandLabel, initiativeName, record, reset, historyRows, isArcher, arrow, actorFrame, drawCues });
+  return Object.freeze({ available, filterCommands, normalize, navigate, key, detailsRows, inspectionRows, commandLabel, initiativeName, commandHint, targetHint, record, reset, historyRows, isArcher, arrow, actorFrame, drawCues });
 })();

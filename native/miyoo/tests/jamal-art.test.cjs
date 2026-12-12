@@ -79,7 +79,7 @@ test('generated movement, portrait and native cycles retain all authoritative JM
  assert.equal(provenance.inputs['art-test/jamal-frames-v3.js'],crypto.createHash('sha256').update(source).digest('hex'));
 });
 
-test('combat idle, attack and rotated down manifests share the v3 models instead of the old idle sheet',()=>{
+test('combat idle and attack preserve v3 while the down pose has its own artwork',()=>{
  const app=start(),row=app.evaluate('NATIVE_ART.partyCombat.jamal');
  assert.deepEqual(plain(app.evaluate('COMBAT_IDLES.jamal')),idle,'compiled combat metadata keeps the v3 override');
  assert.deepEqual(plain(app.evaluate('NATIVE_ART.idleCycles.jamal')),idle.cycle);
@@ -93,10 +93,11 @@ test('combat idle, attack and rotated down manifests share the v3 models instead
   assertPose(entry,attack,attack.frames[i],'dagger strike '+i);
   assert.equal(entry.anchorBottom,true);
  }
- const down=assets.combat.filter(entry=>entry.rotate===-90&&entry.src===idle.src&&entry.x===idle.frames[0].x&&entry.y===idle.frames[0].y);
- assert.equal(down.length,1,'one rotated v3 combat-down pose');
- assertPose(down[0],idle,idle.frames[0],'combat-down pose');
- assert.equal(down[0].height,74);
+ const down=assets.combat.find(e=>e.dx===128&&e.dy===896);
+ assert.equal(down.src,'fallen-company-v1.png');
+ assert.equal(down.rotate,undefined);
+ assert.equal(down.height,80);
+ assert.equal(assets.combat.some(e=>e.rotate),false,'standing frames are never rotated for fallen combat art');
  const legacy=new Set(['idle-jamal.png','jamal-sheet.png','jamal-opposite-step.png']);
  for(const [kind,entries]of Object.entries({walking:assets.walking,portraits:assets.portraits,combat:assets.combat,actions:assets.actions})){
   assert.equal(entries.some(entry=>legacy.has(entry.src)),false,kind+' has no legacy JMal artwork');
@@ -118,7 +119,7 @@ test('native movement and portrait drawing actually select the v3 pose cells for
  assertPose(portrait.entry,movement,movement.frames[0],'rendered selection portrait');
 });
 
-test('native combat drawing uses v3 idle cycle, all dagger attack phases and the v3 fallen pose',()=>{
+test('native combat drawing uses v3 idle cycle, all dagger attack phases and a dedicated fallen pose',()=>{
  const app=start();
  app.evaluate("startBattle(0,false,{kind:'jamal-art-audit',enemies:[{id:'cultist',name:'Target',hp:20,max:20}]});battle.reveal=false;globalThis.jamalArtUnit=units.find(u=>u.id==='jamal');jamalArtUnit.idleOffset=0;");
  for(const [time,pose]of [[.05,0],[.6,1],[1.1,0],[1.6,2]]){
@@ -130,27 +131,28 @@ test('native combat drawing uses v3 idle cycle, all dagger attack phases and the
   assertPose(rendered.entry,attack,attack.frames[pose],type+' draw at '+phase);
  }
  const fallen=drawnPose(app,'battle.animation=null;hp.jamal=0;drawCombatActor(jamalArtUnit)','combatants');
- assertPose(fallen.entry,idle,idle.frames[0],'rendered combat-down pose');
- assert.equal(fallen.entry.rotate,-90);
- assert.equal(fallen.draw.args[7],170);
+ assert.equal(fallen.entry.src,'fallen-company-v1.png');
+ assert.equal(fallen.entry.x,646,'JMal is the second pose in the top row');
+ assert.equal(fallen.entry.rotate,undefined);
+ assert.equal(fallen.draw.args[7],242);
  assert.equal(app.evaluate('errors.length'),0);
 });
 
-test('actual scripted prone companion routes keep the v3 world atlas through unconsciousness and rescue',async()=>{
+test('actual scripted companion routes switch from prone to v3 walking art on rescue',async()=>{
  const prone=assets.extraAtlases.find(atlas=>atlas.name==='party-prone-world');
  assert.ok(prone);
  const ceremony=start();
  await ceremony.run("(async()=>{for(const id of ['excruciationLeave','excruciationCharges','excruciationFollow','excruciationNoble'])await chapterInteract(id);})()");
  assert.equal(ceremony.evaluate("EgorianExecution.npcs().some(u=>u.id==='jamal'&&u.pose==='prone')"),true);
  const ceremonyPose=drawnPose(ceremony,"drawChapterNPC(EgorianExecution.npcs().find(u=>u.id==='jamal'))",'party-prone-world');
- assertPose(ceremonyPose.entry,movement,movement.frames[6],'scripted ceremony prone JMal');
- assert.equal(ceremonyPose.entry.rotate,-90);
+ assert.equal(ceremonyPose.entry.src,'fallen-company-v1.png');
+ assert.equal(ceremonyPose.entry.x,646);
+ assert.equal(ceremonyPose.entry.rotate,undefined);
  const gate=start('checkpoint-chapter33-v35.json');
  await gate.run("(async()=>{await chapterInteract('aregoReeseBargain');await chapterInteract('aregoRaiseBoneDevils');await chapterInteract('aregoReturnThroughGate');})()");
  assert.equal(gate.evaluate("AregoReturn.npcs().some(u=>u.id==='jamal'&&u.pose==='prone')"),true);
  const gatePose=drawnPose(gate,"drawChapterNPC(AregoReturn.npcs().find(u=>u.id==='jamal'))",'party-prone-world');
- assertPose(gatePose.entry,movement,movement.frames[6],'scripted Inferno Gate prone JMal');
- assert.equal(gatePose.entry.rotate,-90);
+ assert.deepEqual(gatePose.entry,ceremonyPose.entry,'the Inferno Gate rescue uses JMal’s own grounded frame');
  await gate.run("chapterInteract('aregoFreeCompany')");
  const standing=drawnPose(gate,"sprite('jamal',320,260,'up')",'walking');
  assertPose(standing.entry,movement,movement.frames[6],'rescued JMal world sprite');

@@ -253,7 +253,65 @@ function renderAction(){const a=battle?.animation;if(!a)return;if(window.DinyarR
  else{ctx.strokeStyle=a.actor.id.startsWith('deputy')?'#bd9470':a.hit?'#efe0b8':'#b0acaa';if(a.actor.id.startsWith('deputy'))ctx.lineWidth=6;const thrust=['jamal','guapo'].includes(a.actor.id);if(thrust){ctx.beginPath();ctx.moveTo(x-25,y+12);ctx.lineTo(x+16,y-8);ctx.stroke();if(a.type==='special'){ctx.beginPath();ctx.moveTo(x-15,y-15);ctx.lineTo(x+18,y+8);ctx.stroke();}}else{ctx.beginPath();ctx.arc(x,y,20,Math.PI*.8,Math.PI*1.8);ctx.stroke();}if(a.hit)burst('#d4b981');}
  ctx.restore();
 }
-function drawCombatIdle(g,u,v,t){if(unarmedWeapon(u.id)){const {dx,dy}=actionPose(u);drawActor(g,{...u,x:v.x+dx,y:v.y+dy,dir:'up',step:null},v.height);return true;}if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);if(m.flipX)g.scale(-1,1);if(hp[u.id]===0||u.hp===0)g.globalAlpha=.25;else if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;(window.PresentationPolish?.draw||function(g,im,f,...d){g.drawImage(im,f.x,f.y,f.w,f.h,...d)})(g,im,f,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));g.restore();return true;}
+function drawCombatIdle(g,u,v,t){
+ if(u.id==='viggo'&&u.hp===0){drawCombatFallen(g,u,v);return true;}
+ if(unarmedWeapon(u.id)){const {dx,dy}=actionPose(u);drawActor(g,{...u,x:v.x+dx,y:v.y+dy,dir:'up',step:null},v.height);return true;}if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);if(m.flipX)g.scale(-1,1);if(hp[u.id]===0||u.hp===0)g.globalAlpha=.25;else if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;(window.PresentationPolish?.draw||function(g,im,f,...d){g.drawImage(im,f.x,f.y,f.w,f.h,...d)})(g,im,f,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));g.restore();return true;}
+// Pixel rows instead of blurred ellipses keep the floor crisp on the 4:3 panel.
+// The native generator extracts these functions alongside the combat rules.
+function combatFooting(actor, pos, current, paint) {
+ if (actor.opacity === 0) return;
+ const ally = units.includes(actor);
+ const down = (ally ? hp[actor.id] : actor.hp) === 0;
+ const target = !battle.reveal && !battle.busy && !battle.scripted &&
+  (battle.control?.mode === 'ally' ? ally && battle.ally === actor.id :
+    !ally && battle.enemies[battle.target] === actor && !down);
+ const acting = ally && actor === current && !down && !battle.reveal;
+ const x = Math.round(pos.x), y = Math.round(pos.y) - (ally && down ? 20 : 2);
+ const radius = down ? 38 : Math.min(39, Math.max(23, Math.round(pos.height * .31)));
+ paint(x-radius, y-2, radius*2, 4, '#06030b', .64);
+ paint(x-radius+7, y-4, radius*2-14, 8, '#050309', .44);
+ paint(x-radius+16, y-5, radius*2-32, 10, '#050309', .38);
+ if (!acting && !target) return;
+ const edge = target ? (ally ? '#92e3c0' : '#91dbe6') : '#efbd70';
+ const glow = target ? (ally ? '#37745d' : '#306b80') : '#955030';
+ paint(x-radius+3, y-2, radius*2-6, 4, glow, .58);
+ paint(x-radius+10, y-4, radius*2-20, 8, glow, .38);
+ for (const side of [-1,1]) {
+  const rim = x + side*radius;
+  paint(rim-1, y-1, 3, 3, edge, .95);
+  paint(rim-side*4-3, y-3, 7, 2, edge, .76);
+  paint(rim-side*4-3, y+2, 7, 1, edge, 1);
+  paint(rim-side*11-4, y+3, 9, 1, edge, .82);
+  paint(rim-side*19-4, y+4, 9, 1, glow, .95);
+ }
+}
+
+// The contact flash peaks as the existing damage callback fires at 62%.
+// Integer facets fan away from contact without consuming the encounter RNG.
+function impactPixels(action, phase, from, to, paint) {
+ if (!action?.hit || reduce.matches || phase < .62 || phase >= .94) return;
+ const q = (phase-.62)/.32, sweep = from.x > to.x ? -1 : 1;
+ const x = Math.round(to.x), y = Math.round(to.y - to.height*.55);
+ const tint = action.actor.id === 'jason' && action.type === 'special' ? '#ff9764' :
+  action.actor.id === 'draymus' && action.type === 'special' ? '#9edcfa' : '#f3b360';
+ if (q < .42) {
+  const r = Math.ceil(8*(1-q/.42));
+  paint(x-r, y-1, r*2+1, 3, tint, .95);
+  paint(x-1, y-r, 3, r*2+1, '#fff5c3', 1);
+  paint(x-2, y-2, 5, 5, '#fffbe6', 1);
+ }
+ const spread = .18 + .82*(1-(1-q)*(1-q));
+ for (const [dx,dy] of [[32,-19],[12,-29],[-12,-18],[-23,6],[-8,19],[14,22],[35,7]]) {
+  const sx=x+Math.round(dx*sweep*spread), sy=y+Math.round(dy*spread+9*q*q);
+  paint(sx-Math.sign(dx)*sweep*2,sy-Math.sign(dy)*2,3,3,tint,(1-q)*.75);
+  paint(sx,sy,q<.65?3:2,2,'#fff3bc',1-q*q);
+ }
+}
+function paintCombatPixel(x,y,w,h,color,alpha) {
+ ctx.fillStyle=color;
+ ctx.globalAlpha=alpha;
+ ctx.fillRect(x,y,w,h);
+}
 function drawCombatBackdrop(t){
  rect(0,0,SCREEN.width,battlefieldHeight(),'#14151f');if(art['combat-void-v2.png'])ctx.drawImage(art['combat-void-v2.png'],0,0,640,battlefieldHeight());
  // A quiet combat void: translucent drifting bands, no scenery or floor grid.
@@ -261,9 +319,51 @@ function drawCombatBackdrop(t){
  for(let i=0;i<4;i++){const shift=reduce.matches?0:Math.sin(t*.18+i*1.7)*18;ctx.beginPath();ctx.ellipse(105+i*155+shift,78+i%2*102,165,30+i*6,-.16,0,Math.PI*2);ctx.fill();}
  ctx.globalAlpha=.11;ctx.fillStyle='#bba783';for(let i=0;i<13;i++){const drift=reduce.matches?0:t*2;const x=(i*97+33)%640,y=(i*43+drift)%battlefieldHeight();ctx.fillRect(x,y,1,i%4===0?2:1);}ctx.restore();
 }
+// Shared with the native atlas compiler. Each crop is its own grounded pose.
+// World scenes stage a body to the left of its authored foot position.
+const FALLEN_COMPANY={
+ src:'fallen-company-v1.png',
+ frames:{
+  freya:[15,82,565,190],jamal:[646,88,593,177],
+  jason:[15,352,586,253],draymus:[674,370,534,231],
+  guapo:[23,679,581,228],reese:[653,663,560,234],
+  freyaPlate:[15,1003,603,207],viggo:[662,1005,548,212]
+ }
+};
+const FALLEN_DEFENDERS={
+ src:'fallen-defenders-v1.png',
+ frames:{
+  fastness_paladin:[45,63,522,190],fastness_cleric:[616,77,552,176],
+  fastness_mage:[34,349,529,178],fastness_warpriest:[620,318,552,193],
+  oppian:[14,598,556,152],fastness_archon:[635,553,533,201],
+  lencia:[38,809,520,198],kantaria_guard:[617,822,549,159],
+  cimri:[49,1089,492,168],bob:[624,1070,533,184]
+ }
+};
+function fallenPose(id,combat){
+ const sheet=FALLEN_COMPANY.frames[id]?FALLEN_COMPANY:FALLEN_DEFENDERS;
+ const frame=sheet.frames[id];
+ if(!frame)return null;
+ const [x,y,w,h]=frame,width=combat?80:id==='bob'?46:54;
+ return {src:sheet.src,x,y,w,h,width,height:Math.round(h*width/w)};
+}
+function drawFallenPose(g,id,x,y,combat){
+ const plate=id==='freya'&&window.EgorianExecution?.freyaCombat();
+ const f=fallenPose(plate?'freyaPlate':id,combat),im=art[f.src];
+ if(!im)return;
+ let left=combat?x-f.width/2:x-f.width;
+ const top=combat?y-1-f.height:y-f.height/2;
+ g.save();g.imageSmoothingEnabled=false;
+ if(combat&&id!=='viggo')g.globalAlpha*=.95;
+ // Give paired defenders opposing silhouettes on either side of the hall.
+ if((id==='kantaria_guard'||id==='fastness_paladin')&&x>320&&scene.startsWith('fastness_')){
+  g.translate(Math.round(x),0);g.scale(-1,1);left=0;
+ }
+ g.drawImage(im,f.x,f.y,f.w,f.h,Math.round(left),Math.round(top),f.width,f.height);
+ g.restore();
+}
 function drawCombatFallen(g,u,v){
- const meta=window.COMBAT_IDLES?.[u.id]||PARTY_FRAMES[u.id],f=meta.frames[0],im=art[meta.src]||sheets[u.id];if(!im)return;
- const length=74,scale=length/(meta.maxHeight||f.h);g.save();g.imageSmoothingEnabled=false;g.globalAlpha=.85;g.translate(v.x,v.y-18);g.rotate(-Math.PI/2);g.drawImage(im,f.x,f.y,f.w,f.h,-f.w*scale/2,-f.h*scale/2,f.w*scale,f.h*scale);g.restore();
+ drawFallenPose(g,u.id,v.x,v.y,true);
 }
 function drawTargetBrackets(t=0){
  if(battle.busy||battle.scripted)return;const mode=battle.control?.mode==='ally'?'ally':'enemy';
@@ -271,18 +371,23 @@ function drawTargetBrackets(t=0){
  const v=battlePosition(target),down=mode==='ally'&&hp[target.id]===0,half=mode==='ally'?43:48,top=down?v.y-42:v.y-v.height-4,bottom=v.y+3;
  ctx.save();ctx.strokeStyle=mode==='ally'?'#a8d8a0':'#f0ca7e';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;
  if(['enemy','ally'].includes(battle.control?.mode))for(const[x,sx]of [[v.x-half,1],[v.x+half,-1]])for(const[y,sy]of [[top,1],[bottom,-1]]){ctx.beginPath();ctx.moveTo(x,y+sy*9);ctx.lineTo(x,y);ctx.lineTo(x+sx*9,y);ctx.stroke();}
- const y=mode==='enemy'?top-41:top-13,lift=reduce.matches?0:Math.sin(t*4)*2;
+ const y=mode==='enemy'?Math.max(10,top-41):top-13,lift=reduce.matches?0:Math.round(Math.sin(t*4)*2);
  ctx.beginPath();ctx.moveTo(v.x,y-7+lift);ctx.lineTo(v.x+6,y+lift);ctx.lineTo(v.x,y+7+lift);ctx.lineTo(v.x-6,y+lift);ctx.closePath();ctx.fill();ctx.strokeStyle='#352a30';ctx.lineWidth=1;ctx.stroke();ctx.restore();
 }
 function renderBattle(t){
  const field=battlefieldHeight();drawCombatBackdrop(t);
+ ctx.save();
+ const current = activeUnit();
+ for (const u of battle.enemies) combatFooting(u,battlePosition(u),current,paintCombatPixel);
+ for (const u of units) combatFooting(u,battlePosition(u),current,paintCombatPixel);
+ ctx.restore();
  ChurchArc.drawSupport(t);window.AregoReturn?.drawSupport(ctx,t);window.NicoloArc?.drawSupport(ctx);for(const enemy of battle.enemies){const v=battlePosition(enemy),m=window.FUTURE_NPCS?.[enemy.id],f=m?.frame||window.CHAPTER_NPCS[enemy.id],scale=v.height/f.h;ctx.save();ctx.globalAlpha=enemy.hp>0?(enemy.opacity??1):.22;if(enemy.id==='celestial_wolf'){ctx.shadowColor='#dce4ff';ctx.shadowBlur=9;}if(!drawCombatIdle(ctx,enemy,v,t))ctx.drawImage(m?art[m.source]:art.npcs,f.x,f.y,f.w,f.h,v.x-f.w*scale/2,v.y-v.height+(enemy.lunge?-5:0),f.w*scale,v.height);ctx.restore();if(enemy.hp>0)healthBadge(v.x,v.y-v.height-35,battle.enemies.length>=5?72:88,((enemy.shortName||enemy.name)+(enemy.resolve?' (R)':'')),enemy.hp,enemy.max,!battle.scripted&&battle.enemies[battle.target]===enemy&&battle.control?.mode!=='ally',true,battle.script?.enemyStatus?.(enemy)||'');}
 
  window.IlniusFountain?.drawSupport(ctx);
  const ordered=units.map(u=>({u,v:battlePosition(u)})).sort((a,b)=>a.v.y-b.v.y);
  for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,units.length>5?68:76,NAMES[u.id],hp[u.id],STATS[u.id].hp,activeUnit()===u||battle.control?.mode==='ally'&&battle.ally===u.id,false,battle.script?.partyStatus?.(u)||'');}
  renderAction();CombatArt.impact(ctx,battle.animation);drawTargetBrackets(t);
- for(const f of fx){ctx.font='16px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#111';ctx.fillStyle=f.color;ctx.strokeText(f.text,f.x,f.y-(.9-f.life)*15);ctx.fillText(f.text,f.x,f.y-(.9-f.life)*15);}
+ for(const f of fx){ctx.font='16px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#111';ctx.fillStyle=f.color;ctx.strokeText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));ctx.fillText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));}
  $('prompt').hidden=true;
 }
 function finishDialog(value=0){if(!dialogOpen||performance.now()-dialogOpenedAt<180)return;GameAudio.effect('confirm');const resolve=dialogResolve;dialogResolve=null;dialogOpen=false;$('dialog').hidden=true;keys.clear();canvas.focus({preventScroll:true});if(resolve)resolve(value);}
@@ -782,7 +887,18 @@ function drawActor(g,u,height=55){
  const x=Math.round(u.x),y=Math.round(u.y);g.fillStyle='#02060c66';g.fillRect(x-8,y-2,16,4);g.save();g.translate(x,y+2-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));if(u.dir==='left')g.scale(-1,1);g.globalAlpha*=u.opacity??(hp[u.id]===0?.38:1);
  g.drawImage(im,f.x,f.y,f.w,f.h,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));g.restore();
 }
-function drawNPC(u){if(window.TathlumHunt?.drawPatrol(ctx,u))return;if(u.pose==='prone'||u.hp!==undefined&&u.hp<=0){ctx.save();ctx.globalAlpha*=u.opacity??(u.pose==='prone'?1:.65);ctx.translate(u.x,u.y);ctx.rotate(-Math.PI/2);const flat={...u,x:0,y:0,hp:undefined,pose:null};if(CORE.includes(u.id))drawActor(ctx,flat);else drawNPC(flat);ctx.restore();return;}if(u.id==='bruce'){drawActor(ctx,{...u,step:null,anim:0},55);return;}if(u.id==='reese'){drawActor(ctx,{...u,dir:'up',step:null,anim:0},55);return;}if(u.pose==='stocks'&&art.bolgartStocks){const im=art.bolgartStocks;ctx.drawImage(im,104,137,1046,1100,u.x-35,u.y-74,70,74);return;}
+function drawNPC(u){
+ if(window.TathlumHunt?.drawPatrol(ctx,u))return;
+ if(u.pose==='prone'||u.hp!==undefined&&u.hp<=0){
+  ctx.save();ctx.globalAlpha*=u.opacity??(u.pose==='prone'?1:.65);
+  if(FALLEN_COMPANY.frames[u.id]||FALLEN_DEFENDERS.frames[u.id])drawFallenPose(ctx,u.id,u.x,u.y,false);
+  else{
+   ctx.translate(u.x,u.y);ctx.rotate(-Math.PI/2);
+   drawNPC({...u,x:0,y:0,hp:undefined,pose:null});
+  }
+  ctx.restore();return;
+ }
+ if(u.id==='bruce'){drawActor(ctx,{...u,step:null,anim:0},55);return;}if(u.id==='reese'){drawActor(ctx,{...u,dir:'up',step:null,anim:0},55);return;}if(u.pose==='stocks'&&art.bolgartStocks){const im=art.bolgartStocks;ctx.drawImage(im,104,137,1046,1100,u.x-35,u.y-74,70,74);return;}
  if(u.id==='krenshar')return;
   if(u.id.startsWith('citizen-')||u.id.startsWith('execution-citizen-')){drawCitizen(u);return;}
  if(u.id==='tria'||u.id==='corrine'){drawQuestgiver(u.id,u.x,u.y,u.height||58);return;}
@@ -1426,7 +1542,7 @@ async function loadCastArt(cast){
 async function loadPrologueArt(){
  const maps={briefingRoom:'kintargo-briefing-v1.png',citizens:'townsfolk-sheet-v1.png',
   street:'kintargo-map.png',tavern:'silver-star-music-shop-v2.png',temple:'chapter-temple.png',
-  npcs:'chapter-npcs.png',guard:'dottari.png'};
+  npcs:'chapter-npcs.png',guard:'dottari.png',[FALLEN_COMPANY.src]:FALLEN_COMPANY.src};
  const openingCast=[...OPENING_ROSTER,'viggo','cultist','nox','corrine','barzillai'];
 
  await Promise.all([
@@ -1444,12 +1560,18 @@ async function loadVoyageArt(){
  const cast=['farmer','cimri','owner','dog','razelago','krenshar','spirit','western_star_captain','western_star_boarder'];
  await Promise.all([window.NextChapter.load(imageLoad),loadCastArt(cast)]);
 }
+// Dinyar can be loaded directly from a late save with no Longacre art resident.
+async function loadFallenDefenders(){
+ const src=FALLEN_DEFENDERS.src;
+ if(!art[src])art[src]=await imageLoad(src);
+}
 async function loadLongacreArt(){
  const cast=['reese','cimri','fex','allamar','rhona','twin1','twin2','deputy1','deputy2','deputy3','deputy4',
   'razelago_revealed','bolgart','bolgart_wereboar','riley','gerya','ingoe','false_knight','church_acolyte','kuribu',
   'ghast_riley','mantis_master','celestial_wolf','accuser','armory_bo','armory_dent','heist_ranger'];
  const chapters=[window.NextArc,LastStand,DebtsRumors,PoliticalMovement,ChurchArc,ArmoryArc];
  await Promise.all([
+  loadFallenDefenders(),
   ...chapters.map(chapter=>chapter.load(imageLoad)),
   loadCastArt(cast),
   (async()=>{art['reese-portrait']=await imageLoad('reese-early-portrait.png');})()
@@ -1542,6 +1664,7 @@ async function loadMolthuneArt(){
 }
 async function loadDinyarArt(){
  await Promise.all([
+  loadFallenDefenders(),
   DinyarRecon.load(imageLoad),
   loadLateSharedArt(['violetta','fastness_paladin','kantaria_guard'],{egorian_court:scenes.egorian_court.image})
  ]);

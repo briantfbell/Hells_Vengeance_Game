@@ -53,6 +53,9 @@ const functions = [
   "hitTarget",
   "combatAC",
   "commandSummary",
+  "commandCardSummary",
+  "combatFooting",
+  "impactPixels",
   "potionRefusal",
   "unarmedWeapon",
   "combatOutcome",
@@ -315,19 +318,22 @@ for (const [i, f] of diceFrames.entries()) {
     cellHeight: 32,
   });
 }
-for (const [i, id] of sandbox.data.roster.entries()) {
-  const m = sandbox.COMBAT_IDLES[id];
-  assets.combat.push({
-    src: m.src,
-    ...m.frames[0],
-    basis: m.maxHeight,
-    rotate: -90,
-    dx: (i % 3) * 128,
-    dy: (7 + Math.floor(i / 3)) * 128,
-    size: 128,
-    height: 74,
-  });
+// Bake the same independent poses as the desktop game into existing cells.
+// Combat uses a common foot baseline. Scripted scenes center on the ground.
+for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS"]) {
+  vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
+vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
+sandbox.fallenCell = function(id, dx, dy, size, combat = false) {
+  // The packer scales by height / basis. Fit horizontal silhouettes by width.
+  const {src,x,y,w,h,width} = sandbox.fallenPose(id, combat);
+  return {src,x,y,w,h,basis:w,height:width,dx,dy,size,centered:!combat};
+};
+for (const [i,id] of sandbox.data.roster.entries()) {
+  assets.combat.push(sandbox.fallenCell(id,(i%3)*128,(7+Math.floor(i/3))*128,128,true));
+}
+// The last cell of the second row was unused.
+assets.combat.push(sandbox.fallenCell("viggo",256,1024,128,true));
 const nativeArt = {
   walkCycles: Object.fromEntries(
     sandbox.data.roster.map((id) => [id, sandbox.PARTY_FRAMES[id].walkCycle]),

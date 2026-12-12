@@ -36,11 +36,12 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  const guapo=sandbox.PARTY_FRAMES.guapo,gf=guapo.frames[0],gsrc=guapo.src||'guapo-sheet.png';validate(gsrc,gf);
  atlases.push({name:'parity-combat-unarmed',w:128,h:128,cellHeight:128,entries:[{src:gsrc,...gf,anchorY:gf.y+gf.h,basis:guapo.maxHeight,anchorBottom:true,dx:0,dy:0,size:128,height:110}]});
  meta.unarmed={atlas:'parity-combat-unarmed',cell:128,height:110};
- const viggo=sandbox.CHAPTER_NPCS.viggo;validate('chapter-npcs.png',viggo);
- atlases.push({name:'parity-viggo-fallen-world',w:128,h:128,cellHeight:128,entries:[{src:'chapter-npcs.png',...viggo,basis:viggo.h,rotate:-90,rotateBottom:true,rotateInset:64,dx:0,dy:0,size:128,height:55}]});
- meta.viggoWorld={atlas:'parity-viggo-fallen-world',cell:128,pivotY:63,height:55};
+ const viggo=sandbox.fallenCell('viggo',0,0,64);
+ validate(viggo.src,viggo);
+ atlases.push({name:'parity-viggo-fallen-world',w:64,h:64,cellHeight:64,entries:[viggo]});
+ meta.viggoWorld={atlas:'parity-viggo-fallen-world',cell:64,width:viggo.height};
  meta.maxAdditionalCombatBytes=atlases.filter(a=>a.name.includes('combat')).reduce((n,a)=>n+a.w*a.h*4,0);
- meta.maxAdditionalWorldBytes=128*128*4;
+ meta.maxAdditionalWorldBytes=meta.viggoWorld.cell**2*4;
  assets.spriteCleanRects=rects;assets.spriteCleanup={source:'sprite-clean-rects.js',sha256:hash(cleanSource)};assets.nativeGatePatch=gate;
  assets.extraAtlases.push(...atlases);nativeArt.parityArt=meta;
  return '';

@@ -15,15 +15,16 @@ function pngAlpha(file){
  return{w,h,opaque(x,y){const sx=Math.floor((x+.5)*w/640),sy=Math.floor((y+.5)*h/400);for(let yy=sy-2;yy<=sy+2;yy++)for(let xx=sx-2;xx<=sx+2;xx++)if(xx<0||yy<0||xx>=w||yy>=h||out[yy*w+xx]<250)return false;return true;}};
 }
 
-test('parity metadata reuses bounded source church weapon crops, unarmed movement and the original Viggo frame',()=>{
+test('parity metadata reuses bounded source church weapon crops, unarmed movement and a dedicated fallen Viggo frame',()=>{
  const source=fs.readFileSync(path.join(root,'art-test/church-cast.js'),'utf8');assert.equal(meta.sources['church-cast.js'],crypto.createHash('sha256').update(source).digest('hex'));
  for(const id of ['freya','jason','jamal'])for(const [height,bank]of Object.entries(meta.churchWeapons[id])){
   assert.ok(['110','145'].includes(height));assert.equal(bank.cell,192);const atlas=bundle.assets.extraAtlases.find(a=>a.name===bank.atlas),model=bundle.sandbox.CHURCH_WEAPON_FRAMES[id];
   for(let i=0;i<3;i++){const e=atlas.entries[bank.row*3+i],f=model.frames[i];for(const key of ['x','y','w','h','anchorX','anchorY'])assert.equal(e[key],f[key]);assert.equal(e.src,model.src);assert.equal(e.height,+height);assert.equal(e.basis,model.maxHeight);assert.equal(e.anchorBottom,true);assert.ok(bank.bounds[i].left<96&&bank.bounds[i].right<96);}
  }
- assert.equal(meta.maxAdditionalCombatBytes,1835008);assert.equal(meta.maxAdditionalWorldBytes,65536);
+ assert.equal(meta.maxAdditionalCombatBytes,1835008);assert.equal(meta.maxAdditionalWorldBytes,16384);
  const unarmed=bundle.assets.extraAtlases.find(a=>a.name===meta.unarmed.atlas).entries[0];assert.equal(unarmed.src,'guapo-sheet.png');assert.equal(unarmed.x,bundle.sandbox.PARTY_FRAMES.guapo.frames[0].x);assert.equal(unarmed.height,110);
- const corpse=bundle.assets.extraAtlases.find(a=>a.name===meta.viggoWorld.atlas).entries[0];assert.equal(corpse.src,'chapter-npcs.png');assert.equal(corpse.height,55);assert.equal(corpse.rotate,-90);assert.equal(corpse.rotateBottom,true);assert.equal(corpse.w,bundle.sandbox.CHAPTER_NPCS.viggo.w);
+ const corpse=bundle.assets.extraAtlases.find(a=>a.name===meta.viggoWorld.atlas).entries[0];assert.equal(corpse.src,'fallen-company-v1.png');assert.equal(corpse.height,54);assert.equal(corpse.rotate,undefined);assert.equal(corpse.centered,true);
+ const down=bundle.assets.combat.find(e=>e.dx===256&&e.dy===1024);assert.equal(down.src,corpse.src);assert.equal(down.x,corpse.x);assert.equal(down.y,corpse.y);assert.equal(down.height,80);assert.equal(down.rotate,undefined);
  const gate=bundle.assets.nativeGatePatch;assert.equal(gate.sourceWidth,1586);assert.equal(gate.sourceHeight,992);assert.deepEqual(gate.polygon,[[415,235],[430,211],[456,190],[488,176],[519,182],[544,197],[567,221],[584,245],[584,365],[415,393]]);assert.equal(gate.base,bundle.assets.maps.longacre_jail);
  assert.deepEqual(bundle.assets.spriteCleanRects['attack-party-v1.png']['0,724,362,362'],[{x:147,y:360,w:7,h:2}]);assert.throws(()=>parity.extend(root,bundle.sandbox,bundle.assets,bundle.nativeArt),/already installed/);
 });
@@ -50,8 +51,8 @@ test('unarmed Guapo and fallen fallback retain their source appearance without m
  const guapo=draw(a,"NativeArtParity.actor(units.find(u=>u.id==='guapo'))");assert.equal(guapo.find(d=>d.op==='blit').args[0],meta.unarmed.atlas);assert.ok(!guapo.some(d=>d.op==='blit'&&['combatants','actions'].includes(d.args[0])));
  a.evaluate("const fallen={id:'church_acolyte',hp:0};battle.enemies=[fallen];");const dead=draw(a,"NativeArtParity.fallen(battle.enemies[0],NATIVE_ART.enemies.church_acolyte)");assert.equal(dead.length,1);assert.equal(dead[0].op,'blit');assert.equal(dead[0].args[7],64);assert.equal(a.evaluate('parityHandled'),true);
  assert.deepEqual(draw(a,"NativeArtParity.fallen(battle.enemies[0],{...NATIVE_ART.enemies.church_acolyte,proneRow:4})"),[]);assert.equal(a.evaluate('parityHandled'),false);
- a.evaluate("battle.enemies=[{id:'viggo',hp:0}]");const baseDead=draw(a,"NativeArtParity.fallen(battle.enemies[0],undefined)");assert.equal(baseDead[0].args[0],'combatants');assert.equal(baseDead[0].args[4],640);assert.equal(baseDead[0].args[7],64);
- const viggo=draw(a,"NativeArtParity.world({id:'viggo',x:312,y:136,hp:0})");assert.deepEqual(viggo[0].args,[meta.viggoWorld.atlas,248,113,0,0,128,128,166]);assert.deepEqual(draw(a,"NativeArtParity.world({id:'viggo',x:312,y:136,hp:10})"),[]);
+ a.evaluate("battle.enemies=[{id:'viggo',hp:0}]");const baseDead=draw(a,"NativeArtParity.fallen(battle.enemies[0],undefined)");assert.equal(baseDead[0].args[0],'combatants');assert.deepEqual(baseDead[0].args.slice(3,5),[256,1024]);assert.equal(baseDead[0].args[7],64);
+ const viggo=draw(a,"NativeArtParity.world({id:'viggo',x:312,y:136,hp:0})");assert.deepEqual(viggo[0].args,[meta.viggoWorld.atlas,253,144,0,0,64,64,166]);assert.deepEqual(draw(a,"NativeArtParity.world({id:'viggo',x:312,y:136,hp:10})"),[]);
 });
 
 test('prepared open-gate maps preserve the original courtyard and source sprite cleanup clears the nine observed stray pixels',t=>{

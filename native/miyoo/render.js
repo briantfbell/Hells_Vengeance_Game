@@ -67,24 +67,21 @@ function drawCombatActor(u) {
         ? 5
         : 6;
   const down = CORE.includes(u.id) ? hp[u.id] === 0 : u.hp === 0;
+  if(down&&CORE.includes(u.id)){
+    const plate=u.id==='freya'&&window.EgorianExecution?.freyaCombat()&&NATIVE_ART.plateCombat;
+    const cell=plate?plate.cell:128;
+    const col=plate||u.id==='reese'?0:row%3;
+    const bank=plate?2:u.id==='reese'?10:7+Math.floor(row/3);
+    Native.blit(plate?plate.atlas:'combatants',Math.round(v.x-cell/2),Math.round(v.y-cell),col*cell,bank*cell,cell,cell,242);
+    return;
+  }
   if(window.SouthRoad?.lance(u.id,battle.kind)){const m=NATIVE_ART.enemies.south_road_freya,a=battle.animation,charging=a?.actor===u&&['attack','special'].includes(a.type),f=charging?(reduce.matches?1:Math.min(2,Math.floor(actionPhase(a)*3))):reduce.matches?0:[0,2][Math.floor((clock+(u.idleOffset||0))/.72)%2],pose=actionPose(u),cell=m.cell;Native.blit(m.atlas,Math.round(v.x+pose.dx-cell/2),Math.round(v.y+pose.dy-cell),f*cell,m.row*cell,cell,cell,down?170:!reduce.matches&&u.flash>0?145:255);return;}
-  if(u.id==='freya'&&window.EgorianExecution?.freyaCombat()&&NATIVE_ART.plateCombat){const m=NATIVE_ART.plateCombat,a=battle.animation,acting=a?.actor===u&&['attack','special','mend'].includes(a.type),f=down?0:acting?(combatPresentationPhase(a)<.25?0:combatPresentationPhase(a)<.62?1:2):0,row=down?2:inventory.equipped.freya==='naginata'?1:0,pose=actionPose(u);Native.blit(m.atlas,Math.round(v.x+pose.dx-m.cell/2),Math.round(v.y+pose.dy-(down?m.cell/2:m.cell)),f*m.cell,row*m.cell,m.cell,m.cell,down?170:!reduce.matches&&u.flash>0?145:255);return;}
+  if(u.id==='freya'&&window.EgorianExecution?.freyaCombat()&&NATIVE_ART.plateCombat){const m=NATIVE_ART.plateCombat,a=battle.animation,acting=a?.actor===u&&['attack','special','mend'].includes(a.type),f=acting?(combatPresentationPhase(a)<.25?0:combatPresentationPhase(a)<.62?1:2):0,row=inventory.equipped.freya==='naginata'?1:0,pose=actionPose(u);Native.blit(m.atlas,Math.round(v.x+pose.dx-m.cell/2),Math.round(v.y+pose.dy-m.cell),f*m.cell,row*m.cell,m.cell,m.cell,!reduce.matches&&u.flash>0?145:255);return;}
   if(down&&extra?.downIdleAlpha!==undefined){const cell=extra.cell;Native.blit(extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell),0,extra.row*cell,cell,cell,extra.downIdleAlpha);return;}
   if(down&&extra?.proneRow!==undefined){const cell=extra.cell;Native.blit(extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell/2),0,extra.proneRow*cell,cell,cell,170);return;}
   if(NativeArtParity.fallen(u,extra))return;
   if (down) {
-    if (CORE.includes(u.id))
-      Native.blit(
-        "combatants",
-        Math.round(v.x - 64),
-        Math.round(v.y - 94),
-        u.id==="reese"?0:(row % 3) * 128,
-        u.id==="reese"?1280:(7 + Math.floor(row / 3)) * 128,
-        128,
-        128,
-        170,
-      );
-    else box(v.x - 24, v.y - 6, 48, 4, "#71505a");
+    box(v.x - 24, v.y - 6, 48, 4, "#71505a");
     return;
   }
   if(hp[u.id]>0&&CORE.includes(u.id)){const pose=actionPose(u);if(nativeStoryDrawActor(nativeCanvas(0),{...u,x:v.x+pose.dx,y:v.y+pose.dy,dir:"right"},v.height))return;}
@@ -206,29 +203,21 @@ function drawAction() {
         );
       }
     }
-    if (
-      a.hit && !reduce.matches &&
-      !healing && !handledSpell && !unarmed &&
-      !["guard", "smoke", "channel"].includes(a.type) && !handledArrow &&
-      p >= 0.62 &&
-      p <= 0.9
-    ) {
-      const q = (p - 0.62) / 0.28;
-      for (let i = 0; i < 8; i++) {
-        const angle = (i * Math.PI) / 4,
-          r = 7 + q * 23;
-        box(x + Math.cos(angle) * r, y + Math.sin(angle) * r, 3, 3, "#f2d7a7");
-      }
-    }
+    if (!healing && !handledSpell && !unarmed && !['guard','smoke','channel'].includes(a.type))
+      impactPixels(a,p,from,to,nativeCombatPixel);
   }
   for (const f of floatingTexts) {
-    const v = battlePosition(f.target);
-    text(
-      v.x - ascii(f.value).length * 5.5,
-      v.y - v.height - 5 - (reduce.matches ? 0 : (clock - f.start) * 27),
-      f.value,
-    );
+    // Numbers float inside the target silhouette, clear of both label rows.
+    const v = battlePosition(f.target), label = ascii(f.value), w = label.length*11;
+    const lift = reduce.matches ? 0 : Math.round((clock-f.start)*22);
+    const y = clamp(v.y - v.height + 16 - lift, units.includes(f.target) ? 168 : 64, v.y-22);
+    const color = /^\+/.test(label) ? '#a9ecb6' : label === 'MISS' ? '#c9d2ec' :
+      units.includes(f.target) && /^-/.test(label) ? '#ffab92' : '#ffe2a4';
+    text(clamp(v.x-w/2,10,625-w),y,label,color,'#100913',1.13,2);
   }
+}
+function nativeCombatPixel(x,y,w,h,color,alpha) {
+  Native.box(x,y,w,h,color,Math.round(alpha*255));
 }
 function objective() {
   if(quest.chapter2&&!battle){updateObjective();return $("objective").textContent;}
@@ -460,8 +449,8 @@ function enemyLabelLayouts(){
  return specs.map((s,i)=>{const p=best[i];return {side:true,x:p.x,y:p.y,w:p.w,h:p.h,name:s.name,fullName:s.fullName,values:s.values,bar:s.bar?{x:p.x,y:p.y+36,w:Math.min(84,p.w)}:null};});
 }
 function drawEnemyLabel(e,i,row){
- if(row.side){if(battle.target===i&&battle.control?.mode!=='ally')box(row.x-3,row.y-3,row.w+6,row.h+6,'#633b42');text(row.x,row.y,row.name,UI.label);row.values.forEach((value,n)=>text(row.x,row.y+20+n*20,value,UI.value));if(row.bar)drawCombatHPBar(row.bar.x+row.bar.w/2,row.bar.y,row.bar.w,e.hp,e.max,false,!!e.resolve);}
- else {const suffix=row.values[0];if(battle.target===i&&battle.control?.mode!=='ally')box(row.x-3,32,row.w+6,25,'#633b42');text(row.x,36,row.name,UI.label);text(row.x+row.name.length*11,36,suffix,UI.value);if(row.bar)drawCombatHPBar(battlePosition(e).x,58,row.bar.w,e.hp,e.max,false,!!e.resolve);}
+ if(row.side){if(battle.target===i&&battle.control?.mode!=='ally')box(row.x-3,row.y-3,row.w+6,row.h+6,'#633b42');text(row.x,row.y,row.name,UI.label,'#140c14');row.values.forEach((value,n)=>text(row.x,row.y+20+n*20,value,UI.value,'#140c14'));if(row.bar)drawCombatHPBar(row.bar.x+row.bar.w/2,row.bar.y,row.bar.w,e.hp,e.max,false,!!e.resolve);}
+ else {const suffix=row.values[0];if(battle.target===i&&battle.control?.mode!=='ally')box(row.x-3,32,row.w+6,25,'#633b42');text(row.x,36,row.name,UI.label,'#140c14');text(row.x+row.name.length*11,36,suffix,UI.value,'#140c14');if(row.bar)drawCombatHPBar(battlePosition(e).x,58,row.bar.w,e.hp,e.max,false,!!e.resolve);}
 }
 function drawBattle() {
   Native.background("combat", 0);
@@ -479,6 +468,8 @@ function drawBattle() {
   const turn='ROUND '+battle.round+(battle.reveal?' INITIATIVE':actor?' '+ascii(NAMES[actor.id]):'');
   text(12,7,uiTitle(heading,34),UI.label);text(628-turn.length*11,7,turn,UI.value);
   NativeSpellEffects.combatGround(nativeCanvas(0),clock);
+  for(const enemy of battle.enemies)combatFooting(enemy,battlePosition(enemy),actor,nativeCombatPixel);
+  for(const member of units)combatFooting(member,battlePosition(member),actor,nativeCombatPixel);
   const enemyLabels=battle.reveal?null:enemyLabelLayouts();
   battle.enemies.forEach((e,i)=>{drawCombatActor(e);if(enemyLabels&&!enemyLabels[i].side)drawEnemyLabel(e,i,enemyLabels[i]);});
   for(const s of nativeStories){const g=nativeCanvas(0);if(s.api===window.IlniusFountain&&battle.blink){const enemy=battle.blink.attacker,v=battlePosition(enemy),index=battle.enemies.indexOf(enemy);g.translate(v.x-(275+index*80),v.y-180);}s.api.drawSupport?.(g,clock);}
@@ -492,7 +483,10 @@ function drawBattle() {
     )
       box(v.x - 49, 283, 99, 24, "#633b42");
     text(v.x - 43, 286, NAMES[u.id]);
-    const status=battle.script?.partyStatus?.(u);text(v.x - 43,308,status?status.replace("IN THE CLOUD","IN CLOUD").slice(0,9):hp[u.id]+"/"+STATS[u.id].hp,UI.value);
+    const status=battle.script?.partyStatus?.(u);
+    const down=!status && hp[u.id]===0;
+    const readout=status?status.replace("IN THE CLOUD","IN CLOUD").slice(0,9):down?'DOWN':hp[u.id]+"/"+STATS[u.id].hp;
+    text(v.x - 43,308,readout,down?'#ea9e88':UI.value,'#120d17');
     if(!status)drawCombatHPBar(v.x,329,86,hp[u.id],STATS[u.id].hp,true);
   });
   drawChurchSupport();
@@ -524,14 +518,24 @@ function drawBattle() {
       text(x+8,y+2,label,enabled?UI.label:UI.muted);if(match)text(x+8+label.length*11,y+2,match[2],enabled?UI.value:UI.muted);
     });
     if(scripted)linesAt(32,UI.panelY+32,wrap(scripted.description,52).slice(0,3),20,UI.text);
+    else if (actor && rows[c.index]) {
+      const hint = NativeCombatUI.commandHint(rows[c.index][0],actor);
+      box(20,426,600,1,'#594334');
+      text(26,430,hint,UI.value);
+    }
     text(20,450,'A Select   SELECT Details   START Pause',UI.muted);
   } else {
     const target =
       c?.mode === "ally"
         ? NAMES[battle.ally]
         : battle.enemies[battle.target]?.name;
-    text(20,UI.panelY+6,'TARGET',UI.label);text(108,UI.panelY+6,target,UI.value);
-    linesAt(20,UI.panelY+32,wrap(lastLog).slice(0,2),20,UI.text);
+    text(20,UI.panelY+6,'TARGET',UI.label);text(108,UI.panelY+6,uiTitle(target,46),UI.value);
+    box(20,UI.panelY+26,600,1,UI.border);
+    if (actor && c?.action && !scripted) {
+      text(20,UI.panelY+32,NativeCombatUI.commandHint(c.action,actor),UI.text);
+      const info=NativeCombatUI.targetHint(c);
+      if (info) text(20,UI.panelY+55,info,UI.value);
+    } else linesAt(20,UI.panelY+32,wrap(lastLog).slice(0,2),20,UI.text);
     text(20,450,'D-pad Choose   A Confirm   B Cancel',UI.muted);
   }
 }
@@ -643,7 +647,7 @@ function drawOverlay() {
       rows = NativeCombatUI.inspectionRows();
     else
       rows = [
-        "Hell's Vengeance / Miyoo v76",
+        "Hell's Vengeance / Miyoo v77",
         "D-pad: move / navigate",
         "A: confirm / interact",
         "B: back / cancel. Hold B + D-pad: run",
@@ -771,7 +775,14 @@ function drawChapterNPC(u){
  if(NativeArtParity.world(u))return;
  if(window.TathlumHunt?.drawPatrol(nativeCanvas(),u))return;
  const guest=NATIVE_ART.npcWalking?.[u.id];if(guest){const cell=guest.nativeWalkingCell,facing=Math.max(0,['up','down','left','right'].indexOf(u.dir||'down')),frame=u.step?guest.cycle[Math.floor((u.anim||0)*10)%4]:0;Native.blit(guest.nativeWalkingAtlas,Math.round(u.x-cell/2),Math.round(u.y+40-cell),(facing*4+frame)*cell,0,cell,cell,Math.round((u.opacity??1)*255));return;}
- if(CORE.includes(u.id)){if(u.pose==='prone'||u.hp===0){Native.blit('party-prone-world',Math.round(u.x-59.5),Math.round(u.y+8),CORE.indexOf(u.id)*64,0,64,64,Math.round((u.opacity??(u.pose==='prone'?1:.65))*255));return;}sprite(u.id,u.x,u.y+40,u.dir||'down',null,null,u.opacity??1);return;}
+ if(CORE.includes(u.id)){
+  if(u.pose==='prone'||u.hp===0){
+   const col=u.id==='freya'&&window.EgorianExecution?.freyaCombat()?CORE.length:CORE.indexOf(u.id);
+   Native.blit('party-prone-world',Math.round(u.x-59),Math.round(u.y+8),col*64,0,64,64,Math.round((u.opacity??(u.pose==='prone'?1:.65))*255));
+   return;
+  }
+  sprite(u.id,u.x,u.y+40,u.dir||'down',null,null,u.opacity??1);return;
+ }
  if(u.id==='lencia'&&u.escapeTilt!==undefined){const col=Math.max(0,Math.min(14,Math.round(u.escapeTilt/.24*14)));Native.blit('chapter-10-escape',Math.round(u.x-64),Math.round(u.y+40-128),col*128,0,128,128,Math.round((u.opacity??1)*255));return;}
  if(u.id==='mounted_freya'){const start=PoliticalMovement.nativeStage().mountedStart,f=start?Math.min(2,Math.floor((performance.now()-start)/650)):0;Native.blit('chapter-6-mounted',Math.round(u.x-128),Math.round(u.y+40-128),f*256,0,256,128);return;}
  if(u.id==='razelago'&&scene!=='ash_house'){drawChapterNPC({...u,id:'razelago_revealed'});return;}
@@ -786,7 +797,11 @@ function drawChapterNPC(u){
   Native.blit(m.atlas,Math.round(u.x-size/2+(prone?m.proneShiftX||0:0)),Math.round(u.y+40-(prone?size/2:size)),frame*size,row*size,size,size,Math.round((u.opacity??1)*255));return;
  }
  if(m.tiltAtlas&&(u.tilt!==undefined||u.wounded)){const col=u.wounded?0:1+Math.max(0,Math.min(10,Math.round(u.tilt/.07)));Native.blit(m.tiltAtlas,Math.round(u.x-64),Math.round(u.y+40-128),col*128,0,128,128,Math.round((u.opacity??1)*255));return;}
- if((u.pose==='prone'||u.hp===0)&&m.proneRow!==undefined){const size=m.proneCell||m.cell||64;Native.blit(m.proneAtlas||m.atlas,Math.round(u.x-size/2),Math.round(u.y+40-(m.proneAtFeet?size-1-(m.proneInset||0):size/2)),0,m.proneRow*size,size,size,Math.round((u.opacity??1)*255));return;}
+ if((u.pose==='prone'||u.hp===0)&&m.proneRow!==undefined){
+  const size=m.proneCell||m.cell||64,col=m.proneMirror&&u.x>320?1:0;
+  const left=u.x-size/2+(m.proneShiftX||0),top=u.y+40-(m.proneAtFeet?size-1-(m.proneInset||0):size/2);
+  Native.blit(m.proneAtlas||m.atlas,Math.round(left),Math.round(top),col*size,m.proneRow*size,size,size,Math.round((u.opacity??1)*255));return;
+ }
  const f=reduce.matches?0:m.cycle[Math.floor(clock/.52)%m.cycle.length]||0;
  const size=m.cell||64;Native.blit(m.atlas,Math.round(u.x-size/2),Math.round(u.y+40-size),f*size,m.row*size,size,size,Math.round((u.opacity??1)*255));
  if(u.delivering)Native.blit('chapter-2-world',Math.round(u.x-51),Math.round(u.y+8),192,192,64,64);
