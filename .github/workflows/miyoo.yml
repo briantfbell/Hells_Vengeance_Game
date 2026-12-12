@@ -90,6 +90,7 @@ jobs:
           set -o pipefail
           sh check-recovery.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
           grep -F 'PASS SDL cue recovery, retry suppression and restart' build/arm.log
+          grep -F 'PASS SDL battle return, loop wrap, cache size, destination change and restart' build/arm.log
           grep -F 'PASS dialogue reload restores combat and advances initiative' build/arm.log
           grep -F 'PASS manual recovery from main menu retains the abandoned battle backup' build/arm.log
           grep -F 'PASS SDL splash survives spaced and simultaneous confirmations' build/arm.log

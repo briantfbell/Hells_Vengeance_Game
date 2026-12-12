@@ -18,7 +18,7 @@ exports.generate = function (root, dest, out) {
   fs.writeFileSync(path.join(out, "score-plans.json"), JSON.stringify(plans, null, 2));
   const all = [...opening, ...names];
   fs.writeFileSync(path.join(out, "music-manifest.h"),
-    "enum { MUSIC_COUNT=" + all.length + " };\n" +
+    "enum { MUSIC_COUNT=" + all.length + ", RECORDED_MUSIC_COUNT=" + opening.length + " };\n" +
     "static const char *music_names[]={" + all.map(JSON.stringify).join(",") + "};\n");
   return names;
 };

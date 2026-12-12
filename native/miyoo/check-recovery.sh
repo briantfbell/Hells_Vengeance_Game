@@ -20,6 +20,13 @@ run_arm() {
  -o "$scratch/audio/probe"
 (cd "$scratch/audio" && run_arm ./probe)
 
+# This probe includes the mixer to check exact callback sample positions.
+"$compiler" --sysroot="$sysroot" -O2 -mcpu=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard \
+ -D_GNU_SOURCE -std=c99 -Wall -Wextra -Werror -I"$sysroot/usr/include" \
+ "$base/tests/audio-continuity.c" -L"$sysroot/usr/lib" -lSDL -lm \
+ -o "$scratch/audio/continuity"
+(cd "$stage" && run_arm "$scratch/audio/continuity")
+
 # The test driver changes, the playable binary and all shipped data stay identical.
 for file in "$stage"/*; do
  case "${file##*/}" in saves|checks.js) continue;; esac

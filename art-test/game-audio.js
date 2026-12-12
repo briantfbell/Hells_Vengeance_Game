@@ -472,7 +472,7 @@
  window.GameAudio=(()=>{
  const key='hells-bubbies-audio-v1',settings={version:2,music:null,effects:null,muted:false};
  let context=null,effectsGain,mode='',variant=0,lastBattle=null,lastEffect='',failedCue='';
- let current=null,outgoing=null,started=0;
+ let current=null,outgoing=null,started=0,field=null;
  const cache=new Map(),sounds=new Map();
  try{
   const saved=JSON.parse(localStorage.getItem(key)||'null');
@@ -561,25 +561,42 @@
   outgoing=current;
   if(outgoing)outgoing.from=outgoing.level;
   if(path){
+   field=null;
    const file=new Audio(path);
    current={cue,file,level:0,music:volume('music'),attempt:0};
    file.loop=true;
    file.volume=0;
    playFile(current);
   }else{
-   if(!cache.has(cue)){
+   // Keep the current field in the two-entry cache when fights rotate.
+   let audio=cache.get(cue);
+   if(audio)cache.delete(cue);
+   else{
     const plan=score(cue);
     if(cache.size===2)cache.delete(cache.keys().next().value);
-    cache.set(cue,buffer(synth(plan.notes,plan.periodSamples)));
+    audio=buffer(synth(plan.notes,plan.periodSamples));
    }
+   cache.set(cue,audio);
    const source=context.createBufferSource(),gain=context.createGain();
-   source.buffer=cache.get(cue);
+   source.buffer=audio;
    source.loop=true;
    gain.gain.value=0;
    source.connect(gain);
    gain.connect(context.destination);
-   current={cue,source,gain,level:0,music:volume('music')};
-   source.start();
+   // Resume the field after its outgoing 4096-sample fade. Only keep a
+   // cue and cursor so an interrupted battle cannot pin a decoded buffer.
+   let offset=0;
+   if(cue.startsWith('combat-')){
+    if(outgoing?.source&&!opening.includes(outgoing.cue)&&!outgoing.cue.startsWith('combat-')){
+     const elapsed=Math.round((context.currentTime-started)*rate);
+     field={cue:outgoing.cue,frame:(outgoing.offset+elapsed+4096)%outgoing.source.buffer.length};
+    }
+   }else{
+    if(field?.cue===cue)offset=field.frame;
+    field=null;
+   }
+   current={cue,source,gain,offset,level:0,music:volume('music')};
+   source.start(0,offset/rate);
   }
   started=context.currentTime;
  }

@@ -18,10 +18,10 @@ function browser(saved) {
       assert.equal(channels, 1);
       assert.equal(sampleRate, rate);
       const data = new Float32Array(length);
-      return { getChannelData:()=>data };
+      return { length, getChannelData:()=>data };
     }
     createBufferSource() {
-      const source = { connect(bus){ this.bus=bus; }, disconnect(){ this.disconnected=true; }, start(){}, stop(at){ this.stopped=true; this.stopAt=at; } };
+      const source = { connect(bus){ this.bus=bus; }, disconnect(){ this.disconnected=true; }, start(at,offset=0){ this.offset=offset; }, stop(at){ this.stopped=true; this.stopAt=at; } };
       sources.push(source);
       return source;
     }
@@ -268,4 +268,40 @@ test('battle music rotates by encounter and runs through each loop without resta
     advance(.25);
     assert.ok(voice.stopped);
   }
+});
+
+test('field music resumes past the fade after battle and forgets a different destination',()=>{
+  const {c,game,sources,unlock,advance,hide}=browser();
+  c.scene='ilnius_shrine';
+  unlock();
+  const {periodSamples}=score('sanctuary');
+  const field=sources[0].buffer;
+  let frame=0;
+  for(const duration of [periodSamples-1024,22050,periodSamples+5300]){
+    c.battle={kind:'ilnius_archons'};
+    advance(duration/rate);
+    assert.equal(sources.at(-1).offset,0,'battle starts on the downbeat');
+    advance(1);
+    hide(true);
+    hide(false);
+    advance(30);
+    c.scene='ilnius_inner_temple';
+    c.battle=null;
+    advance(.12);
+    frame=(frame+duration+4096)%periodSamples;
+    assert.equal(Math.round(sources.at(-1).offset*rate),frame);
+    assert.equal(sources.at(-1).buffer,field,'reuse the field buffer across rotating encounters');
+  }
+  c.battle={kind:'ilnius_paladin'};
+  advance(.4);
+  game.change('muted');
+  c.scene='barleybridge_approach';
+  c.battle=null;
+  advance(.3);
+  assert.equal(sources.at(-1).offset,0);
+  assert.equal(sources.at(-1).bus.gain.value,0);
+  game.change('muted');
+  c.scene='ilnius_shrine';
+  advance(.25);
+  assert.equal(sources.at(-1).offset,0,'discard the previous field cursor');
 });
