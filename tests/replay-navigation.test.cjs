@@ -130,6 +130,21 @@ test('Pezzack keeps El Guapo in front for the authored ambush even with J’Mal 
  assert.deepEqual([...actual],['jamal','guapo','jamal']);
 });
 
+test('the Pezzack pair can pause separately on their first step back toward the ship',()=>{
+ const w=campaign(),read=body=>vm.runInContext(body,w);
+ read("ready=true;introOpen=false;scene='western_star_pezzack';quest={chapter2:true,voyagePezzackDawn:true,voyagePezzackWon:true};lead='jamal'");
+ for(const hz of [30,60]){
+  read("seedParty(520,232,'down');beginWalkTap('up')");
+  for(let i=0;i<hz/2;i++){
+   read('update('+1/hz+')');
+   assert.equal(read('Math.abs(units[0].x-units[1].x)>=24'),true);
+  }
+  assert.equal(read("units.map(u=>u.id).join(',')"),'guapo,jamal');
+  assert.equal(read('units[0].x===520&&units[0].y===216&&units.every(u=>!u.step)'),true);
+  assert.equal(read('lead'),'jamal');
+ }
+});
+
 test('party hit and miss labels clear tall enemy intentions at each canvas scale',()=>{
  const world=campaign(),$=world.document.getElementById;
  const show=vm.runInContext("(i)=>{fx=[];flash(i<0?battle.enemies[0]:units[i],'MISS');return fx[0];}",world);

@@ -395,7 +395,8 @@ function seedParty(x, y, dir = "up") {
     const p = trail[Math.min(i * 2, trail.length - 1)];
     return { id, x: p[0], y: p[1], dir, anim: 0, step: null };
   });
-  fieldFormation = fixed ? null : walkingFormation(passable, point => point);
+  // Keep the Pezzack roster lock without making J'Mal retrace occupied tiles.
+  fieldFormation = walkingFormation(passable, point => point);
 }
 const inside = (x, y, r) =>
   x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;

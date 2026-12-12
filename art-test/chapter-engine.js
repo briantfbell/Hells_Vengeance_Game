@@ -230,7 +230,8 @@ function seedParty(x,y,dir='up'){
  const roster=partyRoster(),fixed=window.NextChapter?.rosterOverride?.();
  const front=soloParty()?'jamal':!fixed&&roster.includes(lead)?lead:roster[0];
  units=[front,...roster.filter(id=>id!==front)].map((id,i)=>{const c=trail[Math.min(i*2,trail.length-1)];return {id,x:c[0]*T+8,y:c[1]*T+8,dir,step:null,anim:0};});path=[];keys.clear();
- fieldFormation=fixed?null:walkingFormation((x,y,feet)=>passable(...cell(x,y),scene,feet),([a,b])=>[a*T+8,b*T+8]);
+ // The Pezzack pair has a fixed order but still needs room to turn.
+ fieldFormation=walkingFormation((x,y,feet)=>passable(...cell(x,y),scene,feet),([a,b])=>[a*T+8,b*T+8]);
 }
 function setScene(next,x,y,dir='up'){$('dice-panel').hidden=true;scene=next;if(PoliticalMovement.soloWatch()){x=168;y=280;dir='right';}if(soloScout()){x=136;y=280;dir='right';}seedParty(x,y,dir);buildFlicker();$('location-name').textContent=scenes[next].name;updateObjective();window.NextChapter.syncRoster();save();}
 const JOURNEYS={

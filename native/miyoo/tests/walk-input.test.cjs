@@ -165,6 +165,31 @@ test('one actor lookup per formation search still allows a new blocker to stop a
  assert.deepEqual([...stats],[1,1,true,true]);
 });
 
+test('J’Mal keeps clear of El Guapo when they turn back after the Pezzack ambush',async()=>{
+ const a=createSession({primary:JSON.stringify(require('./fixtures/checkpoint-v2.json'))});
+ a.evaluate('resume()');
+ await a.run("chapterInteract('nextChapter')");
+ for(const button of [7,3,4,5])tap(a,button);
+ assert.equal(a.evaluate('lead'),'jamal');
+ for(const id of ['voyage','voyageSellInstruments','voyageDisguiseBlade','voyageRest','voyagePezzackAmbush']){
+  await a.run("chapterInteract('"+id+"')");
+ }
+ await a.run("chapterFight('western_star_pezzack_ambush')");
+ const save=a.files().primary;
+ assert.deepEqual(pose(a),[520,232]);
+ assert.equal(a.evaluate("units.map(u=>u.id).join(',')"),'guapo,jamal');
+ assert.equal(a.evaluate("NativePlayerMenu.leadAllowed('jamal')"),false);
+ for(const y of [216,200]){
+  tap(a,0);walk(a);
+  assert.deepEqual(pose(a),[520,y]);
+  assert.equal(a.evaluate('Math.abs(units[0].x-units[1].x)>=24&&units.every(u=>!u.step&&passable(u.x,u.y))'),true);
+ }
+ assert.equal(a.evaluate('nearPoint().id'),'voyageLeavePezzack');
+ assert.equal(a.files().primary,save);
+ await a.run("chapterInteract('voyageLeavePezzack')");
+ assert.equal(a.evaluate("units.length===5&&lead==='jamal'&&units[0].id===lead"),true);
+});
+
 test('six companions leave faces visible on the church, market and Belde approaches',async()=>{
  for(const [checkpoint,events,point,leader] of [
   ['6-v8',['churchArcRoad','missingRemains','followChurchTracks','breachChurch','entryFight','hallRoad'],'hallFight',[328,264]],
