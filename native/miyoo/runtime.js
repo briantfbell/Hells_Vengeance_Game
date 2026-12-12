@@ -1070,7 +1070,7 @@ function commands() {
 }
 function combatKey(b) {
   if (battle.reveal) {
-    if(b<4){const pages=Math.ceil(battle.order.length/9);battle.revealPage=((battle.revealPage||0)+(b===0||b===2?-1:1)+pages)%pages;return;}
+    if(b<4){const pages=Math.ceil(battle.order.length/NativeCombatUI.initiativeRows);battle.revealPage=((battle.revealPage||0)+(b===0||b===2?-1:1)+pages)%pages;return;}
     if (b === 4) startInitiative();
     return;
   }

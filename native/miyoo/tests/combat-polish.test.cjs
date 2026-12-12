@@ -86,7 +86,7 @@ test('initiative highlights the eligible actor without advancing the rolled orde
   assert.ok(rows.some(r=>r[1]===92&&r[2]==='SKIPS R1'));
   assert.ok(rows.some(r=>r[1]===92&&/PARALYZED/.test(r[2])));
   assert.ok(marked&&marked[1]>92);
-  assert.equal(marked[1],92+38*a.evaluate('initiativeOpening().first'));
+  assert.equal(marked[1],92+35*a.evaluate('initiativeOpening().first'));
   assert.equal(a.evaluate('JSON.stringify([battle.order,battle.turn,hp])'),before);
   a.evaluate("battle.paralyzed=null;hp.jamal=0;");
   const down=frame(a);
@@ -97,6 +97,48 @@ test('initiative highlights the eligible actor without advancing the rolled orde
   a.evaluate("battle.kind='barrow_malix';");
   assert.ok(!frame(a).some(r=>r[2]==='FIRST'));
   assert.equal(a.evaluate('errors.length'),0);
+});
+
+test('the ten church rolls fit at full size and the order stays fixed while the dice settle',async()=>{
+  const a=await church();
+  a.evaluate("battle.reveal=true;battle.revealStartedAt=clock;reduce.matches=false");
+  const before=a.evaluate('JSON.stringify([battle.order,battle.turn,hp])');
+  const order=JSON.parse(before)[0];
+  assert.equal(order.length,10);
+  const rolling=frame(a);
+  assert.equal(rolling.filter(r=>r[2]==='Rolling...').length,10);
+  assert.ok(!rolling.some(r=>r[2]==='FIRST'));
+  a.evaluate('combatKey(1);reduce.matches=true');
+  assert.equal(a.evaluate('battle.revealPage'),0);
+  const still=frame(a);
+  assert.ok(!still.some(r=>r[2].includes('D-pad: page')));
+  const rolls=still.filter(r=>r[2].startsWith('D20 '));
+  assert.equal(rolls.length,10);
+  const dice=a.drawing().filter(r=>r.op==='blit'&&r.args[0]==='dice');
+  assert.equal(dice.length,10);
+  for(const [i,r] of rolls.entries()){
+    const e=order[i];
+    assert.equal(r[2].replace(/ +/g,' '),'D20 '+e.die+' + '+e.modifier+' = '+e.total);
+    assert.deepEqual(dice[i].args.slice(-2),[32,32]);
+    assert.equal(dice[i].args[2],r[1]-7);
+    const label=still.find(row=>row[1]===r[1]&&row[0]===126);
+    assert.ok(label[0]+label[2].length*11<r[0]);
+    assert.ok(r[0]+r[2].length*11<522);
+    assert.ok(r[1]+25<443);
+  }
+  a.evaluate('reduce.matches=false;clock+=2');
+  assert.deepEqual(frame(a).filter(r=>r[2].startsWith('D20 ')),rolls);
+  assert.equal(a.evaluate('JSON.stringify([battle.order,battle.turn,hp])'),before);
+});
+
+test('short initiative lineups leave the combat sprites above the panel',async()=>{
+  const a=await church();
+  for(const n of [3,2]){
+    a.evaluate('battle.reveal=true;reduce.matches=true;battle.order=battle.order.slice(0,'+n+')');
+    const rows=frame(a);
+    assert.ok(rows.find(r=>r[2]==='INITIATIVE - BATTLE ORDER')[1]>282);
+    assert.equal(rows.filter(r=>r[2].startsWith('D20 ')).length,n);
+  }
 });
 
 test('impact facets peak on contact and never fire for a miss or reduced motion',async()=>{

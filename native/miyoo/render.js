@@ -373,47 +373,70 @@ function currentRoll() {
     : null;
 }
 function drawRoll(){return drawNativeRoll();}
+// The small gold shield and the split red pennant distinguish sides even
+// when the two row tints are difficult to distinguish.
+function initiativeBadge(x,y,party) {
+  if (party) {
+    box(x,y,16,11,'#bb8543');
+    box(x+2,y+11,12,3,'#bb8543');
+    box(x+5,y+14,6,2,'#bb8543');
+    box(x+2,y+2,12,8,'#654128');
+    box(x+4,y+10,8,2,'#654128');
+    box(x+2,y,12,2,'#fee4a1');
+    box(x+7,y+3,2,10,'#f2c269');
+    box(x+4,y+5,8,2,'#f2c269');
+  } else {
+    box(x+1,y,14,2,'#e09a7d');
+    box(x+2,y+2,12,9,'#ad4742');
+    box(x+2,y+2,2,8,'#d86350');
+    box(x+2,y+10,4,4,'#d86350');
+    box(x+10,y+10,4,4,'#d86350');
+    box(x+2,y+14,2,2,'#d86350');
+    box(x+12,y+14,2,2,'#d86350');
+    box(x+5,y+5,6,2,'#ffe4b6');
+    box(x+7,y+4,2,4,'#ffe4b6');
+  }
+}
 function drawInitiative() {
-  panel(12, 45, 616, 423);
-  text(25, 54, "INITIATIVE - BATTLE ORDER");
+  const count=battle.order.length, limit=NativeCombatUI.initiativeRows;
+  const page=battle.revealPage||0, start=page*limit;
+  // Short duels can leave the fighters visible above the order. The
+  // largest campaign lineups fit ten dice at full size with a 35px pitch.
+  const compact=count<=3;
+  const top=compact ? 285 : 45, pitch=count>=limit || compact ? 35 : 38;
+  panel(12, top, 616, 468-top);
+  text(25, top+9, "INITIATIVE - BATTLE ORDER");
+  initiativeBadge(414,top+9,true);
+  text(440,top+9,'Party');
+  initiativeBadge(525,top+9,false);
+  text(551,top+9,'Foe','#efac99');
+  box(24,top+31,592,1,'#73503c');
   const age = clock - battle.revealStartedAt, {first,status} = initiativeOpening();
-  battle.order.forEach((entry, i) => {
-    const page=battle.revealPage||0;if(Math.floor(i/9)!==page)return;const visibleIndex=i-page*9;
-    const settled = reduce.matches || age >= 0.5 + i * 0.085,
-      slide = settled
-        ? 0
-        : Math.round((1 - clamp((age - i * 0.085) / 0.5, 0, 1)) * 20),
-      y = 85 + visibleIndex * 38,
-      x = 27 + slide;
-    if (settled && i === first) {
-      box(23, y - 1, 594, 35, '#51323c');
-      box(20, y - 1, 4, 35, '#f0c27b');
-      text(544, y + 7, 'FIRST', '#ffdb91');
+  for(let i=start;i<Math.min(count,start+limit);i++){
+    const entry=battle.order[i], party=entry.side==='party';
+    const settled = reduce.matches || age >= 0.5 + i * 0.085;
+    const slide = settled ? 0 : Math.round((1 - clamp((age - i * 0.085) / 0.5, 0, 1)) * 10);
+    const y=top+40+(i-start)*pitch;
+    const active=settled && i===first;
+    box(23,y-1,594,33,active?'#51323c':party?'#231e2b':'#2c1923');
+    if (active) {
+      box(20, y-1, 4, 33, '#f0c27b');
+      text(544, y+7, 'FIRST', '#ffdb91');
     }
-    text(x, y + 7, i + 1 + ".");
-    drawDie(
-      20,
-      settled ? entry.die : 1 + ((Math.floor(age * 29) + i * 3) % 20),
-      x + 35,
-      y,
-      true,
-      settled ? 0 : Math.sin(age * 24 + i) * 2,
-    );
-    const actor = Initiative.actor(entry, units, battle.enemies);
-    const label = NativeCombatUI.initiativeName(entry, actor, status[i] === 'down');
-    const skip = status[i] === 'paralyzed';
-    text(x + 77, y + 7, skip ? label + ' (PARALYZED)' : label, status[i] ? '#ef9a87' : UI.label);
-    if (skip) text(522, y + 7, 'SKIPS R1', '#ef9a87');
-    if (status[i] === 'acted') text(544, y + 7, 'ACTED', '#ef9a87');
-    text(
-      333,
-      y + 7,
-      settled
-        ? "D20 " + entry.die + " + " + entry.modifier + " = " + entry.total
-        : "Rolling...",UI.value,
-    );
-  });
-  text(25,443,"A: Begin battle   SELECT: details"+(battle.order.length>9?"   D-pad: page "+((battle.revealPage||0)+1):""),UI.muted);
+    text(26,y+7,String(i+1).padStart(2)+'.',active?UI.label:'#c1b2ae');
+    drawDie(20,settled?entry.die:1+((Math.floor(age*29)+i*3)%20),
+      61,y,true,settled?0:Math.sin(age*24+i)*2);
+    initiativeBadge(100+slide,y+8,party);
+    const actor=Initiative.actor(entry,units,battle.enemies);
+    const label=NativeCombatUI.initiativeName(entry,actor,status[i]==='down');
+    const skip=status[i]==='paralyzed';
+    text(126+slide,y+7,skip?label+' (PARALYZED)':label,status[i]?'#ef9a87':party?UI.label:'#ffbaa4');
+    if (skip) text(522, y+7, 'SKIPS R1', '#ef9a87');
+    if (status[i]==='acted') text(544,y+7,'ACTED','#ef9a87');
+    const formula=settled ? 'D20 '+String(entry.die).padStart(2)+' + '+entry.modifier+' = '+String(entry.total).padStart(2) : 'Rolling...';
+    text(342,y+7,formula,UI.value);
+  }
+  text(25,443,"A: Begin battle   SELECT: details"+(count>limit?"   D-pad: page "+(page+1):""),UI.muted);
 }
 // Three-pixel bars fit beneath the existing badges; low HP also has a shape cue.
 function drawCombatHPBar(center,y,width,current,maximum,party=false,resolve=false){

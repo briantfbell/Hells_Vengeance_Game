@@ -184,5 +184,5 @@ window.NativeCombatUI = (() => {
     }
   }
 
-  return Object.freeze({ available, filterCommands, normalize, navigate, key, detailsRows, inspectionRows, commandLabel, initiativeName, commandHint, targetHint, record, reset, historyRows, isArcher, arrow, actorFrame, drawCues });
+  return Object.freeze({ initiativeRows:10, available, filterCommands, normalize, navigate, key, detailsRows, inspectionRows, commandLabel, initiativeName, commandHint, targetHint, record, reset, historyRows, isArcher, arrow, actorFrame, drawCues });
 })();
