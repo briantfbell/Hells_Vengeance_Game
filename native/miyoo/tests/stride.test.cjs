@@ -3,7 +3,8 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {createSession}=require('../test-node.cjs');
 const source=fs.readFileSync(path.resolve(__dirname,'../../../art-test/chapter-engine.js'),'utf8');
-const desktop=vm.runInNewContext('('+source.slice(source.indexOf('function advance('),source.indexOf('function walkTo('))+')');
+const stride='('+source.slice(source.indexOf('function advance('),source.indexOf('function walkTo('))+')';
+const desktop=vm.runInNewContext(stride,{scene:'street'});
 const native=createSession().evaluate('advance');
 const steps=[[0,-1],[1,0],[1,0],[0,1],[0,1],[-1,0],[-1,0],[0,-1]];
 
@@ -52,5 +53,21 @@ test('all six walking rows select the correct atlas leg on each facing',()=>{
    }
    native(u,1/16,8);
   }
+ }
+});
+
+test('desktop snow records the planted foot only once at a tile boundary',()=>{
+ for(const scene of ['street','frost_giant_yard','molthune_remorhaz_slope']){
+  const prints=[],advance=vm.runInNewContext(stride,{scene,snowStep:s=>prints.push([s.tx,s.ty,s.foot])});
+  const u={x:328,y:248,anim:0};
+  for(const [dx,dy] of steps.slice(0,2)){
+   const count=prints.length;
+   u.step={sx:u.x,sy:u.y,tx:u.x+dx*16,ty:u.y+dy*16,p:0};
+   assert.equal(advance(u,1/16,8),false);
+   assert.equal(prints.length,count);
+   assert.equal(advance(u,1/16,8),true);
+   assert.equal(advance(u,1/16,8),false);
+  }
+  assert.deepEqual(prints,scene==='street'?[]:[[328,232,0],[344,232,1]]);
  }
 });

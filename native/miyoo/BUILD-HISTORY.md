@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 86 • Fire on the South Road
+
+* See four fireballs fall on the roadblock, then watch the Knights ride through Jason’s wall. The heroes stay in view through the closing gate, barn collapse, bridge escape and other large effects.
+* Follow the conversation as the company turns toward each speaker. Watch Jason cast Dismissal and Invisibility Purge, then return to his equipped stance.
+* The wounded deputies, Jonas, Jalila, Sethic, the ovinnik and Bolgart each have poses that fit the outcome of the encounter.
+* Listen for falling glass, timber and fire at the church. Follow the party’s tracks through the snow on the way north.
+* Existing checkpoints and the closing chapters are unchanged.
+
 ## Build 85 • The turn in the trail
 
 * Open the map with SELECT. If a single objective points into a wall, the compass gives a starting direction and, when needed, the very next turn. The gold diamond still shows the goal.

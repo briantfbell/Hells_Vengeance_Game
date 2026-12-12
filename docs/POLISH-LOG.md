@@ -251,3 +251,19 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 3. Compare the described falling ash with the gate and ledge in motion. Look at the frost giant settlement and snowy slope. Keep effects subtle at 640×480 and preserve the still image under reduced motion.
 4. Review surviving opponents and scripted casting against the story. Check speaker identity as conversations turn between different people. Listen to the silent church breaches with new effects in context.
 5. Hardware checks still needed include the physical controls, display, frame pacing, amplifier, SD timing, battery, suspend and shutdown. All checks so far use test profiles and leave the installed game, saves, Onion settings, theme and startup alone.
+
+## 12 December 2026 • v86
+
+### Scenes and sound
+
+* `963c6c8` keeps Visperthul and the party in sight through the [closing gate](arego-v86/README.md). `9068bfc` restores [six more scenes](scenery-v86/README.md), including the Pezzack escape. The same 608 drawing calls run in a different order. `396d116` shows [four falling fireballs](road-v86/README.md) and Jason’s wall on the South Road. The seeded combat, saves and camp matched.
+* `75dbf94` makes the company [turn to the speaker](cast-v86/README.md). Checked 1,396 conversation events. `3040e26` gives [nine defeated opponents](survivors-v86/README.md) poses suited to the story. `f5a20b9` stages [two of Jason’s spells](casting-v86/README.md) and restores his equipped stance afterward.
+* `e2d2df2` gives five [church moments](church-sound-v86/README.md) distinct sounds for glass, wood and fire. `61da729` adds [footprints and flurries](snow-v86/README.md) in the north. The full suite caught a missing scene in the isolated stride test. It now also checks the exact moment of each new footprint.
+
+### Verification and priorities
+
+1. [v84](../native/miyoo/audits/ui-v84.md) passed public verification. The first v85 run stopped at the strict C compiler check. `d6fe259` clarified the mixer’s indentation without changing logic and passed compilation and the audio probes. Verify both pending ARM builds, their upgrades and their public downloads.
+2. v86 passed 326 desktop tests, 534 native tests, 759 frame checks, 583 declared asset checks, 3,789 controller checks, 10 chapter ranges and 10,267 battle label associations. Checked 1,775 map cases and 12,606 Edge HUD cases. The Windows SDL campaign reached the party boat, closing cards, Continue and Exit. Of 649 scene captures, 590 matched v85 pixel for pixel and both checkpoints matched byte for byte.
+3. Prioritize the St. Ilnius input case. Under SDL, a direction and A in one poll can spend J’Mal’s Phase before its selection appears. Check other one-press actions and distinguish the two spiders at Whisperwood.
+4. Review the fallen Sword Knights and Fort Arego guards, check J’Mal’s moving silhouette against his shadow, and compare icy and sea encounters with the original quiet infernal backdrop. Listen to the revised second march during active combat and measure its browser load time.
+5. The original campaign ending and save format remain intact. A physical Miyoo is still needed to verify controls, speaker balance, frame pacing, SD latency, battery, suspend and shutdown. All local and emulated play uses disposable profiles.
