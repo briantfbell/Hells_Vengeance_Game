@@ -463,6 +463,23 @@ test('Pause keeps Cancel selected on held directions and returns to the reviewed
  assert.ok(w.Handheld.isOpen());
 });
 
+test('desktop save labels distinguish successive visits to the same room using the saved quest',()=>{
+ const {w}=desktopMenu(); // A late campaign is already active.
+ const ids=['egorian-night-out','egorian-summons','egorian-draymus-out','egorian-excruciation-start'];
+ const byId=id=>w.replayCheckpoint(w.replaySections().find(r=>r.id===id));
+ const slots=ids.map(id=>JSON.stringify(byId(id)));
+ w.localStorage.getItem=k=>slots[Number(k.slice(-1))-1]??null;
+ for(let i=0;i<4;i++){
+  const slot=w.SaveFiles.slotInfo(i+1);
+  assert.equal(slot.label,'Slot '+(i+1)+' · Ch. '+(18+i)+' · Thorntown · Falco Residence');
+  assert.equal(w.slotSummary(slot.data)[0],'Ch. '+(18+i)+' · The Egorian proceedings');
+ }
+ assert.equal(w.slotSummary(byId('kantaria-deed'))[0],'Ch. 16 · Kantaria Council');
+ assert.equal(w.savedChapter(byId('kantaria-mayor').quest),15,'the council visit has not yet been recorded');
+ assert.equal(w.savedChapter(byId('mission').quest),1);
+ assert.equal(w.savedChapter(byId('barleybridge-plan').quest),66);
+});
+
 test('title confirmations ignore held directions and return to the reviewed action',()=>{
  const {w,doc,$}=desktopMenu(),run=code=>vm.runInContext(code,w);
  const data=w.replayCheckpoint(w.replaySections()[1]);
@@ -477,7 +494,10 @@ test('title confirmations ignore held directions and return to the reviewed acti
  const tap=label=>boxes.children.find(b=>b.textContent===label).click();
  const key=(key,repeat=false)=>run('TitleScreen.key({key:'+JSON.stringify(key)+',repeat:'+repeat+',preventDefault(){}})');
  run('TitleScreen.show(true)');
- tap('Load game');tap('Slot 4');
+ assert.equal(boxes.children[0].textContent,'Continue · Ch. 1');
+ tap('Load game');
+ assert.equal(boxes.children[0].textContent,'Latest checkpoint · Ch. 1');
+ tap('Slot 4');
  key('ArrowDown',true);assert.equal(doc.activeElement.textContent,'Cancel');
  key('ArrowDown');assert.equal(doc.activeElement.textContent,'Load game');
  key('Escape');assert.equal(doc.activeElement.textContent,'Slot 4');

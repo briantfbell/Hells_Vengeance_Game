@@ -558,7 +558,8 @@ window.SaveFiles=(()=>{
   try{raw=localStorage.getItem(cfg.key+'-slot-'+n);}catch{}
   if(raw!=null)try{data=decode(raw);}catch{}
   const status=raw===undefined?'Storage unavailable':raw===null?'Empty':data?cfg.scenes[data.scene].name:'Unreadable';
-  return {n,raw,data,label:'Slot '+n+' · '+status};
+  const chapter=data?'Ch. '+savedChapter(data.quest)+' · ':'';
+  return {n,raw,data,label:'Slot '+n+' · '+chapter+status};
  }
  function readSlot(n){return slotInfo(n).data;}
  function reviewedSlot(n,review){
@@ -683,9 +684,36 @@ window.SaveFiles=(()=>{
  return {install,validate,decode,encode,preview,confirm,restore,checkpoint,latest,hasBackup,activate,saveSlot,readSlot,slotInfo,loadSlot,exportSave};
 })();
 
+// The same room can recur across chapters with exactly the same lead and HP.
+// Use the earned chapter starts used by the handheld, never the active quest.
+function savedChapter(q){
+ const starts=[
+  'kantariaMayorMet', 'roadScouted', 'egorianBridgeMet',
+  'egorianNightStarted', 'egorianTrialStarted', 'egorianDraymusStarted',
+  'egorianExcruciationStarted', 'egorianInquiryVisited', 'senaraPartyStarted',
+  'senaraSewersEntered', 'senaraCitadelVisited', 'whisperwoodCampReached',
+  'whisperwoodGladeReached', 'senaraWagonReached', 'senaraGuildRevisited',
+  'aregoApproachReached', 'aregoDungeonEntered', 'aregoFexArrived',
+  'aregoReeseContract', 'aregoCorrineArrived', 'egorianJasonBack',
+  'egorianVisionSeen', 'remesianaFlorioMet', 'hinjiReached',
+  'westcrownReached', 'efisioApartmentReached', 'egorianStingReached',
+  'egorianFeudReached', 'sethicFarmReached', 'sethicRecordsReached',
+  'nicoloLaneReached', 'paleBallReached', 'beldeReached',
+  'hinjiTavernReached', 'corentynReached', 'rachikanReached',
+  'pezzackReached', 'bellflowerReached', 'bellflowerBarnReached',
+  'sethicMansionReached', 'vyreWishReached', 'barrowRoadReached',
+  'covenantReached', 'menadorBriefed', 'tathlumOrdersReached',
+  'darkrainReached', 'skadiYardReached', 'molthuneReached',
+  'nidalOperationSought', 'ilniusForestReached', 'barleybridgeReached',
+ ];
+ for(let i=starts.length-1;i>=0;i--)if(q[starts[i]])return 16+i;
+ for(let n=15;n>=2;n--)if(q['chapter'+n]||q['chapter'+n+'Complete'])return n;
+ return 1;
+}
+
 function slotSummary(data){
  if(!data)return ['This save cannot be read.'];
- const id=data.lead;
- return [storySectionLabel(data.quest,data.scene),scenes[data.scene].name,
+ const id=data.lead,chapter=savedChapter(data.quest),section=storySectionLabel(data.quest,data.scene);
+ return [chapter>=16?'Ch. '+chapter+' · '+section:section,scenes[data.scene].name,
   NAMES[id]+' · Lv '+data.progression.levels[id]+' · '+data.hp[id]+' HP · Potions '+data.potions+'/2'];
 }

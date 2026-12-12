@@ -49,12 +49,14 @@ const TitleScreen=(()=>{
   mode=view==='main'?'menu':view;panel().dataset.view=view;panel().classList.add('menu-open');$('title-push').hidden=true;$('title-menu').hidden=false;
   $('title-menu-heading').textContent={main:'Main menu',load:'Load game',settings:'Settings',controls:'Controls'}[view];
   $('title-detail').hidden=true;
+  const checkpoint=view==='main'||view==='load'?readSave():null;
+  const chapter=checkpoint?' · Ch. '+savedChapter(checkpoint.quest):'';
   if(view==='main')buttons([
-   ['Continue',()=>reset(true),!readSave()],['New game',newGame],
+   ['Continue'+chapter,()=>reset(true),!checkpoint],['New game',newGame],
    ['Load game',()=>paint('load')],['Settings',()=>paint('settings')]
   ]);
   if(view==='load')buttons([
-   ['Latest checkpoint',()=>reset(true),!readSave()],
+   ['Latest checkpoint'+chapter,()=>reset(true),!checkpoint],
    ...[1,2,3,4].map(n=>{
     const slot=SaveFiles.slotInfo(n);
     return [slot.label,()=>review('Load slot '+n+'?',

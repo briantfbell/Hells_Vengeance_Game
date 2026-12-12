@@ -74,6 +74,19 @@ test('slot objectives match full history while late slots skip earlier chapter r
  assert.deepEqual(a.files(),before);
 });
 
+test('desktop chapter numbers follow the handheld chapter starts and every legacy checkpoint',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../../../art-test/save-files.js'),'utf8');
+ const savedChapter=require('node:vm').runInNewContext(source+'\nsavedChapter',{window:{}});
+ const a=start();
+ for(const {chapter,started} of value(a,'nativeStories.map(({chapter,started})=>({chapter,started}))')){
+  assert.equal(savedChapter({[started]:true}),chapter,started);
+ }
+ for(const name of fs.readdirSync(path.join(__dirname,'fixtures')).filter(n=>/^checkpoint-.*\.json$/.test(n))){
+  a.context.savedQuest=JSON.parse(fixture(name)).quest;
+  assert.equal(savedChapter(a.context.savedQuest),a.evaluate('NativeStorageMenu.chapterInfo(savedQuest).chapter'),name);
+ }
+});
+
 test('source-derived slot previews distinguish equal-location campaigns and never mutate current story, stats, saves or RNG',()=>{
  const a=start(),before=a.evaluate('JSON.stringify({state:capture(),stats:STATS,epoch,notice,lastSave})'),files=a.files();a.evaluate('Math.random=()=>{throw Error("Preview consumed dice")}');const previews=[];
  for(const [chapter,version]of [[18,20],[19,21],[20,22],[21,23]]){const raw=fixture('checkpoint-chapter'+chapter+'-v'+version+'.json');a.context.slotPreviewRaw=raw;const meta=value(a,'NativeStorageMenu.preview(slotPreviewRaw)');previews.push(meta);assert.equal(meta.chapter,chapter);assert.ok(meta.title&&meta.objective&&meta.condition);assert.match(meta.objective,({18:/^EGORIAN ARRIVAL$/,19:/Jaquen/,20:/Zara Geitta/,21:/Draymus/})[chapter],'summary milestone belongs to the saved chapter');assert.doesNotMatch(meta.objective,/Corrine assigned/);for(const h of meta.health)assert.ok(Number.isInteger(h.hp)&&h.hp>=0&&h.hp<=h.max);}

@@ -317,6 +317,7 @@ function storySectionLabel(q,location){
  if(q.senaraGarrisonSeen||location==='senara_waterfront')return 'Senara and the Whisperwood';
  if(q.egorianBridgeMet||location==='egorian_bridge')return 'The Egorian proceedings';
  if(location.startsWith('south_road'))return 'The South Road';
+ if(q.kantariaMayorMet)return 'Kantaria Council';
  if(q.chapter15)return 'Chapter Fifteen · Valor’s Fastness';
  if(q.chapter14)return 'Chapter Fourteen · Stranglehold';
  if(q.chapter13)return 'Chapter Thirteen · Quiet Knives';

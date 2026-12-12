@@ -71,8 +71,12 @@
 #journey-continue{font-size:2.2cqw;padding:1.2cqw 5cqw;margin:0}
 
 /* Room for campaign names and both confirmation choices at 640 × 480. */
-#title-screen[data-view=load] #title-menu{left:5%;right:5%;top:42%;bottom:4%}
+#title-screen[data-view=load] #title-menu{left:2%;right:2%;top:42%;bottom:4%;padding-inline:1.5cqw}
 #title-screen[data-view=load] #title-options button{padding:.25cqw 2cqw}
+@media (pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:450px){
+ #title-screen[data-view=load] #title-menu{top:6%}
+ #title-screen[data-view=load] #title-options button{max-height:none;font-size:2.5cqw;line-height:1.08;text-wrap:balance}
+}
 #title-screen:is([data-view=slot-confirm],[data-view=new-confirm]) #title-menu{left:16%;right:16%;top:42%;bottom:4%}
 #title-screen:is([data-view=slot-confirm],[data-view=new-confirm]) #title-detail{text-align:center;font-size:2cqw;line-height:1.45}
 #pause-panel[data-view=slot-confirm] #pause-body{flex-direction:column;align-items:stretch;justify-content:center}
