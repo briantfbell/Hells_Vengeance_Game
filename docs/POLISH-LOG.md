@@ -357,3 +357,18 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. v91 passed 350 desktop and 573 native tests, 771 art frames, 594 assets, 3,789 controller checks, ten chapter ranges, 10,267 combat label checks, 1,775 guide cases, 2,304 inventory layouts and 12,606 browser HUD checks. Keyboard, gamepad and touch reached combat. Windows SDL reached the boat, Continue and Exit. Peak tracked assets were 10,557,920 bytes.
 3. Both saves and 640 of 649 captures matched v90. The nine differences were one cast, five quest diamonds, two council views and Lacall’s nameplate. Reserving room for the new fallen silhouette moves the label two pixels right while he is standing. It stays clear of his figure.
 4. Next, time the four late-game save previews, compare the Arego ambush effects to its narration, and look at the gray bands over J’Mal in the sanctuary. Check how to tell older saves apart in Falco’s residence. Preserve the party boat and keep physical D-pad, sound, SD, suspend and power checks open.
+
+## 12 December 2026 • v92
+
+### At the Inferno Gate
+
+* `149775a` skips earlier chapters when reading [a slot objective](save-preview-v92.md). With four Chapter 66 saves the journal reads fell from 220 to eight and warm median host time fell from 41.2 to 9.6 ms. Both versions validated 1,056 saves across 132 menu cycles. The 73 historical objectives matched full journal attribution.
+* `9ba127e` and `093a200` give the [Arego ambush](ambush-v92/README.md) a rolling cloud and two-stage lightning. The bolt follows both targets down, with a separate group impact. Only the new cloud and chain cue names changed in the 21,654-event trace. The native bank gained 41,766 bytes of PCM.
+* `43a963f` separates DOMINATED from Reese’s HP. [Six seconds of combat](ambush-v92/inferno.mp4) show the 180-frame sequence through the crossing. The status adjustment changed 101 of 194 captures, all confined to the readout row.
+* `21af96d` leaves [Riley’s blue handprint](sanctuary-v92/README.md) on J’Mal and stops his idle motion while he cannot act. Cimri’s portrait clears Freya’s blade. Only four of 78 paired Chapter 7 frames changed. The original initiative, dialogue and ritual outcome are intact.
+
+### Verification and priorities
+
+1. The [v90 ARM audit](../native/miyoo/audits/ui-v90.md) covers 1,205 captures and upgrades from 13 published packages. Verify and publish v91 and v92 separately when their ARM runs pass.
+2. v92 passed 351 desktop and 579 native tests, 771 art frames, 596 declared assets, 3,789 controller checks, ten ranges, 10,267 combat label checks, 1,775 guide cases, 2,304 inventory layouts and 12,606 browser HUD checks. Keyboard, gamepad and touch reached combat. Windows SDL reached the party boat, Continue and Exit. Both saves and 642 of 649 captures matched v91. Six Arego frames and one sanctuary frame changed. Peak tracked assets were 10,599,686 bytes. The physical display, buttons, speaker, SD, suspend and power behavior remain open.
+3. Next, distinguish four desktop campaigns at Falco Residence, smooth the click when Music wraps to Off, and replace Freya’s sliding walk in the dress outside the Egorian keep. Retest redirection by tapping a speaker’s face during a walk. Check the spell caption that lingers from a previous action at the Inferno Gate. Listen to Guapo’s Wish and watch the Gray Men at Nicolo’s rescue.

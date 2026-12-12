@@ -1,7 +1,7 @@
 name: Miyoo campaign
 on:
   push:
-    branches: [campaign-polish-v91]
+    branches: [campaign-polish-v92]
     paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
@@ -113,8 +113,8 @@ jobs:
         run: |
           set -o pipefail
           sh check-ui.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
-          node tests/check-harbor.cjs build/ui-checks-v91/startup-harbor.bmp
-          node tests/check-field-map.cjs build/ui-checks-v91/ui-street-guide.bmp
+          node tests/check-harbor.cjs build/ui-checks-v92/startup-harbor.bmp
+          node tests/check-field-map.cjs build/ui-checks-v92/ui-street-guide.bmp
           grep -F 'PASS ARM QuickJS releases function source and retains stack locations' build/arm.log
       - name: Check story staging
         run: |
@@ -133,19 +133,19 @@ jobs:
           set -o pipefail
           sh check-parity-ui.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
           grep -F 'PASS parity combat full HP preserves the turn, inventory and next roll' build/arm.log
-          test -s build/parity-ui-checks-v91/combat/parity-combat-full-hp-protected.bmp
-          test -s build/parity-ui-checks-v91/combat/parity-combat-healing-hover.bmp
-          test -s build/ui-checks-v91/ui-pause-controls.bmp
+          test -s build/parity-ui-checks-v92/combat/parity-combat-full-hp-protected.bmp
+          test -s build/parity-ui-checks-v92/combat/parity-combat-healing-hover.bmp
+          test -s build/ui-checks-v92/ui-pause-controls.bmp
           grep -F 'PASS parity queued A taps stop on a visible target without using the action' build/arm.log
           grep -F 'PASS UI pause shows the active party and shared potions' build/arm.log
           grep -F 'PASS parity player Party shows the matching face and current health' build/arm.log
-          test -s build/parity-ui-checks-v91/player/parity-player-party-reese.bmp
+          test -s build/parity-ui-checks-v92/player/parity-player-party-reese.bmp
       - name: Check targeting and fallen artwork
         run: |
           set -o pipefail
           sh check-enemy-labels.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
-          test -s build/enemy-label-ui-checks-v91/enemy-labels-dense-four-one-defeated.bmp
-          grep -F 'PASS dense guards retain their numbers and HP above the helmets' build/enemy-label-ui-checks-v91/run.log
+          test -s build/enemy-label-ui-checks-v92/enemy-labels-dense-four-one-defeated.bmp
+          grep -F 'PASS dense guards retain their numbers and HP above the helmets' build/enemy-label-ui-checks-v92/run.log
       - name: Play all 66 chapters in ten isolated ARM sessions
         run: |
           set -o pipefail
@@ -162,7 +162,7 @@ jobs:
         run: |
           python3 tests/package-assets.py
           python3 package-onion.py
-          python3 tests/upgrade.py dist/Hells-Vengeance-Miyoo-UI-v91.zip
+          python3 tests/upgrade.py dist/Hells-Vengeance-Miyoo-UI-v92.zip
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: onion
@@ -178,8 +178,8 @@ jobs:
             native/miyoo/build/arm.log
             native/miyoo/build/route-checks/*/arm.log
             native/miyoo/build/route-checks/*/audit-*/saves/*.bmp
-            native/miyoo/build/enemy-label-ui-checks-v91/*.txt
-            native/miyoo/build/enemy-label-ui-checks-v91/run.log
+            native/miyoo/build/enemy-label-ui-checks-v92/*.txt
+            native/miyoo/build/enemy-label-ui-checks-v92/run.log
             native/miyoo/build/**/*checks*/*.bmp
             native/miyoo/build/**/*checks*/*/*.bmp
           retention-days: 7

@@ -1,5 +1,11 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 92 • At the Inferno Gate
+
+* Fex sends a rolling cloud low over the party. Two distinct crackles follow the lightning from his clasp to Jason and Draymus. The arc stays with both as they fall.
+* El Guapo’s condition now leaves space before Reese’s HP. In the sanctuary, J’Mal stands rigid with Riley’s handprint until the paralysis lifts. His HP remains visible.
+* Opening four final chapter slots now takes eight journal reads instead of 220. Save validation and recovery are unchanged.
+
 ## Build 91 • The Angel Knight’s helm
 
 * Loran reaches for help and Lacall braces himself in the church hall. Lacall has a separate fallen pose in the sanctuary.

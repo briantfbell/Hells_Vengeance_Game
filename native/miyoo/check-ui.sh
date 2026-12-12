@@ -5,7 +5,7 @@ base="$PWD"
 toolchain=${1:-/home/brian/.cache/hells-vengeance/miyoomini-toolchain}
 emulator=${2:-/home/brian/.cache/hells-vengeance/qemu/usr/bin/qemu-arm}
 cp ui-checks.js checks.js dist/App/HellsVengeance/
-ui_output="$base/build/ui-checks-v91"
+ui_output="$base/build/ui-checks-v92"
 mkdir -p "$ui_output"
 ui_saves=$(mktemp -d)
 ui_battery=$(mktemp -d)
