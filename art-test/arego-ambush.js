@@ -73,36 +73,45 @@ window.AregoAmbush=(()=>{
   paintBattle();
   switch(stage){
    case 0:
-    await animateAction(actor,fex,'purge',true,()=>{fex.opacity=1;accuser.opacity=1;});
-    log('Jason casts Invisibility Purge\nFex and Razelago are revealed.');
+    const purge={title:'Invisibility Purge',start:'Jason casts Invisibility Purge',result:'Jason casts Invisibility Purge\nFex and Razelago are revealed.'};
+    await animateAction(actor,fex,'purge',true,()=>{fex.opacity=1;accuser.opacity=1;},purge);
+    log(purge.result);
     proceed(current,1,'reese');
     break;
    case 1:
-    await animateAction(actor,fex,'attack',false);
-    await animateAction(fex,ally('freya'),'arego_cloud');
+    await animateAction(actor,fex,'attack',false,null,{
+     title:'Covering shot',start:'Reese · Covering shot\nArchbaron Fex',result:'Reese · Covering shot\nMiss'
+    });
+    const cloud={title:'Stinking Cloud',start:'Fex casts Stinking Cloud',result:'Fex casts Stinking Cloud\nThe company’s attack breaks apart.'};
+    await animateAction(fex,ally('freya'),'arego_cloud',true,null,cloud);
     current.clouded=true;
-    log('Fex casts Stinking Cloud\nThe company’s attack breaks apart.');
+    log(cloud.result);
     proceed(current,2,'draymus');
     break;
    case 2:
-    await animateAction(fex,ally('guapo'),'arego_domination',true,()=>{current.guapoDominated=true;});
-    log('Fex dominates El Guapo\nGuapo turns against the company.');
-    await animateAction(accuser,ally('jamal'),'arego_confusion',true,()=>{current.jamalConfused=true;});
-    log('Razelago · J’Mal is confused.');
+    const domination={title:'Domination',start:'Fex · Domination\nEl Guapo',result:'Fex dominates El Guapo\nGuapo turns against the company.'};
+    await animateAction(fex,ally('guapo'),'arego_domination',true,()=>{current.guapoDominated=true;},domination);
+    log(domination.result);
+    const confusion={title:'Confusion',start:'Razelago · Confusion\nJ’Mal',result:'Razelago · J’Mal is confused.'};
+    await animateAction(accuser,ally('jamal'),'arego_confusion',true,()=>{current.jamalConfused=true;},confusion);
+    log(confusion.result);
+    const lightning={title:'Chain Lightning',start:'Fex casts Chain Lightning',result:'Fex casts Chain Lightning\nJason and Draymus fall unconscious.'};
     await animateAction(fex,ally('jason'),'arego_chain',true,()=>{
      hp.jason=0;
      hp.draymus=0;
      GameAudio.effect('hit');
-    });
-    log('Fex casts Chain Lightning\nJason and Draymus fall unconscious.');
+    },lightning);
+    log(lightning.result);
+    const strike={title:'Strike',start:'Bearded Devil · Strike\nReese'};
     await animateAction(attacker,ally('reese'),'attack',true,()=>{
      const harm=Math.min(12,Math.max(0,hp.reese-1));
      hp.reese-=harm;
      if(harm){
+      strike.result=strike.start+' −'+harm+' HP';
       GameAudio.effect('hit');
       flash(ally('reese'),'−'+harm,'#ee9a88');
      }
-    });
+    },strike);
     log('Devils wound Reese. The talisman is near.');
     proceed(current,3,'reese');
     break;
@@ -111,7 +120,7 @@ window.AregoAmbush=(()=>{
     proceed(current,4,'reese');
     break;
    case 4:
-    await animateAction(actor,actor,'arego_crossing');
+    await animateAction(actor,actor,'arego_crossing',true,null,{title:'The Inferno Gate',start:'Reese jumps through the Inferno Gate'});
     if(battle!==current)return;
     battle=null;
     $('battle').hidden=true;

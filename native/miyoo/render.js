@@ -633,9 +633,10 @@ function drawBattle() {
       "#846d57",
     );
   const actor = activeUnit(),scripted=battle.script?.command();
+  const action=battle.animation?.title?battle.animation:null;
   const prefixTitles=[['disruption_','DOCKS / TOWERS'],['kantaria_','KANTARIA'],['court_','COURT'],['fort_','FORT'],['armory_','ARMORY'],['church_','CHURCH']];
-  const heading=scripted?.title||nativeStoryBattleLabel()||prefixTitles.find(([prefix])=>battle.kind.startsWith(prefix))?.[1]||({ovinnik:'OPEN GATE',execution:'DUSK SQUARE',bolgart:'LAST STAND',wereboar:'JAIL COURTYARD',deputies:'DEPUTIES',western_star_pezzack_ambush:'PEZZACK',western_star_boarding:'BOARDING'})[battle.kind]||'TEMPLE';
-  const turn='ROUND '+battle.round+(battle.reveal?' INITIATIVE':actor?' '+ascii(NAMES[actor.id]):'');
+  const heading=action?.title||scripted?.title||nativeStoryBattleLabel()||prefixTitles.find(([prefix])=>battle.kind.startsWith(prefix))?.[1]||({ovinnik:'OPEN GATE',execution:'DUSK SQUARE',bolgart:'LAST STAND',wereboar:'JAIL COURTYARD',deputies:'DEPUTIES',western_star_pezzack_ambush:'PEZZACK',western_star_boarding:'BOARDING'})[battle.kind]||'TEMPLE';
+  const turn='ROUND '+battle.round+(battle.reveal?' INITIATIVE':action?' '+ascii(action.performer):actor?' '+ascii(NAMES[actor.id]):'');
   const headerY=battleHeadingY();
   text(12,headerY,uiTitle(heading,34),UI.label);text(628-turn.length*11,headerY,turn,UI.value);
   NativeSpellEffects.combatGround(nativeCanvas(0),clock);
@@ -652,7 +653,7 @@ function drawBattle() {
     const v = battlePosition(u);
     drawCombatActor(u);
     const choosingAlly = battle.control?.mode === "ally";
-    if (choosingAlly ? battle.ally === u.id : actor === u)
+    if (choosingAlly ? battle.ally === u.id : (action?.actor||actor) === u)
       box(v.x - 49, 283, 99, 24, choosingAlly ? "#225343" : "#633b42");
     text(v.x - 43, 286, NAMES[u.id]);
     const status=battle.script?.partyStatus?.(u);

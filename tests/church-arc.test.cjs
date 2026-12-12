@@ -965,11 +965,15 @@ test('Fort Arego’s cellblock and parley lead to Visperthul’s first pact with
 
 test('Fex’s scripted ambush exposes both casters, downs Jason and Draymus, and saves wounded Reese in Hell',async()=>{
  const w=world(),sections=w.replaySections(),start=sections.find(s=>s.id==='arego-fex-arrival');
- const sounds=[];
+ const sounds=[],captions=[];
  w.GameAudio={effect:id=>sounds.push([w.moves.at(-1),id])};
  Object.assign(w,{scene:start.scene,quest:structuredClone(start.quest),LORE_CAST:{fex:{},razelago_revealed:{}},
   units:w.CORE.map(id=>({id})),canvas:{focus(){}},$:()=>({}),flash:()=>{},
-  animateAction:async(actor,target,type,_hit,impact)=>{assert(actor&&target);w.moves.push(type);impact?.();},
+  animateAction:async(actor,target,type,_hit,impact,caption)=>{
+   assert(actor&&target);w.moves.push(type);
+   assert.ok(caption.start&&!/Miss|unconscious|−[0-9]+ HP|confused|turns against|revealed/.test(caption.start));
+   impact?.();captions.push([caption.start,caption.result]);
+  },
   setScene:id=>{w.scene=id;},journeyCard:async(_title,_summary,commit)=>commit(),run:fn=>fn(),moves:[]});
  w.scenes[start.scene].points=[];
  vm.runInContext(read('arego-ambush.js'),w);
@@ -998,6 +1002,12 @@ test('Fex’s scripted ambush exposes both casters, downs Jason and Draymus, and
  await script.act('special',{id:'reese'});
  assert.deepEqual(Array.from(w.AregoAmbush.roster()),['reese']);
  assert.deepEqual(w.moves,['purge','attack','arego_cloud','arego_domination','arego_confusion','arego_chain','attack','arego_crossing']);
+ assert.deepEqual(captions.map(c=>c[0].split('\n')[0]),[
+  'Jason casts Invisibility Purge','Reese · Covering shot','Fex casts Stinking Cloud','Fex · Domination',
+  'Razelago · Confusion','Fex casts Chain Lightning','Bearded Devil · Strike','Reese jumps through the Inferno Gate'
+ ]);
+ assert.match(captions[1][1],/Miss$/);
+ assert.match(captions[6][1],/Reese −12 HP$/);
  await step('aregoReeseShelter');
  const arrival=sections.find(s=>s.id==='arego-malebolge-landing');
  const save={...checkpoint(w,{...arrival,quest:w.quest}),hp:w.hp};

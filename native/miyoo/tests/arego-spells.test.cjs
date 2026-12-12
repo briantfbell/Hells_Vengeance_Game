@@ -80,3 +80,41 @@ test('every condition leaves a full gap before the next party readout at the gat
   }
  }
 });
+
+for(const reduced of [false,true])test('ambush captions match the active spell and withhold damage until impact, reduced='+reduced,async()=>{
+ const app=createSession({primary:fixture}),groups=[];
+ app.context.Native.captionSample=(type,prior,message,jason,draymus,reese)=>{
+  const rows=app.drawing().filter(c=>c.op==='text'&&c.args[1]>=388).map(c=>c.args[2]);
+  if(groups.at(-1)?.type!==type)groups.push({type,samples:[]});
+  const header=app.drawing().filter(c=>c.op==='text'&&c.args[1]<20).map(c=>c.args[2]);
+  groups.at(-1).samples.push({prior,message,rows,header,jason,draymus,reese});
+ };
+ app.evaluate(`
+  resume();reduce.matches=${reduced};
+  const oldPause=pause;
+  pause=async()=>{
+   await oldPause();
+   const a=battle?.animation;if(!a)return;
+   Port.render();Native.captionSample(a.type,lastLog,a.message,hp.jason,hp.draymus,hp.reese);
+  };
+ `);
+ await app.run('runChapterThirtyThreeChecks()');
+ assert.deepEqual(groups.map(g=>g.type),['purge','attack','arego_cloud','arego_domination','arego_confusion','arego_chain','attack','arego_crossing']);
+ const titles=['Invisibility Purge','Covering shot','Stinking Cloud','Domination','Confusion','Chain Lightning','Strike','The Inferno Gate'];
+ const performers=['Jason','Reese','Archbaron Fex','Archbaron Fex','Razelago','Archbaron Fex','Bearded Devil','Reese'];
+ for(const [i,{type,samples}] of groups.entries()){
+  assert.equal(new Set(samples.map(s=>s.prior)).size,1,'history advanced during '+type);
+  for(const {message,rows,header} of samples){
+   assert.deepEqual(header,[titles[i],'ROUND 1 '+performers[i]],type);
+   assert.ok(message,type);
+   assert.deepEqual(rows,message.split('\n').map(s=>app.evaluate('ascii('+JSON.stringify(s)+')')),type);
+  }
+ }
+ const chain=groups[5].samples,strike=groups[6].samples;
+ assert.ok(chain[0].jason&&chain[0].draymus);
+ assert.equal(chain.at(-1).jason+chain.at(-1).draymus,0);
+ for(const s of chain)assert.equal(s.message.includes('unconscious'),!s.jason&&!s.draymus);
+ assert.equal(strike[0].reese-strike.at(-1).reese,12);
+ for(const s of strike)assert.equal(s.message.includes('−12 HP'),s.reese===strike.at(-1).reese);
+ assert.equal(app.evaluate('errors.length'),0);
+});

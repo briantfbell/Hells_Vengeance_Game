@@ -550,6 +550,10 @@ async function animateAction(actor,target,type,hit=true,onImpact=null,caption=nu
  // Keep the windup and contact text out of history. The completed action
  // still writes a single log entry at the original time.
  if(caption)action.message=caption.start;
+ if(caption?.title){
+  action.title=caption.title;
+  action.performer=actor.name||NAMES[actor.id];
+ }
  const physical=type==='attack'||(type==='special'&&!['jason','draymus'].includes(actor.id));
  if(physical){
   const arrow=['reese','kuribu','ilnius_sylvestra'].includes(actor.id);
@@ -976,8 +980,15 @@ function drawTargetBrackets(t=0,target=battle.enemies[battle.target]){
  ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+6,y);ctx.lineTo(x,y+7);ctx.lineTo(x-6,y);ctx.closePath();ctx.fill();ctx.strokeStyle='#352a30';ctx.lineWidth=1;ctx.stroke();ctx.restore();
 }
 function renderBattle(t){
- const message=battle.animation?.message;
- if(message&&$('battle-message').textContent!==message)showCombatMessage(message);
+ const action=battle.animation,message=action?.message;
+ if(message&&$('battle-message').textContent!==message){
+  showCombatMessage(message);
+  if(action.title){
+   const heading=action.title+' · '+action.performer;
+   setCombatHeading(heading,action.title);
+   $('battle-title').title=heading;
+  }
+ }
  const field=battlefieldHeight();drawCombatBackdrop(t);
  ctx.save();
  const current = activeUnit(),control=battle.control;
@@ -990,7 +1001,7 @@ function renderBattle(t){
 
  window.IlniusFountain?.drawSupport(ctx);
  const ordered=units.map(u=>({u,v:battlePosition(u)})).sort((a,b)=>a.v.y-b.v.y);
- for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,88,NAMES[u.id],hp[u.id],STATS[u.id].hp,(battle.control?.mode==='ally'?battle.ally===u.id:activeUnit()===u),false,battle.script?.partyStatus?.(u)||'');}
+ for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,88,NAMES[u.id],hp[u.id],STATS[u.id].hp,(battle.control?.mode==='ally'?battle.ally===u.id:(action?.title?action.actor:current)===u),false,battle.script?.partyStatus?.(u)||'');}
  const rigid=ChurchArc.drawParalysis(ctx,t);
  if(rigid){
   ctx.save();ctx.font='11px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=3;
