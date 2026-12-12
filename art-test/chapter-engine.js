@@ -732,15 +732,17 @@ const FALLEN_COMPANY={
 const FALLEN_DEFENDERS={
  src:'fallen-defenders-v1.png',
  // Keep low, dark silhouettes readable against the combat floor.
- opacity:{western_star_boarder:.8,western_star_captain:.8,heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8,ovinnik:.8},
+ opacity:{barrow_druid:.8,western_star_boarder:.8,western_star_captain:.8,heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8,ovinnik:.8},
  combat:{kantaria_guard:90,fastness_paladin:94,fastness_cleric:92,
   fastness_mage:88,fastness_warpriest:94,lencia:92,
   armory_bo:76,armory_dent:76,heist_ranger:76,court_rhona:92,lamashtu_sentry:94,lamashtu_adept:94,egorian_bodyguard:90,efisio:90,
+  angel_bro:94,fastness_archon:66,barrow_druid:88,
   western_star_boarder:90,western_star_captain:94,south_road_knight:68,arego_bearded_devil:94,
   deputy1:48,deputy2:66,deputy3:53,deputy4:60,jonas:78,jalila:58,bolgart:94,ovinnik:84,sethic:90},
  variants:{
   heist_ranger:['rangerCloak','rangerBelt','rangerSlump'],lamashtu_sentry:['sentryProne','sentrySupine'],
   egorian_bodyguard:['guardBack','guardFold'],
+  angel_bro:['angelSeated'],fastness_archon:['archonKneeling'],barrow_druid:['druidRest'],
   western_star_boarder:['pirateProne','pirateSupine','pirateSide'],
   south_road_knight:['knightSide','knightBack','knightReach','knightKnee'],
   arego_bearded_devil:['devilSide','devilBowed']
@@ -759,6 +761,13 @@ const SUBDUED={
  frames:{
   deputy1:[106,43,340,453],deputy2:[504,72,502,434],deputy3:[1064,62,391,439],
   deputy4:[29,560,451,433],jonas:[516,541,518,453],jalila:[1075,537,420,460]
+ }
+};
+// The Archon is driven back at the summit. Keep the hood and wings raised.
+const FALLEN_WARDENS={
+ src:'fallen-wardens-v1.png',
+ frames:{
+  angelSeated:[74,217,651,442],archonKneeling:[876,191,438,458],druidRest:[1501,205,638,450]
  }
 };
 const FALLEN_ROAD={
@@ -867,7 +876,7 @@ function fallenPose(id,combat,slot=0,collected=false,scripted=false){
  const group=FALLEN_ENCOUNTERS[id]||(!combat&&FALLEN_FIELD[id]);
  const variants=combat&&FALLEN_DEFENDERS.variants[id];
  const key=variants?variants[slot]:group?.poses?(collected?group.collected:group.poses)[slot]:id;
- const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY,SUBDUED,FALLEN_ROAD].find(s=>s.frames[key]);
+ const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY,SUBDUED,FALLEN_ROAD,FALLEN_WARDENS].find(s=>s.frames[key]);
  if(!sheet)return null;
  const [x,y,w,h]=sheet.frames[key];
  let width=combat?(FALLEN_DEFENDERS.combat[id]||80):id==='bob'?46:54;
@@ -3186,7 +3195,7 @@ async function loadKantariaArt(){
   await Promise.all([FortArc.load(imageLoad),loadFallenSheet(FALLEN_ADVERSARIES)]);
   await CourtArc.load(imageLoad);
   await KantariaArc.load(imageLoad);
-  await DisruptionArc.load(imageLoad);
+  await Promise.all([DisruptionArc.load(imageLoad),loadFallenSheet(FALLEN_WARDENS)]);
   await CovertArc.load(imageLoad);
   await Promise.all([SupplyArc.load(imageLoad),loadFallenSheet(FALLEN_SHRINE)]);
   await FastnessArc.load(imageLoad);
@@ -3258,7 +3267,7 @@ async function loadLateSharedArt(cast=[],images={}){
 }
 async function loadBarrowoodArt(){
  await Promise.all([
-  loadFallenSheet(FALLEN_PATROL),loadFallenDefenders(),
+  loadFallenSheet(FALLEN_PATROL),loadFallenDefenders(),loadFallenSheet(FALLEN_WARDENS),
   ...[BarrowTrail,BarrowCovenant,Menador].map(chapter=>chapter.load(imageLoad)),
   loadLateSharedArt(['kantaria_guard','fastness_paladin','fastness_cleric','sethic','bob','abrogail','contessa'])
  ]);

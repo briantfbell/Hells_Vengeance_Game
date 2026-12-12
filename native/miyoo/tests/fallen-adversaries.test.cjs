@@ -146,6 +146,36 @@ test('four dismounted knights, two guards and the Western Star crew stay inside 
  assert.notEqual(draw(app,'drawCombatActor(battle.enemies[0])').name,crew,'retain the first ambush');
 });
 
+test('the two winged defenders and druid keep attacking until zero HP and settle below the final value',()=>{
+ const app=createSession(),sheet='fallen-wardens';
+ const atlas=manifest.extraAtlases.find(a=>a.name===sheet);
+ assert.deepEqual([atlas.w,atlas.h,atlas.cellHeight,atlas.entries.length],[288,96,96,3]);
+ const bounds=app.context.Native.spriteBounds(sheet,0,96,3);
+ assert(bounds.left>0 && bounds.right<96 && bounds.bottom<96);
+ const cases=[['angel_bro','disruption_angel','attack'],['fastness_archon','fastness_summit','attack'],
+  ['barrow_druid','barrow_guardians','arcaneBolt']];
+ for(const [i,[id,kind,type]]of cases.entries())for(const reduced of [false,true]){
+  app.evaluate(`reduce.matches=${reduced};floatingTexts=[];
+   battle={kind:'${kind}',enemies:[{id:'${id}',hp:12,max:32,name:'Warden'}]};
+   battle.animation={type:'${type}',actor:battle.enemies[0],target:units[0],start:performance.now()-500,duration:1000,hit:true}`);
+  const active=draw(app,'drawCombatActor(battle.enemies[0])');
+  assert.notEqual(active.name,sheet);assert.equal(active.alpha,255);
+  const down=draw(app,'battle.enemies[0].hp=0;drawCombatActor(battle.enemies[0])');
+  assert.equal(down.name,sheet);assert.equal(down.alpha,i===2?204:170);
+  assert.equal(down.frame.src,'fallen-wardens-v1.png');
+  assert.equal(down.frame.dx,i*96);assert.equal(down.frame.dy,0);
+  assert.equal(down.frame.rotate,undefined);
+  const v=app.evaluate('battlePosition(battle.enemies[0])');
+  assert.equal(down.x+48,v.x);assert(Math.abs(down.y+bounds.bottom-v.y)<=3);
+  app.evaluate("battle.animation=null;flash(battle.enemies[0],'−12');drawAction(enemyLabelLayouts())");
+  const value=app.drawing().find(c=>c.op==='text'&&c.args[2]==='-12').args;
+  assert(value[1]+14<down.y+bounds.top,'damage clears hood and wings');
+  assert(Math.abs(value[0]+15-v.x)<=1,'damage stays centered');
+  const up=draw(app,'battle.enemies[0].hp=1;battle.enemies[0].flash=0;drawCombatActor(battle.enemies[0])');
+  assert.notEqual(up.name,sheet);assert.equal(up.alpha,255);
+ }
+});
+
 test('survivors take nine separate poses at zero HP and keep their live field appearances',()=>{
  const app=createSession(),sheet='subdued';
  const atlas=manifest.extraAtlases.find(a=>a.name===sheet);

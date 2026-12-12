@@ -48,6 +48,26 @@ test('the six adversaries share their distinct field and combat crops at the aut
  }
 });
 
+test('Kantaria and direct Barrowood replays give each defender a separate grounded combat pose',()=>{
+ const src='fallen-wardens-v1.png',calls=[];
+ const g={save(){},restore(){},drawImage(im,...args){calls.push([im,...args,this.globalAlpha]);}};
+ const w={art:{[src]:src}};w.window=w;
+ vm.runInNewContext(fragment('const FALLEN_COMPANY=','function drawTargetBrackets(')+
+  fragment('function drawCombatIdle(','// Pixel rows instead'),w);
+ for(const [id,kind,width]of [['angel_bro','disruption_angel',94],['fastness_archon','fastness_summit',66],['barrow_druid','barrow_guardians',88]]){
+  const actor={id,hp:0};
+  w.battle={kind,enemies:[actor]};
+  assert(w.drawCombatIdle(g,actor,{x:320,y:180,height:104},1));
+  const [image,,,,,left,top,dw,dh,opacity]=calls.at(-1);
+  assert.equal(image,src);assert.equal(width,dw);assert.equal(left+dw/2,320);
+  assert.equal(top+dh,179);assert.equal(opacity,id==='barrow_druid'?.8:2/3);
+ }
+ assert.equal(new Set(calls.map(row=>row[1])).size,3);
+ assert.notEqual(w.fallenPose('fastness_archon',false).src,src,'authored field crop stays separate');
+ assert.match(fragment('async function loadKantariaArt','async function loadAregoArt'),/loadFallenSheet\(FALLEN_WARDENS\)/);
+ assert.match(fragment('async function loadBarrowoodArt','async function loadDarkRainArt'),/loadFallenSheet\(FALLEN_WARDENS\)/);
+});
+
 const fort=fs.readFileSync('art-test/fort-estazano.js','utf8');
 for(const reduced of [false,true])test('manticore lands through the Chronicle before the keep search, reduced motion '+reduced,async()=>{
  let t=0,lines=0,delays=0;

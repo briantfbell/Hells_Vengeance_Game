@@ -48,7 +48,7 @@ test('first voyage, Longacre and direct Barrowood entry load only their required
  assert.deepEqual(Array.from(late.w.requiredArtStages(6)),[6]);
  late.w.scene='barrow_covenant';
  await late.w.loadBarrowoodArt();
- assert.deepEqual(late.loads,[patrol,'fallen-defenders-v1.png']);
+ assert.deepEqual(late.loads,[patrol,'fallen-defenders-v1.png','fallen-wardens-v1.png']);
  const mansion=draw('sethic'),altar=late.draw('sethic');
  assert.deepEqual(mansion.crop,altar.crop);
  assert.deepEqual([mansion.width,altar.width],[59,54]);

@@ -366,7 +366,7 @@ for (const [i, f] of diceFrames.entries()) {
 }
 // Bake the same independent poses as the desktop game into existing cells.
 // Combat uses a common foot baseline. Scripted scenes center on the ground.
-for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "SUBDUED", "FALLEN_ROAD", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
+for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "SUBDUED", "FALLEN_ROAD", "FALLEN_WARDENS", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
   vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
@@ -591,7 +591,11 @@ const foes={name:"fallen-foes",w:288,h:192,cellHeight:96,entries:[]};
 rankPoses("western_star_boarder",0,0,3,foes);
 rankPoses("arego_bearded_devil",1,0,2,foes);
 rankPoses("western_star_captain",1,2,1,foes);
-assets.extraAtlases.push(ranks,subdued,knights,foes);
+const wardens={name:"fallen-wardens",w:288,h:96,cellHeight:96,entries:[]};
+rankPoses("angel_bro",0,0,1,wardens);
+rankPoses("fastness_archon",0,1,1,wardens);
+rankPoses("barrow_druid",0,2,1,wardens);
+assets.extraAtlases.push(ranks,subdued,knights,foes,wardens);
 // Eight visible inventory rows and the item view share this 36 KiB sheet.
 assets.extraAtlases.push({name:"inventory-icons",w:384,h:24,cellHeight:24,entries:[
   {src:"inventory-icons.png",x:0,y:0,w:384,h:24,size:384,dx:0,dy:0,centered:true,height:24,basis:24}
