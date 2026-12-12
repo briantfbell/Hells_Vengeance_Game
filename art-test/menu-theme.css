@@ -97,7 +97,9 @@
 /* Keep pending downloads in front of the slot confirmation they replace. */
 #loading{z-index:42;justify-items:center;color:#f5e3bd;background:linear-gradient(#231b22,#100d13);box-shadow:inset 0 0 0 2px #151115,inset 0 0 0 3px #89704c}
 #loading[hidden],#loading button[hidden]{display:none}
-#loading #loadingText{max-width:76cqw;margin:0 0 3cqw;color:#f3dbac;font:2.5cqw/1.5 var(--game-font);text-wrap:balance}
+#loading #harbor{display:block;image-rendering:pixelated;width:85cqw;height:27.5cqw;margin:0 0 4cqw}
+#loading #loadingCount{height:3.75cqw;margin:1cqw 0 3cqw;color:#d8ae79;font:2.1875cqw/1.5 var(--game-font)}
+#loading #loadingText{max-width:82cqw;margin:0;color:#f3dbac;font:2.5cqw/1.5 var(--game-font);text-wrap:balance}
 #loading button{
  min-width:26cqw;padding:1.25cqw 3cqw;border:1px solid #aa8050;
  color:#ffe5af;background:linear-gradient(#622029,#35121d);

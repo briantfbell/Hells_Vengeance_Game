@@ -583,7 +583,13 @@ const installAssets=[
 ].sort();
 if(new Set(installAssets.map(name=>name.toLowerCase())).size!==installAssets.length)
   throw Error("Duplicate case-insensitive asset names");
+const harbor=require("../../art-test/loading-harbor.js").LoadingHarbor;
+const harborFrame=harbor.frame(0);
+const harborRows=Array.from({length:harbor.height},(_,i)=>harborFrame.subarray(i*harbor.width,(i+1)*harbor.width).join(","));
 fs.writeFileSync(path.join(out,"asset-manifest.h"),
+  "enum { HARBOR_WIDTH="+harbor.width+", HARBOR_HEIGHT="+harbor.height+", HARBOR_COLORS="+harbor.colors.length+" };\n"+
+  "static const unsigned int harbor_colors[]={"+harbor.colors.join(",")+"};\n"+
+  "static const unsigned char harbor_pixels[]={\n"+harborRows.join(",\n")+"};\n"+
   "enum { ATLAS_COUNT="+atlasNames.length+", SCENE_COUNT="+Object.keys(assets.maps).length+" };\n"+
   "static const char *atlas_names[]={"+atlasNames.map(JSON.stringify).join(",")+"};\n"+
   "enum { ATLAS_WORLD=1, ATLAS_COMBAT=2, ATLAS_SELECTION=4, ATLAS_BRIEFING=8, ATLAS_DIALOGUE=16, ATLAS_CARD=32, ATLAS_SHARED=64 };\n"+
@@ -655,7 +661,7 @@ const inputs = [
   "egorian-arrival.js",
   "south-road.js",
   "kantaria-aftermath.js",
-  "valor-fastness.js", "field-light.js",
+  "valor-fastness.js", "field-light.js", "loading-harbor.js",
   "kantaria-supply.js", "kantaria-supply-cast.js",
   "kantaria-covert.js", "kantaria-covert-cast.js",
   "kantaria-disruption.js", "kantaria-ops-cast.js",

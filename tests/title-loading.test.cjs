@@ -139,3 +139,57 @@ test('each image extends a slow batch and a stalled request can be retried', asy
   assert.equal(requests.filter(url => url.endsWith('/last.png')).length, 2);
   assert.equal(timers.size, 0);
 });
+
+test('a failed title can receive focus and retry with a fresh status and counter', async () => {
+  const { ctx, hold, elements, requests } = loader();
+  let focused=0;
+  ctx.$('load-retry').focus=()=>focused++;
+  ctx.window={};
+  ctx.reduce={matches:true};
+  const release=hold('title.png');
+  const attempt=ctx.load();
+  release(false);
+  await attempt;
+  ctx.paintLoading(1000);
+  assert.equal(ctx.ready,false);
+  assert.equal(focused,1);
+  assert.equal(elements['load-retry'].hidden,false);
+  assert.match(elements.loadingText.textContent,/connection/);
+  assert.equal(elements.loadingCount.textContent,'');
+  const resume=hold('title.png');
+  const retry=ctx.load();
+  assert.equal(elements['load-retry'].hidden,true);
+  assert.equal(elements.loadingText.textContent,'Gathering the party…');
+  const [a,b]=[ctx.imageLoad('banner.png'),ctx.imageLoad('banner.png')];
+  await Promise.all([a,b]);
+  ctx.paintLoading(1200);
+  assert.equal(elements.loadingCount.textContent,'1 image loaded');
+  resume();
+  await retry;
+  assert.equal(requests.filter(v=>v.endsWith('/title.png')).length,2);
+  assert.equal(elements.loading.hidden,true);
+  assert.equal(ctx.ready,true);
+  const stop=hold('boat.png');
+  const before=requests.length;
+  const slot=ctx.prepareCampaign(11,false,true);
+  ctx.paintLoading(4800);
+  assert.equal(elements.loadingCount.textContent,'');
+  await settle();
+  ctx.paintLoading(5000);
+  const drawn=elements.loadingCount.textContent;
+  stop();
+  // All new requests except the held boat have finished.
+  assert.equal(drawn,(requests.length-before-1)+' images loaded');
+  assert.equal(await slot,true);
+});
+
+test('opening a local file gives the directory hint after a missing title',async()=>{
+  const {ctx,hold,elements}=loader();
+  ctx.document.location={protocol:'file:'};
+  const release=hold('title.png');
+  const attempt=ctx.load();
+  release(false);
+  await attempt;
+  assert.match(elements.loadingText.textContent,/art-test folder/);
+  assert.doesNotMatch(elements.loadingText.textContent,/connection/);
+});

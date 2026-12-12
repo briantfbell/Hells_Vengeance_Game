@@ -1669,6 +1669,14 @@ $('character').onchange=e=>{if(battle||taskBusy||dialogOpen){e.target.value=lead
 const loadingKeys=new Set();
 document.addEventListener('keydown',e=>{
  if(!e.repeat)loadingKeys.delete(e.key);
+ if(!ready){
+  if(['Enter',' ','e','E','a','A'].includes(e.key)){
+   e.preventDefault();
+   loadingKeys.add(e.key);
+   if(!e.repeat&&!$('load-retry').hidden)load();
+  }
+  return;
+ }
  if(campaignLoading){
   e.preventDefault();
   loadingKeys.add(e.key);
@@ -2301,7 +2309,7 @@ function imageLoad(src){
    if(!pendingImages.delete(abort))return;
    watchArtwork();
    im.onload=im.onerror=null;
-   if(!error){resolve(im);return;}
+   if(!error){artworkCount++;resolve(im);return;}
    imageRequests.delete(src);
    im.removeAttribute('src');
    reject(error);
@@ -2316,6 +2324,24 @@ function imageLoad(src){
  return imageRequests.get(src);
 }
 const loadedArtStages=new Set();
+let artworkCount=0,artworkStart=0;
+function showLoading(message){
+ artworkStart=artworkCount;
+ $('loadingCount').textContent='';
+ $('loadingText').textContent=message;
+ $('loading').hidden=false;
+ $('load-retry').hidden=true;
+}
+function paintLoading(now){
+ if($('loading').hidden)return;
+ window.LoadingHarbor?.paint($('harbor'),reduce.matches?0:Math.floor(now/166));
+ // A later stage can discover additional sheets. Count completed images
+ // since opening this panel, without guessing a percentage or a deadline.
+ const n=artworkCount-artworkStart;
+ const counter=$('loadingCount');
+ const text=n&&$('load-retry').hidden?n+(n===1?' image loaded':' images loaded'):'';
+ if(counter.textContent!==text)counter.textContent=text;
+}
 let campaignLoading=false;
 const ART_ENTRY_STAGES={
  nextChapter:1,chapterThree:2,fortArcRoad:3,egorianApproach:4,aregoEscape:5,barrowDepart:6,
@@ -2521,9 +2547,7 @@ async function prepareCampaign(stage,selectOnly=false,cancellable=false){
  if(campaignLoading)return false;
  campaignLoading=true;
  keys.clear();
- $('loadingText').textContent=ART_STAGES[stage]?.[1]||'Gathering the party…';
- $('loading').hidden=false;
- $('load-retry').hidden=true;
+ showLoading(ART_STAGES[stage]?.[1]||'Gathering the party…');
  const button=$('load-cancel'),priorFocus=cancellable?document.activeElement:null;
  let cancelled=false;
  async function prepare(){
@@ -2580,24 +2604,33 @@ async function prepareCampaign(stage,selectOnly=false,cancellable=false){
  }
 }
 async function load(){
- $('loading').hidden=false;
- $('load-retry').hidden=true;
+ showLoading('Gathering the party…');
  try{
   await TitleScreen.load(imageLoad);
   ready=true;
   $('loading').hidden=true;
   TitleScreen.show();
  }
- catch(e){console.error(e);$('loadingText').textContent='The chapter art could not load. Keep this HTML beside its art-test folder.';$('load-retry').hidden=false;return;}
+ catch(e){
+  console.error(e);
+  $('loadingText').textContent=document.location?.protocol==='file:'?
+   'Title art missing. Keep the art-test folder beside index.html.':
+   'Title art unavailable. Check your connection and try again.';
+  $('loadingCount').textContent='';
+  $('load-retry').hidden=false;
+  $('load-retry').focus({preventScroll:true});
+  return;
+ }
  // Start warming the opening in the background. Every game entry still waits
  // for all its art, and failed requests can be retried from the title.
  try{await ensurePrologue();}catch(error){console.warn(error);}
 }
 $('load-retry').onclick=load;
-function loop(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;update(dt);render(now/1000);requestAnimationFrame(loop);}
+function loop(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;update(dt);render(now/1000);if(!ready||campaignLoading)paintLoading(now);requestAnimationFrame(loop);}
 window.__chapter={state:()=>({title:TitleScreen.state(),ready,introOpen,briefingOpen,journeyOpen,levelOpen,progression:structuredClone(progression),scene,lead,quest:{...quest},hp:{...hp},potions,uses:{...uses},mendUses,interaction:nearPoint()?.id,guide:window.QuestGuide.current(),dialogOpen,taskBusy,party:units.map(u=>({id:u.id,x:u.x,y:u.y,dir:u.dir,moving:!!u.step})),pathLength:path.length,battle:battle?{round:battle.round,turn:battle.turn,actor:activeUnit()?.id,busy:battle.busy,enemies:battle.enemies.map(e=>({name:e.name,hp:e.hp})),smoke:battle.smoke}:null}),passable,findPath};
 window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsRumors.install();PoliticalMovement.install();ChurchArc.install();ArmoryArc.install();FortArc.install();CourtArc.install();KantariaArc.install();DisruptionArc.install();CovertArc.install();SupplyArc.install();FastnessArc.install();KantariaAftermath.install();SouthRoad.install();EgorianArrival.install();EgorianNight.install();EgorianTrial.install();EgorianMort.install();EgorianExecution.install();SenaraArrival.install();SenaraCover.install();SenaraDaggers.install();SenaraCitadel.install();WhisperwoodCamp.install();WhisperwoodGlade.install();SenaraWagon.install();SenaraGraveyard.install();FortArego.install();InfernoGate.install();AregoAmbush.install();AregoReturn.install();AregoExit.install();EgorianDischarge.install();EgorianFountain.install();RemesianaMarket.install();Hinji.install();Westcrown.install();EfisioArc.install();EgorianSting.install();EgorianFeud.install();SethicFarm.install();SethicLedgers.install();NicoloArc.install();PaleBall.install();Belde.install();HinjiTavern.install();Ballerina.install();Rachikan.install();Pezzack.install();BellflowerBarge.install();BellflowerBarn.install();SethicMansion.install();VyreWish.install();BarrowTrail.install();BarrowCovenant.install();Menador.install();TathlumHunt.install();DarkRain.install();SkadiParley.install();MolthuneCoffin.install();DinyarRecon.install();IlniusFountain.install();BarleybridgeScout.install();PresentationPolish.install();window.SaveFiles.install({scenes,core:CORE,stats:BASE_STATS,special:BASE_SPECIAL,names:NAMES,key:SAVE,capture:save,safeToCapture:replayAllowed,canImport:()=>ready&&!campaignLoading&&!battle&&!dialogOpen&&!taskBusy&&!journeyOpen&&!levelOpen,prepare:data=>prepareCampaign(artStage(data),false,true),resume:()=>reset(true)});installSectionReplay();Handheld.install();GameInput.install({
  context:()=>{
+  if(!ready&&!$('load-retry').hidden)return 'retry';
   if(cancelCampaignLoad)return 'loading';
   if(!ready||campaignLoading)return 'blocked';
   if(Handheld.isOpen()||introOpen||dialogOpen||journeyOpen||levelOpen||$('save-import-dialog').open||battle?.reveal)return 'menu';
