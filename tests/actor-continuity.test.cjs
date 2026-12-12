@@ -83,6 +83,36 @@ test('loaded art never equips a disguise or restores confiscated plate before th
   assert.equal(w.calls.at(-1).args[0],w.EgorianDischarge.disguise.strikes[1][0]);
  }
 });
+test('the public walk has directional steps, a still reduced pose and the original dialogue face',async()=>{
+ const w=harness(),src='egorian-freya-servant-walk-v1.png',poses=new Set();
+ w.quest={egorianJasonBack:true,egorianFreyaDischarged:true};
+ await w.stages[6][0]();
+ assert.ok(!w.art[src]);
+ await w.EgorianDischarge.load(w.imageLoad);
+ w.scene='egorian_discharge_square';
+ const frame=(dir,anim)=>{
+  let flipped=false;
+  w.g.scale=x=>{flipped=x<0;};
+  assert(w.EgorianDischarge.drawActor(w.g,{id:'freya',x:328,y:200,dir,anim,step:anim!==null},55));
+  const call=w.calls.at(-1),[x,y,,,dx,dy,width,height]=call.args;
+  assert.equal(call.src,src);assert.equal(dy+height,0);
+  assert.ok(Math.abs(dx+width/2)<=1);
+  return [x,y,flipped].join('/');
+ };
+ for(const dir of ['up','down','left','right']){
+  w.reduce.matches=false;
+  const idle=frame(dir,null);
+  poses.add(idle);
+  for(const t of [0,.2])poses.add(frame(dir,t));
+  for(const t of [.1,.3])assert.equal(frame(dir,t),idle);
+  w.reduce.matches=true;
+  for(const t of [0,.2])assert.equal(frame(dir,t),idle);
+ }
+ assert.equal(poses.size,12);
+ assert.equal(w.FUTURE_NPCS.freya_servant.source,'egorian-discharge-civilians-v1.png');
+ w.scene='egorian_hotel_barato';
+ assert.equal(w.EgorianDischarge.drawActor(w.g,{id:'freya'},55),false);
+});
 function combatHarness(){
  const draws=[],lines=[],g={
   save(){},restore(){},beginPath(){},closePath(){},stroke(){},fill(){},

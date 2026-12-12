@@ -5,6 +5,17 @@ window.EgorianDischarge=(()=>{
  const map='egorian-discharge-square-v1.png',civilian='egorian-discharge-civilians-v1.png',helmet='egorian-zara-helmet-v1.png';
  const disguised='jason_disguised',zara='zara_helmeted',thrower='citizen-discharge-thrower';
  const freyaFront={x:146,y:23,w:314,h:848},freyaBack={x:711,y:22,w:303,h:852};
+ // The public walk alone uses this dress. Keep the portrait in the
+ // original civilian art and register each step beneath the hips.
+ const servant={
+  src:'egorian-freya-servant-walk-v1.png',
+  frames:[
+   [108,27,157,468,187],[424,27,168,468,511],[746,27,172,468,834],
+   [107,530,139,467,176],[391,532,222,461,502],[714,532,245,461,832],
+   [106,1042,158,472,185],[424,1042,156,471,510],[743,1042,183,471,834]
+  ].map(([x,y,w,h,anchorX],i)=>({x,y,w,h,width:Math.round(55*w/h),height:55,
+   anchor:Math.round((anchorX-x)*55/h),flip:i===8}))
+ };
  // Shared crops for the civilian costume. The original standing figure remains
  // the hotel NPC and forward-facing rest pose. The hood stays up throughout.
  const disguise={
@@ -64,6 +75,7 @@ window.EgorianDischarge=(()=>{
   await Promise.all([
    (async()=>{art[square]=await loader(map);})(),
    loadDisguise(loader),
+   (async()=>{art[servant.src]=await loader(servant.src);})(),
    (async()=>{art[helmet]=await loader(helmet);})()
   ]);
  }
@@ -213,6 +225,18 @@ window.EgorianDischarge=(()=>{
   return true;
  }
  function drawActor(g,u,height){
+  if(u.id==='freya'&&scene===square&&height===55&&art[servant.src]){
+   const side=u.dir==='left'||u.dir==='right';
+   const step=u.step&&!reduce.matches?[1,0,2,0][Math.floor((u.anim||0)*10)%4]:0;
+   const f=servant.frames[(side?3:u.dir==='up'?6:0)+step];
+   g.save();g.imageSmoothingEnabled=false;
+   g.translate(Math.round(u.x),Math.round(u.y));
+   if(u.dir==='left'||f.flip)g.scale(-1,1);
+   if(hp.freya===0)g.globalAlpha*=.4;
+   g.drawImage(art[servant.src],f.x,f.y,f.w,f.h,-f.anchor,-f.height,f.width,f.height);
+   g.restore();
+   return true;
+  }
   if(u.id==='jason'&&quest.egorianJasonBack&&drawDisguise(g,u,height))return true;
   const f=u.id==='freya'&&scene===square?(u.dir==='up'?freyaBack:freyaFront):
    u.id==='jason'&&quest.egorianJasonBack?FUTURE_NPCS[disguised].frame:null;

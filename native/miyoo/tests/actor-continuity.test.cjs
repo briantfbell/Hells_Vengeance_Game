@@ -18,6 +18,8 @@ test('real checkpoints keep the disguise off before the discharge and on through
   const up=paint(app,"sprite('jason',320,240,'up',0)")[0];
   const body=paint(app,"drawChapterNPC({id:'jason',pose:'prone',x:276,y:246})")[0];
   const freya=paint(app,"sprite('freya',320,240,'down',0)")[0];
+  const resting=paint(app,"sprite('jason',320,240,'down')")[0];
+  assert.equal(resting[0],civilian?'chapter-36-jason-world':'walking',file);
   assert.equal(up[0],civilian?'chapter-36-jason-world':'walking',file);
   assert.equal(body[0],civilian?'chapter-36-jason-world':'party-prone-world',file);
   assert.equal(freya[0]!=='walking',plate,file);
@@ -59,7 +61,8 @@ test('all affected action, combat and world rows have clear margins in the baked
  for(const [name,rows]of [
   ['chapter-2-combat',[0]],['chapter-2-world',[1]],['chapter-3-world',[9]],
   ['chapter-4-combat',[0,1]],['chapter-4-world',[0,1,2]],['chapter-34-world-64',[0,1]],
-  ['chapter-36-jason-world',[0,1,2]],['chapter-36-combat-civilian',[0]],['actions',[0,1,2,3,4,5,8]],
+  ['chapter-36-civilian-world',[0,1,2]],['chapter-36-jason-world',[0]],
+  ['chapter-36-combat-civilian',[0]],['actions',[0,1,2,3,4,5,8]],
   ['chapter-7-combat-giant',[1]]
  ]){
   const m=manifest.extraAtlases.find(a=>a.name===name),cell=m?.cellHeight||128;
