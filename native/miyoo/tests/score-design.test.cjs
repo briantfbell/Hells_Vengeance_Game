@@ -62,7 +62,7 @@ test('city, covenant, quiet exploration and the banquet answer have distinct arr
 });
 
 test('steady oscillators match direct sine evaluation for complete pitched notes',()=>{
-  for(const type of ['spinet','pipe','pad','bell','reed','pluck']){
+  for(const type of ['spinet','pipe','horn','pad','bell','reed','pluck']){
     const notes=[{type,midi:64,when:0,duration:4,gain:.25}];
     const reference=synth(notes),steady=synth(notes,reference.length);
     let maxError=0;
@@ -105,6 +105,21 @@ test('shared watch cues keep the original phrases while Remesiana gets three sec
   assert.ok(port.notes.some(n=>n.type==='pipe'&&n.when>=section&&n.when<2*section));
   assert.ok(port.notes.some(n=>n.type==='reed'&&n.when>=2*section));
   assert.ok(port.notes.some(n=>n.type==='surf'));
+});
+
+test('second battle march retains its opening bass and answers with a higher phrase',()=>{
+  const {notes,periodSamples,step}=score('combat-2');
+  assert.equal(periodSamples,Math.round(rate*10.24));
+  assert.equal(step,.32);
+  const bass=notes.filter(n=>n.type==='pluck');
+  const bars=Array.from({length:4},(_,i)=>bass.filter(n=>Math.floor(n.when/(8*step))===i).map(n=>n.midi));
+  assert.deepEqual(bars[0],[43,50,46,53,45,52,47,50]);
+  assert.equal(new Set(bars.map(bar=>bar.join())).size,4);
+  const call=notes.filter(n=>n.type==='horn'&&n.when<16*step);
+  const answer=notes.filter(n=>n.type==='spinet'&&n.when>=16*step);
+  assert.ok(call.length&&answer.length);
+  assert.ok(Math.max(...answer.map(n=>n.midi))>Math.max(...call.map(n=>n.midi)));
+  assert.ok(answer.at(-1).when+answer.at(-1).duration>periodSamples/rate,'pickup rings over the downbeat');
 });
 
 test('third battle theme develops the original bass in four bars at the same tempo',()=>{

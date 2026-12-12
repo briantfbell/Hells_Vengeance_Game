@@ -57,6 +57,7 @@
   // Short bright wire attack for the court. A gentler odd-harmonic pipe
   // answers the toast above the ship's wash on small speakers.
   spinet:[.005,4.3,.53,.36,.21,.14], pipe:[.05,1.1,.035,.36,0,.15],
+  horn:[.033,1.83,.91,.7,.43,.25],
   drum:[.002,6,.22,0], body:[.002,5,.32,.18], pad:[.19,.3,.13,.025],
   grain:[.002,6], wood:[.0008,6], surf:[.48,1.3], gust:[1.1,.8], air:[.035,2.1]
  };
@@ -124,6 +125,41 @@
   const notes=[];
   function play(type,midi,beat,length,gain,slide=0){
    notes.push({type,midi,when:beat*step,duration:length*step,gain,slide});
+  }
+  if(name==='combat-2'){
+   // Keep the opening eight bass notes. The B natural leads into C minor.
+   const bass=[...motif,48,55,51,null,44,51,41,48,39,46,41,48,43,50,45,null,38,45,48,42,43,null,38,45];
+   for(const [i,p] of bass.entries()){
+    if(p===null)continue;
+    const pickup=i===9||i===13||i===17||i===27||i===31;
+    play('pluck',p,pickup ? i+.5 : i,pickup ? 1.02 : i%4 ? 1.64 : 2.54,i%4 ? .135 : .16);
+   }
+   // Slightly detuned brass gives the reed a sharper attack.
+   for(const [p,i,d] of [[55,0,1.08],[62,1,1.53],[62,2.5,.48],[65,3,1.17],[64,4,1.58],[60,5.5,.58],[59,6,1.9],
+                         [60,8,1.11],[55,9,1.44],[58,10.5,.58],[60,11,.95],[56,12,1.56],[55,13.5,.52],[53,14,1.95],
+                         [51,16,1.62],[53,18,1.6],[55,20,2.73],[57,23,.92],[54,24,1.36],[57,25.5,1.13],[60,27,.94],
+                         [58,28,1.39],[55,29.5,.57],[54,30,1.89]]){
+    play('reed',p,i,d+.14,.084);
+    play('horn',p-.06,i+.011,d,.070);
+   }
+   for(const [i,p,d] of [[0,50,4.2],[4,52,2.1],[6,50,2],[8,55,4.1],[12,51,2.1],[14,48,2.1],
+                         [16,46,4.1],[20,50,2.3],[22,51,2.2],[24,45,4.2],[28,50,2.1],[30,45,2.1]])
+    play('pad',p,i,d,.083);
+   // Lift the answer into the treble. The final F sharp resolves into G.
+   for(const [p,i] of [[62,1.08],[58,1.58],[55,4.12],[62,6.64],[59,7.44],[60,9.07],[63,9.54],[56,12.1],[60,14.14],
+                       [62,15],[63,15.5],[67,16.02],[65,17.52],[63,18.01],[60,19.03],[62,19.56],[67,20.08],[70,21.52],[69,22.03],[67,23.02],
+                       [66,24],[69,25],[66,26.6],[62,27.02],[67,28],[62,29.03],[60,29.51],[57,30.08],[62,31],[66,31.5]])
+    play('spinet',p,i,1.56,i<15?.05:.071);
+   for(const [p,i] of [[67,16],[60,19],[67,20],[69,22],[66,24],[67,28]])play('bell',p,i+.05,2.37,.029);
+   for(const i of [0,3,4,7.5,8,11,12,16,19,20,23,24,27.5,28,30.5])play('drum',52,i,.88,.144,-16);
+   for(const i of [2,6,10,14,18,22,26,30]){
+    play('body',57,i,.6,.092,-8);
+    play('grain',0,i,.39,.041);
+    play('air',0,i,.49,.069);
+   }
+   for(const i of [7.5,11.5,14.5,15,15.5,23.5,27.5,30.5,31,31.5])
+    play('body',53,i,.51,.074,-8);
+   return {step,periodSamples:Math.round(beats*step*rate),notes};
   }
   if(name==='combat-3'){
    // Keep the original E Dorian bass for the first bar. The next three
