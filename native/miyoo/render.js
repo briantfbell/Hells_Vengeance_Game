@@ -675,9 +675,17 @@ function drawBattle() {
     text(20,450,info?.warn?'D-pad Choose   B Cancel   SELECT Details':'D-pad Choose   A Confirm   B Cancel   SELECT Details',UI.muted);
   }
 }
+// The three-line panel can leave the last word alone on a new page.
+// Split the final four rows 2 + 2 without changing line order or A/B steps.
+function textPanelRows(lines,page){
+ const start=page*TEXT_PAGE_LINES,remaining=lines.length-start;
+ if(page>0&&remaining===1)return lines.slice(start-1);
+ if(remaining===TEXT_PAGE_LINES+1)return lines.slice(start,start+TEXT_PAGE_LINES-1);
+ return lines.slice(start,start+TEXT_PAGE_LINES);
+}
 function textPanelLayout(title,allLines,page,choices=null,portrait=null){
  const pages=Math.max(1,Math.ceil(allLines.length/TEXT_PAGE_LINES));
- return {x:UI.panelX,y:UI.panelY,w:UI.panelW,height:UI.panelH,headers:[uiTitle(title,portrait?45:53)],body:allLines.slice(page*TEXT_PAGE_LINES,(page+1)*TEXT_PAGE_LINES),bodyTop:32,choiceTop:32,options:[],last:page>=pages-1,pages,portrait,textX:portrait?112:20,choices};
+ return {x:UI.panelX,y:UI.panelY,w:UI.panelW,height:UI.panelH,headers:[uiTitle(title,portrait?45:53)],body:textPanelRows(allLines,page),bodyTop:32,choiceTop:32,options:[],last:page>=pages-1,pages,portrait,textX:portrait?112:20,choices};
 }
 function paintTextPanel(layout, page, hint, choice = 0) {
   const l = layout;

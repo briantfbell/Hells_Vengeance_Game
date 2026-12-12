@@ -49,6 +49,58 @@ test("dialogue, responses and illustrated journeys retain all text in one fixed 
  app.evaluate("journeyCard('Kintargo - The safehouse',Array(80).fill('word').join(' '),()=>{},'transition-kintargo-safehouse-v1.png');Port.render()");
  assert.equal(app.evaluate('textPanelLayout(journey.title,journey.lines,0).height'),116);assert.equal(app.drawing().find(c=>c.op==='background').args[0],'safehouse');
 });
+test("the briefing, journeys and replies share the last four lines across two pages", async () => {
+  const app = createSession();
+  const page = (ys = [388, 408, 428]) => {
+    app.evaluate("Port.render()");
+    const text = app.drawing().filter(c => c.op === "text").map(c => c.args);
+    return {
+      rows: text.filter(c => ys.includes(c[1]) && c[3] === "#f1ede7").map(c => c[2]),
+      hint: text.find(c => c[1] === 450)?.[2],
+    };
+  };
+  const press = b => app.run("key(" + b + ")");
+  await app.run(`(async () => {
+    initialize('freya');
+    await until(() => !!dialog, 'briefing');
+    for (let i = 0; i < 12 && dialog?.speakerId !== 'freya'; i++) await key(4);
+  })()`);
+  assert.equal(app.evaluate("dialog?.speakerId"), "freya");
+  const lines = Array.from(app.evaluate("dialog.lines"));
+  assert.equal(lines.length, 4);
+  const first = page();
+  assert.deepEqual(first.rows, lines.slice(0, 2));
+  assert.match(first.hint, /Next page +1\/2/);
+  await press(4);
+  const second = page();
+  assert.deepEqual(second.rows, lines.slice(2));
+  assert.match(second.hint, /Continue +2\/2 +B: Prev/);
+  await press(5);
+  assert.deepEqual(page(), first);
+  await press(4);
+  assert.deepEqual(page(), second);
+  await press(4);
+  assert.equal(app.evaluate("dialog?.speakerId"), "jason");
+  await app.run("dismiss()");
+
+  const rows = ["one", "two", "three", "four", "five", "six", "seven"];
+  const body = JSON.stringify(rows.join("\n"));
+  app.evaluate("journeyCard('Journey'," + body + ");");
+  for (const expected of [rows.slice(0, 3), rows.slice(3, 5), rows.slice(5)]) {
+    assert.deepEqual(page([370, 390, 410]).rows, expected);
+    await press(4);
+  }
+  assert.equal(app.evaluate("journey"), null);
+
+  app.evaluate("globalThis.reply=null;say('Chronicle','Choose.',[" + body + "]).then(v=>reply=v);");
+  await press(4);
+  for (const expected of [rows.slice(0, 3), rows.slice(3, 5), rows.slice(5)]) {
+    assert.deepEqual(page().rows, expected);
+    assert.equal(app.evaluate("reply"), null);
+    await press(4);
+  }
+  assert.equal(app.evaluate("reply"), 0);
+});
 test("dice animate and settle on the one actual roll without consuming extra combat randomness", async () => {
   const app = createSession();
   await start(app);

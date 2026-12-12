@@ -57,11 +57,11 @@ async function runNativeUIPresentationChecks() {
   async function bodyPages(name, captureFirst = true, revisit = false) {
     const current = dialog, original = [...current.lines], seen = [];
     while (dialog === current && !current.choosing) {
-      const page = current.page, rows = current.lines.slice(page * TEXT_PAGE_LINES, (page + 1) * TEXT_PAGE_LINES);
+      const page = current.page, rows = textPanelRows(current.lines, page);
       renderPage(captureFirst || page > 0 ? name + '-page-' + (page + 1) : null, rows);
       if (revisit && page === 1) {
         await key(5); check(current.page === 0 && !current.choosing, 'UI B revisits the previous response body page');
-        renderPage(name + '-previous-page', current.lines.slice(0, TEXT_PAGE_LINES));
+        renderPage(name + '-previous-page', textPanelRows(current.lines, 0));
         await key(4); check(current.page === 1, 'UI A returns to the same response body page');
       }
       seen.push(...rows);
@@ -74,7 +74,7 @@ async function runNativeUIPresentationChecks() {
     const current = dialog, width = nativeDialoguePortrait(current.speakerId) ? 45 : 53;
     const original = wrap(current.choices[current.choice], width), seen = [];
     do {
-      const page = current.choicePage, rows = original.slice(page * TEXT_PAGE_LINES, (page + 1) * TEXT_PAGE_LINES);
+      const page = current.choicePage, rows = textPanelRows(original, page);
       renderPage(name + '-page-' + (page + 1), rows); seen.push(...rows);
       if ((page + 1) * TEXT_PAGE_LINES >= original.length) { if (confirm) await key(4); break; }
       await key(4);
@@ -86,7 +86,7 @@ async function runNativeUIPresentationChecks() {
     const current = journey, original = [...current.lines], seen = [];
     if (current.illustration) illustratedJourneys++; else ordinaryJourneys++;
     while (journey === current) {
-      const page = current.page, rows = current.lines.slice(page * TEXT_PAGE_LINES, (page + 1) * TEXT_PAGE_LINES);
+      const page = current.page, rows = textPanelRows(current.lines, page);
       const frame = renderPage(name + '-page-' + (page + 1), rows);
       if (current.illustration) {
         check(frame.backgrounds.some(args => args[0] === NATIVE_ART.journeyMaps[current.illustration] && args[1] === 0), 'UI original illustrated journey remains a full-screen offset0 image');
@@ -257,7 +257,7 @@ async function runNativeUIPresentationChecks() {
       check(!!portrait && portrait.cell === 80 && (portrait.genericRole || id === 'Townsfolk'), 'UI generic role '+id+' resolves an existing citizen head');
       roleHeads.add(portrait.atlas+':'+portrait.x+':'+portrait.y);
       const spoken = say(id, 'UI QA role portrait reference. This existing head changes no campaign state.');
-      const frame = renderPage('ui-portrait-role-'+id.toLowerCase().replace(/[^a-z0-9]+/g,'-'), dialog.lines.slice(0,TEXT_PAGE_LINES));
+      const frame = renderPage('ui-portrait-role-'+id.toLowerCase().replace(/[^a-z0-9]+/g,'-'), textPanelRows(dialog.lines,0));
       check(frame.blits.some(a => a[0] === portrait.atlas && a[1] === 20 && a[2] === 382 && a[3] === portrait.x && a[4] === portrait.y && a[5] === 80 && a[6] === 80), 'UI actual dialogue renderer blits the resolved role head for '+id);
       await bodyPages('ui-portrait-role-close',false);await spoken;
     }
