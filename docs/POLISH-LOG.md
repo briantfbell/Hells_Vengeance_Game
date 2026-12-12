@@ -230,3 +230,24 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 3. Audit music returning to the field after each fight. Repeated short openings may keep a player from hearing the rest of the score. Check buffer usage, mute, reset, defeat and late returns before changing playback.
 4. Compare recurring acolytes, rangers, sentries and the Armory opponents with their aftermaths. Preserve escapes, prisoners and story-driven departures. Review dialogue readability and speaker identity across both editions.
 5. Check physical Miyoo controls, display, SD latency, speaker, frame pacing, battery and suspend when accessible. No real player save, Onion setting, startup selection or theme changed.
+
+## 12 December 2026 • v85
+
+### Field and menu work
+
+* `2856c33` gives [a first step and turn](detour-v85/README.md) at blocked compass bearings. In both builds, 3,890 hints shortened the route to the right interaction. Walkable positions and prompts stayed unchanged. This is local guidance. It does not automate walking or replace a multi-objective map.
+* `12f4b3c` balances [the last four lines](dialogue-v85/README.md) of a handheld passage. The 1,733-panel comparison removed 100 isolated final lines without adding a button press or changing the text.
+* `e156b58` fixes [potion focus](potion-v85/README.md) after healing. Desktop could spend Jason’s second dose on Freya. Both handheld directions could choose Freya when J’Mal reached full HP. Checked 424 movements, 254 page jumps and 1,752 inventory items across 73 native fixtures, plus 2,304 browser layouts. `3f8e8c1` adds an isolated ARM test of saved healing and the sixth trail stone.
+
+### Art and music
+
+* `db81471` stages the [downed defenders](ranks-v85/README.md) in 11 encounters, including the Armory veterans and the acolytes at the church. The new native sheet uses 324 KiB on demand. Returning characters remain available for their questioning.
+* `5f71406` [continues the field melody](music-v85/README.md) after ordinary fights. All 73 returns in the mixer replay picked up at the expected position. A missing or corrupt destination clears the old position. The SDL guard deliberately tries one absent cue.
+
+### Verification and priorities
+
+1. Verified the corrected [v82 download](../native/miyoo/audits/ui-v82.md) and [v83 download](../native/miyoo/audits/ui-v83.md), including tag identity, public checksums, clean source comparisons and all protected files. The v84 ARM run is underway. Verify the release assets and upgrades for v84 and v85 in order.
+2. The v85 candidate passed 323 desktop and 515 native Node tests, 753 inspected art frames, 579 package assets, 3,789 controller checks, 10 chapter ranges and 10,267 battle label associations. The Windows SDL campaign reached the original closing cards, continued and exited. Of 649 captured scenes, 637 matched v84 exactly and both checkpoint files were identical. An additional 1,775 native map cases and 12,606 Edge HUD checks passed.
+3. Compare the described falling ash with the gate and ledge in motion. Look at the frost giant settlement and snowy slope. Keep effects subtle at 640×480 and preserve the still image under reduced motion.
+4. Review surviving opponents and scripted casting against the story. Check speaker identity as conversations turn between different people. Listen to the silent church breaches with new effects in context.
+5. Hardware checks still needed include the physical controls, display, frame pacing, amplifier, SD timing, battery, suspend and shutdown. All checks so far use test profiles and leave the installed game, saves, Onion settings, theme and startup alone.

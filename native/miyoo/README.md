@@ -1,11 +1,11 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 84 keeps the names and HP bars above the helmets in crowded fights. See the current attack, its target and the result as it lands. Six more opponents have distinct fallen poses. The update also improves the Molthune escape, four late conversations and several battle sounds.
+Build 85 helps you turn past blocked quest markers. The field score continues after battle. The update also keeps potion targets steady, groups the final lines of dialogue and gives more opponents their own fallen poses.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v84.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v85.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 

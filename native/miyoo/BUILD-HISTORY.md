@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 85 • The turn in the trail
+
+* Open the map with SELECT. If a single objective points into a wall, the compass gives a starting direction and, when needed, the very next turn. The gold diamond still shows the goal.
+* Listen for the field melody picking up after a battle. A different destination starts its own piece.
+* A full heal keeps the chosen companion highlighted. Up and Down reach the next eligible ally in the direction pressed. The footer tells you when no one can drink.
+* Read the last four lines of a passage two at a time. B still goes back one page.
+* Church acolytes, the Armory defenders, Rhona, sentries and other opponents take their own poses when down. Prisoners and returning characters retain their later appearances.
+
 ## Build 84 • Above the helmets
 
 * Check the opponent’s name and HP without covering the faces in the Armory and other crowded fights. A combat message follows the current move and changes at contact.
