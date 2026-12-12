@@ -106,3 +106,64 @@
  font:2.5cqw/1.25 var(--game-font);cursor:pointer;
 }
 #loading button:focus-visible,#loading button:hover{outline:2px solid #ffd28a;outline-offset:2px}
+
+/* Keep the bag in reading order on both 4:3 displays. Three touch controls
+   below the list stay available without an extra stop on the D-pad. */
+#pause-panel:is([data-view=inventory],[data-view=item]){
+ padding:2.5cqw 3.75cqw;
+ box-shadow:inset 0 0 0 2px #160f17,inset 0 0 0 3px #92653d,inset 0 0 0 5px #22151d;
+ background:linear-gradient(130deg,#251b25,#16121c 60%,#100e17);
+}
+#pause-panel:is([data-view=inventory],[data-view=item]) #pause-help{font-size:2.15cqw;color:#dcc096;text-align:center}
+#pause-panel[data-view=inventory] #pause-title{margin-bottom:1cqw}
+#pause-panel[data-view=inventory] #pause-body{align-items:stretch;flex-direction:column;gap:1cqw}
+#pause-panel[data-view=inventory] #pause-options{grid-template-columns:repeat(3,1fr);width:100%;gap:.3125cqw 1.25cqw;flex:auto;grid-template-rows:repeat(8,5.3125cqw) 1fr;align-items:end}
+#pause-panel[data-view=inventory] #pause-options button{
+ min-height:5.3125cqw;font-size:2.5cqw;padding:0 1.25cqw;text-align:center;color:#f0ddbb;
+}
+#pause-panel[data-view=inventory] #pause-options button:disabled{opacity:.54}
+#pause-panel[data-view=inventory] #pause-options button[data-item-tag]{
+ grid-column:1/-1;display:flex;align-items:center;gap:1.875cqw;text-align:left;
+ border:0;border-left:.46875cqw solid transparent;border-radius:0;
+ color:#f6dfb4;background:#34273245;
+}
+#pause-panel[data-view=inventory] #pause-options button[data-item-tag]:is(:focus,:hover){
+ outline:none;background:linear-gradient(90deg,#782c32,#442332);border-left-color:#fbcf82;
+ box-shadow:inset 0 1px #a26b45,inset 0 -1px #a26b45;
+}
+#pause-panel[data-view=inventory] [data-item-tag]::before,
+#pause-panel[data-view=item] #pause-title::before{
+ content:'';flex:none;width:3.75cqw;height:3.75cqw;image-rendering:pixelated;
+ background:url('inventory-icons.png') var(--icon-x) 0/1600% 100% no-repeat;
+}
+#pause-panel[data-view=inventory] [data-item-tag]::after{content:attr(data-item-tag);margin-left:auto;color:#cbbcc8;font-size:2.1875cqw}
+#pause-panel[data-view=inventory] [data-item-tag=EQ]::after{color:#91dfdf}
+#pause-panel[data-view=inventory] #pause-options button:not([data-item-tag]){grid-row:9}
+#pause-panel[data-view=inventory] #pause-details{width:100%;flex:none;align-self:stretch;font-size:2.18cqw;text-align:center}
+#pause-panel[data-view=inventory] #pause-details p{color:#ebb973;margin:0}
+
+#pause-panel[data-view=item] #pause-title{display:flex;align-items:center;gap:1.875cqw;font-size:2.8125cqw}
+#pause-panel[data-view=item] #pause-body{flex-direction:column;align-items:stretch;justify-content:space-between;gap:1.5cqw}
+#pause-panel[data-view=item] #pause-details{
+ width:100%;order:-1;align-self:stretch;flex:none;font-size:2.5cqw;line-height:1.35;
+}
+#pause-panel[data-view=item] #pause-details p{margin:0 0 1.25cqw;color:#f2dfbe}
+#pause-panel[data-view=item] #pause-details p:first-child{
+ color:#f4d6a7;background:#372634;border-left:.46875cqw solid #ba824e;
+ padding:1.875cqw 2.1875cqw;margin-bottom:2.1875cqw;
+}
+#pause-panel[data-view=item] #pause-details[data-item-kind=weapon] p:is(:nth-child(2),:nth-child(4)){
+ color:#f3c478;margin:1.5625cqw 0 .625cqw;
+}
+#pause-panel[data-view=item] #pause-details[data-item-kind=weapon] p:is(:nth-child(3),:nth-child(5)){
+ color:#97d9de;
+}
+#pause-panel[data-view=item] #pause-options{width:100%}
+#pause-panel[data-view=item] #pause-options button:only-child{grid-column:1/-1;text-align:center}
+#pause-panel[data-view=item] #pause-options button{
+ min-height:5.9375cqw;padding:.625cqw 1.5625cqw;font-size:2.5cqw;color:#f4dfb9;
+}
+#pause-panel[data-view=item] #pause-options button:disabled{
+ opacity:1;color:#bfa6a1;border-color:#64434a;background:#30232c;
+}
+#pause-panel[data-view=item] #pause-options button:focus-visible{outline:.3125cqw solid #ffd08a;outline-offset:-.46875cqw}

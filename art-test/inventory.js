@@ -108,5 +108,23 @@ window.Inventory=(()=>{
  if(q.senaraOrders)result.push({id:'senara_ritual_list',name:'Fex’s ritual list',kind:'quest',description:'Known entries include Fex’s Infernal Talisman, four unicorn horns, and angel hearts. Razelago says the ritual will close an uncontrolled portal in the Whisperwood.'});
  return result;
  }
- return {fresh,validate,weapon,equip,hasFreyaPlate,stats,skill,giftCharges,items};
+ // Tile numbers in scripts/draw-inventory.cjs. Badges are display-only.
+ const icons={
+  jamal:1,masterwork_daggers:1,mantis_blades:1,jason:2,lucerne:2,reese:3,silent_sentry:4,
+  zara_geitta:5,remesiana_jason_armor:5,wizardry_ring:6,abbies_ring:6,dragon_helm:7,
+  potion:9,manorArtifacts:10,skadi_cultural_items:10,payroll:11,kantaria_back_pay:11,
+  remesiana_arcane_supplies:12,championship_belt:13,mosswater_tunic:14,polar_bear_winter_clothing:14,
+  senara_infernal_talisman:15,senara_angel_heart:15,whisperwood_unicorn_horns:15
+ };
+ function icon(item){return icons[item.id]??(item.kind==='weapon'?0:item.record?12:8);}
+ function tag(item,inventory,owner){
+  if(item.kind==='weapon'){
+   if(inventory.equipped[item.owner]===item.id)return 'EQ';
+   if(item.equipLocked)return 'Locked';
+   return item.name.endsWith(' · '+owner)?'Spare':owner;
+  }
+  if(item.kind==='gear')return item.record?'Record':owner;
+  return item.kind==='consumable'?'Shared':'Story';
+ }
+ return {fresh,validate,weapon,equip,hasFreyaPlate,stats,skill,giftCharges,items,icon,tag};
 })();

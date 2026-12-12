@@ -199,11 +199,37 @@ test('desktop journal jumps to recent and first pages, and inventory restores th
  key('ArrowUp');assert.match($('pause-title').textContent,/1\//);
  key('ArrowRight');assert.match(text(),/Tathlum plan/);
  key('Escape');choose('Inventory');
- assert.ok(options.children.some(el=>el.textContent.startsWith('EQ')));
- choose('Next');choose('Bow · Reese');
+ assert.ok(options.children.some(el=>el.dataset.itemTag==='EQ'));
+ assert.equal(options.children.length,11,'eight items and page controls');
+ choose('Next');choose('Previous');choose('Bow · Reese');
  assert.match(text(),/Hit D20\+6.*Silent Sentry.*Hit D20\+8.*1D6 frost/);
  key('Escape');
  assert.equal(doc.activeElement.textContent,'Bow · Reese');
+});
+
+test('the inventory crosses page boundaries in either direction and remembers an inspected row',()=>{
+ const {w,doc,$,options,key}=desktopMenu();
+ const run=s=>vm.runInContext(s,w);
+ const items=run('Inventory.items(quest,potions)');
+ assert.equal(items.length,32);
+ w.Handheld.show('inventory');
+ const selected=()=>doc.activeElement.textContent;
+ for(const item of items){
+  assert.equal(selected(),item.name);
+  assert.ok(doc.activeElement.dataset.itemTag);
+  key('ArrowDown');
+ }
+ assert.equal(selected(),items[0].name);
+ key('ArrowUp');assert.equal(selected(),items.at(-1).name);
+ key('ArrowLeft');assert.equal(selected(),items[23].name);
+ key('Enter');key('Escape');assert.equal(selected(),items[23].name);
+ key('ArrowRight');assert.equal(selected(),items.at(-1).name);
+ assert.equal(options.children.length,11);
+ assert.match($('pause-title').textContent,/4\/4$/);
+ run('quest={briefed:true};inventory=Inventory.fresh(quest)');
+ w.Handheld.show('inventory');
+ key('ArrowUp');assert.equal(selected(),run('Inventory.items(quest,potions).at(-1).name'));
+ key('ArrowDown');assert.equal(selected(),run('Inventory.items(quest,potions)[0].name'));
 });
 
 function inventoryFromReplay(id,prepare=''){

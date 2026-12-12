@@ -185,9 +185,11 @@
             "fresh",
             "giftCharges",
             "hasFreyaPlate",
+            "icon",
             "items",
             "skill",
             "stats",
+            "tag",
             "validate",
             "weapon"
           ]

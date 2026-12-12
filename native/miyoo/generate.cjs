@@ -500,6 +500,10 @@ code += require("./execution-pikes-assets.cjs").extend(root,sandbox,assets,nativ
 code += require("./dialogue-parity.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./parity-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./dialogue-portraits.cjs").extend(root,sandbox,assets,nativeArt);
+// Eight visible inventory rows and the item view share this 36 KiB sheet.
+assets.extraAtlases.push({name:"inventory-icons",w:384,h:24,cellHeight:24,entries:[
+  {src:"inventory-icons.png",x:0,y:0,w:384,h:24,size:384,dx:0,dy:0,centered:true,height:24,basis:24}
+]});
 // One small selection-only atlas keeps the hall and five face crops resident together.
 const leadFaces=assets.portraits.map(({src,x,y,w,h},i)=>{
   const side=Math.min(w,Math.round(h*.32));
@@ -572,6 +576,7 @@ const scopeFlags = atlasNames.map(name=>{
   if (name==="walking") return "ATLAS_WORLD|ATLAS_CARD|ATLAS_SHARED";
   if (name==="portraits" || name==="lead-hall") return "ATLAS_SELECTION";
   if (name==="briefing-cast") return "ATLAS_BRIEFING";
+  if (name==="inventory-icons") return "ATLAS_WORLD|ATLAS_COMBAT|ATLAS_CARD|ATLAS_BRIEFING";
   if (name==="dice") return "ATLAS_BRIEFING|ATLAS_WORLD|ATLAS_COMBAT";
   if (nativeArt.dialoguePortraitInfo.pages.includes(name)) return "ATLAS_DIALOGUE";
   if (combatAtlases.has(name) || /(?:^|-)combat(?:-|$)/.test(name)) return "ATLAS_COMBAT";

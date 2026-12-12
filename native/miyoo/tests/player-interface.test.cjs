@@ -312,3 +312,35 @@ test('only the unresolved temple injury blocks an inventory potion after the fig
  await a.run("until(()=>!taskBusy&&!NativePlayerMenu.busy(),'normal potion after the safehouse')");
  a.evaluate("resume()");assert.equal(a.evaluate('hp.jamal>0&&potions===1'),true);assert.equal(a.evaluate('errors.length'),0);
 });
+
+test('eight visible bag rows use the same icons and readable tags across the campaign',()=>{
+ const tiles=new Set(),states=new Set();
+ for(const file of ['checkpoint-chapter3-v6.json','checkpoint-chapter7-v9.json','checkpoint-ui-v72.json']){
+  const a=start(file);
+  const items=value(a,'Inventory.items(quest,potions).map(item=>({tile:Inventory.icon(item),tag:Inventory.tag(item,inventory,NAMES[item.owner])}))');
+  const before=a.evaluate('JSON.stringify(capture())');
+  key(a,6);
+  for(let i=0;i<items.length;i++){
+   assert.equal(a.evaluate('overlay.index'),i);
+   const calls=drawOnly(a);
+   const icons=calls.filter(d=>d.op==='blit'&&d.args[0]==='inventory-icons');
+   assert.equal(icons.length,Math.min(8,items.length-(i-i%8)));
+   const {tile,tag}=items[i];
+   assert.ok(Number.isInteger(tile)&&tile>=0&&tile<16);
+   tiles.add(tile);states.add(tag);
+   const icon=icons[i%8].args;
+   assert.deepEqual(Array.from(icon).slice(3),[24*tile,0,24,24]);
+   const row=calls.filter(d=>d.op==='text'&&d.args[1]===icon[2]+2).map(d=>d.args);
+   assert.equal(row.length,2);
+   assert.ok(row[0][0]+11*row[0][2].length<row[1][0],row[0][2]);
+   assert.ok(row[1][0]+11*row[1][2].length<=615);
+   key(a,1);
+  }
+  assert.equal(a.evaluate('overlay.index'),0);
+  key(a,0);assert.equal(a.evaluate('overlay.index'),items.length-1);
+  key(a,6);
+  assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+ }
+ assert.equal(tiles.size,16);
+ assert.ok(['Spare','EQ','Record','Shared','Story'].every(s=>states.has(s)));
+});

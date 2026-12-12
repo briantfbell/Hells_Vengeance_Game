@@ -89,25 +89,42 @@ window.Handheld=(()=>{
  function details(rows){$('pause-details').hidden=false;$('pause-details').replaceChildren(...rows.map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));}
  function itemList(){return Inventory.items(quest,potions);}
  function weaponDamage(stat){return rollSummary(stat.dmg)+(stat.frostDice?' + 1D6 frost':'');}
+ const bagRows=8;
+ function moveInventory(d){
+  const items=itemList(),buttons=Array.from($('pause-options').children);
+  const row=Math.max(0,Math.min(buttons.indexOf(document.activeElement),buttons.length-4));
+  const index=page*bagRows+row;
+  const next=d==='up'?(index+items.length-1)%items.length:d==='down'?(index+1)%items.length:
+   Math.max(0,Math.min(items.length-1,index+(d==='left'?-bagRows:bagRows)));
+  itemId=items[next].id;
+  if(Math.floor(next/bagRows)===page)buttons[next%bagRows].focus({preventScroll:true});
+  else{page=Math.floor(next/bagRows);paint();}
+ }
  function paintInventory(){
-  const items=itemList(),pages=Math.ceil(items.length/4);
+  const items=itemList(),pages=Math.ceil(items.length/bagRows);
   page=Math.min(page,pages-1);
-  const visible=items.slice(page*4,page*4+4);
+  const visible=items.slice(page*bagRows,(page+1)*bagRows);
   $('pause-title').textContent='Inventory · '+(page+1)+'/'+pages;
-  const choices=visible.map(item=>{
-   const equipped=item.kind==='weapon'&&inventory.equipped[item.owner]===item.id;
-   return [(equipped?'EQ · ':'')+item.name,()=>{itemId=item.id;view='item';paint();}];
-  });
+  const choices=visible.map(item=>[item.name,()=>{itemId=item.id;view='item';paint();}]);
   const turn=d=>{page+=d;itemId=null;paint();};
   entries([...choices,['Previous',()=>turn(-1),page===0],['Next',()=>turn(1),page===pages-1],['Back',()=>{view='home';paint();}]]);
+  visible.forEach((item,i)=>{
+   const button=$('pause-options').children[i],tag=Inventory.tag(item,inventory,NAMES[item.owner]);
+   button.dataset.itemTag=tag;
+   button.style.setProperty?.('--icon-x',(Inventory.icon(item)*100/15)+'%');
+   button.setAttribute('aria-label',item.name+' · '+(tag==='EQ'?'Equipped':tag));
+  });
   const selected=visible.findIndex(item=>item.id===itemId);
   if(selected>=0)$('pause-options').children[selected].focus({preventScroll:true});
-  details(['EQ · Equipped weapon','Select an item to inspect it.',battle?'Equipment and potion use are locked during combat.':'Equipment changes and potion use save immediately.']);
+  details([battle?'Equipment and potions are locked in combat.':'EQ marks equipped weapons. Changes save immediately.']);
+  message('↑ ↓ Item   ← → Page   '+GameInput.confirmLabel()+' Inspect   '+GameInput.backLabel()+' Back');
  }
  function paintItem(){
   const item=itemList().find(i=>i.id===itemId);
   if(!item){view='inventory';paint();return;}
   $('pause-title').textContent=item.name;
+  $('pause-title').style.setProperty?.('--icon-x',(Inventory.icon(item)*100/15)+'%');
+  $('pause-details').dataset.itemKind=item.kind;
   const buttons=[],rows=[item.description];
   if(item.kind==='weapon'){
    const id=item.owner,equipped=inventory.equipped[id]===item.id,away=!partyRoster().includes(id);
@@ -308,7 +325,7 @@ window.Handheld=(()=>{
   const button=$('pause-options').children[forward?1:0];
   if(!button.disabled)button.focus({preventScroll:true});
  }
- function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||view==='combat-command'&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&back(e.key))return true;if(back(e.key)){if(view==='home'||view==='combat-command')close();else{view=({'slot-confirm':'slots',item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){const count=partyMembers().length;member=(member+(d==='left'?-1:1)+count)%count;paintCharacter();}else if(confirm(e.key)){view='home';paint();}return true;}if(view==='progression'&&DIR[d]){
+ function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||view==='combat-command'&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&back(e.key))return true;if(back(e.key)){if(view==='home'||view==='combat-command')close();else{view=({'slot-confirm':'slots',item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){const count=partyMembers().length;member=(member+(d==='left'?-1:1)+count)%count;paintCharacter();}else if(confirm(e.key)){view='home';paint();}return true;}if(view==='inventory'&&DIR[d]){moveInventory(d);return true;}if(view==='progression'&&DIR[d]){
    turnHistory(({left:0,right:Infinity,up:historyPage-1,down:historyPage+1})[d]);
   }else if(DIR[d])navigate([...$('pause-options').querySelectorAll('button')],view==='slot-confirm'?(d==='left'||d==='up'?'up':'down'):d,view==='slot-confirm'?1:2);else if(confirm(e.key))document.activeElement?.click();return true;}
  function dialogKey(e){if(!dialogOpen)return false;const d=KEY[e.key],buttons=[...$('choices').querySelectorAll('button')];if(d){e.preventDefault();const columns=buttons.length<=2&&(d==='up'||d==='down')?1:2;navigate(buttons,d,columns);return true;}if(confirm(e.key)){e.preventDefault();if(!e.repeat){if(buttons.length){(buttons.includes(document.activeElement)?document.activeElement:buttons[0])?.click();}else $('close').click();}return true;}if(back(e.key)){e.preventDefault();if(!buttons.length)$('close').click();return true;}return false;}

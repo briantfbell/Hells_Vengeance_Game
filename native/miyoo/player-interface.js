@@ -256,15 +256,21 @@ window.NativePlayerMenu = (() => {
       all.slice(page * ITEMS_PER_PAGE, (page + 1) * ITEMS_PER_PAGE).forEach((item, i) => {
         const y = top + 53 + i * 32;
         if (page * ITEMS_PER_PAGE + i === o.index) { box(24, y - 2, 592, 28, UI.selected); box(24, y - 2, 3, 28, UI.border); }
-        text(34, y + 2, uiTitle(item.name, 46), UI.label);
-        if (item.kind === 'weapon' && inventory.equipped[item.owner] === item.id) text(577, y + 2, 'EQ', UI.value);
+        const tag = ascii(Inventory.tag(item, inventory, NAMES[item.owner]));
+        Native.blit('inventory-icons',34,y,Inventory.icon(item)*24,0,24,24);
+        text(68, y + 2, uiTitle(item.name, 38), UI.label);
+        text(603 - 11*tag.length, y + 2, tag, tag === 'EQ' ? UI.value : UI.muted);
       });
+      box(24, top + 315, 592, 1, UI.border);
+      text(24, top + 328, battle ? 'Equipment and potions are locked in combat.' : 'EQ marks the equipped weapon.', UI.text);
       text(24, 424, 'Up/Down: Item   Left/Right: Page', UI.muted);
       text(24, 446, 'A: Inspect   Y: Party   B/X: Close', UI.muted);
     } else if (o.kind === 'item') {
       const item = itemFor(o);
       if (!item) { overlay = o.from || {kind: 'inventory', page: 0, index: 0}; return draw(); }
-      frame('ITEM DETAILS', top); pageRows(itemRows(item), o, top);
+      frame('ITEM DETAILS', top);
+      Native.blit('inventory-icons',203,top+9,Inventory.icon(item)*24,0,24,24);
+      pageRows(itemRows(item), o, top);
       const action = item.kind === 'weapon' ? inventory.equipped[item.owner] === item.id ? 'Already equipped' : editableOwner(item) ? 'A: Equip' : 'Equipment locked' : item.kind === 'consumable' ? 'A: Choose companion' : 'Inspect only';
       text(24, 424, action + '   D-pad: Read pages', UI.muted);
       text(24, 446, 'B: Inventory   X: Close', UI.muted);

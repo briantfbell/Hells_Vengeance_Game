@@ -1,7 +1,7 @@
 // Original 192 x 256 pixel backdrop for the company selection screen.
 // Run with Node 22+ to rebuild the checked-in, dependency-free PNG.
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
+const fs=require('node:fs'),path=require('node:path');
 const W=192,H=256,pixels=new Uint32Array(W*H);
 const stone=[0x090812,0x100e19,0x1a1620,0x251f28,0x352c34,0x4c3a39,0x695045];
 const gold=[0x26121a,0x522527,0x744332,0xa2673e,0xc9955b,0xf5d895];
@@ -91,18 +91,6 @@ for(const x of [21,170]){
 }
 for(let i=0;i<66;i++)dot(Math.floor(random()*W),Math.floor(random()*218),gold[1+Math.floor(random()*3)]);
 // Indexed PNG keeps this screen inexpensive during early loading.
-function u32(n){const b=Buffer.alloc(4);b.writeUInt32BE(n);return b;}
-function chunk(id,data){
- const payload=Buffer.concat([Buffer.from(id),data]);
- return Buffer.concat([u32(data.length),payload,u32(zlib.crc32(payload))]);
-}
-const colors=[...new Set(pixels)];
-if(colors.length>256)throw Error('palette overflow');
-const palette=Buffer.from(colors.flatMap(v=>[v>>>16,v>>>8,v]));
-const scan=Buffer.alloc(H*(W+1));
-for(let i=0;i<pixels.length;i++)scan[1+i+Math.floor(i/W)]=colors.indexOf(pixels[i]);
-const png=Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
- chunk('IHDR',Buffer.concat([u32(W),u32(H),Buffer.from([8,3,0,0,0])])),
- chunk('PLTE',palette),chunk('IDAT',zlib.deflateSync(scan,{level:9})),chunk('IEND',Buffer.alloc(0))]);
+const png=require('./indexed-png.cjs')(W,H,pixels);
 fs.writeFileSync(path.resolve(__dirname,'../art-test/lead-hall.png'),png);
-console.log(colors.length+' colors, '+png.length+' bytes');
+console.log(new Set(pixels).size+' colors, '+png.length+' bytes');
