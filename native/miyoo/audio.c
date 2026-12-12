@@ -137,6 +137,19 @@ int hv_audio_effect(const char *kind) {
     SDL_LockAudio();
     int last=(next_voice+VOICES-1)%VOICES;
     if(story&&voices[last].effect==confirm&&!voices[last].position)next_voice=last;
+    else if(voices[next_voice].effect){
+        /* A longer sound can outlive several text advances. Use an empty
+           voice first. If all four are busy, retire an older chime for a
+           new chime before cutting off the story sound. */
+        int chosen=next_voice;
+        for(int i=1;i<VOICES;i++){
+            int slot=(next_voice+i)%VOICES;
+            if(!voices[slot].effect){chosen=slot;break;}
+            if(effect==confirm&&voices[slot].effect==confirm&&
+               (voices[chosen].effect!=confirm||voices[slot].position>voices[chosen].position))chosen=slot;
+        }
+        next_voice=chosen;
+    }
     voices[next_voice]=(Voice){effect,0};next_voice=(next_voice+1)%VOICES;effect_plays++;
     SDL_UnlockAudio();
     return 1;
@@ -242,6 +255,23 @@ int hv_audio_self_test(void) {
         memset(voices,0,sizeof(voices));
     }
     fprintf(stderr,"%s SDL pending confirmation, single chime and next-buffer dice mix\n",okay?"PASS":"FAIL");
+    /* Four quick confirmations must leave the second splash drop intact.
+       Space the chimes two callbacks apart, then saturate all four voices. */
+    const Effect *splash=&effects[effect_index("splash")];
+    if(splash->length<11*block||chime->length<3*block||chime->length>4*block)okay=0;
+    for(int burst=0;burst<=1&&okay;burst++){
+        okay=hv_audio_effect("splash");
+        for(int step=0;step<=10;step++){
+            for(int tap=1;tap<=4;tap++)if(step==(burst?2:tap*2))okay=okay&&hv_audio_effect("confirm");
+            callback(NULL,stream,block);
+        }
+        memcpy(stream+block,splash->data+10*block,block);
+        /* At step ten the final spaced chime still has two blocks to play. */
+        if(!burst)SDL_MixAudio(stream+block,chime->data+2*block,block,SDL_MIX_MAXVOLUME);
+        okay=okay&&nonzero(splash->data+10*block,block)&&!memcmp(stream,stream+block,block);
+        memset(voices,0,sizeof(voices));
+    }
+    fprintf(stderr,"%s SDL splash survives spaced and simultaneous confirmations\n",okay?"PASS":"FAIL");
     okay=hv_audio_volume(0)&&okay;
     for(unsigned level=0;level<sizeof(levels)/sizeof(levels[0]);level++){
         okay=hv_audio_effect_volume(levels[level])&&okay;

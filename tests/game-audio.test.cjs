@@ -12,7 +12,7 @@ function browser(saved) {
     suspend() { this.state='suspended'; return Promise.resolve(); }
     resume() { this.state='running'; return Promise.resolve(); }
     createGain() {
-      return { gain:{ setTargetAtTime(v){ this.value=v; } }, connect(){}, disconnect(){} };
+      return { gain:{ setTargetAtTime(v,time,tau){ this.value=v; this.time=time; this.tau=tau; } }, connect(){}, disconnect(){ this.disconnected=true; } };
     }
     createBuffer(channels, length, sampleRate) {
       assert.equal(channels, 1);
@@ -21,7 +21,7 @@ function browser(saved) {
       return { getChannelData:()=>data };
     }
     createBufferSource() {
-      const source = { connect(bus){ this.bus=bus; }, disconnect(){}, start(){}, stop(){ this.stopped=true; } };
+      const source = { connect(bus){ this.bus=bus; }, disconnect(){ this.disconnected=true; }, start(){}, stop(at){ this.stopped=true; this.stopAt=at; } };
       sources.push(source);
       return source;
     }
@@ -166,4 +166,40 @@ test('night investigation keeps its phrase, even on quick street changes',()=>{
   }
   advance(.25);
   assert.equal(sources.filter(v=>!v.stopped).length,1);
+});
+
+test('interrupted music releases on the audio clock before its nodes disconnect',()=>{
+  const {c,sources,unlock,advance,hide}=browser();
+  function checkRelease(voice){
+    const gain=voice.bus.gain;
+    assert.equal(gain.value,0);
+    const release=voice.stopAt-gain.time;
+    assert.ok(release>0 && release<=.025,'release fits inside one 30 Hz frame');
+    assert.ok(Math.exp(-release/gain.tau)<.001,'below a thousandth of the outgoing amplitude');
+    assert.ok(!voice.disconnected && !voice.bus.disconnected);
+    voice.onended();
+    assert.ok(voice.disconnected && voice.bus.disconnected);
+  }
+  c.scene='egorian_nicolo_lane';
+  unlock();
+  advance(.3);
+  c.scene='egorian_feud_salon';
+  advance(.02);
+  advance(.05);
+  assert.ok(sources[0].bus.gain.value>.25);
+  c.scene='egorian_pale_graveyard';
+  advance(.017);
+  checkRelease(sources[0]);
+  advance(.04);
+  hide(true);
+  checkRelease(sources[1]);
+  hide(false);
+  advance(.25);
+  assert.equal(sources[2].bus.gain.value,.5);
+  assert.ok(!sources[2].stopped);
+  c.scene='guapo_party_boat';
+  advance(.02);
+  advance(.25);
+  checkRelease(sources[2]);
+  assert.ok(!sources[3].stopped);
 });

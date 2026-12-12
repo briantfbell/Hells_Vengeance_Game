@@ -396,9 +396,12 @@
   if(!voice)return;
   if(voice.file)voice.file.pause();
   else{
-   voice.source.stop();
-   voice.source.disconnect();
-   voice.gain.disconnect();
+   // A second scene change can interrupt a fade well above silence.
+   // Let the audio clock release the old voice even if frames stall.
+   const {source,gain}=voice,now=context.currentTime;
+   gain.gain.setTargetAtTime(0,now,.002);
+   source.onended=()=>{source.disconnect();gain.disconnect();};
+   source.stop(now+.016);
   }
  }
  function setLevel(voice,level){
