@@ -33,9 +33,9 @@ try {
  if($LASTEXITCODE -ne 0){throw 'ARM dialogue reload or score recovery failed.'}
  & wsl -d $Distribution -u brian -- sh "$linuxPath/check-ui.sh" $Toolchain $Emulator
  if($LASTEXITCODE -ne 0){throw 'ARM presentation checks failed.'}
- & node tests/check-harbor.cjs build/ui-checks-v86/startup-harbor.bmp
+ & node tests/check-harbor.cjs build/ui-checks-v87/startup-harbor.bmp
  if($LASTEXITCODE -ne 0){throw 'Native startup image failed verification.'}
- & node tests/check-field-map.cjs build/ui-checks-v86/ui-street-guide.bmp
+ & node tests/check-field-map.cjs build/ui-checks-v87/ui-street-guide.bmp
  if($LASTEXITCODE -ne 0){throw 'Native field guide image failed verification.'}
  & wsl -d $Distribution -u brian -- sh "$linuxPath/check-story-ui.sh" $Toolchain $Emulator
  if($LASTEXITCODE -ne 0){throw 'ARM story presentation checks failed.'}
@@ -47,7 +47,7 @@ try {
  if($LASTEXITCODE -ne 0){throw 'ARM desktop-parity presentation checks failed.'}
  & wsl -d $Distribution -u brian -- sh "$linuxPath/check-enemy-labels.sh" $Toolchain $Emulator
  if($LASTEXITCODE -ne 0){throw 'ARM enemy label audit failed.'}
- $zip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-UI-v86.zip'
+ $zip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-UI-v87.zip'
  & python package-onion.py
  if($LASTEXITCODE -ne 0){throw 'Package integrity checks failed.'}
  & python tests/upgrade.py $zip
@@ -62,7 +62,7 @@ try {
  Copy-Item 'boot/hells-vengeance.sh' (Join-Path $optional 'startup/hells-vengeance.sh') -Force
  Copy-Item 'build/bootScreen.png' (Join-Path $optional 'branding/bootScreen.png') -Force
  Copy-Item 'boot/README.md' (Join-Path $packageRoot 'BOOT-INSTALL.txt') -Force
- $bootZip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-Boot-v86.zip'
+ $bootZip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-Boot-v87.zip'
  Compress-Archive -Path (Join-Path $packageRoot 'App'),$optional,(Join-Path $packageRoot 'BOOT-INSTALL.txt'),(Join-Path $packageRoot 'BUILD-HISTORY.md') -DestinationPath $bootZip -Force
  Get-FileHash -LiteralPath $bootZip
  Get-Item -LiteralPath $bootZip | Select-Object FullName,Length

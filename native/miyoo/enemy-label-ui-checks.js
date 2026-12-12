@@ -179,10 +179,10 @@ async function runNativeParityUIChecks() {
     const metrics = Native.metrics();
     check(!metrics.jsBytes || metrics.jsBytes < 16 * 1024 * 1024 && metrics.assetBytes + metrics.frameBytes < 16 * 1024 * 1024,
       'enemy label presentation remains inside existing native allocation limits');
-    Native.log('ENEMY LABELS V86 OBSERVATIONS ' + JSON.stringify(observations));
-    Native.log('ENEMY LABELS V86 METRICS ' + JSON.stringify(metrics));
-    Native.log('ENEMY LABELS V86 CAPTURES ' + JSON.stringify(captures));
-    Native.log('PASS NATIVE ENEMY LABELS V86');
+    Native.log('ENEMY LABELS V87 OBSERVATIONS ' + JSON.stringify(observations));
+    Native.log('ENEMY LABELS V87 METRICS ' + JSON.stringify(metrics));
+    Native.log('ENEMY LABELS V87 CAPTURES ' + JSON.stringify(captures));
+    Native.log('PASS NATIVE ENEMY LABELS V87');
   } finally {
     recording = false;
     for (const name of Object.keys(original)) Native[name] = original[name];

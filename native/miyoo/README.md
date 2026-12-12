@@ -1,11 +1,11 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 86 keeps the party visible during major story effects, from the South Road ambush to the closing gate. Listen for the stained glass breaking at the church. Watch the party leave tracks in the snow and turn to face the speaker.
+Build 87 makes rapid button presses safer during battle. Check which spider is threatening a companion, listen for the second march, and follow J’Mal’s alternating steps. The Sword Knights leave the saddle when they fall.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v86.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v87.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 

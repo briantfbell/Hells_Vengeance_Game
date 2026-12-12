@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 87 • The second march
+
+* When a direction and A arrive together, a newly selected Guard, Smoke or Phase now waits for a fresh press. Selecting a visible command still takes one press.
+* Whisperwood’s spiders carry their field numbers into the target preview, SELECT details and attack results.
+* See the Sword Knights fall from the saddle. The pirates and Fort Arego guards also have grounded poses. The original combat painting keeps its proportions and uses a smaller surface.
+* J’Mal alternates feet and stays centered over his shadow as he walks.
+* Listen for a new arrangement of the second battle march and the sound of the river at Longacre’s pier.
+
 ## Build 86 • Fire on the South Road
 
 * See four fireballs fall on the roadblock, then watch the Knights ride through Jason’s wall. The heroes stay in view through the closing gate, barn collapse, bridge escape and other large effects.

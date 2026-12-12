@@ -267,3 +267,24 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 3. Prioritize the St. Ilnius input case. Under SDL, a direction and A in one poll can spend J’Mal’s Phase before its selection appears. Check other one-press actions and distinguish the two spiders at Whisperwood.
 4. Review the fallen Sword Knights and Fort Arego guards, check J’Mal’s moving silhouette against his shadow, and compare icy and sea encounters with the original quiet infernal backdrop. Listen to the revised second march during active combat and measure its browser load time.
 5. The original campaign ending and save format remain intact. A physical Miyoo is still needed to verify controls, speaker balance, frame pacing, SD latency, battery, suspend and shutdown. All local and emulated play uses disposable profiles.
+
+## 12 December 2026 • v87
+
+### Control and encounter fixes
+
+* `58edc52` and `567575c` protect against queued confirmation on [SDL](commands-v87/README.md) and [desktop](controls-v87/README.md). Left and A in the same poll could spend an unseen Phase charge. The new SDL test reproduced it on v86. After the fix, both extra confirmations in the poll were ignored and the next press spent exactly one charge. In Edge a secondary click could attack, and Down in the enemy list could choose Guard. Primary clicks, taps, number shortcuts and direct actions retain their timing.
+* `160ddf3` distinguishes [Whisperwood’s spiders](whisperwood-v87/README.md) from initiative to the result. `526bb84` gives [the riders, pirates and guards](riders-v87/README.md) fallen poses. The same living, surrendering and scripted actors remain in place.
+* `24fc2e3` restores the [original combat proportions](backdrop-v87/README.md), saving 280 KiB per decoded surface. `94cc536` [centers J’Mal](stride-v87/README.md) through his strides, lead selection and illusion. A few small shoulder highlights reverse on the second front and back contacts.
+
+### Listening
+
+* `3e1dc24` gives [the second battle march](march-v87/README.md) four distinct bars. `57f2734` reduces the [uncached music cost](march-v87/loading.md) in Edge. In 21 trials each, median time on the first march fell from 16.0 to 10.6 ms. The revised audio path matched all 8,874,495 Float32 samples.
+* `4e925d6` adds [one water contact](river-v87/README.md) at the pier. The sound starts with the visible ring. Both dice modes kept their other 24,061 events and saved outcomes. The 25th effect adds 20,772 bytes on disk.
+
+### Verification and priorities
+
+1. The [v85 public ZIP](../native/miyoo/audits/ui-v85.md) passed anonymous checksum verification and upgrade testing. The corrected ARM run passed all ten chapter ranges. Repeat the archive and public checks for v86 and v87.
+2. v87 passed 332 desktop and 543 native Node tests, 765 art frames, 586 declared assets, 3,789 controller checks, all ten chapter ranges, 10,267 label associations, 1,775 map cases and 12,606 browser HUD cases. The Windows SDL replay reached the original ending, Continue and Exit. Both checkpoint files matched v86. Of 649 captures, 99 matched completely. 349 changes fit within 31 × 55 pixels, 198 involved the battlefield, one showed the updated selection sheet and two included J’Mal beside his illusion. Peak tracked assets fell from 10,574,006 to 10,308,014 bytes.
+3. Address St. Ilnius next. Victory can accidentally unlock the desktop Leader list. Check the scripted party at every victory and reload. Make Bruce’s escape and the empty spot beneath the hammer clear of Reese.
+4. Compare subtle regional colors using the existing combat artwork. Keep the gold tracery, quiet background and legible HUD. Evaluate real loading costs in the native host before changing cache behavior.
+5. Hardware frame rate, amplifier balance, controls, SD speeds, suspend and power events still require a physical Miyoo. Main and Pages, all player data and the original party boat ending remain unchanged.
