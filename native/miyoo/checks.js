@@ -211,6 +211,15 @@ async function chooseAction(action, ally, enemy=null) {
     for (let i = 0; i < 6 && battle.ally !== ally; i++) await key(3);
   }
   if(battle?.control.mode==="enemy"&&enemy!==null){for(let i=0;i<battle.enemies.length&&battle.target!==enemy;i++)await key(3);}
+  if (battle?.kind === 'temple' && battle.control.mode !== 'commands') {
+    const label = action === 'potion' && battle.ally === 'jamal' ? 'temple-injured-target'
+      : battle.control.mode === 'enemy' ? 'temple-foe-target' : null;
+    if (label && !snapshotNames.has(label)) {
+      const info = combatTargetInfo(battle.control, activeUnit());
+      check(info && (battle.control.mode === 'ally' ? info.blocked : info.stat.includes('AC ')), label+' before confirmation');
+      snapshot(label);
+    }
+  }
   if (battle?.control.mode !== "commands") await key(4);
   await until(() => !battle || !battle.busy || battle.reveal, "action resolved");
 }

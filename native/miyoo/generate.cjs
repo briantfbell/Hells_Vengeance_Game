@@ -54,6 +54,7 @@ const functions = [
   "combatAC",
   "commandSummary",
   "commandCardSummary",
+  "combatTargetInfo",
   "combatFooting",
   "fallenCombatSlot",
   "walkingShadow",

@@ -155,20 +155,9 @@ window.NativeCombatUI = (() => {
     return uiTitle(name + '  /  ' + rules, 53);
   }
 
-  function targetHint(c) {
-    if (c.mode === 'ally') {
-      const id = battle.ally;
-      if (!id || !STATS[id]) return '';
-      const blocked = c.action === 'potion' ? potionRefusal(id) : '';
-      if (blocked) return uiTitle(blocked, 53);
-      const missing = STATS[id].hp - hp[id];
-      return missing ? 'Missing ' + missing + ' HP' : 'Full health';
-    }
-    const enemy = battle.enemies[battle.target];
-    if (!enemy || battle.script?.enemyStatus) return '';
-    const plan = EnemyTactics.preview(enemy, NAMES, true);
-    if (!plan) return '';
-    return uiTitle('Plan  /  ' + plan.slice(plan.indexOf(' · ') + 3),53);
+  function targetHint(c, info = combatTargetInfo(c, activeUnit())) {
+    if (!info || battle.script?.enemyStatus) return '';
+    return uiTitle(info.note.replace(/^Plan · /,'Plan  /  '),53);
   }
 
   function drawCues() {

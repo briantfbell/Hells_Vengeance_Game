@@ -538,11 +538,9 @@ function drawBattle() {
   units.forEach((u) => {
     const v = battlePosition(u);
     drawCombatActor(u);
-    if (
-      (battle.control?.mode === "ally" && battle.ally === u.id) ||
-      actor === u
-    )
-      box(v.x - 49, 283, 99, 24, "#633b42");
+    const choosingAlly = battle.control?.mode === "ally";
+    if (choosingAlly ? battle.ally === u.id : actor === u)
+      box(v.x - 49, 283, 99, 24, choosingAlly ? "#225343" : "#633b42");
     text(v.x - 43, 286, NAMES[u.id]);
     const status=battle.script?.partyStatus?.(u);
     const down=!status && hp[u.id]===0;
@@ -590,14 +588,20 @@ function drawBattle() {
       c?.mode === "ally"
         ? NAMES[battle.ally]
         : battle.enemies[battle.target]?.name;
-    text(20,UI.panelY+6,'TARGET',UI.label);text(108,UI.panelY+6,uiTitle(target,46),UI.value);
+    const info=combatTargetInfo(c,actor);
+    const stat=ascii(info?.stat||'');
+    text(20,UI.panelY+6,'TARGET',UI.label);
+    text(108,UI.panelY+6,uiTitle(target,45-stat.length),UI.value);
+    if(stat)text(620-stat.length*11,UI.panelY+6,stat,UI.text);
     box(20,UI.panelY+26,600,1,UI.border);
     if (actor && c?.action && !scripted) {
-      text(20,UI.panelY+32,NativeCombatUI.commandHint(c.action,actor),UI.text);
-      const info=NativeCombatUI.targetHint(c);
-      if (info) text(20,UI.panelY+55,info,UI.value);
+      const detail=info?.blocked?'Cannot use a potion':info&&['special','maximize'].includes(c.action)
+        ?info.move+'  /  '+info.effect:NativeCombatUI.commandHint(c.action,actor);
+      text(20,UI.panelY+32,uiTitle(detail),UI.text);
+      const hint=NativeCombatUI.targetHint(c,info);
+      if(hint)text(20,UI.panelY+55,hint,info?.warn?'#ffad91':UI.value);
     } else linesAt(20,UI.panelY+32,wrap(lastLog).slice(0,2),20,UI.text);
-    text(20,450,'D-pad Choose   A Confirm   B Cancel',UI.muted);
+    text(20,450,info?.blocked?'D-pad Choose   B Cancel':'D-pad Choose   A Confirm   B Cancel',UI.muted);
   }
 }
 function textPanelLayout(title,allLines,page,choices=null,portrait=null){

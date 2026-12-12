@@ -525,7 +525,7 @@ function renderBattle(t){
 
  window.IlniusFountain?.drawSupport(ctx);
  const ordered=units.map(u=>({u,v:battlePosition(u)})).sort((a,b)=>a.v.y-b.v.y);
- for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,units.length>5?68:76,NAMES[u.id],hp[u.id],STATS[u.id].hp,activeUnit()===u||battle.control?.mode==='ally'&&battle.ally===u.id,false,battle.script?.partyStatus?.(u)||'');}
+ for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,units.length>5?68:76,NAMES[u.id],hp[u.id],STATS[u.id].hp,(battle.control?.mode==='ally'?battle.ally===u.id:activeUnit()===u),false,battle.script?.partyStatus?.(u)||'');}
  renderAction();CombatArt.impact(ctx,battle.animation);drawTargetBrackets(t);
  for(const f of fx){ctx.font='16px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#111';ctx.fillStyle=f.color;ctx.strokeText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));ctx.fillText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));}
  $('prompt').hidden=true;
@@ -781,7 +781,7 @@ function flash(target,value,color='#f0d5a0'){const position=battle?battlePositio
 function hitTarget(attacker,target,value){GameAudio.effect('hit');target.hp=Math.max(0,target.hp-value);attacker.lunge=.22;flash(target,'−'+value);return value;}
 function paintParty(){
  syncBattleView();
- $('party').replaceChildren();units.forEach(u=>{const b=document.createElement('button');b.className='party-card'+(hp[u.id]===0?' down':'')+(battle&&activeUnit()?.id===u.id?' current':'')+(battle?.ally===u.id?' selected':'');b.title=battle?'Select '+NAMES[u.id]+' as healing target':'Speak to '+NAMES[u.id];const c=document.createElement('canvas');c.width=32;c.height=48;drawActor(c.getContext('2d'),{...u,x:16,y:46,dir:'down',step:null},38);const text=document.createElement('span');text.textContent=NAMES[u.id]+' · Lv '+progression.levels[u.id]+' · '+hp[u.id]+'/'+STATS[u.id].hp;const meter=document.createElement('i');meter.style.width=Math.max(0,hp[u.id]/STATS[u.id].hp*100)+'%';b.append(c,text,meter);b.onclick=()=>{if(battle){battle.ally=u.id;paintParty();}else if(!taskBusy&&!finished())run(()=>say(u.id,lines[scene]?.[u.id]||'Your call.'));};$('party').append(b);});
+ $('party').replaceChildren();units.forEach(u=>{const b=document.createElement('button');b.className='party-card'+(hp[u.id]===0?' down':'')+(battle&&activeUnit()?.id===u.id?' current':'')+(battle?.ally===u.id?' selected':'');b.title=battle?'Select '+NAMES[u.id]+' as healing target':'Speak to '+NAMES[u.id];const c=document.createElement('canvas');c.width=32;c.height=48;drawActor(c.getContext('2d'),{...u,x:16,y:46,dir:'down',step:null},38);const text=document.createElement('span');text.textContent=NAMES[u.id]+' · Lv '+progression.levels[u.id]+' · '+hp[u.id]+'/'+STATS[u.id].hp;const meter=document.createElement('i');meter.style.width=Math.max(0,hp[u.id]/STATS[u.id].hp*100)+'%';b.append(c,text,meter);b.onclick=()=>{if(battle){battle.ally=u.id;paintBattle();}else if(!taskBusy&&!finished())run(()=>say(u.id,lines[scene]?.[u.id]||'Your call.'));};$('party').append(b);});
 }
 const signed=n=>(n>=0?'+':'−')+Math.abs(n);
 const rollSummary=spec=>spec[0]+'D'+spec[1]+(spec[2]?' '+signed(spec[2]):'');
@@ -812,6 +812,38 @@ function commandCardSummary(action,id){
  if(action==='potion'||action==='mend')return (ally==='El Guapo'?'Guapo':ally)+' ['+(action==='mend'?mendUses:potions)+'/2]\n'+(action==='mend'?'2D8+3':'2D4+2')+' HP';
  return 'Foes: −4 hit\n2 turns ['+(quest.smokeUsed?0:1)+'/1]';
 }
+// Selection is read-only. Use the same current gear, intent and cover as the turn.
+function combatTargetInfo(c, actor) {
+ if (!actor || battle.scripted || !c || !['ally','enemy'].includes(c.mode)) return null;
+ const id = actor.id, action = c.action;
+ if (c.mode === 'ally') {
+  const ally = battle.ally;
+  if (!ally || !STATS[ally]) return null;
+  const blocked = action === 'potion' && !!potionRefusal(ally);
+  const missing = STATS[ally].hp - hp[ally];
+  const note = blocked ? (ally === 'jason' ? 'A potion cannot revive Jason.' : 'Too badly injured to drink.')
+   : missing ? 'Missing ' + missing + ' HP' : 'Full HP · no healing needed';
+  return {name:NAMES[ally], stat:hp[ally]+'/'+STATS[ally].hp+' HP',
+   move:action === 'mend' ? 'Mending' : 'Potion',
+   effect:action === 'mend' ? 'Heal 2D8+3 HP' : 'Heal 2D4+2 HP',
+   note, blocked, warn:blocked || !missing};
+ }
+ const enemy = battle.enemies[battle.target];
+ if (!enemy || enemy.hp <= 0 || !STATS[enemy.id]) return null;
+ const skill = action === 'special' || action === 'maximize' ? SPECIAL[id] : null;
+ const card = commandCardSummary(action,id).split('\n');
+ const move = action === 'maximize' ? 'Maximize' : card[0].split(' +')[0];
+ const hit = skill?.auto ? 'Auto hit' : 'D20'+signed(STATS[id].atk+(skill?.bonus||0))+' to hit';
+ const dice = skill?.dmg || unarmedWeapon(id)?.dmg || STATS[id].dmg;
+ const base = window.SouthRoad?.damageDice(id,battle.kind,dice) || dice;
+ const extra = STATS[id].frostDice || (skill && id === 'jamal' && enemy.hitRound === battle.round);
+ const damage = action === 'maximize' ? base[0]*base[1]+(base[2]||0) : rollSummary(base).replaceAll(' ','');
+ const plan = EnemyTactics.preview(enemy,NAMES,true);
+ const stat = enemy.hp+'/'+enemy.max+(enemy.resolve?' R':' HP')+' · AC '+EnemyTactics.defense(enemy,battle.enemies,STATS);
+ return {name:enemy.shortName || enemy.name, stat, move,
+  effect:hit+' · '+damage+(extra?'+1D6':'')+' dmg',
+  note:plan ? 'Plan · '+plan.slice(plan.indexOf(' · ')+3) : '', blocked:false, warn:false};
+}
 function combatButtons(){return Array.from($('actions').querySelectorAll('button'));}
 function selectedCombatCommand(){
  const actor=activeUnit(),control=battle?.control;
@@ -837,12 +869,40 @@ function setCombatHeading(text, compactText = text){
  }
 }
 function paintCombatSelection(){
- if(!battle)return;const c=battle.control;combatButtons().forEach((b,i)=>b.classList.toggle('is-chosen',c?.mode==='commands'&&i===c.index));
- if(c?.mode==='enemy'||c?.mode==='ally'){
-  const confirmLabel=GameInput.hint('A','E');
-  setCombatHeading('← → Select · '+confirmLabel+' Confirm · '+GameInput.backLabel()+' Back');
-  canvas.focus({preventScroll:true});
+ if(!battle)return;
+ const c=battle.control, actor=activeUnit();
+ const preview=!battle.busy&&!battle.reveal&&combatTargetInfo(c,actor);
+ const dock=$('battle');
+ dock.dataset.targeting=preview?c.mode:'';
+ combatButtons().forEach((button,i)=>{
+  const chosen=!battle.busy&&!button.disabled&&i===c?.index;
+  button.classList.toggle('is-chosen',chosen);
+  button.setAttribute('aria-pressed',String(!!preview&&chosen));
+ });
+ if(!preview)return;
+ const panel=$('command-preview');
+ panel.classList.toggle('warning',preview.warn);
+ $('preview-action').textContent=NAMES[actor.id]+' · '+preview.move;
+ $('preview-name').textContent=preview.name;
+ $('preview-stat').textContent=preview.stat;
+ $('preview-effect').textContent=preview.blocked?'Cannot use a potion':preview.effect;
+ $('preview-note').textContent=preview.note;
+ for(const line of [$('preview-name'),$('preview-effect'),$('preview-note')]){
+  line.style.fontSize='';
+  fitCombatLine(line,1.71875,1.375);
  }
+ const hint=preview.blocked?'Unavailable':GameInput.hint('A','E')+' Confirm';
+ setCombatHeading('← → Choose target · '+hint,'← → Target · '+hint);
+ $('target-back').textContent=GameInput.backLabel()+' Back';
+ canvas.focus({preventScroll:true});
+}
+function cancelCombatChoice(){
+ if(!battle||battle.busy||taskBusy)return;
+ const c=battle.control;
+ c.mode='commands';
+ c.action=null;
+ paintBattle();
+ combatButtons()[c.index]?.focus({preventScroll:true});
 }
 function beginCombatChoice(action){
  if(!battle||battle.busy)return;const c=battle.control;
@@ -856,9 +916,11 @@ function cycleCombatTarget(mode,delta){
 function handleCombatKey(e){
  const key=e.key.toLowerCase(),direction=KEY[e.key],confirm=['enter','e',' '].includes(key),cancel=['escape','b'].includes(key);
  if(!direction&&!confirm&&!cancel&&!['q','h'].includes(key)&&! /^[1-9]$/.test(key))return false;
- e.preventDefault();keys.clear();if(battle.reveal){if((confirm||cancel)&&!e.repeat)startInitiative();return true;}if(battle.busy||taskBusy||e.repeat&&confirm)return true;
+ e.preventDefault();keys.clear();if(battle.reveal){if((confirm||cancel)&&!e.repeat)startInitiative();return true;}if(battle.busy||taskBusy||e.repeat&&!direction)return true;
+ if(confirm&&e.target?.id==='target-back'){cancelCombatChoice();return true;}
+ if(confirm&&e.target?.id==='heal-target'){$('heal-target').click();return true;}
  const c=battle.control,buttons=combatButtons();
- if(cancel){c.mode='commands';c.action=null;paintBattle();combatButtons()[c.index]?.focus({preventScroll:true});return true;}
+ if(cancel){cancelCombatChoice();return true;}
  if(c.mode!=='commands'){
   if(direction){cycleCombatTarget(c.mode,['left','up'].includes(direction)?-1:1);paintBattle();}
   else if(confirm)performAction(c.action);return true;
@@ -875,9 +937,9 @@ function handleCombatKey(e){
 }
 function paintBattle(){
  if(!battle)return;paintEnemyIntent();const acting=activeUnit();
- if(!acting||battle.reveal){$('actions').replaceChildren();$('heal-target').disabled=true;$('combat-target').disabled=true;setCombatHeading(battle.reveal?'Initiative · Battle order':'R'+battle.round+' · '+(battle.order?.[battle.turn]?.name||'Resolving turn'));paintParty();return;}
+ if(!acting||battle.reveal){$('battle').dataset.targeting='';$('actions').replaceChildren();$('heal-target').disabled=true;$('combat-target').disabled=true;setCombatHeading(battle.reveal?'Initiative · Battle order':'R'+battle.round+' · '+(battle.order?.[battle.turn]?.name||'Resolving turn'));paintParty();return;}
  if(battle.enemies[battle.target]?.hp<=0)battle.target=battle.enemies.findIndex(e=>e.hp>0);
- const actor=activeUnit(),script=battle.script?.command();if(!battle.control||battle.control.actor!==actor.id||battle.control.round!==battle.round)battle.control={actor:actor.id,round:battle.round,mode:'commands',index:0,action:null};$('heal-target').textContent='Aid: '+NAMES[battle.ally];$('heal-target').disabled=battle.busy||!!script;const turnHeading=(script?.title||'R'+battle.round)+' · '+NAMES[actor.id];const confirmLabel=GameInput.hint('A','E');setCombatHeading(turnHeading+' · '+confirmLabel+': select',turnHeading);$('battle-title').title='Round '+battle.round+' · '+NAMES[actor.id]+'’s turn';$('combat-target').replaceChildren();battle.enemies.forEach((e,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(e.shortName||e.name)+' '+e.hp+'/'+e.max+(e.resolve?' resolve':'');o.title=e.name;o.disabled=e.hp<=0;$('combat-target').append(o);});$('combat-target').value=battle.target;$('combat-target').disabled=battle.busy||!!script;
+ const actor=activeUnit(),script=battle.script?.command();if(!battle.control||battle.control.actor!==actor.id||battle.control.round!==battle.round)battle.control={actor:actor.id,round:battle.round,mode:'commands',index:0,action:null};$('heal-target').textContent='Aid: '+NAMES[battle.ally];$('heal-target').disabled=battle.busy||!!script;const turnHeading=(script?.title||'R'+battle.round)+' · '+NAMES[actor.id];const confirmLabel=GameInput.hint('A','E');setCombatHeading(battle.busy?turnHeading:turnHeading+' · '+confirmLabel+': select',turnHeading);$('battle-title').title='Round '+battle.round+' · '+NAMES[actor.id]+'’s turn';$('combat-target').replaceChildren();battle.enemies.forEach((e,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(e.shortName||e.name)+' '+e.hp+'/'+e.max+(e.resolve?' resolve':'');o.title=e.name;o.disabled=e.hp<=0;$('combat-target').append(o);});$('combat-target').value=battle.target;$('combat-target').disabled=battle.busy||!!script;
  $('actions').replaceChildren();const commands=[['attack','Attack'],['special',SPECIAL[actor.id].name+' ('+Math.max(0,SPECIAL[actor.id].uses-uses[actor.id])+')'],['guard','Guard'],['potion','Potion ('+potions+')']];
  if(script)commands.splice(0,commands.length,['special',script.name]);
  else if(unarmedWeapon(actor.id)||(actor.id==='jason'&&quest.egorianJasonBack))commands.splice(1,1);
@@ -1262,6 +1324,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  for(const f of fx){ctx.save();ctx.globalAlpha=Math.min(1,f.life*2);ctx.font='11px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=3;const y=f.y-(.9-f.life)*18;ctx.strokeStyle='#0b1018';ctx.strokeText(f.text,f.x,y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,y);ctx.restore();}
 }finally{ctx.restore();}
 }
+$('target-back').onclick=cancelCombatChoice;
 $('combat-target').onchange=e=>{if(battle&&!battle.busy){battle.target=Number(e.target.value);paintBattle();}};
 $('close').onclick=()=>finishDialog();$('reset').onclick=()=>reset();$('retry').onclick=()=>reset(true);
 $('paths').onclick=()=>{showPaths=!showPaths;$('paths').textContent=showPaths?'Hide paths':'Show paths';$('paths').setAttribute('aria-pressed',String(showPaths));};
@@ -1291,7 +1354,32 @@ function releaseWalkInput(){
  path=[];
 }
 document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!dialogOpen&&!battle&&!taskBusy)keys.add(b.dataset.dir);};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(b.dataset.dir));});
-canvas.onpointerdown=e=>{if(campaignLoading||Handheld.isOpen()||!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy)return;canvas.focus();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*SCREEN.height/r.height-(battle?0:SCREEN.mapTop);if(battle){if(battle.busy)return;const i=battle.enemies.findIndex(a=>{const v=battlePosition(a);return a.hp>0&&Math.abs(x-v.x)<35&&y>v.y-v.height-22&&y<v.y+8;});if(i>=0){battle.target=i;if(battle.control?.mode==='enemy')performAction(battle.control.action);else paintBattle();}else{const ally=units.find(a=>{const v=battlePosition(a);return Math.abs(x-v.x)<44&&y>v.y-v.height&&y<v.y+38;});if(ally){battle.ally=ally.id;if(battle.control?.mode==='ally')performAction(battle.control.action);else paintBattle();}}return;}const object=visiblePoints().find(p=>Math.hypot(x-p.x,y-p.y)<25);if(object){if(interactionDistance(units[0].x,units[0].y,object)<INTERACTION_RADIUS){interact(object.id);return;}const candidates=[];for(let gy=0;gy<25;gy++)for(let gx=0;gx<40;gx++)if(passable(gx,gy)&&interactionDistance(gx*T+8,gy*T+8,object)<INTERACTION_RADIUS)candidates.push([gx,gy]);candidates.sort((a,b)=>Math.hypot(a[0]*T+8-units[0].x,a[1]*T+8-units[0].y)-Math.hypot(b[0]*T+8-units[0].x,b[1]*T+8-units[0].y));for(const c of candidates)if(walkTo(...c))return;}else walkTo(...cell(x,y));};
+function pointAtCombatant(x,y){
+ if(battle.busy||battle.reveal||battle.scripted)return;
+ const c=battle.control;
+ if(c?.mode!=='ally'){
+  const i=battle.enemies.findIndex(a=>{
+   const v=battlePosition(a);
+   return a.hp>0&&Math.abs(x-v.x)<39&&y>=v.y-v.height-35&&y<=v.y+8;
+  });
+  if(i>=0){
+   battle.target=i;
+   if(c?.mode==='enemy')performAction(c.action);
+   else paintBattle();
+   return;
+  }
+ }
+ if(c?.mode==='enemy')return;
+ const ally=units.find(a=>{
+  const v=battlePosition(a);
+  return Math.abs(x-v.x)<44&&y>v.y-(hp[a.id]?v.height:42)&&y<v.y+38;
+ });
+ if(!ally)return;
+ // Show the recipient and cost before spending a limited healing use.
+ if(c?.mode==='ally'&&battle.ally===ally.id)performAction(c.action);
+ else{battle.ally=ally.id;paintBattle();}
+}
+canvas.onpointerdown=e=>{if(campaignLoading||Handheld.isOpen()||!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy)return;canvas.focus();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*SCREEN.height/r.height-(battle?0:SCREEN.mapTop);if(battle){pointAtCombatant(x,y);return;}const object=visiblePoints().find(p=>Math.hypot(x-p.x,y-p.y)<25);if(object){if(interactionDistance(units[0].x,units[0].y,object)<INTERACTION_RADIUS){interact(object.id);return;}const candidates=[];for(let gy=0;gy<25;gy++)for(let gx=0;gx<40;gx++)if(passable(gx,gy)&&interactionDistance(gx*T+8,gy*T+8,object)<INTERACTION_RADIUS)candidates.push([gx,gy]);candidates.sort((a,b)=>Math.hypot(a[0]*T+8-units[0].x,a[1]*T+8-units[0].y)-Math.hypot(b[0]*T+8-units[0].x,b[1]*T+8-units[0].y));for(const c of candidates)if(walkTo(...c))return;}else walkTo(...cell(x,y));};
 const citizenCache=new Map(),CITIZEN_FRAMES=[{"frames":[{"x":96,"y":27,"w":137,"h":256},{"x":96,"y":307,"w":136,"h":260},{"x":96,"y":582,"w":137,"h":255},{"x":95,"y":852,"w":141,"h":247},{"x":120,"y":1113,"w":89,"h":259}],"maxHeight":260},{"frames":[{"x":365,"y":30,"w":117,"h":254},{"x":370,"y":306,"w":116,"h":261},{"x":367,"y":580,"w":118,"h":259},{"x":369,"y":854,"w":114,"h":247},{"x":370,"y":1118,"w":102,"h":254}],"maxHeight":261},{"frames":[{"x":623,"y":23,"w":129,"h":261},{"x":620,"y":300,"w":131,"h":270},{"x":624,"y":578,"w":133,"h":261},{"x":625,"y":851,"w":130,"h":257},{"x":644,"y":1113,"w":82,"h":263}],"maxHeight":270},{"frames":[{"x":896,"y":32,"w":118,"h":251},{"x":897,"y":310,"w":118,"h":259},{"x":899,"y":584,"w":124,"h":255},{"x":902,"y":854,"w":114,"h":247},{"x":903,"y":1119,"w":99,"h":253}],"maxHeight":259}];
 function townsfolk(){const egorian=window.EgorianExecution?.crowd();if(egorian)return egorian;if(scene==='execution_square')return PoliticalMovement.crowd();
  const plans={street:[[384,184],[424,184]],remesiana:[[280,184],[328,216],[168,232]],longacre_jail:[[232,280],[440,296]],last_stand:quest.bolgartSubdued?[]:[[200,256],[456,232],[240,288]],longacre_square:quest.sermonDispersed?(quest.decreesIssued?[[200,280],[472,312],[376,296],[176,232],[456,264],[248,296],[424,232]]:[[176,280],[488,304],[448,224],[216,216]]):[[192,224],[240,232],[288,248],[344,248],[392,232],[448,224],[208,280],[424,288]]};

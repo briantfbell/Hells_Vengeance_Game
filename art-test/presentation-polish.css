@@ -190,3 +190,52 @@ body.is-combat #dialog{z-index:14}
 #pause-panel[data-view="controls"] #pause-body{display:flex;flex-direction:column;align-items:stretch;justify-content:center}
 #pause-panel[data-view="controls"] #pause-details{order:-1;width:100%;flex:none}
 #pause-panel[data-view="controls"] #pause-options{width:100%;flex:none}
+
+/* The action stays in focus while the player changes targets. */
+#battle #actions button.is-chosen{
+ border-color:#ffdb89;
+ outline:1px solid #ffe098;
+ outline-offset:-2px;
+ background:linear-gradient(100deg,#8c382f,#5b1a28);
+ box-shadow:0 0 0 1px #381018;
+ color:#fff2cf;
+}
+#battle #actions .is-chosen .command-title{color:#ffe191}
+#battle #actions button.is-chosen .command-title:before{content:'› '}
+#command-preview,#target-back{display:none}
+#battle[data-targeting="ally"] #combat-target,
+#battle[data-targeting="enemy"] #heal-target,
+#battle:is([data-targeting="ally"],[data-targeting="enemy"]) :is(#battle-message,#combat-log){display:none}
+#battle:is([data-targeting="ally"],[data-targeting="enemy"]) #target-back{
+ display:block;
+ grid-column:3;
+ grid-row:1;
+ min-height:0;
+ height:100%;
+ padding:0;
+ border:0;
+ border-left:1px solid #80603e;
+ border-radius:0;
+ background:#59202b;
+ color:#ffde9a;
+ font-size:1.71875cqw;
+}
+#battle #target-back:is(:hover,:focus-visible){outline:1px solid #ffe098;outline-offset:-1px}
+#battle[data-targeting="ally"] #heal-target{color:#aff3cc}
+#battle:is([data-targeting="ally"],[data-targeting="enemy"]) #command-preview{
+ display:grid;
+ grid-row:1 / -1;
+ grid-template-rows:repeat(4,minmax(0,1fr));
+ align-items:center;
+ min-width:0;
+ font-size:1.71875cqw;
+ line-height:1.875cqw;
+ white-space:nowrap;
+}
+#preview-action{color:#ffdb89;font-size:1.875cqw}
+.preview-subject{display:flex;gap:1.25cqw;justify-content:space-between;min-width:0}
+#preview-name{overflow:hidden;text-overflow:ellipsis}
+#preview-stat{color:#efc993}
+#preview-note{color:#ebba9c}
+#battle[data-targeting="ally"] :is(#preview-stat,#preview-note){color:#a6ebc7}
+#battle[data-targeting="ally"] .warning #preview-note{color:#ffad91}

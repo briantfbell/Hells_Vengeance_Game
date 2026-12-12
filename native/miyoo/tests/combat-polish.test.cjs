@@ -32,6 +32,9 @@ test('party command, target and healing previews update without using actions or
   const target=frame(a);
   assert.equal(a.evaluate('battle.control.mode'),'enemy');
   assert.ok(target.some(row=>row[2]===attack[2]));
+  const stats = a.evaluate('ascii(combatTargetInfo(battle.control,activeUnit()).stat)');
+  assert.match(stats,/18\/18 HP - AC 12$/);
+  assert.ok(target.some(row=>row[2]===stats && row[0]+11*stats.length===620));
   const plan=a.evaluate('EnemyTactics.preview(battle.enemies[battle.target],NAMES,true)');
   assert.ok(plan && target.some(row=>row[2].startsWith('Plan') && row[2].includes(plan.split(' · ')[1].replace('→','>'))));
   await a.run('(async()=>{await key(5);await key(1);await key(3);await key(4);})()');
@@ -45,6 +48,12 @@ test('party command, target and healing previews update without using actions or
   assert.ok(a.drawing().some(op=>op.op==='line'&&op.args[4]==='#92e3c0'));
   a.evaluate("battle.ally='jamal';battle.kind='temple';quest.templeWound=true");
   assert.match(a.evaluate('NativeCombatUI.targetHint(battle.control)'),/injured/);
+  const refused=frame(a);
+  assert.ok(refused.some(r=>r[2]==='Cannot use a potion'));
+  assert.ok(refused.some(r=>r[2]==='Too badly injured to drink.'));
+  assert.ok(!refused.some(r=>r[2].includes('A Confirm')));
+  await a.run('key(5)');
+  assert.equal(a.evaluate('commands()[battle.control.index][0]'),'potion');
 });
 
 test('impact facets peak on contact and never fire for a miss or reduced motion',async()=>{
