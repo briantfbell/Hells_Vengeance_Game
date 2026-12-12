@@ -114,3 +114,30 @@ Work continues on [campaign-polish-v80](https://github.com/briantfbell/Hells_Ven
 5. Refine the silhouette and alignment of large downed opponents, especially the final statues. Check the staging around the basin and Skadi’s throne.
 6. Listen through the longest uninterrupted harbor and capital sequences. Compare a second phrase at sea and a quieter arrangement in the lanes. Keep the final waltz and closing dialogue intact.
 7. Profile loading a later section directly. Audit the remaining cost of loading the entire prologue on a late checkpoint and identify a safe split before changing asset lifetimes.
+
+
+## 12 December 2026 • Publication and recovery
+
+* [v79](../native/miyoo/audits/ui-v79.md) was published from `2b8df3f`. All ten ARM ranges passed. A fresh, anonymous download of the 158,264,065-byte package matched the local build. The v76 and v77 upgrade exercises left all 20 protected files alone. The archive audit and six ARM captures are in `1043255`. The v78 release remains withheld.
+* v80 fixes full-health combat healing in `1c4907d`, protects the turn header in `c723047` and adds ARM requirements for the [startup image and full-health turn](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/49005749120) in `1e92355`. All 270 desktop and 461 native tests passed in the release candidate. The local full SDL run and the ARM workflow exercise separate binaries. Hardware remains unavailable.
+
+## 12 December 2026 • v81
+
+* **Staging.** `26f5eef` places the late fallen giants, bear, archons and Sylvestra on their shadows. [Skadi and St. Ilnius](late-staging-v81/README.md) show the space around the throne and basin.
+* **Score.** `4142c86` doubles the Western Star phrase to 12.48 seconds, adds the lantern cue in Egorian, and places the covenant and bath sounds at their story beats. [Audio comparisons](LOCATION_SCORE.md) include the earlier mixes. The 22 generated music files total 10,454,432 bytes. The final waltz is unchanged.
+* **Bag.** `b0f94e1` gives both editions [eight rows per page and sixteen original icons](inventory-v81/README.md). The final desktop bag dropped from eight pages to four. The SDL preview read the 36 KiB atlas once during 32 items and seven detail views. Edge passed 2,304 layout and navigation checks.
+* **Battle order.** `b31efda` samples 74 openings and [compares linked routes](COMBAT_SURVEY.md). `62f24db` marks the [first eligible actor](initiative-v81/README.md), including Viggo’s already-spent surprise turn. A quiet field reminder appears if most of a large party is down and a potion can help. Stats and dice are unchanged.
+* **Costumes.** `9258a5f` keeps [Freya, Jason and Draymus](costumes-v81/README.md) in their current clothes during dialogue. Draymus changes before addressing Joe in the chair. The same checkpoint follows the line. The native faces still fit 14 pages.
+* **Direct return.** `88f7140` restores Reese’s face when [resuming on the boat](FINALE_LOADING.md). A completed opening now allows 21 image requests instead of 44. Older saves with outstanding early scenes retain the complete opening. A local file and HTTP both reached the end cards and the main menu.
+* **Input.** `ad7111e` fixes [a wrong answer at Skadi’s feast](choices-v81/README.md) when a tap takes focus from a D-pad selection. All 124 answers across 82 panels passed controller, direct activation and native reread tests.
+* **Party.** `4b8afe2` and `68ae30b` show [current health and equipment](party-v81/README.md) with portraits. A held face required one atlas read for 600 redraws. Every character fit at 73 historical checkpoints. The desktop touch buttons stay put across roster changes. All 636 layout checks passed.
+* **Sound continuity.** `f3505c3` lets the last splash drop play under rapid confirmations and fades interrupted browser music. The [before and after recordings](AUDIO_CONTINUITY.md) cover both. Eight SDL traces found no clipping.
+* **Main menu.** `9a03f68` releases an abandoned dialogue, battle or ending card before returning to the native main menu. Previously Save Slots and Restore Previous could refuse the next load. Three regression cases failed on the old code. Checks covered 753 checkpoint restores and 35 interruptions in temporary Windows profiles. A stopped process cannot simulate physical SD power loss.
+
+### Next priorities
+
+1. Finish the previous ARM audit and verify its actual Onion archive. Document the menu workaround on earlier builds. Verify the new recovery path with the next binary.
+2. Keep natural spacing on the church, market and Belde approaches without sacrificing the wall, quay and rapid-reversal checks. Retain the two rates and whole-tile comparisons.
+3. Compare enemy impact text and Quick dice waits under full, reduced and normal settings. Verify long enemy sequences never lose their last hit or cover the result.
+4. Inspect gates, wagons, props and masks in the middle chapters for hidden faces. Compare the two renderers on the original maps.
+5. Recheck save recovery on the actual SD card, input, shutdown and resume, amplifier balance, frame timing and memory on a physical unit when accessible. Until then keep hardware performance claims out of the audit.
