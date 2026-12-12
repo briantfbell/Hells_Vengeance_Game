@@ -11,8 +11,7 @@
   execution_square:[36,43,40,47,38,45,41,43],
   western_star:[48,55,60,59,55,52,50,55],
   remesiana:[50,57,60,62,57,55,53,57],
-  longacre_square:[43,50,55,53,50,48,46,50],
-  rohalendi_hospice:[48,52,55,59,55,52,50,52],
+  longacre_square:[43,50,55,53,50,48,46,50,48,52,55,59,55,52,50,52],
   'combat-1':[45,45,52,48,47,47,50,43],
   'combat-2':[43,50,46,53,45,52,47,50],
   'combat-3':[40,47,43,50,42,49,45,52],
@@ -36,9 +35,11 @@
   ]
  };
  const routes={
-  // Each pair already used the same notes and samples. Keep one WAV per pair.
+  // The watch pairs already used the same notes and samples.
   gate_watch:'gramel_gate',
   church_watch:'longacre_church',
+  // Riley accompanies the party to the hospice between the two sermons.
+  longacre_square:'rohalendi_hospice',
   city:'longacre_jail longacre_cells longacre_armory scarlet_manor_approach scarlet_manor execution_manor kantaria_streets kantaria_market kantaria_patrol_lane kantaria_guild kantaria_manor kantaria_council senara_fex_villa egorian_bridge egorian_square egorian_manor egorian_court egorian_forge egorian_inquiry egorian_hotel_barato egorian_tailor_street egorian_efisio_apartment egorian_efisio_street egorian_sting_hall egorian_judicial_records egorian_loan_strongroom egorian_nicolo_lane egorian_migos_hideaway egorian_bellflower_barn egorian_sethic_mansion pezzack_egorian tathlum_orders egorian_westcrown_orders',
   lantern:'egorian_lantern_lane egorian_guard_lane egorian_lower_lane egorian_fountain',
   covenant:'egorian_discharge_square church_ruins burning_jail heist_aftermath egorian_excruciation arego_inferno_gate arego_malebolge_ledge egorian_pale_graveyard barrow_covenant',
@@ -139,6 +140,64 @@
   const notes=[];
   function play(type,midi,beat,length,gain,slide=0){
    notes.push({type,midi,when:beat*step,duration:length*step,gain,slide});
+  }
+  if(['longacre_square','escape_jail','execution_square'].includes(name)){
+   // The helm exhibited at the sermon returns at the execution. Sound
+   // the same four notes a fifth lower there, now on a low horn. At
+   // the empty cell the phrase breaks off before the leap.
+   const town=name==='longacre_square',alarm=name==='escape_jail';
+   for(let i=0;i<beats;i++){
+    play('pluck',motif[i],i,2.18,i%2?.105:.139);
+    if(i%2===0){
+     play('pad',motif[i],i,2.65,.074);
+     play('pad',motif[i]+7,i+.12,2.5,.048);
+    }
+   }
+   const call=[[0,.23,.88],[2,1.08,.27],[3,1.35,.71],[7,2.03,1.54]];
+   for(const [p,t,d] of call){
+    if(town)play('pipe',67+p,t,d,p===7?.062:.073);
+    else if(alarm){
+     if(p<7)play('reed',62+p,t*.83,d*.83,.088);
+    }else play('horn',60+p,t,d,.066);
+   }
+   if(town){
+    for(const [p,t,d] of [[72,3.39,.39],[70,3.77,.91],[67,4.61,.83],[65,5.48,.41],[62,6.02,1.62]])
+     play('pipe',p,t,d,.073);
+    for(const [p,t] of [[62,.62],[58,1.54],[58,2.69],[60,3.12],[57,4.51],[55,5.05],[60,6.73],[57,7.44]])
+     play('spinet',p,t,1.23,.045);
+    play('bell',74,.04,3.21,.048);
+    play('bell',65,4.07,2.62,.043);
+    // Let the hospice's original C-major bass answer the square's G minor.
+    for(const [p,t,d] of [[60,8.43,1.61],[59,10.24,.89],[55,11.13,1.19],[57,12.28,1.32],[55,13.72,1.86]])
+     play('reed',p,t,d,.086);
+    for(const [p,t] of [[67,8.53],[64,9.54],[62,10.02],[67,11.58],[64,13.12],[60,13.63],[62,14.56],[57,15.53]])
+     play('spinet',p,t,1.53,.044);
+    play('bell',72,9.03,3.5,.049);
+    play('bell',67,12.56,2.76,.035);
+   }else if(alarm){
+    for(const [p,t,d] of [[60,2.86,.82],[62,3.66,.37],[59,4.12,1.66],[57,5.77,.65],[54,6.49,1.06]])
+     play('reed',p,t,d,.089);
+    for(const [p,t] of [[69,.59],[69,1.51],[72,1.76],[65,2.68],[60,3.62],[67,4.5],[71,5.31],[67,5.6],[64,6.67],[61,7.49]])
+     play('spinet',p,t,1.31,.054);
+    for(const [p,t] of [[74,.08],[69,2.12],[71,4.08]])play('bell',p,t,2.8,.051);
+    for(const i of [0,1.5,2,3.5,4,5.5,6,7.5]){
+     play('drum',50,i,.64,i%2?.058:.084,-10);
+     play('body',60,i,.39,.036,-4);
+    }
+   }else{
+    for(const [p,t,d] of [[65,3.36,.39],[64,3.78,.94],[62,4.61,1.28],[60,5.94,.62],[55,6.6,1.16]])
+     play('horn',p,t,d,.059);
+    for(const [p,t] of [[72,.04],[64,2.04],[69,4.04],[65,6.04]])play('bell',p,t,2.18,.055);
+    for(const [p,t] of [[55,.48],[51,1.59],[55,2.82],[50,4.51],[57,5.57],[55,7.21]])
+     play('reed',p,t,1.73,.056);
+    for(let i=0;i<8;i+=2){
+     play('drum',48,i,.83,.098,-10);
+     play('drum',45,i+.71,.62,.06,-6);
+     play('body',50,i,.8,.057,-7);
+     if(i%4===0)play('air',0,i+.69,.39,.017);
+    }
+   }
+   return {step,periodSamples:Math.round(beats*step*rate),notes};
   }
   if(name==='combat-2'){
    // Keep the opening eight bass notes. The B natural leads into C minor.

@@ -133,3 +133,23 @@ test('third battle theme develops the original bass in four bars at the same tem
   assert.equal(notes.find(n=>n.type==='reed').when,16*step);
   assert.ok(notes.some(n=>n.type==='reed'&&n.when===31*step),'pickup into the next loop');
 });
+
+test('the Angel Knight helm connects the sermon, empty cell and execution',()=>{
+  const town=score('longacre_square'),jail=score('escape_jail'),dusk=score('execution_square');
+  const pitches=(plan,type)=>plan.notes.filter(n=>n.type===type).map(n=>n.midi);
+  assert.equal(town.periodSamples,Math.round(rate*12.48));
+  assert.equal(town.periodSamples,jail.periodSamples+dusk.periodSamples);
+  assert.deepEqual(pitches(town,'pluck'),[43,50,55,53,50,48,46,50,48,52,55,59,55,52,50,52]);
+  assert.deepEqual(pitches(jail,'pluck'),[38,45,41,48,40,47,42,45]);
+  assert.deepEqual(pitches(dusk,'pluck'),[36,43,40,47,38,45,41,43]);
+  const call=pitches(town,'pipe').slice(0,4);
+  assert.deepEqual(call,[67,69,70,74]);
+  assert.deepEqual(pitches(jail,'reed').slice(0,3),call.slice(0,3).map(p=>p-5));
+  assert.notEqual(pitches(jail,'reed')[3],call[3]-5,'the alarm cuts the call short');
+  assert.deepEqual(pitches(dusk,'horn').slice(0,4),call.map(p=>p-7));
+  assert.ok(town.notes.some(n=>n.type==='reed'&&n.when>=8*town.step));
+  assert.equal(aliases.rohalendi_hospice,'longacre_square');
+  const {installAssets}=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/provenance.json'),'utf8'));
+  assert.ok(installAssets.includes('longacre_square.wav'));
+  assert.ok(!installAssets.includes('rohalendi_hospice.wav'));
+});

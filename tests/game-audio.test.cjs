@@ -381,3 +381,27 @@ test('the Chronicle rest cannot silence another scene or bypass the effects volu
   assert.equal(sources[0].offset,0);
   assert.equal(sources[0].bus.gain.value,.5);
 });
+
+test('Longacre plays the town theme at the hospice and resumes the execution after battle',()=>{
+  const {c,sources,unlock,advance}=browser();
+  c.scene='rohalendi_hospice';
+  unlock();
+  const checkMusic=cue=>{
+    const {notes,periodSamples}=score(cue);
+    assert.deepEqual(sources.at(-1).buffer.getChannelData(0),synth(notes,periodSamples));
+  };
+  checkMusic('longacre_square');
+  c.scene='escape_jail';
+  advance(.5);
+  checkMusic('escape_jail');
+  c.scene='execution_square';
+  advance(.5);
+  checkMusic('execution_square');
+  const square=sources.at(-1).buffer;
+  c.battle={kind:'execution'};
+  advance(7);
+  c.battle=null;
+  advance(2);
+  assert.equal(sources.at(-1).buffer,square);
+  assert.equal(Math.round(sources.at(-1).offset*rate),(7*rate+4096)%square.length);
+});
