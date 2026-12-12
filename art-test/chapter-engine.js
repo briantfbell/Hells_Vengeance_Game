@@ -542,9 +542,12 @@ function healthBadge(x,y,w,name,value,max,selected=false,enemy=false,status=''){
  }
  ctx.restore();
 }
-async function animateAction(actor,target,type,hit=true,onImpact=null){
+async function animateAction(actor,target,type,hit=true,onImpact=null,caption=null){
  const token=epoch,duration=reduce.matches?120:actor.id==='reese'&&['attack','special'].includes(type)?760:['special','dismissal','purge'].includes(type)?780:['potion','mend'].includes(type)?720:600;
  const action={actor,target,type,hit,start:performance.now(),duration};battle.animation=action;
+ // Keep the windup and contact text out of history. The completed action
+ // still writes a single log entry at the original time.
+ if(caption)action.message=caption.start;
  const physical=type==='attack'||(type==='special'&&!['jason','draymus'].includes(actor.id));
  if(physical){
   const arrow=['reese','kuribu','ilnius_sylvestra'].includes(actor.id);
@@ -559,6 +562,7 @@ async function animateAction(actor,target,type,hit=true,onImpact=null){
  await delay(duration*.62);if(token!==epoch||!battle)throw CANCEL;
  if(!hit)GameAudio.effect('miss-tail');
  onImpact?.();
+ if(caption?.result)action.message=caption.result;
  await delay(duration*.38);if(token!==epoch)throw CANCEL;if(battle?.animation===action)battle.animation=null;
 }
 function actionPose(u){const a=battle?.animation;if(!a||reduce.matches)return {dx:0,dy:0,tilt:0};if(a.actor!==u){const p=(performance.now()-a.start)/a.duration,q=(p-.62)/.28,reaction=a.target===u&&a.hit&&!['potion','mend','guard','smoke'].includes(a.type)&&q>=0&&q<=1?Math.sin(q*Math.PI):0;return {dx:reaction*5,dy:-reaction*2,tilt:reaction*.055};}const p=Math.min(1,(performance.now()-a.start)/a.duration),from=battlePosition(u),to=battlePosition(a.target||u),d=Math.hypot(to.x-from.x,to.y-from.y)||1,stride=Math.sin(p*Math.PI)*(['reese','ilnius_sylvestra'].includes(u.id)?0:['mend','potion','dismissal','purge'].includes(a.type)?2:a.type==='guard'?0:a.type==='special'&&['jason','draymus'].includes(u.id)?5:a.type==='special'&&u.id==='freya'?28:18);return {dx:(to.x-from.x)/d*stride,dy:(to.y-from.y)/d*stride,tilt:Math.sin(p*Math.PI)*.08};}
@@ -852,6 +856,8 @@ function drawTargetBrackets(t=0,target=battle.enemies[battle.target]){
  ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+6,y);ctx.lineTo(x,y+7);ctx.lineTo(x-6,y);ctx.closePath();ctx.fill();ctx.strokeStyle='#352a30';ctx.lineWidth=1;ctx.stroke();ctx.restore();
 }
 function renderBattle(t){
+ const message=battle.animation?.message;
+ if(message&&$('battle-message').textContent!==message)showCombatMessage(message);
  const field=battlefieldHeight();drawCombatBackdrop(t);
  ctx.save();
  const current = activeUnit(),control=battle.control;
@@ -1546,17 +1552,49 @@ async function performActionImpl(action){
   if(hp[id]>=STATS[id].hp)return;
  }
  battle.control.mode='commands';battle.control.action=null;battle.busy=true;$('battle-message').classList.remove('command-preview');paintBattle();
- if(action==='guard'){await animateAction(actor,actor,'guard');actor.guard=true;log(NAMES[actor.id]+' guards · AC +4, half damage.');}
- else if(action==='potion'||action==='mend'){const id=battle.ally||actor.id,value=await damage(action==='mend'?[2,8,3]:[2,4,2],NAMES[actor.id]+' · '+(action==='mend'?'Infernal Mending':'Healing potion')),before=hp[id];await animateAction(actor,units.find(u=>u.id===id),action,true,()=>{hp[id]=Math.min(STATS[id].hp,hp[id]+value);if(action==='potion')potions--;else mendUses--;flash(units.find(u=>u.id===id),'+'+(hp[id]-before),'#a8d8a0');});log(NAMES[actor.id]+' · '+(action==='potion'?'Healing potion':'Infernal Mending')+'\n'+NAMES[id]+' +'+(hp[id]-before)+' HP ['+(action==='potion'?potions:mendUses)+'/2]');}
- else if(action==='phase'){await animateAction(actor,actor,'guard');actor.ethereal=true;quest.mosswaterSpent=(quest.mosswaterSpent||0)+1;log('J’Mal phases until his next turn. ['+Inventory.giftCharges(quest,actor.id)+'/5].');}
- else if(action==='smoke'){await animateAction(actor,target,'smoke');quest.smokeUsed=true;battle.smoke=2;log('Jamal throws a smoke bomb. Enemies take −4 to hit for two rounds. [0/1 remaining]');}
+ if(action==='guard'){await animateAction(actor,actor,'guard',true,null,{start:NAMES[actor.id]+' · Guard'});actor.guard=true;log(NAMES[actor.id]+' guards · AC +4, half damage.');}
+ else if(action==='potion'||action==='mend'){
+  const id=battle.ally||actor.id,recipient=units.find(u=>u.id===id),potion=action==='potion';
+  const title=NAMES[actor.id]+' · '+(potion?'Healing potion':'Infernal Mending');
+  const value=await damage(potion?[2,4,2]:[2,8,3],title),before=hp[id];
+  const caption={start:title+'\n'+NAMES[id]};
+  await animateAction(actor,recipient,action,true,()=>{
+   hp[id]=Math.min(STATS[id].hp,hp[id]+value);
+   if(potion)potions--;else mendUses--;
+   const healed=hp[id]-before;
+   flash(recipient,'+'+healed,'#a8d8a0');
+   caption.result=caption.start+' +'+healed+' HP ['+(potion?potions:mendUses)+'/2]';
+  },caption);
+  log(caption.result);
+ }
+ else if(action==='phase'){await animateAction(actor,actor,'guard',true,null,{start:NAMES[actor.id]+' · Phase'});actor.ethereal=true;quest.mosswaterSpent=(quest.mosswaterSpent||0)+1;log('J’Mal phases until his next turn. ['+Inventory.giftCharges(quest,actor.id)+'/5].');}
+ else if(action==='smoke'){await animateAction(actor,target,'smoke',true,null,{start:NAMES[actor.id]+' · Smoke bomb'});quest.smokeUsed=true;battle.smoke=2;log('Jamal throws a smoke bomb. Enemies take −4 to hit for two rounds. [0/1 remaining]');}
  else{
   const maximized=action==='maximize';
   const skill=action==='special'||maximized?SPECIAL[actor.id]:null;if(skill)uses[actor.id]++;
   if(maximized)quest.dragonHelmSpent=(quest.dragonHelmSpent||0)+1;
   const defense=EnemyTactics.defense(target,battle.enemies,STATS);
   const bonus=STATS[actor.id].atk+(skill?.bonus||0),total=skill?.auto?null:await rollDice(NAMES[actor.id]+' · Attack',20,1,bonus,'AC '+defense),roll=total===null?null:total-bonus,hit=skill?.auto||roll===20||roll!==1&&total>=defense;
-  if(hit){const baseDice=skill?.dmg||unarmedWeapon(actor.id)?.dmg||STATS[actor.id].dmg;const dice=window.SouthRoad?.damageDice(actor.id,battle.kind,baseDice)||baseDice;const fixed=maximized?Array(dice[0]).fill(dice[1]):null;let value=await damage(dice,NAMES[actor.id]+' · '+(maximized?'Maximized Burning Hands':skill?.name||'Damage'),fixed);if(STATS[actor.id].frostDice)value+=await damage([1,6,0],'Silent Sentry · Frost');if(skill&&actor.id==='jamal'&&target.hitRound===battle.round)value+=await damage([1,6,0],'J’Mal · Sneak attack bonus');await animateAction(actor,target,maximized?'special':action,true,()=>hitTarget(actor,target,value));target.hitRound=battle.round;if(skill?.drain)hp[actor.id]=Math.min(STATS[actor.id].hp,hp[actor.id]+value);log(combatOutcome(actor,target,skill,value,roll,bonus));}else{await animateAction(actor,target,action,false);actor.lunge=.22;flash(target,'MISS','#bfc1d1');log(combatOutcome(actor,target,skill,null,roll,bonus));}
+  let value=null;
+  if(hit){
+   const baseDice=skill?.dmg||unarmedWeapon(actor.id)?.dmg||STATS[actor.id].dmg;
+   const dice=window.SouthRoad?.damageDice(actor.id,battle.kind,baseDice)||baseDice;
+   const fixed=maximized?Array(dice[0]).fill(dice[1]):null;
+   value=await damage(dice,NAMES[actor.id]+' · '+(maximized?'Maximized Burning Hands':skill?.name||'Damage'),fixed);
+   if(STATS[actor.id].frostDice)value+=await damage([1,6,0],'Silent Sentry · Frost');
+   if(skill&&actor.id==='jamal'&&target.hitRound===battle.round)value+=await damage([1,6,0],'J’Mal · Sneak attack bonus');
+  }
+  const result=combatOutcome(actor,target,skill,value,roll,bonus);
+  const caption={start:result.split('\n',1)[0]+'\n'+target.name,result};
+  await animateAction(actor,target,maximized?'special':action,hit,hit?()=>hitTarget(actor,target,value):null,caption);
+  if(hit){
+   target.hitRound=battle.round;
+   if(skill?.drain)hp[actor.id]=Math.min(STATS[actor.id].hp,hp[actor.id]+value);
+  }else{
+   actor.lunge=.22;
+   flash(target,'MISS','#bfc1d1');
+  }
+  log(result);
  }
  paintBattle();await delay(280);if(token!==epoch||!battle)return;
  if(window.NextChapter?.surrenderReady(battle)){
@@ -1646,7 +1684,7 @@ async function enemyStrike(enemy,token){
   const report=()=>{if(!hit)flash(target,'MISS','#bfc1d1');log(line);};
   await animateAction(enemy,target,intent.effect||'attack',hit,()=>{
    impact?.();if(atImpact)report();
-  });
+  },{start:enemy.name+' · '+intent.move+'\n'+NAMES[target.id],result:line});
   if(!atImpact)report();
  };
  const penalty=(battle.smoke?4:0)+(enemy.shaken?2:0),bonus=STATS[enemy.id].atk-penalty,ac=combatAC(target.id)+(target.guard?4:0),total=await rollDice(enemy.name+' · '+intent.move+' → '+NAMES[target.id],20,1,bonus,'AC '+ac),roll=total-bonus;

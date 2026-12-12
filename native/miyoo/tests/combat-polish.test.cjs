@@ -191,3 +191,31 @@ test('queued A cannot spend an unseen attack, target change or potion before the
   await a.run("until(()=>!battle.busy,'potion turn finished')");
   assert.ok(a.evaluate('hp.guapo>14 && potions===1'));
 });
+
+test('combat captions follow the active hit, miss and capped heal before history advances',async()=>{
+ for(const action of ['hit','miss','potion']){
+  const app=await church(),seen=[];
+  app.context.Native.captionSample=(actor,prior,message)=>{
+   const rows=app.drawing().filter(op=>op.op==='text'&&op.args[1]>=388).map(op=>op.args[2]);
+   seen.push({actor,prior,message,rows});
+  };
+  app.evaluate("Math.random=()=>"+(action==='miss'?0:.999)+";lastLog='Prior strike';hp.freya=STATS.freya.hp-1;");
+  app.evaluate(`
+   const oldPause=pause,sourceActor=activeUnit();
+   pause=async function(){
+    await oldPause();
+    const a=battle?.animation;
+    if(a?.actor!==sourceActor||currentRoll())return;
+    Port.render();Native.captionSample(a.actor.id,lastLog,a.message);
+   };
+  `);
+  await app.run(action==='potion'?"chooseAction('potion','freya')":"chooseAction('attack',null,0)");
+  assert.ok(seen.length>3);
+  const first=seen[0],last=seen.at(-1);
+  assert.ok(seen.every(p=>p.prior==='Prior strike'&&!p.rows.includes('Prior strike')),'rendering hides the stale outcome without adding a new log');
+  assert.notEqual(first.message,last.message);
+  assert.ok(!/miss|[−+]\d+ HP/.test(first.message),'no early result');
+  assert.equal(last.rows[0],app.evaluate('ascii('+JSON.stringify(last.message.split('\n')[0])+')'));
+  assert.match(last.rows.join(' '),action==='potion'?/Freya \+1 HP/:action==='miss'?/miss/:/-\d+ HP/);
+ }
+});

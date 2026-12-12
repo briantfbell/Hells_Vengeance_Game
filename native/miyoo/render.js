@@ -635,7 +635,7 @@ function drawBattle() {
   panel(UI.panelX,UI.panelY,UI.panelW,UI.panelH);
   if (battle.busy || taskBusy) {
     text(20,UI.panelY+6,'COMBAT',UI.label);
-    linesAt(20,UI.panelY+32,wrap(lastLog||diceLine).slice(0,TEXT_PAGE_LINES),20,UI.text);
+    linesAt(20,UI.panelY+32,wrap(battle.animation?.message||lastLog||diceLine).slice(0,TEXT_PAGE_LINES),20,UI.text);
     return;
   }
   if (c?.mode === "commands") {
