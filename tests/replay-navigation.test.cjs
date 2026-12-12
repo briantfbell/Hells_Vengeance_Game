@@ -983,6 +983,50 @@ test('the three public walk diamonds leave the central lane clear and route to t
  for(const s of sections)assert.equal(inspect(s),'',s.id);
 });
 
+test('tapping the other noble mid-walk redirects to that offer and still waits for confirmation',()=>{
+ const w=campaign(),run=s=>vm.runInContext(s,w);
+ w.cp=w.replayCheckpoint(w.replaySections().find(r=>r.id==='feud-sethic'));
+ run(`ready=true;introOpen=false;canvas.getBoundingClientRect=()=>({top:0,left:0,width:640,height:480});
+      ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=cp);
+      applyProgression();seedParty(cp.position.x,cp.position.y);`);
+ const tap=(x,y)=>run('canvas.onpointerdown({clientX:'+x+',clientY:'+y+'+SCREEN.mapTop})');
+ const calls=[];
+ w.interact=id=>calls.push(id);
+ assert.equal(run('passable(...cell(520,159))'),false);
+ tap(120,200);w.update(.06);
+ assert.equal(run('nearPoint(...path.at(-1).map(v=>v*T+8)).id'),'feudHearSethic');
+ tap(520,159);
+ for(let i=0;i<170;i++)w.update(1/30);
+ assert.equal(run('nearPoint().id'),'feudHearVasvion');
+ assert.deepEqual(calls,[]);
+ tap(520,159);
+ assert.deepEqual(calls,['feudHearVasvion']);
+ run('quest.egorianVasvionHeard=true');
+ assert.equal(run('pointerObject(520,159)'),null,'a completed offer is no longer a target');
+ assert.equal(run('pointerObject(120,160).id'),'feudHearSethic');
+});
+
+test('only an unambiguous visible speaker can claim an otherwise empty body tap',()=>{
+ const w=campaign();
+ function hit(id,x,y,cover){
+  const s=replayCheckpoint(replaySections().find(r=>r.id===id));
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=s);
+  applyProgression();seedParty(s.position.x,s.position.y);
+  if(cover)Object.assign(units[1],{x:328,y:208});
+  return pointerObject(x,y)?.id;
+ }
+ const pick=vm.runInContext('('+hit+')',w);
+ assert.equal(pick('kantaria-mayor',328,161),'kantariaMayor');
+ assert.equal(pick('kantaria-mayor',328,161,true),undefined,'party in front of the mayor');
+ assert.equal(pick('kantaria-mayor',304,161),undefined,'space beside the actor');
+ assert.equal(pick('kantaria-deed',232,169),'uskwoodDeed');
+ assert.equal(pick('kantaria-gifts',424,176),'kantariaGifts');
+ assert.equal(pick('employer',328,65),undefined,'concealed employer');
+ assert.equal(pick('egorian-excruciation-dottari',400,160),undefined,'several guards');
+ assert.equal(pick('sethic-mansion-bob',568,121),undefined,'prone figure');
+ assert.equal(pick('church-final',408,125),undefined,'separate action across the room');
+});
+
 test('the diamond above a blocked door, actor heads and the hanging rope use reachable approach tiles',()=>{
  const listeners={},w=campaign(listeners),read=s=>vm.runInContext(s,w);
  read("ready=true;introOpen=false;scene='street';quest={briefed:true};lead='freya';seedParty(312,248);canvas.getBoundingClientRect=()=>({top:0,left:0,width:640,height:480})");

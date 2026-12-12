@@ -2490,7 +2490,27 @@ function pointerObject(x,y){
   const d=Math.hypot(x-p.x,y-p.y);
   if(d<best){best=d;object=p;}
  }
- if(object||quest.chapter2)return object;
+ if(object)return object;
+ if(quest.chapter2){
+  // A speaker's face can sit over furniture or a wall. Keep direct hits on
+  // other points first, then route a visible speaker through the same action.
+  if(finished())return null;
+  let hit=null;
+  for(const target of guide.targets??(guide.target?[guide.target]:[])){
+   const role=target.speaker||FIELD_SPEAKERS[target.id];
+   if(!role)continue;
+   const actors=npcs.filter(n=>n.id===role);
+   if(actors.length!==1)continue;
+   const actor=actors[0],height=actor.height||(role==='razelago'?45:role==='corrine'?58:role==='fex'?62:55);
+   if(actor.pose||actor.hp===0||actor.opacity===0||Math.abs(x-actor.x)>10||y<actor.y-height+2||y>actor.y)continue;
+   const point=points.find(p=>p.id===target.id);
+   if(!point||interactionDistance(actor.x,actor.y,point)>=INTERACTION_RADIUS)continue;
+   if([...units,...npcs,...townsfolk()].some(u=>u.y>actor.y&&Math.abs(x-u.x)<16&&y>u.y-(u.height||55)))continue;
+   if(hit)return null;
+   hit=point;
+  }
+  return hit;
+ }
  // The tall opening sprites and hanging rope extend above their foot targets.
  return points.find(p=>{
   if(scene==='tavern'&&p.id==='rope')return Math.abs(x-p.x)<=9&&y>=44&&y<=(quest.ropeCut?80:p.y);
