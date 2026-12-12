@@ -39,6 +39,17 @@
       "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
     },
     {
+      "source": "art-test/field-light.js",
+      "kind": "adapted",
+      "modules": [],
+      "native": [
+        "bake-field-light.cjs",
+        "prepare-assets.ps1",
+        "render.js"
+      ],
+      "note": "Bake the browser's light masks into the native field assets and share tower occluder coordinates."
+    },
+    {
       "source": "art-test/scene-layers.js",
       "kind": "adapted",
       "modules": [

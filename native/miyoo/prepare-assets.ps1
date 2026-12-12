@@ -26,6 +26,8 @@ if(-not $manifest.spriteCleanRects -or -not $manifest.spriteCleanup.sha256){thro
 foreach($map in $manifest.maps.PSObject.Properties){
  $mapLayer=$manifest.mapLayers.($map.Name);$gatePatch=if($mapLayer.openGatePatch){$manifest.nativeGatePatch}else{$null}
  $mapSources=@($map.Value);if($mapLayer.openGatePatch){if(-not $gatePatch.base -or $gatePatch.polygon.Count -lt 3){throw 'Missing original open-gate composite geometry'};$mapSources+=@($gatePatch.base,$gatePatch.source)}
+ $lit=$map.Name -in $manifest.fieldLighting
+ if($lit){$mapSources+=@('field-light.js','../native/miyoo/bake-field-light.cjs')}
  $ripples=if($mapLayer.background.type -eq 'ocean'){$manifest.oceanRows}else{$null}
  if(Test-HVAssetCache $assetCache ($map.Name+'.bmp') @{image=$map.Value;layer=$mapLayer;name=$map.Name;gatePatch=$gatePatch;ripples=$ripples} $mapSources){continue}
  $im=[Drawing.Image]::FromFile((Join-Path $repo ('art-test/'+$map.Value)))
@@ -51,6 +53,10 @@ foreach($map in $manifest.maps.PSObject.Properties){
   $jail=[Drawing.Image]::FromFile((Join-Path $repo ('art-test/'+$gatePatch.base)));$gateState=$g.Save();$gatePath=[Drawing.Drawing2D.GraphicsPath]::new()
   try{$g.DrawImage($jail,0,0,640,$height);$points=[Drawing.PointF[]]@($gatePatch.polygon | ForEach-Object {[Drawing.PointF]::new([single]($_[0]*640/$gatePatch.sourceWidth),[single]($_[1]*$height/$gatePatch.sourceHeight))});$gatePath.AddPolygon($points);$g.SetClip($gatePath,[Drawing.Drawing2D.CombineMode]::Intersect);$g.DrawImage($im,0,0,640,$height)}finally{$g.Restore($gateState);$gatePath.Dispose();$jail.Dispose()}
  }elseif($layer.contain){$mapScale=[Math]::Min(640/$im.Width,$height/$im.Height);$mapWidth=[int][Math]::Round($im.Width*$mapScale);$mapHeight=[int][Math]::Round($im.Height*$mapScale);$g.DrawImage($im,[int][Math]::Round((640-$mapWidth)/2),[int][Math]::Round(($height-$mapHeight)/2),$mapWidth,$mapHeight)}else{$g.DrawImage($im,0,0,640,$height)};$bmp.Save((Join-Path $dest ($map.Name+'.bmp')),[Drawing.Imaging.ImageFormat]::Bmp);$g.Dispose();$bmp.Dispose();$im.Dispose()
+ if($lit){
+  & node (Join-Path $PSScriptRoot 'bake-field-light.cjs') $map.Name
+  if($LASTEXITCODE -ne 0){throw "Could not light $($map.Name)"}
+ }
 }
 $baseAtlases=@(@{name='walking';w=1024;h=448;entries=$manifest.walking;cellHeight=64},@{name='portraits';w=640;h=180;entries=$manifest.portraits;cellHeight=180},@{name='combatants';w=384;h=1408;entries=$manifest.combat;cellHeight=128},@{name='briefing-cast';w=384;h=180;entries=$manifest.briefing;cellHeight=180},@{name='actions';w=384;h=1152;entries=$manifest.actions;cellHeight=128},@{name='effects';w=1024;h=384;entries=$manifest.effects;cellHeight=128},@{name='dice';w=320;h=96;entries=$manifest.dice;cellHeight=64})
 foreach($atlas in @($baseAtlases)+@($manifest.extraAtlases)){

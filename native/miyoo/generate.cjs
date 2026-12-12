@@ -489,6 +489,16 @@ const journeyArt=vm.runInContext("JOURNEY_ART",sandbox);for(const [sceneId,src]o
 
 nativeArt.musicCues=["title","selection","briefing","street","tavern","temple","silver-star-battle",...require("./generate-score.cjs").generate(root,path.join(__dirname,"dist/App/HellsVengeance/assets"),out)];
 nativeArt.musicAliases=require("./generate-score.cjs").aliases(root);
+const fieldLayouts=require("../../art-test/field-light.js").FieldLight.layouts;
+assets.fieldLighting=Object.keys(fieldLayouts);
+nativeArt.foregroundWalls=Object.fromEntries(
+ Object.entries(fieldLayouts).filter(([,data])=>data.front).map(([name,data])=>[name,data.front])
+);
+for(const id of assets.fieldLighting){
+ const layer=assets.mapLayers[id];
+ if(!assets.maps[id]||layer?.background?.type!=='solid'||layer.openGatePatch||layer.waterChannels)
+  throw Error('Field lighting requires a static floor: '+id);
+}
 code += "\nconst NATIVE_ART=" + JSON.stringify(nativeArt) + ";\n";
 const campaignTemp=path.join(out,"campaign.js.tmp");
 fs.writeFileSync(campaignTemp,code);
@@ -601,7 +611,7 @@ const inputs = [
   "egorian-arrival.js",
   "south-road.js",
   "kantaria-aftermath.js",
-  "valor-fastness.js", "scene-layers.js",
+  "valor-fastness.js", "field-light.js",
   "kantaria-supply.js", "kantaria-supply-cast.js",
   "kantaria-covert.js", "kantaria-covert-cast.js",
   "kantaria-disruption.js", "kantaria-ops-cast.js",

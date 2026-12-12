@@ -25,8 +25,15 @@ window.ChurchArc=(()=>{
    const coffin=art[coffinArt];
    if(coffin)for(const x of [290,342])g.drawImage(coffin,x,212,43,30);
    if(quest.bodiesMissing){
-    g.fillStyle='#393332';
-    for(const [i,[x,y]] of trackMarks.entries()){g.fillRect(x+(i%2)*4,y,4,3);g.fillRect(x-3,y+5,3,2);}
+    // A dark toe and heel with a lit edge in the wet paving.
+    for(const [i,[x,y]] of trackMarks.entries()){
+     const left=x+(i%2?2:-2);
+     g.fillStyle='#131320';
+     g.fillRect(left-3,y-2,5,3);g.fillRect(left-2,y-3,3,1);
+     g.fillRect(left+1,y+2,3,2);
+     g.fillStyle='#908a77';
+     g.fillRect(left-3,y+1,4,1);g.fillRect(left+1,y+4,3,1);
+    }
    }
   }
   if(!['church_approach','church_entry','church_flank'].includes(scene)||!breachBeat||breachBeat.epoch!==epoch||reduce.matches)return;

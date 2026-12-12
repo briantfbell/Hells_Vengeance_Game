@@ -326,6 +326,8 @@ function drawWorld() {
     }
     else if(!NativeArtParity.world(u))Native.blit('walking',u.x-32,u.y+40-64,u.frame*64,320,64,64);
   }
+  const walls=NATIVE_ART.foregroundWalls?.[scene];
+  if(walls)for(const [x,y,w,h] of walls)Native.crop(scene,x,y+40,x,y,w,h);
   nativeDrawBellRope();
   if(scene==='church_watch'&&quest.watchStarted||scene==='execution_square')Native.box(0,40,640,400,'#121a3c',85);
   NativeQuestMarker.draw(nativeCanvas(),clock);

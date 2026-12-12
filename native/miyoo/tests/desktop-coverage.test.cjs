@@ -6,9 +6,11 @@ function mocked(overrides={},missing=[]){const map=new Map(Object.entries(overri
 const plain=value=>JSON.parse(JSON.stringify(value));
 
 test('the generated provenance classifies every current desktop entrypoint in order and hashes all native-used inputs',()=>{
- const contract=coverage.create(root),scripts=coverage.scripts(html),provenance=JSON.parse(fs.readFileSync(path.join(base,'build/provenance.json'),'utf8'));assert.equal(scripts.length,101);assert.equal(new Set(scripts).size,101);assert.deepEqual(contract.entries.map(e=>e.source),scripts);assert.equal(contract.contractSHA256,hash(fs.readFileSync(path.join(base,'desktop-coverage-contract.json'))));
+ const contract=coverage.create(root),scripts=coverage.scripts(html),provenance=JSON.parse(fs.readFileSync(path.join(base,'build/provenance.json'),'utf8'));assert.equal(scripts.length,102);assert.equal(new Set(scripts).size,102);assert.deepEqual(contract.entries.map(e=>e.source),scripts);assert.equal(contract.contractSHA256,hash(fs.readFileSync(path.join(base,'desktop-coverage-contract.json'))));
  for(const entry of contract.entries){assert.ok(['embedded','data','adapted'].includes(entry.kind));assert.ok(entry.native.length&&entry.note);assert.equal(entry.sha256,hash(fs.readFileSync(path.join(root,entry.source))));}
- assert.equal(provenance.generator,2);assert.equal(Object.keys(provenance.inputs).length,97);assert.ok(provenance.inputs['art-test/chapter-npcs.js']&&provenance.inputs['art-test/sprite-clean-rects.js']);assert.deepEqual(provenance.desktopCoverage,contract);
+ assert.equal(provenance.generator,2);assert.equal(Object.keys(provenance.inputs).length,98);
+ assert.equal(provenance.inputs['art-test/field-light.js'],hash(fs.readFileSync(path.join(root,'art-test/field-light.js'))));
+ assert.ok(provenance.inputs['art-test/chapter-npcs.js']&&provenance.inputs['art-test/sprite-clean-rects.js']);assert.deepEqual(provenance.desktopCoverage,contract);
 });
 
 test('the read-only coverage guard rejects newly added or reordered desktop scripts',()=>{
