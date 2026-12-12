@@ -120,11 +120,14 @@ function drawCombatActor(u) {
     atlas = "actions";
     r = { freya: 0, jamal: 1, guapo: 2, jason: 3, draymus: 4, reese:8 }[u.id];
     if (u.id === "freya" && inventory.equipped.freya === "scimitar") r = 5;
-    if (storyCast || a.type === "mend" || (a.type === "special" && ["jason", "draymus"].includes(u.id)))
-      r = u.id === "jason" ? 6 : 7;
+    const casting = storyCast || a.type === "mend" || (a.type === "special" && ["jason", "draymus"].includes(u.id));
+    if (casting) r = u.id === "jason" ? 6 : 7;
     f = NativeCombatUI.actorFrame(a);
-    if (storyCast && f < 2 && a.target && battlePosition(a.target).x < v.x) {
-      atlas = "jason-combat-cast-left";
+    // Draymus keeps his dagger on the same side in the windup and recovery.
+    const aim = casting && a.target && (f === 1 || u.id === "jason" && f === 0);
+    if (aim && battlePosition(a.target).x < v.x) {
+      atlas = u.id === "jason" ? "jason-combat-cast-left" : "draymus-combat-cast-left";
+      if (u.id === "draymus") f = 0;
       r = 0;
     } else if(u.id==='reese'&&a.target&&reeseAim(v,battlePosition(a.target),true).left){
       atlas='reese-left-actions';

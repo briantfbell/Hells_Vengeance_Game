@@ -14,9 +14,9 @@ window.NativeArtParity=(()=>{
   if(window.SouthRoad?.lance(u.id,battle.kind)||u.id==='freya'&&window.EgorianExecution?.freyaCombat())return false;
   const expected={freya:'naginata',jason:'lucerne',jamal:'kukri'}[u.id];if(!expected||inventory.equipped[u.id]!==expected)return false;
   const a=battle.animation,acting=a?.actor===u&&['attack','special','mend','dismissal','purge'].includes(a.type),casting=acting&&(['mend','dismissal','purge'].includes(a.type)||a.type==='special'&&['jason','draymus'].includes(u.id));
-  // Jason returns to his Lucerne stance at contact in the two scripted casts.
+  // Jason returns to his equipped stance on contact for every spell.
   const phase=reduce.matches?.55:actionPhase(a);
-  if(casting&&!(storyCast(u,a)&&phase>=.62))return false;
+  if(casting&&phase<.62)return false;
   const height=u.id==='freya'&&enlarged(battle.kind)?145:110,m=data.churchWeapons[u.id]?.[height];if(!m)return false;
   const frame=acting?(phase<.25?0:phase<.62?1:2):2;
   const weight=acting||reduce.matches?0:[0,1,0,-1][Math.floor((clock+Math.max(0,CORE.indexOf(u.id))*.17)/.52)%4],b=m.bounds[frame];

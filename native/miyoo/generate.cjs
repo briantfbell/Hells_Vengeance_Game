@@ -461,6 +461,10 @@ code += require("./later-assets.cjs").extend(root,sandbox,assets,nativeArt);
 // Mirror Jason's windup and release. Recovery uses his equipped weapon.
 assets.extraAtlases.push({name:"jason-combat-cast-left",w:256,h:128,cellHeight:128,
   entries:assets.actions.filter(e=>e.dy===6*128&&e.dx<256).map(e=>({...e,dy:0,flip:true}))});
+// Draymus only turns the open-hand release. The other two frames retain
+// the dagger on the same side as his ready pose.
+assets.extraAtlases.push({name:"draymus-combat-cast-left",w:128,h:128,cellHeight:128,
+  entries:assets.actions.filter(e=>e.dy===7*128&&e.dx===128).map(e=>({...e,dx:0,dy:0,flip:true}))});
 code += require("./last-stand-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./political-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./church-assets.cjs").extend(root,sandbox,assets,nativeArt);

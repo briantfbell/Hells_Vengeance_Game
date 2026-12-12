@@ -173,7 +173,7 @@ test("source spell timing renders casting poses, effect frames and one impact; p
   app.evaluate(
     "startBattle(1,false);battle.pendingInit=false;globalThis.impacts=0;globalThis.actionTest=animateAction(units.find(u=>u.id==='jason'),battle.enemies[0],'special',true,()=>impacts++);Port.tick(.12);Port.render()",
   );
-  assert.ok(blits(app, "actions").some((c) => c.args[4] === 6 * 128));
+  assert.ok(blits(app, "jason-combat-cast-left").some((c) => c.args[3] === 0 && c.args[4] === 0));
   app.evaluate("Port.tick(.2);Port.render()");
   const effect = blits(app, "effects");
   assert.equal(effect.length, 1);

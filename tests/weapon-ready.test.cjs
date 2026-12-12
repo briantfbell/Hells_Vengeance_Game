@@ -7,7 +7,7 @@ test('upgraded weapon ready poses move, preserve their attack frame, and stop wh
  w.reduce.matches=true;time=0;const a=capture('freya');time=1;assert.deepEqual(capture('freya').calls,a.calls);
  const actor={id:'freya'};w.battle.animation={actor,type:'attack',start:0,duration:1000};const g={save(){},restore(){},translate(){},rotate(){},drawImage(...v){this.frame=v[1];}};w.reduce.matches=false;time=.1;w.CombatArt.actor(g,actor,{x:200,y:300,height:110});assert.equal(g.frame,w.CHURCH_WEAPON_FRAMES.freya.frames[0].x);
 });
-test('Jason aims scripted spells at the target and recovers with the equipped weapon',()=>{
+test('Jason and Draymus aim ordinary and scripted spells, keeping equipped stances',()=>{
  let time=0;
  const actor={id:'jason'},target={x:275};
  const w={window:null,CORE:['jason'],hp:{jason:20},inventory:{equipped:{jason:'lucerne'}},
@@ -17,23 +17,45 @@ test('Jason aims scripted spells at the target and recovers with the equipped we
  const script=name=>fs.readFileSync(path.join(__dirname,'../art-test',name+'.js'),'utf8');
  vm.runInContext(script('church-cast').match(/window\.CHURCH_WEAPON_FRAMES=.*;/)[0],w);
  vm.runInContext(script('combat-art-frames'),w);vm.runInContext(script('combat-art'),w);
- function frame(at){
-  time=at;
-  const g={save(){},restore(){},translate(){},rotate(){},scale(x){this.left=x===-1;},drawImage(src,x){this.pose=[src,x,!!this.left];}};
-  assert(w.CombatArt.actor(g,actor,{x:266,y:322,height:110}));
+ let tilt;
+ function frame(at,faceLeft=false){
+  time=at;tilt=0;
+  const g={save(){},restore(){},translate(){},rotate(angle){tilt=angle;},scale(x){this.left=x===-1;},drawImage(src,x){this.pose=[src,x,!!this.left];}};
+  assert(w.CombatArt.actor(g,actor,{x:faceLeft?580:266,y:322,height:110,faceLeft}));
   return g.pose;
  }
- for(const type of ['dismissal','purge']){
+ for(const type of ['special','mend','dismissal','purge']){
   w.battle.animation={actor,target,type,start:0,duration:1000};
   target.x=275;w.inventory.equipped.jason='lucerne';
   assert.deepEqual(frame(120),['spell',0,false]);
   assert.deepEqual(frame(400),['spell',512,false]);
   target.x=100;
+  assert.deepEqual(frame(120),['spell',0,true]);
   assert.deepEqual(frame(400),['spell',512,true]);
   assert.deepEqual(frame(620),['lucerne',w.CHURCH_WEAPON_FRAMES.jason.frames[2].x,false]);
   w.reduce.matches=true;
   assert.deepEqual(frame(900),['spell',512,true]);
-  w.reduce.matches=false;w.inventory.equipped.jason='mace';
+  w.reduce.matches=false;w.inventory.equipped.jason='jason';
   assert.deepEqual(frame(720),['spell',1024,false]);
  }
+ w.battle.animation={actor,target:actor,type:'mend',start:0,duration:1000};
+ assert.deepEqual(frame(400),['spell',512,false]);
+ actor.id='draymus';w.hp.draymus=20;w.inventory.equipped.draymus='draymus';
+ w.battle.animation={actor,target,type:'special',start:0,duration:1000};
+ assert.deepEqual(frame(120),['spell',0,false]);
+ assert.deepEqual(frame(400),['spell',512,true]);
+ assert.deepEqual(frame(620),['spell',1024,false]);
+ w.reduce.matches=true;
+ assert.deepEqual(frame(900),['spell',512,true]);
+ w.reduce.matches=false;target.x=275;
+ assert.deepEqual(frame(400),['spell',512,false]);
+ // At the right edge Draymus already faces inwards while at rest.
+ w.actionPose=()=>({dx:0,dy:-5,tilt:.08});
+ assert.deepEqual(frame(400,true),['spell',512,true]);
+ assert.equal(tilt,.08);
+ target.x=590;
+ assert.deepEqual(frame(120,true),['spell',0,true]);
+ assert.deepEqual(frame(400,true),['spell',512,false]);
+ assert.equal(tilt,0);
+ assert.deepEqual(frame(620,true),['spell',1024,true]);
 });

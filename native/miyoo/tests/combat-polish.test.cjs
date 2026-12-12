@@ -260,6 +260,42 @@ test('queued A cannot spend an unseen attack, target change or potion before the
   assert.ok(a.evaluate('hp.guapo>14 && potions===1'));
 });
 
+test('ordinary casts face the target without changing the equipped stance or moving a held dagger',async()=>{
+ const app=await church();
+ const bounds=app.context.Native.spriteBounds('draymus-combat-cast-left',0,128,1);
+ assert(bounds.left>0&&bounds.right<128&&bounds.top>0&&bounds.bottom<128);
+ function frame(id,type,target,ms,still=false){
+  app.evaluate(`{
+   const actor=units.find(u=>u.id==='${id}');
+   reduce.matches=${still};
+   battle.animation={actor,target:${target},type:'${type}',start:performance.now()-${ms},duration:1000,hit:true};
+   Native.scope('combat');drawCombatActor(actor);
+  }`);
+  const calls=app.drawing().filter(c=>c.op==='blit');
+  assert.equal(calls.length,1);
+  const [atlas,,,x,y]=calls[0].args;
+  return [atlas,x,y];
+ }
+ const left='battle.enemies[0]',right='battle.enemies[battle.enemies.length-1]';
+ for(const type of ['special','mend']){
+  const jason=(...args)=>frame('jason',type,...args);
+  const to=type==='mend'?'units[1]':left;
+  assert.deepEqual(jason(to,120),['jason-combat-cast-left',0,0]);
+  assert.deepEqual(jason(to,400),['jason-combat-cast-left',128,0]);
+  assert.deepEqual(jason(to,900,true),['jason-combat-cast-left',128,0]);
+  assert.deepEqual(jason(type==='mend'?'actor':right,400),['actions',128,768]);
+  assert.deepEqual(jason(to,620),['parity-combat-church-weapons',384,192]);
+ }
+ app.evaluate("inventory.equipped.jason='jason'");
+ assert.deepEqual(frame('jason','special',left,700),['actions',256,768]);
+ const draymus=(...args)=>frame('draymus','special',...args);
+ assert.deepEqual(draymus(left,120),['actions',0,896]);
+ assert.deepEqual(draymus(left,400),['draymus-combat-cast-left',0,0]);
+ assert.deepEqual(draymus(left,900,true),['draymus-combat-cast-left',0,0]);
+ assert.deepEqual(draymus(right,400),['actions',128,896]);
+ assert.deepEqual(draymus(left,620),['actions',256,896]);
+});
+
 test('Jason aims Dismissal and Invisibility Purge left and recovers with his Lucerne',async()=>{
  for(const [save,steps,type] of [
   ['28-v30',['senaraWagonRoad','senaraWagonStop','senaraWagonFight'],'dismissal'],
