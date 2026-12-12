@@ -1453,13 +1453,19 @@ function cancelCombatChoice(){
 }
 // A queued second key may arrive before the player sees the recipient.
 function markCombatPreview(c){
- if(c?.mode!=='enemy'&&c?.mode!=='ally')return;
+ if(!c||c.mode==='commands'&&!c.commandMoved)return;
  const covered=battle.busy||Handheld.isOpen()||dialogOpen||journeyOpen||document.hidden||!document.hasFocus();
+ if(c.mode==='commands'){if(!covered)c.commandMoved=false;return;}
  c.previewedTarget=covered?null:c.mode==='ally'?battle.ally:battle.target;
 }
-function beginCombatChoice(action){
+function beginCombatChoice(action,confirmKey=false){
  if(!battle||battle.busy)return;const c=battle.control;
- if(battle.scripted||['guard','smoke','phase'].includes(action)){performAction(action);return;}
+ if(battle.scripted||['guard','smoke','phase'].includes(action)){
+  // A single gamepad sample can skip a disabled cell and spend a turn.
+  // Clicks and number shortcuts already name the requested action.
+  if(confirmKey&&!battle.scripted&&c.commandMoved)return;
+  performAction(action);return;
+ }
  c.previewedTarget=null;
  c.action=action;c.mode=['potion','mend'].includes(action)?'ally':'enemy';
  if(c.mode==='ally'){chooseHealingAlly(action);paintBattle();}else paintCombatSelection();
@@ -1469,6 +1475,7 @@ function cycleCombatTarget(mode,delta){
  const current=mode==='enemy'?battle.target:battle.ally,index=choices.indexOf(current),next=choices[(Math.max(0,index)+delta+choices.length)%choices.length];if(mode==='enemy')battle.target=next;else battle.ally=next;
 }
 function handleCombatKey(e){
+ if(e.target?.id==='combat-target'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' '].includes(e.key))return false;
  const key=e.key.toLowerCase(),direction=KEY[e.key],confirm=['enter','e',' '].includes(key),cancel=['escape','b'].includes(key);
  if(!direction&&!confirm&&!cancel&&!['q','h'].includes(key)&&! /^[1-9]$/.test(key))return false;
  e.preventDefault();keys.clear();if(battle.reveal){if((confirm||cancel)&&!e.repeat)startInitiative();return true;}if(battle.busy||taskBusy||e.repeat&&!direction)return true;
@@ -1485,8 +1492,9 @@ function handleCombatKey(e){
   const cols=$('actions').classList.contains('has-aux')?3:2,rows=Math.ceil(buttons.length/cols),start=c.index;
   let row=Math.floor(start/cols),col=start%cols;
   for(let i=0;i<buttons.length+cols;i++){if(direction==='left')col=(col-1+cols)%cols;else if(direction==='right')col=(col+1)%cols;else row=(row+(direction==='up'?-1:1)+rows)%rows;const index=row*cols+col;if(buttons[index]&&!buttons[index].disabled){c.index=index;break;}}
+  if(c.index!==start)c.commandMoved=true;
   buttons[c.index]?.focus({preventScroll:true});paintCombatSelection();
- }else if(confirm){const button=buttons[c.index];if(button&&!button.disabled)beginCombatChoice(button.dataset.action);}
+ }else if(confirm){const button=buttons[c.index];if(button&&!button.disabled)beginCombatChoice(button.dataset.action,true);}
  else if(/^[1-9]$/.test(key)){const button=buttons[Number(key)-1];if(button&&!button.disabled){c.index=Number(key)-1;beginCombatChoice(button.dataset.action);}}
  else if(key==='h')$('heal-target').click();else if(key==='q'){cycleCombatTarget('enemy',-1);paintBattle();}
  return true;
@@ -2375,7 +2383,9 @@ function pointAtCombatant(x,y){
  if(c?.mode==='ally'&&battle.ally===ally.id)performAction(c.action);
  else{battle.ally=ally.id;paintBattle();}
 }
-canvas.onpointerdown=e=>{if(campaignLoading||Handheld.isOpen()||!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy)return;canvas.focus();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*SCREEN.height/r.height-(battle?0:SCREEN.mapTop);if(battle){pointAtCombatant(x,y);return;}approachPoint(x,y);
+canvas.onpointerdown=e=>{
+ if(battle&&(e.button>0||e.isPrimary===false))return;
+ if(campaignLoading||Handheld.isOpen()||!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy)return;canvas.focus();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*SCREEN.height/r.height-(battle?0:SCREEN.mapTop);if(battle){pointAtCombatant(x,y);return;}approachPoint(x,y);
 };
 const citizenCache=new Map(),CITIZEN_FRAMES=[{"frames":[{"x":96,"y":27,"w":137,"h":256},{"x":96,"y":307,"w":136,"h":260},{"x":96,"y":582,"w":137,"h":255},{"x":95,"y":852,"w":141,"h":247},{"x":120,"y":1113,"w":89,"h":259}],"maxHeight":260},{"frames":[{"x":365,"y":30,"w":117,"h":254},{"x":370,"y":306,"w":116,"h":261},{"x":367,"y":580,"w":118,"h":259},{"x":369,"y":854,"w":114,"h":247},{"x":370,"y":1118,"w":102,"h":254}],"maxHeight":261},{"frames":[{"x":623,"y":23,"w":129,"h":261},{"x":620,"y":300,"w":131,"h":270},{"x":624,"y":578,"w":133,"h":261},{"x":625,"y":851,"w":130,"h":257},{"x":644,"y":1113,"w":82,"h":263}],"maxHeight":270},{"frames":[{"x":896,"y":32,"w":118,"h":251},{"x":897,"y":310,"w":118,"h":259},{"x":899,"y":584,"w":124,"h":255},{"x":902,"y":854,"w":114,"h":247},{"x":903,"y":1119,"w":99,"h":253}],"maxHeight":259}];
 function townsfolk(){const egorian=window.EgorianExecution?.crowd();if(egorian)return egorian;if(scene==='execution_square')return PoliticalMovement.crowd();

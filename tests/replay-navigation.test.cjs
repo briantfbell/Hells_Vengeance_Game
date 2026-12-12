@@ -696,6 +696,23 @@ test('repeated digits cannot commit an answer even after the dialogue input dela
  assert.equal(await pending,1);
 });
 
+test('secondary pointer presses cannot choose or spend a combat action',()=>{
+ const w=campaign(),run=s=>vm.runInContext(s,w),actions=[];
+ w.paintBattle=()=>{};
+ w.performAction=action=>actions.push(action);
+ run("ready=true;introOpen=false;canvas.getBoundingClientRect=()=>({top:0,left:0,width:640,height:480});battle={kind:'ilnius_archons',target:0,enemies:[{hp:20},{hp:20}],control:{mode:'commands'}}");
+ const press=(button,isPrimary=true)=>run('(()=>{const v=battlePosition(battle.enemies[1]);canvas.onpointerdown({clientX:v.x,clientY:v.y-20,button:'+button+',isPrimary:'+isPrimary+'})})()');
+ press(2);press(1);press(0,false);
+ assert.equal(run('battle.target'),0);
+ run("battle.control={mode:'enemy',action:'attack'}");
+ press(2);press(1);press(0,false);
+ assert.equal(run('battle.target'),0);
+ assert.deepEqual(actions,[]);
+ press(0);
+ assert.equal(run('battle.target'),1);
+ assert.deepEqual(actions,['attack']);
+});
+
 test('pointer routes end at the clicked interaction, including overlapping hit areas',()=>{
  const w=campaign();
  vm.runInContext("ready=true;introOpen=false;canvas.getBoundingClientRect=()=>({top:0,left:0,width:640,height:480})",w);
@@ -921,6 +938,25 @@ test('held combat controls cannot change the proposed recipient, next turn or ta
  down('d',true);assert.equal(run('battle.control.index'),0);
 });
 
+test('keyboard navigation in the enemy dropdown cannot activate Guard',()=>{
+ const events={},w=campaign(events),run=s=>vm.runInContext(s,w),actions=[];
+ const buttons=['attack','special','guard','potion'].map(action=>({dataset:{action},focus(){}}));
+ w.combatButtons=()=>buttons;
+ w.paintBattle=w.paintCombatSelection=()=>{};
+ w.performAction=action=>actions.push(action);
+ run("ready=true;introOpen=false;battle={target:0,enemies:[{hp:20},{hp:20}],control:{actor:'freya',round:1,mode:'commands',index:0}}");
+ const dropdown=w.document.getElementById('combat-target');
+ Object.assign(dropdown,{tagName:'SELECT',id:'combat-target'});
+ const press=key=>events.keydown({key,target:dropdown,preventDefault(){throw Error('intercepted '+key);}});
+ for(const key of ['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Enter',' '])press(key);
+ assert.equal(run('battle.control.index'),0);
+ assert.deepEqual(actions,[]);
+ dropdown.value='1';dropdown.onchange({target:dropdown});
+ assert.equal(run('battle.target'),1);
+ events.keydown({key:'e',target:dropdown,preventDefault(){}});
+ assert.equal(run('battle.control.mode'),'enemy','explicit combat shortcut remains active');
+});
+
 test('held directions stop at an overlay boundary and fresh inventory navigation still repeats',()=>{
  const events={},menu=desktopMenu(events),{w,doc,$}=menu;
  const down=(key,repeat=false)=>events.keydown({key,repeat,target:{tagName:'CANVAS'},preventDefault(){}});
@@ -934,6 +970,33 @@ test('held directions stop at an overlay boundary and fresh inventory navigation
  assert.equal(doc.activeElement,menu.options.children[2]);
  down('Escape');down('ArrowDown',true);
  assert.equal(doc.activeElement.textContent,'Resume');
+});
+
+test('a direction plus confirm previews an unseen instant command without delaying shortcuts',()=>{
+ const w=campaign(),run=s=>vm.runInContext(s,w),actions=[];
+ const buttons=['attack','special','smoke','guard','potion','phase'].map((action,i)=>({
+  dataset:{action},disabled:[1,2,4].includes(i),focus(){}
+ }));
+ w.combatButtons=()=>buttons;
+ w.document.getElementById('actions').classList.contains=c=>c==='has-aux';
+ w.document.hasFocus=()=>true;
+ w.paintBattle=w.paintCombatSelection=()=>{};
+ w.performAction=action=>actions.push(action);
+ run("ready=true;introOpen=false;battle={control:{actor:'jamal',round:1,mode:'commands',index:0}}");
+ const press=key=>w.handleCombatKey({key,preventDefault(){}});
+ const frame=()=>run('markCombatPreview(battle.control)');
+ press('ArrowDown');frame();
+ press('ArrowLeft');press('Enter');press('Enter');
+ assert.equal(run('battle.control.index'),5,'skip the depleted potion');
+ assert.deepEqual(actions,[],'both confirms precede the new Phase preview');
+ w.Handheld.isOpen=()=>true;frame();w.Handheld.isOpen=()=>false;
+ press('e');assert.deepEqual(actions,[],'a covered frame does not count');
+ frame();press(' ');assert.deepEqual(actions,['phase']);
+ press('ArrowRight');press('e');assert.equal(actions.length,1);
+ frame();press('Enter');assert.deepEqual(actions,['phase','guard']);
+ press('ArrowLeft');press('6');assert.deepEqual(actions,['phase','guard','phase'],'explicit number is immediate');
+ press('ArrowRight');press('ArrowUp');press('Enter');
+ assert.equal(run('battle.control.mode'),'enemy','fast Attack still opens targeting');
 });
 
 test('a keyboard confirmation requires a visible frame for the chosen ally or enemy',()=>{
