@@ -42,3 +42,16 @@ test('shared chapter button helper chooses only after the response phase becomes
   assert.equal(app.evaluate('JSON.stringify(capture())'), state);
   assert.equal(app.evaluate('errors.length'), 0);
 });
+
+test('Townhouse Lane keeps the last letter of fiancé on the ASCII atlas and the watch gets a display label',async()=>{
+ const app=await start();
+ const summary=app.evaluate("JOURNEYS.egorian_nicolo_lane");
+ assert.match(summary,/Vasvion’s fiancé/);
+ const words=app.evaluate("wrap(JOURNEYS.egorian_nicolo_lane).join(' ')");
+ assert.equal(words,summary.replaceAll('’',"'").replace('é','e'));
+ app.evaluate("say('guard','Name?')");
+ assert.equal(app.evaluate('dialog.speaker'),'Guard');
+ assert.equal(app.evaluate('dialog.speakerId'),'guard');
+ assert.equal(app.evaluate("dialoguePortrait(dialog.speakerId).source"),'dottari.png');
+ await app.run('chapterDismiss()');
+});

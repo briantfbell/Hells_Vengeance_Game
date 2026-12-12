@@ -5,14 +5,14 @@ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 
 // Load the real campaign modules in order. Do not run the browser's animation
 // loop, load any textures or access the player's storage.
-function campaign(){
+function campaign(listeners={}){
  const nodes={};
  const node=()=>({
   classList:{add(){},remove(){},toggle(){},contains(){return false;}},dataset:{},style:{},
   getContext:()=>({}),addEventListener(){},replaceChildren(){},setAttribute(){},
   focus(){},append(){},querySelector:node,querySelectorAll:()=>[]
  });
- const world={structuredClone,console,document:{documentElement:node(),body:node(),addEventListener(){},
+ const world={structuredClone,console,document:{documentElement:node(),body:node(),addEventListener(type,fn){listeners[type]=fn;},
   createElement:node,getElementById:id=>nodes[id]??=node(),querySelectorAll:()=>[],querySelector:node},
   addEventListener(){},localStorage:{getItem:()=>null},performance:{now:()=>0},
   matchMedia:()=>({matches:false}),setTimeout,clearTimeout};
@@ -199,4 +199,83 @@ test('desktop journal jumps to recent and first pages, and inventory restores th
  assert.match(text(),/Hit D20\+6.*Silent Sentry.*Hit D20\+8.*1D6 frost/);
  key('Escape');
  assert.equal(doc.activeElement.textContent,'Bow · Reese');
+});
+
+function dialogueScene(){
+ const listeners={},world=campaign(listeners),doc=world.document,$=doc.getElementById;
+ const evaluate=source=>vm.runInContext(source,world);
+ const draws=[],choices=$('choices'),create=doc.createElement;
+ $('game').scrollIntoView=()=>{};
+ $('portrait').getContext=()=>({clearRect(){},fillRect(){},drawImage(image,...args){draws.push({image,args});}});
+ choices.replaceChildren=()=>{choices.children=[];choices.firstChild=null;};
+ choices.append=b=>{choices.children.push(b);choices.firstChild??=b;};
+ choices.querySelectorAll=()=>choices.children;
+ doc.createElement=()=>{const el=create();el.click=()=>el.onclick();el.focus=()=>doc.activeElement=el;return el;};
+ evaluate("ready=true;introOpen=false;art.citizens='townsfolk-sheet-v1.png';art.guard={width:900,height:900};");
+ for(const file of ['townsfolk-sheet-v2.png','south-road-cavalry-v1.png','egorian-magistrate-v1.png','rachikan-pirates-v1.png']){
+  evaluate('art['+JSON.stringify(file)+']='+JSON.stringify(file));
+ }
+ async function inspect(speaker){
+  draws.length=0;
+  const done=world.say(speaker,'Testimony');
+  const result={name:$('speaker').textContent,hidden:$('portrait').hidden,draw:draws[0]};
+  world.clearDialog();await done;
+  return result;
+ }
+ return {world,inspect,evaluate,listeners};
+}
+
+test('desktop portraits keep each crew role distinct and fit the original magistrate and rider crops',async()=>{
+ const {inspect}=dialogueScene(),roles=[['Instrument Buyer','townsfolk-sheet-v2.png'],['Blacksmith','townsfolk-sheet-v1.png'],
+  ['Lookout','townsfolk-sheet-v2.png'],['Tavern patron','townsfolk-sheet-v1.png'],['Brigand','rachikan-pirates-v1.png']];
+ const crops=new Set();
+ for(const [name,source] of roles){
+  const row=await inspect(name);
+  assert.equal(row.name,name);
+  assert.equal(row.draw.image,source);
+  crops.add(JSON.stringify(row.draw));
+ }
+ assert.equal(crops.size,roles.length);
+ assert.deepEqual((await inspect('Prize Officer')).draw,(await inspect('Dottari Guard')).draw);
+ assert.equal((await inspect('guard')).name,'Guard');
+ assert.equal((await inspect('razelago')).hidden,true);
+ for(const [id,source,crop] of [['egorian_magistrate','egorian-magistrate-v1.png',[330,0,650,780]],['Egorian escort','south-road-cavalry-v1.png',[343,356,120,130]]]){
+  const {draw}=await inspect(id);
+  assert.equal(draw.image,source);
+  assert.deepEqual(draw.args.slice(0,4),crop);
+  const [x,y,w,h]=draw.args.slice(4);
+  assert.ok(x>=3&&y>=3&&x+w<=93&&y+h<=93);
+  assert.ok(Math.abs(w-h*crop[2]/crop[3])<=.5);
+ }
+});
+
+test('named discharge witness and roaming citizens use the speaking actor’s face and label',async()=>{
+ const {inspect,evaluate}=dialogueScene();
+ evaluate("scene='longacre_square';quest={};units=[{x:344,y:248}]");
+ const crowd=evaluate('townsfolk()'),labels=['Townsman','Townswoman','Laborer','Local Resident','Elderly Townsman','Market Woman','Young Laborer','Local Weaver'];
+ const faces=[];
+ for(const actor of crowd){
+  const {name,draw}=await inspect(actor.id);
+  assert.equal(name,labels[actor.variant]);
+  faces[actor.variant]=draw;
+ }
+ assert.equal(new Set(faces.map(face=>JSON.stringify(face))).size,8);
+ assert.deepEqual((await inspect('Townsfolk')).draw,faces[3]);
+ evaluate("quest.sermonDispersed=true");
+ assert.deepEqual((await inspect(crowd[0].id)).draw,faces[4]);
+ evaluate("scene='egorian_discharge_square';quest={egorianWalkBegan:true}");
+ const actor=evaluate("EgorianDischarge.npcs().find(u=>u.id==='citizen-discharge-thrower')");
+ const witness=await inspect(actor.id);
+ assert.equal(witness.name,'Man in the Crowd');
+ assert.deepEqual(witness.draw,faces[actor.variant]);
+});
+
+test('repeated digits cannot commit an answer even after the dialogue input delay',async()=>{
+ const {world,evaluate,listeners}=dialogueScene();
+ const pending=world.say(null,'Question',['First','Second']);
+ world.performance.now=()=>300;
+ const press=repeat=>listeners.keydown({key:'2',target:{tagName:'BUTTON'},preventDefault(){},repeat});
+ press(true);assert.equal(evaluate('dialogOpen'),true);
+ press(false);assert.equal(evaluate('dialogOpen'),false);
+ assert.equal(await pending,1);
 });

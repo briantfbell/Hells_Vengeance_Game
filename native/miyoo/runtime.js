@@ -261,6 +261,7 @@ function reportError(e) {
 }
 function ascii(s) {
   return String(s ?? "")
+    .replace(/é/g, "e")
     .replace(/[’‘]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[−–—]/g, "-")
@@ -290,7 +291,7 @@ function say(speaker, body, choices = null) {
   held = 0;
   const lines = wrap(body,typeof dialoguePortrait==='function'&&dialoguePortrait(speaker)?45:53);
   dialog = {
-    speaker: (typeof nativeDialogueSpeakerName==='function'&&nativeDialogueSpeakerName(speaker))||NAMES[speaker]||speaker||"Chronicle",
+    speaker: (typeof nativeDialogueSpeakerName==='function'&&nativeDialogueSpeakerName(speaker))||NAMES[speaker]||(speaker==="guard"?"Guard":speaker)||"Chronicle",
     speakerId: speaker,
     lines,
     page: 0,

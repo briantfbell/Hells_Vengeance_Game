@@ -194,14 +194,70 @@ function save(){
  return stored;
 }
 function clearDialog(){const resolve=dialogResolve;dialogResolve=null;dialogOpen=false;$('dialog').hidden=true;keys.clear();if(resolve)resolve(null);}
-function say(name,text,choices=null){const textLimit=choices?150:240;if(text.length>textLimit){const words=text.split(/\s+/),pages=[];let page='';for(const word of words){if((page+' '+word).length>textLimit){pages.push(page);page=word;}else page+=(page?' ':'')+word;}if(page)pages.push(page);return (async()=>{let result;for(let i=0;i<pages.length;i++)result=await say(name,pages[i],i===pages.length-1?choices:null);return result;})();}if(!journeyOpen)$('journey').hidden=true;if(!battle&&name!=='Intimidation')$('dice-panel').hidden=true;const token=epoch;dialogOpen=true;dialogOpenedAt=performance.now();keys.clear();path=[];$('speaker').textContent=name?NAMES[name]||name:'Chronicle';paintPortrait(name);if(typeof name==='string'&&name.startsWith('citizen-'))$('speaker').textContent=['Townsman','Townswoman','Laborer','Local Resident','Elderly Townsman','Market Woman','Young Laborer','Local Weaver'][townsfolk().find(u=>u.id===name)?.variant||0];$('line').textContent=text;$('dialog').classList.toggle('has-choices',!!choices);$('choices').replaceChildren();$('close').hidden=!!choices;$('dialog').hidden=false;$('prompt').hidden=true;
+const citizenLabels=['Townsman','Townswoman','Laborer','Local Resident','Elderly Townsman','Market Woman','Young Laborer','Local Weaver'];
+const citizenRoles={'Instrument Buyer':5,Blacksmith:2,Lookout:6,'Tavern patron':1};
+function dialogueCitizenVariant(name){
+ if(typeof name!=='string')return undefined;
+ if(Object.hasOwn(citizenRoles,name))return citizenRoles[name];
+ if(name==='Townsfolk'){
+  const leader=units[0];
+  if(!leader)return 3;
+  let nearest=3,distance=Infinity;
+  for(const person of townsfolk()){
+   const d=Math.hypot(person.x-leader.x,person.y-leader.y);
+   if(d<distance&&Number.isInteger(person.variant)){nearest=person.variant;distance=d;}
+  }
+  return nearest;
+ }
+ if(!name.startsWith('citizen-')&&!name.startsWith('execution-citizen-'))return undefined;
+ // Named witnesses can belong to a scene's cast outside the roaming crowd.
+ const actor=townsfolk().find(u=>u.id===name)||window.EgorianDischarge?.npcs()?.find(u=>u.id===name);
+ return actor?.variant??0;
+}
+function say(name,text,choices=null){
+ const textLimit=choices?150:240;
+ if(text.length>textLimit){
+  const words=text.split(/\s+/),pages=[];let page='';
+  for(const word of words){
+   if(page&&page.length+word.length+1>textLimit){pages.push(page);page=word;}
+   else page+=(page?' ':'')+word;
+  }
+  if(page)pages.push(page);
+  if(pages.length>1)return (async()=>{
+   let result;
+   for(let i=0;i<pages.length;i++)result=await say(name,pages[i],i===pages.length-1?choices:null);
+   return result;
+  })();
+ }
+ if(!journeyOpen)$('journey').hidden=true;
+ if(!battle&&name!=='Intimidation')$('dice-panel').hidden=true;
+ const token=epoch;
+ dialogOpen=true;dialogOpenedAt=performance.now();keys.clear();path=[];
+ const variant=dialogueCitizenVariant(name);
+ const generic=typeof name==='string'&&(name.startsWith('citizen-')||name.startsWith('execution-citizen-'));
+ $('speaker').textContent=NAMES[name]||(generic?citizenLabels[variant]:name==='guard'?'Guard':name)||'Chronicle';
+ paintPortrait(name,variant);
+ $('line').textContent=text;
+ $('dialog').classList.toggle('has-choices',!!choices);
+ $('choices').replaceChildren();$('close').hidden=!!choices;$('dialog').hidden=false;$('prompt').hidden=true;
  if(choices)choices.forEach((text,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+text;b.onclick=()=>finishDialog(i);$('choices').append(b);});
  canvas.scrollIntoView({block:'nearest'});
  (choices?$('choices').firstChild:$('close')).focus({preventScroll:true});
  return new Promise(r=>dialogResolve=r).then(v=>{if(token!==epoch)throw CANCEL;return v;});
 }
-function paintPortrait(name){
- let id=({ 'Freya Kusanagi':'freya','Dottari Guard':'guard','Shopkeeper':'cultist','Outfitter':'farmer','The Woman in the Bath':'spirit' })[name]||name;if(id==='razelago'&&quest.compactSworn)id='razelago_revealed';const c=$('portrait'),g=c.getContext('2d');let im,f;
+function paintPortrait(name,variant){
+ const c=$('portrait'),g=c.getContext('2d');
+ const show=visible=>{c.hidden=!visible;$('dialog').classList.toggle('has-portrait',visible);};
+ if(variant!==undefined){show(PresentationPolish.citizenPortrait(name,g,variant));return;}
+ let id=({
+  'Freya Kusanagi':'freya','Dottari Guard':'guard',Shopkeeper:'cultist',Outfitter:'farmer',
+  'The Woman in the Bath':'spirit',Brigand:'western_star_boarder','Prize Officer':'guard','Egorian escort':'south_road_knight'
+ })[name]||name;
+ if(id==='razelago'){
+  if(!quest.compactSworn){show(false);return;}
+  id='razelago_revealed';
+ }
+ let im,f;
  if(window.FUTURE_NPCS?.[id]){const m=window.FUTURE_NPCS[id];im=art[m.source];f=m.frame;}
  if(window.NEXT_NPCS?.[id]){im=art.nextNPCs;f=window.NEXT_NPCS[id];}
  if(window.QUESTGIVER_MODELS[id]){im=art[id];f=window.QUESTGIVER_MODELS[id].frames[0];}
@@ -211,11 +267,21 @@ function paintPortrait(name){
  if(id==='reese'&&art['reese-portrait']){im=art['reese-portrait'];f={x:385,y:48,w:290,h:290};}
  if(id==='corrine'){f={x:211,y:45,w:132,h:132};}
  if(window.LORE_CAST?.[id]){const m=LORE_CAST[id];im=art[m.source]||art[id];f=m.frame;}
- if(typeof name==='string'&&name.startsWith('citizen-')){c.hidden=false;$('dialog').classList.add('has-portrait');PresentationPolish.citizenPortrait(name,g);return;}
-  if(['Townsfolk','Tavern patron'].includes(name)){im=art.citizens;f=CITIZEN_FRAMES[0].frames[0];}
- c.hidden=!im;$('dialog').classList.toggle('has-portrait',!!im);if(!im)return;
+ show(!!im);if(!im)return;
  g.clearRect(0,0,96,96);g.imageSmoothingEnabled=false;g.fillStyle='#252c35';g.fillRect(0,0,96,96);
- if(id==='razelago_revealed'&&!window.LORE_CAST?.[id]){g.drawImage(im,1130,42,220,220,3,3,90,90);return;}const crop=window.DIALOGUE_FACE_CROPS?.[id];if(crop){g.drawImage(im,crop.x,crop.y,crop.w,crop.h,3,3,90,90);return;}if(['corrine','reese'].includes(id)){g.drawImage(im,f.x,f.y,f.w,f.h,3,3,90,90);return;}const side=Math.min(f.w,f.h*.32),cx=f.x+f.w/2;
+ if(id==='razelago_revealed'&&!window.LORE_CAST?.[id]){g.drawImage(im,1130,42,220,220,3,3,90,90);return;}
+ // The magistrate is already a bust. The mounted knight's frame is centered
+ // on the horse. Match the existing Miyoo crops and preserve their aspect.
+ const bust=id==='egorian_magistrate'?{x:330,y:0,w:650,h:780}:id==='south_road_knight'?{x:343,y:356,w:120,h:130}:null;
+ if(bust){
+  const scale=90/Math.max(bust.w,bust.h),w=Math.round(bust.w*scale),h=Math.round(bust.h*scale);
+  g.drawImage(im,bust.x,bust.y,bust.w,bust.h,Math.round((96-w)/2),Math.round((96-h)/2),w,h);
+  return;
+ }
+ const crop=window.DIALOGUE_FACE_CROPS?.[id];
+ if(crop){g.drawImage(im,crop.x,crop.y,crop.w,crop.h,3,3,90,90);return;}
+ if(['corrine','reese'].includes(id)){g.drawImage(im,f.x,f.y,f.w,f.h,3,3,90,90);return;}
+ const side=Math.min(f.w,f.h*.32),cx=f.x+f.w/2;
  g.drawImage(im,Math.max(f.x,Math.min(cx-side/2,f.x+f.w-side)),f.y,side,side,3,3,90,90);
 }
 function syncBattleView(){const on=!!battle;document.body.classList.toggle('is-combat',on);}
@@ -1201,7 +1267,7 @@ $('paths').onclick=()=>{showPaths=!showPaths;$('paths').textContent=showPaths?'H
 $('interact').onclick=interact;
 $('heal-target').onclick=()=>{if(!battle||battle.busy)return;cycleCombatTarget('ally',1);paintBattle();};
 $('character').onchange=e=>{if(battle||taskBusy||dialogOpen){e.target.value=lead;return;}const old=lead;if(units[0].step){units[0].x=units[0].step.sx;units[0].y=units[0].step.sy;}lead=e.target.value;const displaced=units.find(u=>u.id===lead);if(displaced)displaced.id=old;units[0].id=lead;units[0].step=null;path=[];keys.clear();paintParty();save();canvas.focus();};
-document.addEventListener('keydown',e=>{if(e.target.id==='section-search')return;if(campaignLoading){e.preventDefault();return;}if(e.repeat&&dialogOpen&&['Enter',' ','e','E','Escape','b','B'].includes(e.key)){e.preventDefault();return;}if(Handheld.importKey(e)||TitleScreen.key(e)||Handheld.key(e)||Handheld.dialogKey(e))return;
+document.addEventListener('keydown',e=>{if(e.target.id==='section-search')return;if(campaignLoading){e.preventDefault();return;}if(e.repeat&&dialogOpen&&(['Enter',' ','e','E','Escape','b','B'].includes(e.key)||/^[1-9]$/.test(e.key))){e.preventDefault();return;}if(Handheld.importKey(e)||TitleScreen.key(e)||Handheld.key(e)||Handheld.dialogKey(e))return;
  if(!introOpen&&!levelOpen&&!journeyOpen&&!dialogOpen&&['i','o','F1'].includes(e.key)){e.preventDefault();if(!e.repeat)Handheld.show(e.key==='i'?'inventory':e.key==='o'?'character':battle?'combat-command':'quest');return;}
  if(!introOpen&&!levelOpen&&!journeyOpen&&!dialogOpen&&(e.key.toLowerCase()==='p'||['Escape','b','B'].includes(e.key)&&(!battle||!battle.reveal&&battle.control?.mode==='commands'))){e.preventDefault();if(!e.repeat)Handheld.show();return;}
  if(levelOpen){e.preventDefault();if(['Enter',' ','e','E'].includes(e.key)&&!e.repeat)$('level-continue').click();else if(e.key==='Tab')$('level-continue').focus();return;}
