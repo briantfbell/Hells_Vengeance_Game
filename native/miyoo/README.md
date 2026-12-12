@@ -1,11 +1,11 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 87 makes rapid button presses safer during battle. Check which spider is threatening a companion, listen for the second march, and follow J’Mal’s alternating steps. The Sword Knights leave the saddle when they fall.
+Build 88 gives the woods, river, graveyard and abbey their own battle colors. Follow Bruce’s escape at St. Ilnius and read two quick combat results separately. Checking long campaign saves takes less work.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v87.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v88.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 

@@ -288,3 +288,20 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 3. Address St. Ilnius next. Victory can accidentally unlock the desktop Leader list. Check the scripted party at every victory and reload. Make Bruce’s escape and the empty spot beneath the hammer clear of Reese.
 4. Compare subtle regional colors using the existing combat artwork. Keep the gold tracery, quiet background and legible HUD. Evaluate real loading costs in the native host before changing cache behavior.
 5. Hardware frame rate, amplifier balance, controls, SD speeds, suspend and power events still require a physical Miyoo. Main and Pages, all player data and the original party boat ending remain unchanged.
+
+## 12 December 2026 • v88
+
+### Readable battles and reliable checkpoints
+
+* `f55262c` gives 16 battles a [regional palette](battle-color-v88/README.md) using the original painting. The Western Star, Whisperwood and Dinyar tint the red smoke and leave the gold markings intact. The ARM workflow now checks actual scene pixels against the same algorithm, including an unchanged control at South Road.
+* `621aa91` lets Bruce escape before the St. Ilnius impact. [Watch the paired opening](blink-v88/README.md). The statue leaves Reese clear, even in reduced motion. `2256e16` gives [a quick second combat result](results-v88/README.md) its own line and keeps the face visible.
+* `e94558d` keeps the [desktop expedition together](leader-v88/README.md) after victory. An exposed Leader selector could send J’Mal away and summon an absent Freya. Reloading keeps the same party and leader.
+* `45f2baa` [speeds up late checkpoints](CHECKPOINT_COST_V88.md) by retaining quest flag names. The final save benchmark fell from 12.239 to 3.232 ms on Windows. The cost is 45,524 bytes of retained memory. All 7,376 validation decisions and 753 replay writes matched.
+
+### Verification and priorities
+
+1. [v86](../native/miyoo/audits/ui-v86.md) passed the public ZIP and checksum checks. Nine prior packages passed isolated upgrade tests. Verify v87 and v88 on ARM, test their upgrades and compare the downloads with the exact build outputs.
+2. v88 passed 338 desktop and 551 native tests, 765 art frames, 586 declared assets, 3,789 continuous checks, ten chapter ranges, 10,267 battle label associations, 1,775 guide cases and 12,606 browser HUD checks. Tested keyboard, shortcuts, primary and secondary clicks and touch in Edge. Windows SDL reached the original party boat, Continue and Exit. Both checkpoint files and 593 of 649 captured frames matched v87. The other frames show regional smoke (42), Bruce’s opening (3) or combat results (11). The tracked asset peak remained 10,308,014 bytes.
+3. Fit all ten ranked entries on the handheld initiative screen. The last actor falls on a separate page in four recorded encounters. Check opening skips, duplicate labels, long names, both dice modes and reduced motion. Give short duels a look at the fighters.
+4. Fix the detour loop in Egorian and check single-destination hints against walkable ground. Review the archon, tower defender and druid who stand long after defeat. Compare distinctive party impacts in the full mix and on a small speaker model.
+5. Physical buttons, frame pacing, screen contrast, speaker balance, SD writes, suspend and power remain open hardware checks. No installed game data, startup settings, Onion configuration, theme, main branch or Pages settings changed.

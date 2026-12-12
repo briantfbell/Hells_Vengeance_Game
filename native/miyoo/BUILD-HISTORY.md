@@ -1,5 +1,12 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 88 • The empty stone
+
+* Watch Bruce blink clear before the statue strikes the spot where he stood. Reduced motion uses three still poses.
+* Misses and a quick second result now have separate lines. Values sit clear of faces and the main hit effect.
+* The battle scene picks up the colors of the surrounding woods, waterways, graveyard and abbey. The gold tracery and original painting remain.
+* Late-game saves check quest flags more quickly. The save format, backup rotation and frequency are unchanged.
+
 ## Build 87 • The second march
 
 * When a direction and A arrive together, a newly selected Guard, Smoke or Phase now waits for a fresh press. Selecting a visible command still takes one press.

@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 PREFIX = 'App/HellsVengeance/'
-DEFAULT = ROOT / 'dist/Hells-Vengeance-Miyoo-UI-v87.zip'
+DEFAULT = ROOT / 'dist/Hells-Vengeance-Miyoo-UI-v88.zip'
 RUNTIME = """hv-campaign runtime.js campaign.js render.js dice-presentation.js quest-marker.js
 ambient-presentation.js smoke-effects.js spell-effects.js combat-interface.js player-interface.js
 art-parity.js journey-presentation.js storage-interface.js launch.sh audio-env.sh config.json
