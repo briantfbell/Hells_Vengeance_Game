@@ -1,6 +1,50 @@
 /* Background -> foreground floor -> actors -> optional occluders. */
 window.SceneLayers=(()=>{const tiles=new Map();
-function oceanTile(palette){const key=palette.join(',');if(tiles.has(key))return tiles.get(key);const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=palette[0];g.fillRect(0,0,256,256);for(let i=0;i<110;i++){const x=(i*73+19)%256,y=(i*47+11)%256,w=7+(i*17)%27;g.fillStyle=palette[1+i%3];g.globalAlpha=.24+(i%4)*.075;g.fillRect(x,y,w,1+i%2);if(x+w>256)g.fillRect(x-256,y,w,1+i%2);}g.globalAlpha=1;tiles.set(key,c);return c;}
+// Short broken crests, flat troughs and occasional glints. The seed is local
+// to the tile. The native build records the same rows for the SDL renderer.
+function oceanRipples(emit) {
+ let seed=0x1b72a94f;
+ function pick(n) {
+  seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+  return Math.floor(seed/4294967296*n);
+ }
+ function stroke(x,y,w,ink,alpha) {
+  x&=255; y&=255;
+  emit(x,y,Math.min(w,256-x),ink,alpha);
+  if(x+w>256)emit(0,y,x+w-256,ink,alpha);
+ }
+ for(let i=0;i<78;i++){
+  const x=pick(256),y=pick(256),w=9+pick(26),depth=2+pick(3);
+  for(let k=0;k<depth;k++)stroke(x+k*3,y+k,w-k*2,1,26+pick(30));
+ }
+ for(let i=0;i<62;i++){
+  const x=pick(256),y=pick(256),w=4+pick(11),tail=2+pick(7);
+  const light=61+pick(55);
+  stroke(x-5,y+1,4,1,82);
+  stroke(x,y,w,2,light);
+  stroke(x+w,y-1,tail,2,Math.floor(light*.65));
+  stroke(x+w+tail+2,y-1,2+pick(5),1,93);
+  stroke(x+2,y+2,3+pick(8),1,97);
+  if(i%3===0){
+   stroke(x+1,y,2+pick(3),3,145);
+   stroke(x-2,y+4,2,2,110);
+  }
+ }
+}
+function oceanTile(palette){
+ const key=palette.join(',');
+ if(tiles.has(key))return tiles.get(key);
+ const c=document.createElement('canvas');
+ c.width=c.height=256;
+ const g=c.getContext('2d');
+ g.fillStyle=palette[0];g.fillRect(0,0,256,256);
+ oceanRipples((x,y,w,ink,alpha)=>{
+  g.fillStyle=palette[ink];g.globalAlpha=alpha/255;g.fillRect(x,y,w,1);
+ });
+ g.globalAlpha=1;
+ tiles.set(key,c);
+ return c;
+}
 function background(g,map,t,{width=640,height=400,top=0,bottom=height,reduced=false}={}){const b=map.background||{type:'solid',color:'#0b1018'};g.save();g.imageSmoothingEnabled=false;if(b.type==='ocean'){const tile=oceanTile(b.palette),phase=reduced?0:Math.floor(t*(b.speed||5)*.8)%256;const vertical=reduced?0:Math.floor(t*(b.speed||5)*.2)%256;for(let y=Math.floor((top-vertical)/256)*256+vertical;y<bottom;y+=256)for(let x=-256+phase;x<width;x+=256)g.drawImage(tile,x,y);if(b.waterline!==undefined){g.fillStyle=b.landColor||'#18252c';g.fillRect(0,top,width,b.waterline*height/400-top);}}else if(b.type==='sky'){
  const dusk=g.createLinearGradient(0,top,0,bottom);
  dusk.addColorStop(0,'#121826');

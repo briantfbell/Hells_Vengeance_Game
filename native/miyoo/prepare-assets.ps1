@@ -26,14 +26,26 @@ if(-not $manifest.spriteCleanRects -or -not $manifest.spriteCleanup.sha256){thro
 foreach($map in $manifest.maps.PSObject.Properties){
  $mapLayer=$manifest.mapLayers.($map.Name);$gatePatch=if($mapLayer.openGatePatch){$manifest.nativeGatePatch}else{$null}
  $mapSources=@($map.Value);if($mapLayer.openGatePatch){if(-not $gatePatch.base -or $gatePatch.polygon.Count -lt 3){throw 'Missing original open-gate composite geometry'};$mapSources+=@($gatePatch.base,$gatePatch.source)}
- if(Test-HVAssetCache $assetCache ($map.Name+'.bmp') @{image=$map.Value;layer=$mapLayer;name=$map.Name;gatePatch=$gatePatch} $mapSources){continue}
+ $ripples=if($mapLayer.background.type -eq 'ocean'){$manifest.oceanRows}else{$null}
+ if(Test-HVAssetCache $assetCache ($map.Name+'.bmp') @{image=$map.Value;layer=$mapLayer;name=$map.Name;gatePatch=$gatePatch;ripples=$ripples} $mapSources){continue}
  $im=[Drawing.Image]::FromFile((Join-Path $repo ('art-test/'+$map.Value)))
  $height=if($map.Name -in @('title','briefing','safehouse','combat') -or $map.Name.StartsWith('journey-')){480}else{400}
  $bmp=[Drawing.Bitmap]::new(640,$height,[Drawing.Imaging.PixelFormat]::Format24bppRgb)
  $g=[Drawing.Graphics]::FromImage($bmp);$g.Clear([Drawing.Color]::FromArgb(11,16,24));$g.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::NearestNeighbor;$g.PixelOffsetMode=[Drawing.Drawing2D.PixelOffsetMode]::Half
  $layer=$manifest.mapLayers.($map.Name);if($layer.background.palette){$g.Clear([Drawing.ColorTranslator]::FromHtml($layer.background.palette[1]))}elseif($layer.background.color){$g.Clear([Drawing.ColorTranslator]::FromHtml($layer.background.color))};if($layer.background.type -eq 'ocean'){
   $water=$layer.background;$g.Clear([Drawing.ColorTranslator]::FromHtml($water.palette[0]))
-  for($tileY=0;$tileY -lt $height;$tileY+=256){for($tileX=-256;$tileX -lt 640;$tileX+=256){$tileState=$g.Save();$g.SetClip([Drawing.Rectangle]::new($tileX,$tileY,256,256),[Drawing.Drawing2D.CombineMode]::Intersect);for($wave=0;$wave -lt 110;$wave++){$wx=($wave*73+19)%256;$wy=($wave*47+11)%256;$ww=7+($wave*17)%27;$wc=[Drawing.ColorTranslator]::FromHtml($water.palette[1+$wave%3]);$waveBrush=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb([int](255*(.24+($wave%4)*.075)),$wc.R,$wc.G,$wc.B));$g.FillRectangle($waveBrush,$tileX+$wx,$tileY+$wy,$ww,1+$wave%2);if($wx+$ww -gt 256){$g.FillRectangle($waveBrush,$tileX+$wx-256,$tileY+$wy,$ww,1+$wave%2)};$waveBrush.Dispose()};$g.Restore($tileState)}}
+  # Bake the exact phase-zero ocean reused by the native underlay.
+  foreach($row in $manifest.oceanRows){
+   $ink=[Drawing.ColorTranslator]::FromHtml($water.palette[$row[3]])
+   $brush=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb([int]$row[4],$ink))
+   try{
+    for($y=$row[1];$y -lt $height;$y+=256){
+     for($x=$row[0];$x -lt 640;$x+=256){
+      $g.FillRectangle($brush,[int]$x,[int]$y,[int]$row[2],1)
+     }
+    }
+   }finally{$brush.Dispose()}
+  }
   if($null -ne $water.waterline){$landBrush=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($water.landColor));$g.FillRectangle($landBrush,0,0,640,[single]($water.waterline*$height/400));$landBrush.Dispose()}
  };if($layer.background.surface){$surface=$layer.background.surface;$surfaceBrush=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($surface.color));$g.FillRectangle($surfaceBrush,[single]$surface.x,[single]($surface.y*$height/400),[single]$surface.w,[single]($surface.h*$height/400));$surfaceBrush.Dispose()};if($layer.background.type -eq 'sky'){$sky=[Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.Rectangle]::new(0,0,640,$height),[Drawing.Color]::Black,[Drawing.Color]::White,[single]90);$blend=[Drawing.Drawing2D.ColorBlend]::new(3);$blend.Colors=[Drawing.Color[]]@([Drawing.ColorTranslator]::FromHtml('#121826'),[Drawing.ColorTranslator]::FromHtml('#32384d'),[Drawing.ColorTranslator]::FromHtml('#685260'));$blend.Positions=[single[]]@(0,.55,1);$sky.InterpolationColors=$blend;$g.FillRectangle($sky,0,0,640,$height);$sky.Dispose()};if($layer.openGatePatch){
   $jail=[Drawing.Image]::FromFile((Join-Path $repo ('art-test/'+$gatePatch.base)));$gateState=$g.Save();$gatePath=[Drawing.Drawing2D.GraphicsPath]::new()
@@ -81,7 +93,9 @@ $bmp=[Drawing.Bitmap]::new(256,120,[Drawing.Imaging.PixelFormat]::Format24bppRgb
 $g.TextRenderingHint=[Drawing.Text.TextRenderingHint]::SingleBitPerPixelGridFit;$brush=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(242,219,169))
 for($code=32;$code -le 126;$code++){$g.DrawString([string][char]$code,$font,$brush,(($code-32)%16)*16,[single]([Math]::Floor(($code-32)/16)*20),[Drawing.StringFormat]::GenericTypographic)}
 $bmp.Save((Join-Path $dest 'font.bmp'),[Drawing.Imaging.ImageFormat]::Bmp);$brush.Dispose();$g.Dispose();$bmp.Dispose();$font.Dispose();$fonts.Dispose()
-if(-not $Ffmpeg){$Ffmpeg=(Get-ChildItem 'C:/Users/Brian/.cache/hells-vengeance-tools/imageio_ffmpeg/binaries' -Filter '*.exe' | Select-Object -First 1).FullName}
+if(-not $Ffmpeg){$Ffmpeg=(Get-Command ffmpeg -ErrorAction SilentlyContinue).Source}
+if(-not $Ffmpeg){$Ffmpeg=(Get-ChildItem "$HOME/.cache/hells-vengeance-tools/imageio_ffmpeg/binaries" -Filter '*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1).FullName}
+if(-not $Ffmpeg){throw 'Pass -Ffmpeg with the encoder path or install ffmpeg on PATH.'}
 foreach($cue in @('title','selection','briefing','street','tavern','temple','silver-star-battle')) {
  & $Ffmpeg -hide_banner -loglevel error -y -i (Join-Path $repo ('art-test/music/'+$cue+'.ogg')) -ar 22050 -ac 1 -c:a pcm_s16le (Join-Path $dest ($cue+'.wav'))
  if($LASTEXITCODE -ne 0){throw "Music conversion failed: $cue"}

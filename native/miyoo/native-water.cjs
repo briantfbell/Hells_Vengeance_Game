@@ -5,6 +5,17 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  const source=fs.readFileSync(path.join(root,'art-test/scene-layers.js'),'utf8'),functions=new Map();
  function visit(n){if(!n||typeof n!=='object')return;if(n.type==='FunctionDeclaration')functions.set(n.id.name,source.slice(n.start,n.end));for(const v of Object.values(n))if(Array.isArray(v))v.forEach(visit);else if(v&&typeof v==='object')visit(v);}
  visit(acorn.parse(source,{ecmaVersion:'latest'}));for(const name of ['foreground','channelPath','drawWaterChannels'])if(!functions.has(name))throw Error('Missing original scene water function '+name);
+ // Bake the actual browser recipe once. Only the small span table travels
+ // in the executable. There is no second random stream or JS work per frame.
+ const rows=[];
+ const draw=require('node:vm').runInNewContext('('+functions.get('oceanRipples')+')');
+ draw((x,y,w,ink,alpha)=>{
+  if(![x,y,w,ink,alpha].every(Number.isInteger) || x<0 || y<0 || y>255 || w<1 || w>255 ||
+      x+w>256 || ink<1 || ink>3 || alpha<1 || alpha>255)throw Error('Invalid ocean row');
+  rows.push([x,y,w,ink,alpha]);
+ });
+ if(!rows.length || rows.length>1024)throw Error('Ocean tile exceeds bounded row table');
+ assets.oceanRows=rows;
  const oceans={},channels={},masks={},lamps={},lightMasks={};
  for(const [id,map]of Object.entries(assets.mapLayers||{})){
   if(map.background?.type==='ocean'){

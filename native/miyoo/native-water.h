@@ -35,7 +35,11 @@ static int native_water_build_tile(const Uint32 *colors){
  if(native_water_palette_ready&&!memcmp(colors,native_water_palette,sizeof(native_water_palette)))return 1;
  if(!native_water_tile){native_water_tile=malloc(256u*256u*sizeof(Uint32));if(!native_water_tile)return 0;}
  for(unsigned p=0;p<256u*256u;p++)native_water_tile[p]=colors[0];
- for(int i=0;i<110;i++){int x=(i*73+19)%256,y=(i*47+11)%256,w=7+(i*17)%27,h=1+i%2,a=(int)(255*(.24+(i%4)*.075)+.5);for(int yy=0;yy<h;yy++)for(int xx=0;xx<w;xx++){unsigned p=(unsigned)((y+yy)&255)*256u+(unsigned)((x+xx)&255);native_water_tile[p]=native_water_blend(native_water_tile[p],colors[1+i%3],a);}}
+ for(size_t i=0;i<sizeof(ocean_rows)/sizeof(ocean_rows[0]);i++){
+  const unsigned char *row=ocean_rows[i];
+  Uint32 *dest=native_water_tile+(unsigned)row[1]*256u+row[0];
+  for(int j=0;j<row[2];j++)dest[j]=native_water_blend(dest[j],colors[row[3]],row[4]);
+ }
  memcpy(native_water_palette,colors,sizeof(native_water_palette));native_water_palette_ready=1;return 1;
 }
 static Uint32 native_water_composite(Uint32 old,Uint32 before,Uint32 after,int foreground_alpha){

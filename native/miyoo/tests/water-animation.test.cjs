@@ -23,3 +23,25 @@ test('source alpha and lamp descriptors preserve existing artwork hashes, contai
 test('actual native pause clock freezes water and lamp inputs; resuming advances them without changing story state',async()=>{const {createSession}=require('../test-node.cjs'),a=createSession();await a.run("(async()=>{initialize('freya');await dismiss();})()");const before=a.evaluate('JSON.stringify(capture())');a.evaluate("globalThis.waterInputs=[];Native.ocean=(...args)=>waterInputs.push(args);Native.mapLights=(...args)=>waterInputs.push(args);clock=10;nativeWaterBeforeActors('western_star',clock,40);nativeMapLightsBeforeActors('street',clock,40);openOverlay('pause');Port.tick(2);nativeWaterBeforeActors('western_star',clock,40);nativeMapLightsBeforeActors('street',clock,40)");const calls=JSON.parse(a.evaluate('JSON.stringify(waterInputs)'));assert.deepEqual(calls[0],calls[2]);assert.deepEqual(calls[1],calls[3]);a.evaluate("overlay=null;Port.tick(.5);nativeWaterBeforeActors('western_star',clock,40);nativeMapLightsBeforeActors('street',clock,40)");const after=JSON.parse(a.evaluate('JSON.stringify(waterInputs)'));assert.notDeepEqual(after[4],calls[0]);assert.notDeepEqual(after[5],calls[1]);assert.equal(a.evaluate('JSON.stringify(capture())'),before);assert.equal(a.evaluate('errors.length'),0);});
 
 test('unsupported scenes remain untouched and duplicate water registration rejects before replacing metadata',()=>{const h=nativeHarness();assert.equal(vm.runInContext("nativeWaterBeforeActors('street',8,40)",h.c),false);assert.equal(h.draws.length,0);assert.equal(vm.runInContext("nativeWaterChannelsBeforeActors('street',8,40)",h.c),false);assert.throws(()=>req('./native-water.cjs').extend(root,b.sandbox,b.assets,b.nativeArt),/already installed/);});
+
+test('the desktop and native ocean share a bounded, seam-safe pattern independent of encounter rolls',()=>{
+ const {oceanRows}=b.assets;
+ assert.ok(oceanRows.length>110 && oceanRows.length<=1024);
+ assert.ok(oceanRows.every(([x,y,w,c,a])=>x>=0 && x+w<=256 && y>=0 && y<256 &&
+   w>0 && c>=1 && c<=3 && a>0 && a<=255));
+ const rows=[],palette=['#102635','#173747','#205064','#347287'];
+ const tile={fillRect(x,y,w,h){
+   if(this.fillStyle!==palette[0]){
+     assert.equal(h,1);
+     rows.push([x,y,w,palette.indexOf(this.fillStyle),Math.round(this.globalAlpha*255)]);
+   }
+ }};
+ const host={window:{},document:{createElement:()=>({getContext:()=>tile})},Math:Object.create(Math)};
+ host.Math.random=()=>{throw Error('Ocean used the game RNG')};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'art-test/scene-layers.js'),'utf8'),host);
+ const map={background:{type:'ocean',palette}};
+ for(const time of [0, 1, 2])host.window.SceneLayers.background({save(){},restore(){},drawImage(){}},map,time);
+ assert.deepEqual(rows,JSON.parse(JSON.stringify(oceanRows)),'one tile generated for all three frames');
+ const header=fs.readFileSync(path.join(base,'build/asset-manifest.h'),'utf8');
+ assert.ok(header.includes('ocean_rows[][5]={'+rows.map(r=>'{'+r.join(',')+'}').join(',')+'}'));
+});
