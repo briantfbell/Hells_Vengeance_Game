@@ -524,7 +524,9 @@ for(const id of assets.fieldLighting){
  if(!assets.maps[id]||layer?.background?.type!=='solid'||layer.openGatePatch||layer.waterChannels)
   throw Error('Field lighting requires a static floor: '+id);
 }
-code += "\nconst NATIVE_ART=" + JSON.stringify(nativeArt) + ";\n";
+// This table is pure data. The JSON parser avoids compiling an expression
+// for every cell and still constructs the same table at campaign startup.
+code += "\nconst NATIVE_ART=JSON.parse(" + JSON.stringify(JSON.stringify(nativeArt)) + ");\n";
 const campaignTemp=path.join(out,"campaign.js.tmp");
 fs.writeFileSync(campaignTemp,code);
 fs.renameSync(campaignTemp,path.join(out,"campaign.js"));
