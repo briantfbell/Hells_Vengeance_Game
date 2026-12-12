@@ -1,11 +1,11 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 81 puts health and supplies on Pause and gives each companion a portrait in Party. Battle order marks who can act first. The story still ends on El Guapo’s party boat.
+Build 82 shows the current area and visible quest stops on SELECT. The guide, new listening poses, Remesiana score and clearer battle plans preserve the recorded story through El Guapo’s party boat.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v81.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v82.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 
@@ -17,11 +17,11 @@ If saving fails as you leave through Pause, **Cancel** keeps you in the game. Fr
 
 - D-pad: movement and menu navigation.
 - A: confirm or interact.
-- Dialogue: A advances the three-line reading pages; B returns to the previous page. After the question, D-pad selects a response, A reads/confirms it and B returns to the question. Long responses have their own reading pages.
+- Dialogue: A advances the three-line reading pages; B returns to the previous page. After the question, D-pad selects a response, A reads or confirms it and B returns to the question. Wait for a new answer or page to appear before pressing A again. Long responses have their own reading pages.
 - B: back; hold B with a direction to run.
 - X: inventory. Y: party. The bag shows eight items. Up and Down move between rows, Left and Right move a page. Select an item with A to inspect, equip or use it. In Party, left/right selects a companion, A chooses an available free-roam leader, and X opens campaign history. History groups entries by source chapter and opens at the recent chapters: Up/Down changes pages, Left jumps to the beginning, Right to the latest page, and B/X returns to Party.
 - Start: pause, save, load, main menu or Exit to Root Menu. Pause Y opens Settings & Saves. The pause menu shows active HP, potion stock, music and battery. LOW means at most a quarter of the character’s health remains. DOWN means zero HP.
-- Select: current objective or combat details. After the final plan review, A opens Planning maps and the Tathlum journal.
+- Select: area map in free exploration, details in battle. Turquoise corners mark your party. A gold diamond or numbers mark the active tasks. The compass gives a screen direction and cannot predict a clear path. Press B or Select to close the map. After the final plan review, A opens Planning maps and the Tathlum journal.
 - Planning maps: D-pad moves the reference marker, A inspects notes or follows a passage, X toggles paths, B returns to the map list. Reference exploration does not change campaign progress.
 
 The optional startup selector reads A: Play Hell's Vengeance and B: Exit to Root Menu. Play starts character selection or continues a valid checkpoint. The native main menu is a short, wide two-column grid; up/down chooses a row and left/right changes columns. Exit to Root Menu returns to Onion. The startup installation is removable; see boot/README.md.

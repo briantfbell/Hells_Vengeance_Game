@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 82 • The field guide
+
+* Press SELECT during exploration to see the current area, your party and the available stops. The compass points toward a single goal. Numbers match the labels when several tasks are open.
+* Read a response before another A tap can confirm it. The guard also covers D-pad changes, turning a page and returning from Settings.
+* Let nearby companions turn toward the speaker during conversation. Leave space for Reese in the Fastness courtyard before the soldiers charge.
+* See whom a cleric or warpriest may attack if their support action is unnecessary. Read the correct Shocking Grasp description in the Armory.
+* Hear the latch at Fort Arego and the party’s Word of Recall. A longer harbor theme runs through Remesiana market. Two pairs of identical music files share their recordings.
+
 ## Build 81 • Company and companions
 
 * See the party’s HP and shared potions on Pause. Check costumes, weapons, damage, remaining uses and availability in Party. Browse eight full-width inventory rows at once with sixteen pixel icons.

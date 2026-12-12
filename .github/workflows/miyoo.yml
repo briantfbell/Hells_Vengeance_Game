@@ -1,7 +1,7 @@
 name: Miyoo campaign
 on:
   push:
-    branches: [campaign-polish-v81]
+    branches: [campaign-polish-v82]
     paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
@@ -98,8 +98,8 @@ jobs:
         run: |
           set -o pipefail
           sh check-ui.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
-          node tests/check-harbor.cjs build/ui-checks-v81/startup-harbor.bmp
-          node tests/check-field-map.cjs build/ui-checks-v81/ui-street-guide.bmp
+          node tests/check-harbor.cjs build/ui-checks-v82/startup-harbor.bmp
+          node tests/check-field-map.cjs build/ui-checks-v82/ui-street-guide.bmp
           grep -F 'PASS ARM QuickJS releases function source and retains stack locations' build/arm.log
       - name: Check story staging
         run: |
@@ -118,10 +118,10 @@ jobs:
           set -o pipefail
           sh check-parity-ui.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
           grep -F 'PASS parity combat full HP preserves the turn, inventory and next roll' build/arm.log
-          test -s build/parity-ui-checks-v81/combat/parity-combat-full-hp-protected.bmp
+          test -s build/parity-ui-checks-v82/combat/parity-combat-full-hp-protected.bmp
           grep -F 'PASS UI pause shows the active party and shared potions' build/arm.log
           grep -F 'PASS parity player Party shows the matching face and current health' build/arm.log
-          test -s build/parity-ui-checks-v81/player/parity-player-party-reese.bmp
+          test -s build/parity-ui-checks-v82/player/parity-player-party-reese.bmp
       - name: Check targeting and fallen artwork
         run: |
           set -o pipefail
@@ -140,7 +140,7 @@ jobs:
         run: |
           python3 tests/package-assets.py
           python3 package-onion.py
-          python3 tests/upgrade.py dist/Hells-Vengeance-Miyoo-UI-v81.zip
+          python3 tests/upgrade.py dist/Hells-Vengeance-Miyoo-UI-v82.zip
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: onion
@@ -156,8 +156,8 @@ jobs:
             native/miyoo/build/arm.log
             native/miyoo/build/route-checks/*/arm.log
             native/miyoo/build/route-checks/*/audit-*/saves/*.bmp
-            native/miyoo/build/enemy-label-ui-checks-v81/*.txt
-            native/miyoo/build/enemy-label-ui-checks-v81/run.log
+            native/miyoo/build/enemy-label-ui-checks-v82/*.txt
+            native/miyoo/build/enemy-label-ui-checks-v82/run.log
             native/miyoo/build/**/*checks*/*.bmp
             native/miyoo/build/**/*checks*/*/*.bmp
           retention-days: 7
