@@ -11,7 +11,7 @@ test('all combat sounds are registered in the mixer and match the browser render
   const bank = source.match(/effect_names\[\]\s*=\s*\{([^}]+)\}/);
   assert.deepEqual(JSON.parse('['+bank[1]+']'),kinds);
   const plans = effectPlans(path.resolve(__dirname,'../../..'));
-  for(const kind of ['swing','bow','bow-short','miss-tail','bolt','crossbow','sweep-hit','point-hit','hammer-hit']){
+  for(const kind of ['swing','bow','bow-short','miss-tail','bolt','crossbow','shock','sweep-hit','point-hit','hammer-hit']){
     const wav = fs.readFileSync(path.join(__dirname,'../dist/App/HellsVengeance/assets/sfx',kind+'.wav'));
     assert.deepEqual(wav,pcm(plans[kind]));
     assert.ok(wav.subarray(44,44+4096).some(Boolean),kind+' starts within the SDL self-test buffer');
@@ -126,5 +126,35 @@ test('consecutive party hits sound once per contact at both motion settings',asy
       assert.deepEqual(sounds,reduced?[cue]:['swing',cue]);
     }
     assert.equal(app.evaluate('errors.length'),0);
+  }
+});
+
+test('Shocking Grasp releases with the Spectral Hand and leaves Chill Touch and contact separate',async()=>{
+  const plans=effectPlans(path.resolve(__dirname,'../../..'));
+  const shock=pcm(plans.shock);
+  assert.notDeepEqual(shock,pcm(plans.spell));
+  assert.ok((shock.length-44)/44100<.62*.78,'arc clears the full-motion impact');
+  for(const reduced of [false,true]){
+    const app=createSession({primary});
+    app.evaluate(`resume();reduce.matches=`+reduced+`;startBattle(1,false);battle.pendingInit=false;
+      globalThis.spellEvents=[];
+      const emitSpell=GameAudio.effect;
+      GameAudio.effect=kind=>{
+        spellEvents.push([kind,performance.now()-battle.animation.start]);
+        emitSpell(kind);
+      };`);
+    for(const [kind,cue] of [['armory_heist','shock'],['temple','spell']]){
+      for(const hit of [true,false]){
+        app.evaluate('battle.kind='+JSON.stringify(kind)+';spellEvents=[]');
+        await app.run(`animateAction(units.find(u=>u.id==='draymus'),battle.enemies[0],'special',`+
+          hit+','+(hit?"()=>GameAudio.effect('hit')":"null")+')');
+        const events=JSON.parse(app.evaluate('JSON.stringify(spellEvents)'));
+        const release=hit||!reduced;
+        assert.deepEqual(events.map(e=>e[0]),[...(release?[cue]:[]),hit?'hit':'miss-tail']);
+        if(release)assert.equal(events[0][1],0);
+        const impact=(reduced?120:780)*.62;
+        assert.ok(events.at(-1)[1]>=impact&&events.at(-1)[1]<impact+34);
+      }
+    }
   }
 });

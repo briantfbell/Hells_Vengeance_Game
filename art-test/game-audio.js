@@ -671,6 +671,24 @@
     play('reed',70,.147,.369,.017,-.88);
     play('reed',82,.196,.278,.006,-1.1);
     break;
+   case 'shock':
+    // A bright wire discharges twice, shedding a trail of smaller sparks.
+    // Leave room for the distinct hit or miss that follows.
+    play('spinet',87,.002,.102,.066,-25);
+    play('bell',96,.004,.146,.053,-28);
+    play('air',0,.001,.209,.139);
+    play('reed',67,.005,.239,.054,2.5);
+    for(const [t,g] of [[.006,.19],[.016,.123],[.045,.098],[.083,.185],[.092,.15],[.123,.078],
+                       [.15,.131],[.186,.076],[.23,.213],[.24,.164],[.251,.101],[.273,.147],
+                       [.283,.1],[.3,.145],[.317,.084],[.345,.079],[.353,.069],[.392,.049]]){
+     play('grain',0,t,.037,g);
+     play('spinet',94,t,.029,g*.32,-24);
+    }
+    play('body',68,.228,.171,.113,-19);
+    play('spinet',83,.229,.193,.069,-24);
+    play('bell',97,.232,.159,.053,-24);
+    play('air',0,.227,.226,.146);
+    break;
    case 'spell':
     [64,67,55].forEach((pitch,i)=>play('reed',pitch,i*.05,.285,.092,7));
     play('bell',83,.075,.37,.1,-12);

@@ -558,7 +558,8 @@ async function animateAction(actor,target,type,hit=true,onImpact=null,caption=nu
  }else if(hit||!reduce.matches){
   const fire=['balisse_flame','parnoneryx_breath'].includes(type)||type==='special'&&actor.id==='jason';
   const spell=['dismissal','purge','channel'].includes(type)||type.startsWith('arego_')||type==='special'&&actor.id==='draymus';
-  GameAudio.effect(fire?'fire':spell?'spell':['potion','mend'].includes(type)?'heal':type==='smoke'?'miss':'confirm');
+  const shock=type==='special'&&actor.id==='draymus'&&battle.kind==='armory_heist';
+  GameAudio.effect(fire?'fire':shock?'shock':spell?'spell':['potion','mend'].includes(type)?'heal':type==='smoke'?'miss':'confirm');
  }
  await delay(duration*.62);if(token!==epoch||!battle)throw CANCEL;
  if(!hit)GameAudio.effect('miss-tail');
