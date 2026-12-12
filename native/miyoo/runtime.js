@@ -1115,6 +1115,7 @@ function combatKey(b) {
     GameAudio.effect("confirm");
     c.action = action;
     c.mode = ["potion", "mend"].includes(action) ? "ally" : "enemy";
+    if (c.mode === "ally") chooseHealingAlly(action);
   }
 }
 function openOverlay(kind) {

@@ -56,6 +56,27 @@ test('party command, target and healing previews update without using actions or
   assert.equal(a.evaluate('commands()[battle.control.index][0]'),'potion');
 });
 
+test('D-pad healing suggests a wounded ally and a full-HP confirm preserves the target screen and turn',async()=>{
+  const a=await church();
+  a.evaluate("hp.draymus=11;hp.guapo=23;battle.ally='freya';Math.random=()=>{throw Error('unexpected healing roll')};");
+  const state=()=>a.evaluate('JSON.stringify([hp,potions,mendUses,battle.turn,battle.round,uses])');
+  const before=state();
+  await a.run("(async()=>{await selectCombatCommand(commands().findIndex(r=>r[0]==='potion'));await key(4);})()");
+  assert.equal(a.evaluate('battle.ally'),'draymus');
+  await a.run("(async()=>{for(let i=0;i<6&&battle.ally!=='freya';i++)await key(3);})()");
+  assert.equal(a.evaluate('battle.ally'),'freya');
+  const preview=frame(a);
+  assert.ok(preview.some(r=>r[2].includes('Full HP')));
+  assert.ok(!preview.some(r=>r[2].includes('A Confirm')));
+  await a.run('key(4)');
+  assert.equal(a.evaluate("battle.control.mode==='ally'&&!battle.busy"),true);
+  assert.equal(state(),before);
+  await a.run("(async()=>{for(let i=0;i<6&&battle.ally!=='guapo';i++)await key(3);await key(5);await key(4);})()");
+  assert.equal(a.evaluate('battle.ally'),'guapo');
+  assert.ok(frame(a).some(r=>r[2].includes('A Confirm')));
+  assert.equal(a.evaluate('errors.length'),0);
+});
+
 test('impact facets peak on contact and never fire for a miss or reduced motion',async()=>{
   const a=await church();
   a.evaluate(`Math.random=()=>{throw Error('unexpected roll')};

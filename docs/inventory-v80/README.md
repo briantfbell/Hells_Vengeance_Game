@@ -13,3 +13,15 @@ Freya draws her sword when she summons her plate. The [recorded duel](../pale-ba
 The screenshots are from 640×480 Edge in handheld display mode. The control checks use the actual desktop and native campaign code with isolated saves. In a separate comparison, both editions agreed on the party, inventory, combat stats and skill availability at 496 replay starts and 641 native save states. The comparison covers usable actions and equipment. The native checkpoint may retain a dormant Mending count after Jason loses access to it. Neither version offers the ability.
 
 After generating the native campaign, run `node --test tests/replay-navigation.test.cjs native/miyoo/tests/player-interface.test.cjs`.
+
+## Healing during combat
+
+| A full-health target | Mending an injured ally |
+| --- | --- |
+| ![A blocked healing confirmation with both potions still available](heal-potion-full.png) | ![Mending can still restore J’Mal in the scripted fight](heal-mend-suggested.png) |
+
+In the temple, Jason could spend a potion or a Mending charge on Freya at 38/38 HP. Her health stayed at 38 and Draymus took the next turn. The old warning still offered confirmation. Now the selector keeps an eligible, wounded ally or suggests the eligible companion with the lowest health percentage, breaking ties in party order. The D-pad can still inspect everyone. Confirming a full-health ally leaves the target screen open. The player can choose someone else or back out.
+
+With the same seeded initiative in Edge and the native input harness, Jason kept his turn and the next random roll when targeting Freya at 38/38. In the potion test, the initial suggestion skipped J’Mal and selected Draymus at 13/26. One potion raised him to 19. In the Mending test, J’Mal could receive the spell. He recovered from zero to 10 HP and spent one of Jason’s two charges.
+
+The tests exercise action selection, rejection and real healing. The older animation test now wounds its recipient first and checks HP recovery.

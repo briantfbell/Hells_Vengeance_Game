@@ -65,6 +65,37 @@ test('preview warns about injuries, death and full health without preventing mag
   assert.match(preview().note,/cannot revive Jason/);
 });
 
+test('healing suggests an eligible ally, remembers a useful choice and keeps special injuries distinct',()=>{
+  const w=fixture();
+  w.battle.kind='temple';w.quest.templeWound=true;
+  Object.assign(w.hp,{jamal:0,freya:22,draymus:10,jason:19});
+  w.battle.ally='jamal';
+  w.chooseHealingAlly('potion');assert.equal(w.battle.ally,'draymus');
+  w.battle.ally='freya';
+  w.chooseHealingAlly('potion');assert.equal(w.battle.ally,'freya');
+  w.battle.ally='jamal';
+  w.chooseHealingAlly('mend');assert.equal(w.battle.ally,'jamal');
+  w.battle.kind='barrow_malix';w.battle.covenantJasonKilled=true;
+  w.battle.ally='jason';w.hp.jason=0;
+  w.chooseHealingAlly('potion');assert.equal(w.battle.ally,'jamal');
+  w.hp.jamal=30;w.hp.draymus=16;w.battle.ally='jason';
+  w.chooseHealingAlly('potion');assert.equal(w.battle.ally,'freya','22/44 is lower than 16/30');
+});
+
+test('confirming full HP never rolls or spends a potion, Mending or the actor’s turn',async()=>{
+  const w=fixture();
+  w.battle.turn=w.battle.order.findIndex(e=>e.side==='party'&&w.units[e.index].id==='jason');
+  assert.equal(w.activeUnit().id,'jason');
+  w.battle.ally='freya';
+  for(const action of ['potion','mend']){
+    w.battle.control={mode:'ally',action};
+    const state=()=>JSON.stringify([w.battle,w.hp,w.potions,w.mendUses,w.uses]);
+    const before=state();
+    await w.performActionImpl(action);
+    assert.equal(state(),before);
+  }
+});
+
 test('maximized fire, frost and resolve use current damage and target rules',()=>{
   const w = fixture();
   const info = (id,action) => w.combatTargetInfo({mode:'enemy',action},{id});

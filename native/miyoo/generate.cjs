@@ -62,6 +62,7 @@ const functions = [
   "walkingFormation",
   "impactPixels",
   "potionRefusal",
+  "chooseHealingAlly",
   "unarmedWeapon",
   "combatOutcome",
   "performActionImpl",

@@ -1199,7 +1199,7 @@ function paintCombatSelection(){
   line.style.fontSize='';
   fitCombatLine(line,1.71875,1.375);
  }
- const hint=preview.blocked?'Unavailable':GameInput.hint('A','E')+' Confirm';
+ const hint=preview.warn?'Unavailable':GameInput.hint('A','E')+' Confirm';
  setCombatHeading('← → Choose target · '+hint,'← → Target · '+hint);
  $('target-back').textContent=GameInput.backLabel()+' Back';
  canvas.focus({preventScroll:true});
@@ -1215,7 +1215,8 @@ function cancelCombatChoice(){
 function beginCombatChoice(action){
  if(!battle||battle.busy)return;const c=battle.control;
  if(battle.scripted||['guard','smoke','phase'].includes(action)){performAction(action);return;}
- c.action=action;c.mode=['potion','mend'].includes(action)?'ally':'enemy';paintCombatSelection();
+ c.action=action;c.mode=['potion','mend'].includes(action)?'ally':'enemy';
+ if(c.mode==='ally'){chooseHealingAlly(action);paintBattle();}else paintCombatSelection();
 }
 function cycleCombatTarget(mode,delta){
  const choices=mode==='enemy'?battle.enemies.flatMap((e,i)=>e.hp>0?[i]:[]):units.map(u=>u.id);if(!choices.length)return;
@@ -1266,6 +1267,14 @@ function potionRefusal(id){
  if(id!=='jamal'||!quest.templeWound)return '';
  if(!battle&&quest.victory&&!quest.done&&!quest.chapter2&&hp.jamal===0)return 'J’Mal is too badly injured to drink.';
  return battle?.kind==='temple'?'J’Mal is too badly injured to swallow a potion. He cannot consume it.':'';}
+function chooseHealingAlly(action){
+ // Keep an injured selection. Otherwise suggest the lowest HP fraction, including fallen allies.
+ const eligible=id=>hp[id]<STATS[id].hp&&(action!=='potion'||!potionRefusal(id));
+ if(units.some(u=>u.id===battle.ally&&eligible(u.id)))return;
+ let best=null;
+ for(const {id} of units)if(eligible(id)&&(!best||hp[id]*STATS[best].hp<hp[best]*STATS[id].hp))best=id;
+ if(best)battle.ally=best;
+}
 function unarmedWeapon(id){return window.NextChapter?.unarmed?.(id,battle?.kind);}
 function combatOutcome(actor,target,skill,value,roll,bonus){
  const move=skill?(actor.id==='draymus'&&battle.kind==='armory_heist'?'Shocking Grasp':skill.name):(unarmedWeapon(actor.id)||window.SouthRoad?.lance(actor.id,battle.kind)||Inventory.weapon(inventory,actor.id)).move;
@@ -1284,6 +1293,10 @@ async function performActionImpl(action){
  if(action==='maximize'&&(actor.id!=='jason'||!Inventory.giftCharges(quest,actor.id)||uses[actor.id]>=SPECIAL[actor.id].uses))return;
  if(action==='special'&&unarmedWeapon(actor.id))return;
  const refusal=action==='potion'?potionRefusal(battle.ally||actor.id):'';if(refusal){battle.control.mode='commands';battle.control.action=null;log(refusal);paintBattle();return;}
+ if(action==='potion'||action==='mend'){
+  const id=battle.ally||actor.id;
+  if(hp[id]>=STATS[id].hp)return;
+ }
  battle.control.mode='commands';battle.control.action=null;battle.busy=true;$('battle-message').classList.remove('command-preview');paintBattle();
  if(action==='guard'){await animateAction(actor,actor,'guard');actor.guard=true;log(NAMES[actor.id]+' guards · AC +4, half damage.');}
  else if(action==='potion'||action==='mend'){const id=battle.ally||actor.id,value=await damage(action==='mend'?[2,8,3]:[2,4,2],NAMES[actor.id]+' · '+(action==='mend'?'Infernal Mending':'Healing potion')),before=hp[id];await animateAction(actor,units.find(u=>u.id===id),action,true,()=>{hp[id]=Math.min(STATS[id].hp,hp[id]+value);if(action==='potion')potions--;else mendUses--;flash(units.find(u=>u.id===id),'+'+(hp[id]-before),'#a8d8a0');});log(NAMES[actor.id]+' · '+(action==='potion'?'Healing potion':'Infernal Mending')+'\n'+NAMES[id]+' +'+(hp[id]-before)+' HP ['+(action==='potion'?potions:mendUses)+'/2]');}

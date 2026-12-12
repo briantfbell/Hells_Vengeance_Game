@@ -42,10 +42,11 @@ test('real reduced healing and armored Freya attacks hold source poses while imp
  const app=await church(true);await partyTurn(app);
  const healing=[];app.context.record74Healing=phase=>healing.push({phase,calls:structuredClone(app.drawing())});
  app.evaluate("const presentation74Pause=pause;pause=async()=>{await presentation74Pause();if(battle?.animation?.type==='potion'){Native.scope();drawAction();record74Healing(actionPhase());}};");
+ const before=app.evaluate('hp.freya=STATS.freya.hp-5');
  const stock=app.evaluate('potions');await app.run("chooseAction('potion','freya')");
  const visible=healing.flatMap(row=>row.calls.filter(c=>c.op==='blit'&&c.args[0]==='effects'));
  assert.ok(visible.length>=2);for(const call of visible){assert.equal(call.args[3],384);assert.equal(call.args[7],166);}
- assert.equal(app.evaluate('potions'),stock-1);assert.ok(app.evaluate('hp.freya<=STATS.freya.hp'));
+ assert.equal(app.evaluate('potions'),stock-1);assert.ok(app.evaluate('hp.freya')>before);assert.ok(app.evaluate('hp.freya<=STATS.freya.hp'));
  const plate=session('checkpoint-chapter21-v23.json',true,48294),poses=[];
  await plate.run("(async()=>{for(const id of ['excruciationLeave','excruciationCharges','excruciationFollow','excruciationNoble','excruciationFight'])await chapterInteract(id);if(battle.reveal)await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'v74 source plate turn');})()");
  plate.context.record74Plate=()=>poses.push(structuredClone(plate.drawing()));

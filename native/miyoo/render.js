@@ -623,7 +623,7 @@ function drawBattle() {
       const hint=NativeCombatUI.targetHint(c,info);
       if(hint)text(20,UI.panelY+55,hint,info?.warn?'#ffad91':UI.value);
     } else linesAt(20,UI.panelY+32,wrap(lastLog).slice(0,2),20,UI.text);
-    text(20,450,info?.blocked?'D-pad Choose   B Cancel':'D-pad Choose   A Confirm   B Cancel',UI.muted);
+    text(20,450,info?.warn?'D-pad Choose   B Cancel':'D-pad Choose   A Confirm   B Cancel',UI.muted);
   }
 }
 function textPanelLayout(title,allLines,page,choices=null,portrait=null){
