@@ -77,6 +77,28 @@ test('D-pad healing suggests a wounded ally and a full-HP confirm preserves the 
   assert.equal(a.evaluate('errors.length'),0);
 });
 
+test('initiative highlights the eligible actor without advancing the rolled order',async()=>{
+  const a=await church();
+  a.evaluate("battle.reveal=true;battle.revealStartedAt=clock-2;battle.paralyzed='jamal';");
+  const before=a.evaluate('JSON.stringify([battle.order,battle.turn,hp])');
+  const rows=frame(a);
+  const marked=rows.find(r=>r[2]==='FIRST');
+  assert.ok(rows.some(r=>r[1]===92&&r[2]==='SKIPS R1'));
+  assert.ok(rows.some(r=>r[1]===92&&/PARALYZED/.test(r[2])));
+  assert.ok(marked&&marked[1]>92);
+  assert.equal(marked[1],92+38*a.evaluate('initiativeOpening().first'));
+  assert.equal(a.evaluate('JSON.stringify([battle.order,battle.turn,hp])'),before);
+  a.evaluate("battle.paralyzed=null;hp.jamal=0;");
+  const down=frame(a);
+  assert.ok(down.some(r=>r[1]===92&&r[2].includes('(DOWN)')));
+  assert.ok(!down.some(r=>r[2]==='SKIPS R1'));
+  a.evaluate("battle.enemies[0].actedRound=battle.round;");
+  assert.ok(frame(a).some(r=>r[2]==='ACTED'));
+  a.evaluate("battle.kind='barrow_malix';");
+  assert.ok(!frame(a).some(r=>r[2]==='FIRST'));
+  assert.equal(a.evaluate('errors.length'),0);
+});
+
 test('impact facets peak on contact and never fire for a miss or reduced motion',async()=>{
   const a=await church();
   a.evaluate(`Math.random=()=>{throw Error('unexpected roll')};

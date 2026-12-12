@@ -337,6 +337,10 @@ function drawWorld() {
   drawMapHeader();
   if(dialog||currentRoll()||journey||overlay)return;
   const p = nearPoint();
+  if (fieldAidVisible(!p && !taskBusy && !noticeText())) {
+    const aid = 'X: Potions in bag';
+    text(626 - aid.length * 11, 9, aid, '#9de0ca');
+  }
   box(0, 440, 640, 40, "#17131e");
   if(p){text(12,443,'A:',UI.label);text(45,443,p.label,UI.text);}else text(12,443,objective(),UI.text);
   text(12, 460, "B+direction Run   X Inventory  Y Party  START Pause",UI.muted);
@@ -351,7 +355,7 @@ function drawRoll(){return drawNativeRoll();}
 function drawInitiative() {
   panel(12, 45, 616, 423);
   text(25, 54, "INITIATIVE - BATTLE ORDER");
-  const age = clock - battle.revealStartedAt;
+  const age = clock - battle.revealStartedAt, {first,status} = initiativeOpening();
   battle.order.forEach((entry, i) => {
     const page=battle.revealPage||0;if(Math.floor(i/9)!==page)return;const visibleIndex=i-page*9;
     const settled = reduce.matches || age >= 0.5 + i * 0.085,
@@ -360,7 +364,11 @@ function drawInitiative() {
         : Math.round((1 - clamp((age - i * 0.085) / 0.5, 0, 1)) * 20),
       y = 85 + visibleIndex * 38,
       x = 27 + slide;
-    if (settled && i === 0) box(23, y - 1, 594, 35, "#51323c");
+    if (settled && i === first) {
+      box(23, y - 1, 594, 35, '#51323c');
+      box(20, y - 1, 4, 35, '#f0c27b');
+      text(544, y + 7, 'FIRST', '#ffdb91');
+    }
     text(x, y + 7, i + 1 + ".");
     drawDie(
       20,
@@ -370,9 +378,12 @@ function drawInitiative() {
       true,
       settled ? 0 : Math.sin(age * 24 + i) * 2,
     );
-    const actor = Initiative.actor(entry, units, battle.enemies),
-      down = entry.side === "party" && hp[actor.id] === 0;
-    text(x + 77, y + 7, NativeCombatUI.initiativeName(entry, actor, down));
+    const actor = Initiative.actor(entry, units, battle.enemies);
+    const label = NativeCombatUI.initiativeName(entry, actor, status[i] === 'down');
+    const skip = status[i] === 'paralyzed';
+    text(x + 77, y + 7, skip ? label + ' (PARALYZED)' : label, status[i] ? '#ef9a87' : UI.label);
+    if (skip) text(522, y + 7, 'SKIPS R1', '#ef9a87');
+    if (status[i] === 'acted') text(544, y + 7, 'ACTED', '#ef9a87');
     text(
       333,
       y + 7,

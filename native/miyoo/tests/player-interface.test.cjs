@@ -260,6 +260,30 @@ test('native gift details, player sheets and inspection reflect real charges, at
  assert.equal(b.evaluate('errors.length'),0);
 });
 
+test('a low-party hint uses spare title space and yields to notices, prompts and the timer',async()=>{
+ const a=start('checkpoint-chapter14-v16.json');
+ await a.run("chapterInteract('fastnessRoad')");
+ a.evaluate("seedParty(328,344);potions=2;for(const id of CORE)hp[id]=id==='reese'?11:0;save(true);resume();");
+ const before=a.files().primary;
+ const frame=()=>{a.evaluate('Native.scope();Port.render()');return a.drawing().filter(d=>d.op==='text').map(d=>d.args);};
+ const has=rows=>rows.some(r=>r[2]==='X: Potions in bag');
+ a.evaluate('setCheckpointError("Check free space.")');
+ const warning=frame();
+ assert.ok(!has(warning)&&warning.some(r=>r[2]==='Check free space.'));
+ a.evaluate('clearCheckpointError()');
+ const rows=frame(),title=rows.find(r=>r[1]===9&&r[0]===14),tip=rows.find(r=>r[2]==='X: Potions in bag');
+ assert.ok(has(rows)&&title[0]+title[2].length*11+10<tip[0]&&tip[0]+tip[2].length*11<=626);
+ assert.ok(rows.some(r=>r[1]===443&&r[2]===a.evaluate('objective()')));
+ assert.ok(rows.some(r=>r[1]===460&&r[2].includes('X Inventory')));
+ key(a,6);assert.equal(a.evaluate('overlay.kind'),'inventory');assert.ok(!has(frame()));key(a,6);
+ a.evaluate('clock+=5.1');
+ assert.ok(!has(frame()));assert.equal(a.files().primary,before);
+ a.evaluate('resume()');assert.ok(has(frame()));
+ a.evaluate("const muster=point('fastnessMuster');seedParty(muster.x,muster.y+16)");
+ assert.equal(a.evaluate('nearPoint().id'),'fastnessMuster');assert.ok(!has(frame()));
+ assert.equal(a.evaluate('errors.length'),0);
+});
+
 test('the native slot preview and recent history agree on the last reached event within a chapter',()=>{
  const a=start('checkpoint-ui-v73.json');
  const preview=value(a,'NativeStorageMenu.preview(Native.readSave(0))');

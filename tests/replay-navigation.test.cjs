@@ -109,6 +109,34 @@ test('field hints follow the actual interaction, device and menu state',()=>{
  assert.ok(visible('pause-toggle')&&!visible('prompt')&&!visible('quest-task'));
 });
 
+test('a short inventory reminder respects prompts, recovery, stock, new loads and small parties',()=>{
+ const world=campaign(),$=world.document.getElementById;
+ let clock=0;
+ world.performance.now=()=>clock;
+ const visible=source=>{
+  vm.runInContext(source+';updateFieldHUD()',world);
+  return !$('prompt').hidden&&!$('field-aid').hidden;
+ };
+ const replay="({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=replayCheckpoint(replaySections().find(s=>s.id==='fastness-summit')));";
+ assert.equal(visible(replay+"ready=true;introOpen=false;applyProgression();seedParty(328,344);potions=2"),false);
+ assert.equal(visible("for(const id of CORE)hp[id]=id==='reese'?11:0;potions=0;"),false);
+ assert.equal(visible("potions=2;seedParty(328,248)"),false);
+ assert.match($('prompt-text').textContent,/Oppian/);
+ assert.equal(visible('seedParty(328,344)'),true);
+ assert.match($('field-aid').textContent,/^I · Potions in bag/);
+ assert.equal($('prompt-text').textContent,'Valor’s Fastness · Summit');
+ assert.equal(visible('scene="fastness_gallery"'),false);
+ assert.equal(visible('scene="fastness_summit"'),false,'a door cannot repeat the reminder');
+ world.document.documentElement.classList.contains=name=>name==='handheld-display';
+ assert.equal(visible('epoch++'),true);
+ assert.match($('field-aid').textContent,/^X · /);
+ clock=5001;
+ assert.equal(visible(''),false);
+ assert.equal(visible('hp.freya=hp.jamal=5'),false);
+ assert.equal(visible('hp.freya=0'),true);
+ assert.equal(visible('units=units.slice(0,3)'),false);
+});
+
 test('each replay adds journal entries in order and carries every equipped weapon',()=>{
  const w=campaign(),sections=w.replaySections();
  let previous=[];

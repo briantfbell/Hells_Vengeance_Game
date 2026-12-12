@@ -1096,6 +1096,7 @@ function paintParty(){
  syncBattleView();
  $('party').replaceChildren();units.forEach(u=>{const b=document.createElement('button');b.className='party-card'+(hp[u.id]===0?' down':'')+(battle&&activeUnit()?.id===u.id?' current':'')+(battle?.ally===u.id?' selected':'');b.title=battle?'Select '+NAMES[u.id]+' as healing target':'Speak to '+NAMES[u.id];const c=document.createElement('canvas');c.width=32;c.height=48;drawActor(c.getContext('2d'),{...u,x:16,y:46,dir:'down',step:null},38);const text=document.createElement('span');text.textContent=NAMES[u.id]+' · Lv '+progression.levels[u.id]+' · '+hp[u.id]+'/'+STATS[u.id].hp;const meter=document.createElement('i');meter.style.width=Math.max(0,hp[u.id]/STATS[u.id].hp*100)+'%';b.append(c,text,meter);b.onclick=()=>{if(battle){battle.ally=u.id;paintBattle();}else if(!taskBusy&&!finished())run(()=>say(u.id,lines[scene]?.[u.id]||'Your call.'));};$('party').append(b);});
 }
+const fieldAid={epoch:-1,shown:false,until:0,scene:''};
 const signed=n=>(n>=0?'+':'−')+Math.abs(n);
 const rollSummary=spec=>spec[0]+'D'+spec[1]+(spec[2]?' '+signed(spec[2]):'');
 function combatAC(id){return STATS[id].ac+(battle?.kind==='execution'&&id==='jason'?2:0)-(battle?.kind==='armory_heist'&&['freya','jason'].includes(id)?1:0);}
@@ -1266,12 +1267,43 @@ function paintBattle(){
  paintParty();const buttons=combatButtons();if(buttons[battle.control.index]?.disabled)battle.control.index=Math.max(0,buttons.findIndex(b=>!b.disabled));paintCombatSelection();
 }
 async function performAction(action){try{await performActionImpl(action);}catch(e){if(e!==CANCEL){console.error(e);if(battle){battle.busy=false;paintBattle();}}}}
+function fieldAidVisible(clear){
+ // Once per emergency, in free exploration only. No prediction of the next event.
+ if(fieldAid.epoch!==epoch){fieldAid.epoch=epoch;fieldAid.shown=false;}
+ if(units.length<4||quest.guapoBanquetComplete)return false;
+ let standing=0,canHeal=false;
+ for(const {id} of units){
+  if(hp[id]>0)standing++;
+  else if(hp[id]===0&&!potionRefusal(id))canHeal=true;
+ }
+ if(standing>2){fieldAid.shown=false;return false;}
+ if(fieldAid.shown&&fieldAid.scene!==scene)fieldAid.until=0;
+ if(!clear||!standing||!canHeal||potions<=0||scenes[scene].name.length>37)return false;
+ const now=performance.now();
+ if(!fieldAid.shown){fieldAid.shown=true;fieldAid.scene=scene;fieldAid.until=now+5000;}
+ return fieldAid.scene===scene&&now<fieldAid.until;
+}
 function potionRefusal(id){
  if(battle?.covenantJasonKilled&&id==='jason')return 'Jason is dead. A potion cannot bring him back.';
  // The party can open Inventory between Viggo's defeat and the safehouse.
  if(id!=='jamal'||!quest.templeWound)return '';
  if(!battle&&quest.victory&&!quest.done&&!quest.chapter2&&hp.jamal===0)return 'J’Mal is too badly injured to drink.';
  return battle?.kind==='temple'?'J’Mal is too badly injured to swallow a potion. He cannot consume it.':'';}
+function initiativeOpening(){
+ // An opening scene resolves before the first turn at the stone and the shrine.
+ // Do not promise a first actor while the scene can still change the lineup.
+ const scripted=battle.scripted||window.BarrowCovenant?.isCovenantBattle(battle.kind)||battle.kind==='ilnius_archons';
+ let first=-1;
+ const status=battle.order.map((entry,i)=>{
+  if(Initiative.eligible(entry,units,battle.enemies,hp,battle.round,battle.paralyzed)){
+   if(!scripted&&first<0)first=i;
+   return '';
+  }
+  if(entry.side==='enemy')return battle.enemies[entry.index]?.hp>0?'acted':'down';
+  return hp[units[entry.index]?.id]>0?'paralyzed':'down';
+ });
+ return {first,status};
+}
 function chooseHealingAlly(action){
  // Keep an injured selection. Otherwise suggest the lowest HP fraction, including fallen allies.
  const eligible=id=>hp[id]<STATS[id].hp&&(action!=='potion'||!potionRefusal(id));
@@ -1338,9 +1370,12 @@ async function performActionImpl(action){
 function beginInitiative(){
  if(!battle?.pendingInit)return;const current=battle,token=epoch;current.pendingInit=false;current.busy=true;current.reveal=true;
  current.order=Initiative.roll(units,current.enemies,NAMES,()=>1+Math.floor(Math.random()*20));current.turn=0;
+ const {first,status}=initiativeOpening();
  const list=$('initiative-results');list.replaceChildren();current.order.forEach((entry,i)=>{
-  const row=document.createElement('li');row.className='init-'+entry.side;row.style.setProperty('--rank',i);const rank=document.createElement('span'),die=document.createElement('span'),copy=document.createElement('span'),name=document.createElement('strong'),math=document.createElement('small');
-  rank.textContent=i+1;die.className='init-die';die.innerHTML=dieMarkup(20,entry.die);name.className='init-name';name.textContent=entry.name;math.textContent='D20 '+entry.die+' '+signed(entry.modifier)+' = '+entry.total;copy.append(name,math);row.append(rank,die,copy);list.append(row);
+  const row=document.createElement('li');row.className='init-'+entry.side+(i===first?' init-first':status[i]?' init-wait':'');row.style.setProperty('--rank',i);const rank=document.createElement('span'),die=document.createElement('span'),copy=document.createElement('span'),name=document.createElement('strong'),math=document.createElement('small');
+  rank.textContent=i+1;die.className='init-die';die.innerHTML=dieMarkup(20,entry.die);name.className='init-name';name.textContent=entry.name+(status[i]==='paralyzed'?' · Paralyzed':status[i]==='down'?' · Down':'');
+  const note=i===first?' · First turn':status[i]==='paralyzed'?' · Skips round 1':status[i]==='acted'?' · Already acted':'';
+  math.textContent='D20 '+entry.die+' '+signed(entry.modifier)+' = '+entry.total+note;copy.append(name,math);row.append(rank,die,copy);list.append(row);
  });
  window.PresentationPolish?.paintDice();$('initiative-reveal').hidden=false;$('dice-panel').hidden=true;$('initiative-start').textContent=reduce.matches?'Start battle · '+GameInput.confirmLabel():'Skip reveal · '+GameInput.confirmLabel();$('initiative-start').focus({preventScroll:true});paintBattle();
  delay(reduce.matches?0:1500).then(()=>{if(epoch===token&&battle===current&&current.reveal)$('initiative-start').textContent='Start battle · '+GameInput.confirmLabel();});
@@ -1620,6 +1655,9 @@ function updateFieldHUD(){
  if(key.hidden!==!point)key.hidden=!point;
  if(point)set('prompt-key',GameInput.hint('A','E'));
  const person=point?.id?.startsWith('citizen-')&&townsfolk().find(u=>u.id===point.id);
+ const aid=fieldAidVisible(!point),hint=$('field-aid');
+ if(hint.hidden!==!aid)hint.hidden=!aid;
+ if(aid)set('field-aid',GameInput.hint('X','I')+' · Potions in bag');
  set('prompt-text',person?'Speak to the '+citizenLabels[person.variant].toLowerCase():point?.label||scenes[scene].name);
 }
 function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio.tick();t=Handheld.time(t);

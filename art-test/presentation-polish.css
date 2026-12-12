@@ -57,6 +57,9 @@ body.is-combat #dialog{z-index:14}
 .rolling .die-art{animation:die-tumble .16s steps(2,end) infinite}@media(prefers-reduced-motion:reduce){.rolling .die-art{animation:none}}
 #journey{padding:0;opacity:1;transition:none}#journey .journey-card{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4cqw;border:0}#journey-summary{max-width:84cqw}#journey.decree-page .journey-card{box-shadow:inset 0 0 0 1.5cqw #38231d,inset 0 0 0 1.8cqw #a8824c}
 
+#initiative-results li.init-first{border-color:#f0c27b;box-shadow:inset .625cqw 0 #f0c27b}
+#initiative-results li.init-first small{color:#ffdb91}
+#initiative-results li.init-wait .init-name{color:#ef9a87}
 #initiative-results .die-art{width:5cqw;height:5cqw}#initiative-results .die-number{font-size:1.8cqw}
 
 /* Fixed native text metrics: three intentional lines per command, no mid-word wrapping. */

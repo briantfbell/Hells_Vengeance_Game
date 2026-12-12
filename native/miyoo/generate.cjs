@@ -37,6 +37,7 @@ const constants = [
   "JOURNEYS",
   "JOURNEY_ART",
   "CITIZEN_FRAMES",
+  "fieldAid",
   "signed",
   "rollSummary",
 ];
@@ -61,7 +62,9 @@ const functions = [
   "fieldPeople",
   "walkingFormation",
   "impactPixels",
+  "fieldAidVisible",
   "potionRefusal",
+  "initiativeOpening",
   "chooseHealingAlly",
   "unarmedWeapon",
   "combatOutcome",

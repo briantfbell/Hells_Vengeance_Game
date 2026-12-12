@@ -24,7 +24,7 @@ These are deliberately provisional game values, not reconstructed historical Pat
 | Reese | +4 |
 | Every enemy | +0 |
 
-The reveal labels these early-campaign modifiers as provisional. Confirmed early initiative totals can replace this table later. Bruce does not enter combat before his recruitment is established.
+The reveal explains how the ranking persists through battle. The party’s provisional numbers remain documented here. Confirmed early initiative totals can replace this table later. Bruce does not enter combat before his recruitment is established.
 
 ## Guard and scripted openings
 
