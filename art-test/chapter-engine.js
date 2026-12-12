@@ -2377,6 +2377,19 @@ const loadingKeys=new Set();
 // A held direction can repeat in its own list. It must not choose a target,
 // a new actor's command or a different menu entry after the screen changes.
 const directionOwners=new Map();
+// A pad can report a direction and A in one poll. Only confirm a replacement
+// from the keyboard or pad after its focused button was in a visible frame.
+let shownSaveAction=null;
+function saveReviewButtons(){
+ if($('save-import-dialog').open)return [$('import-cancel'),$('import-confirm')];
+ if(Handheld.isOpen())return $('pause-panel').dataset.view==='slot-confirm'?$('pause-options').children:null;
+ const state=introOpen&&TitleScreen.state();
+ return state==='slot-confirm'||state==='new-confirm'?$('title-options').children:null;
+}
+function markSaveReview(){
+ const action=saveReviewButtons()?.[1];
+ shownSaveAction=action&&action===document.activeElement&&!document.hidden&&document.hasFocus()?action:null;
+}
 function directionOwner(){
  if($('save-import-dialog').open)return 'import';
  if(Handheld.isOpen())return 'pause:'+$('pause-panel').dataset.view;
@@ -2404,6 +2417,17 @@ document.addEventListener('keydown',e=>{
  }
  if(loadingKeys.has(e.key)){e.preventDefault();return;}
  if(e.target.id==='section-search')return;
+ // Diagonal input can leave and revisit the very same button in one poll.
+ if(shownSaveAction&&!e.repeat&&(e.key==='Tab'||DIR[KEY[e.key]]))shownSaveAction=null;
+ if(['Enter',' ','e','E'].includes(e.key)){
+  const review=saveReviewButtons();
+  if(review&&document.activeElement!==review[0]){
+   if(document.activeElement!==review[1]){
+    e.preventDefault();if(!e.repeat)review[0].focus({preventScroll:true});return;
+   }
+   if(shownSaveAction!==review[1]){e.preventDefault();return;}
+  }
+ }
  if(DIR[KEY[e.key]]){
   const key=e.code||e.key,owner=directionOwner();
   if(!e.repeat)directionOwners.set(key,owner);
@@ -2430,6 +2454,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{keys.delete(KEY[e.key]);loadingKeys.delete(e.key);directionOwners.delete(e.code||e.key);});window.addEventListener('blur',releaseWalkInput);document.addEventListener('visibilitychange',()=>{releaseWalkInput();last=0;});
 function releaseWalkInput(){
+ shownSaveAction=null;
  directionOwners.clear();
  pressedPrompt=null;
  keys.clear();
@@ -3509,13 +3534,14 @@ async function load(){
  }catch(error){console.warn(error);}
 }
 $('load-retry').onclick=load;
-function loop(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;update(dt);render(now/1000);if(!ready||campaignLoading)paintLoading(now);requestAnimationFrame(loop);}
+function loop(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;update(dt);render(now/1000);if(!ready||campaignLoading)paintLoading(now);else markSaveReview();requestAnimationFrame(loop);}
 window.__chapter={state:()=>({title:TitleScreen.state(),ready,introOpen,briefingOpen,journeyOpen,levelOpen,progression:structuredClone(progression),scene,lead,quest:{...quest},hp:{...hp},potions,uses:{...uses},mendUses,interaction:nearPoint()?.id,guide:window.QuestGuide.current(),dialogOpen,taskBusy,party:units.map(u=>({id:u.id,x:u.x,y:u.y,dir:u.dir,moving:!!u.step})),pathLength:path.length,battle:battle?{round:battle.round,turn:battle.turn,actor:activeUnit()?.id,busy:battle.busy,enemies:battle.enemies.map(e=>({name:e.name,hp:e.hp})),smoke:battle.smoke}:null}),passable,findPath};
 window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsRumors.install();PoliticalMovement.install();ChurchArc.install();ArmoryArc.install();FortArc.install();CourtArc.install();KantariaArc.install();DisruptionArc.install();CovertArc.install();SupplyArc.install();FastnessArc.install();KantariaAftermath.install();SouthRoad.install();EgorianArrival.install();EgorianNight.install();EgorianTrial.install();EgorianMort.install();EgorianExecution.install();SenaraArrival.install();SenaraCover.install();SenaraDaggers.install();SenaraCitadel.install();WhisperwoodCamp.install();WhisperwoodGlade.install();SenaraWagon.install();SenaraGraveyard.install();FortArego.install();InfernoGate.install();AregoAmbush.install();AregoReturn.install();AregoExit.install();EgorianDischarge.install();EgorianFountain.install();RemesianaMarket.install();Hinji.install();Westcrown.install();EfisioArc.install();EgorianSting.install();EgorianFeud.install();SethicFarm.install();SethicLedgers.install();NicoloArc.install();PaleBall.install();Belde.install();HinjiTavern.install();Ballerina.install();Rachikan.install();Pezzack.install();BellflowerBarge.install();BellflowerBarn.install();SethicMansion.install();VyreWish.install();BarrowTrail.install();BarrowCovenant.install();Menador.install();TathlumHunt.install();DarkRain.install();SkadiParley.install();MolthuneCoffin.install();DinyarRecon.install();IlniusFountain.install();BarleybridgeScout.install();PresentationPolish.install();window.SaveFiles.install({scenes,core:CORE,stats:BASE_STATS,special:BASE_SPECIAL,names:NAMES,key:SAVE,replayBackup:REPLAY_BACKUP,capture:save,safeToCapture:replayAllowed,canImport:()=>ready&&!campaignLoading&&!battle&&!dialogOpen&&!taskBusy&&!journeyOpen&&!levelOpen,prepare:data=>prepareCampaign(artStage(data),false,true,data),resume:()=>reset(true)});installSectionReplay();Handheld.install();GameInput.install({
  context:()=>{
   if(!ready&&!$('load-retry').hidden)return 'retry';
   if(cancelCampaignLoad)return 'loading';
   if(!ready||campaignLoading)return 'blocked';
+  if(saveReviewButtons())return 'review';
   if(Handheld.isOpen()||introOpen||dialogOpen||journeyOpen||levelOpen||$('save-import-dialog').open||battle?.reveal)return 'menu';
   if(taskBusy||battle?.busy)return 'blocked';
   return battle?'menu':'world';

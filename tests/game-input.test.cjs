@@ -10,6 +10,16 @@ test('confirm is edge-triggered; held directions repeat only in menus',()=>{
  const d=start();assert.deepEqual(down(d.tick(held('Enter','ArrowDown'),'menu',10)),['Enter','ArrowDown']);assert.equal(down(d.tick(held('Enter','ArrowDown'),'menu',200)).length,0);assert.deepEqual(down(d.tick(held('Enter','ArrowDown'),'menu',360)),['ArrowDown']);assert.equal(d.tick(held(),'menu',370).filter(e=>e.type==='keyup').length,2);
  const world=start('world');world.tick(held('ArrowRight'),'world',10);assert.equal(world.tick(held('ArrowRight'),'world',2000).length,0);
 });
+test('a save review gives Back priority over simultaneous confirm and waits for release on return',()=>{
+ const d=start('menu');
+ assert.deepEqual(down(d.tick(held('ArrowRight'),'review',2)),['ArrowRight'],'first direction after a pointer opens review');
+ d.tick(held(),'review',5);
+ assert.deepEqual(down(d.tick(held('ArrowDown','Enter','B'),'review',10)),['Escape']);
+ assert.deepEqual(down(d.tick(held('Enter'),'menu',30)),[]);
+ d.tick(held(),'menu',50);
+ assert.deepEqual(down(d.tick(held('Enter'),'menu',70)),['Enter']);
+});
+
 test('B pauses on stationary release and becomes run when a direction is held',()=>{
  const d=start('world');assert.equal(d.tick(held('B'),'world',10).length,0);assert.deepEqual(down(d.tick(held(),'world',20)),['Escape']);
  const run=start('world');assert.deepEqual(down(run.tick(held('B','ArrowRight'),'world',10)),['Shift','ArrowRight']);const release=run.tick(held(),'world',30);assert(!down(release).includes('Escape'));assert(release.some(e=>e.type==='keyup'&&e.key==='Shift'));

@@ -10,7 +10,7 @@ async function opening(){
  return app;
 }
 function tap(app,...buttons){
- for(const b of buttons)app.evaluate('Port.press('+b+');Port.release('+b+')');
+ for(const b of buttons)app.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
  return app.soundEffects.splice(0);
 }
 

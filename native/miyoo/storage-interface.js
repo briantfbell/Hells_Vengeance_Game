@@ -199,7 +199,11 @@ window.NativeStorageMenu = (() => {
       o.index = clamp(o.index, 0, 1);
       if (b === 5 || b === 7 || (b === 4 && o.index === 0)) {
         overlay = o.kind === 'new-game-confirm' ? null : o.from;
-      } else if (b < 4) o.index = 1 - o.index;
+      } else if (b < 4) {
+        // SDL can drain a direction and A before drawing the new selection.
+        o.index = 1 - o.index;
+        o.reviewed = false;
+      }
       else if (b === 4 && o.kind === 'unsaved-confirm') {
         if (o.epoch !== epoch || mode !== 'game') { overlay = null; return true; }
         leavePause(o.exit);
@@ -264,6 +268,7 @@ window.NativeStorageMenu = (() => {
     });
     text(24, 424, 'D-pad: Choose   A: Confirm', UI.muted);
     text(24, 446, 'B/Y: Cancel', UI.muted);
+    o.reviewed = o.index === 1;
   }
   function draw() {
     if (!overlay || !kinds.has(overlay.kind)) return false;

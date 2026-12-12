@@ -5,7 +5,7 @@ const {createSession}=require('../test-node.cjs');
 const primary=JSON.stringify(require('./fixtures/checkpoint-chapter3-v6.json'));
 
 function press(app,...buttons){
-  for(const b of buttons)app.evaluate('Port.press('+b+');Port.release('+b+')');
+  for(const b of buttons)app.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
 }
 function moved(initial={}){
   const app=createSession({primary,...initial});

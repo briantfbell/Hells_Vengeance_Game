@@ -18,6 +18,9 @@ window.GameInput=(()=>{
   function reset(){const events=release();previous.clear();armed=false;mode=null;bRun=false;return events;}
   function tick(held,context,now){
    if(!held||context==='blocked'){return reset();}
+   // Back wins when both face buttons arrive in a save review together.
+   const cancelReview=context==='review'&&held.has('B');
+   if(context==='review')context='menu';
    const events=[];
    if(context!==mode){events.push(...release());mode=context;armed=false;bRun=false;}
    // A held button cannot confirm the next screen or move after focus returns.
@@ -30,6 +33,7 @@ window.GameInput=(()=>{
    if(context==='world'&&previous.has('B')&&!held.has('B')){if(!bRun){down('Escape');up('Escape');}bRun=false;}
    for(const key of [...active])if(!held.has(key==='Escape'?'B':key)&&key!=='Shift')up(key);
    for(const key of held){
+    if(cancelReview&&key!=='B')continue;
     if(key==='B'&&context==='world')continue;
     const mapped=key==='B'?'Escape':key;
     if(!previous.has(key)){down(mapped);if(directions.includes(key))next.set(mapped,now+350);}

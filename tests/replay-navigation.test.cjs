@@ -495,6 +495,58 @@ test('desktop save labels distinguish successive visits to the same room using t
  assert.equal(w.savedChapter(byId('barleybridge-plan').quest),66);
 });
 
+test('save confirmations need a visible selection before accepting queued keyboard or pad input',()=>{
+ for(const menu of ['Save game','Load game','Title load','Title new']){
+  const listeners={}, {w,doc,$,choose}=desktopMenu(listeners),run=s=>vm.runInContext(s,w);
+  const data=w.replayCheckpoint(w.replaySections()[1]),actions=[];
+  w.SaveFiles.slotInfo=n=>({n,label:'Slot '+n,raw:'occupied',data});
+  w.SaveFiles.latest=()=>data;
+  w.SaveFiles.loadSlot=n=>actions.push('load '+n);
+  w.SaveFiles.saveSlot=n=>actions.push('save '+n);
+  w.GameAudio.effect=()=>{};
+  let frame;
+  w.update=w.render=()=>{};
+  w.requestAnimationFrame=fn=>{frame=fn;};
+  doc.hasFocus=()=>true;
+  const press=(key,repeat=false)=>{
+   const event={key,repeat,target:{id:'game'},preventDefault(){}};
+   listeners.keydown(event);listeners.keyup(event);
+  };
+  if(menu.startsWith('Title')){
+   const box=$('title-options');
+   box.replaceChildren=(...items)=>box.children=items;
+   box.append=b=>{b.closest=()=>b;box.children.push(b);};
+   box.querySelector=()=>box.children.find(b=>!b.disabled);
+   box.querySelectorAll=()=>box.children;
+   const tap=label=>box.children.find(b=>b.textContent===label).click();
+   w.reset=()=>actions.push('new');
+   run('TitleScreen.show(true)');
+   if(menu==='Title load'){tap('Load game');tap('Slot 4');}
+   else tap('New game');
+  }else{
+   w.Handheld.show();choose(menu);choose('Slot 4');
+  }
+  assert.equal(doc.activeElement.textContent,'Cancel');
+  run('loop(100)');
+  press('ArrowRight');press('Enter');
+  assert.deepEqual(actions,[],menu+' cannot accept a queued A');
+  assert.notEqual(doc.activeElement.textContent,'Cancel');
+  doc.hidden=true;frame(116);doc.hidden=false;press('e');
+  assert.deepEqual(actions,[],menu+' cannot accept after a hidden frame');
+  frame(132);press('Enter',true);assert.deepEqual(actions,[]);
+  doc.activeElement=doc.body;press('Enter');
+  assert.equal(doc.activeElement.textContent,'Cancel');
+  assert.deepEqual(actions,[]);
+  frame(148);press('ArrowDown');press(' ');assert.deepEqual(actions,[]);
+  frame(164);press('ArrowDown');press('ArrowRight');press('Enter');
+  assert.deepEqual(actions,[],menu+' cannot accept a return to the same button in one poll');
+  frame(180);press('Tab');press('Tab');press('e');
+  assert.deepEqual(actions,[],menu+' cannot accept a queued review after Tab');
+  frame(196);press('Enter');
+  assert.deepEqual(actions,[menu==='Save game'?'save 4':menu==='Title new'?'new':'load 4']);
+ }
+});
+
 test('title confirmations ignore held directions and return to the reviewed action',()=>{
  const {w,doc,$}=desktopMenu(),run=code=>vm.runInContext(code,w);
  const data=w.replayCheckpoint(w.replaySections()[1]);

@@ -1011,6 +1011,7 @@ function requestLeavePause(exit) {
 }
 function focusLost() {
   held = 0;
+  if (overlay?.approveOnTick) overlay.approveOnTick = false;
   if (mode !== "game" || overlay) return;
   openOverlay("pause");
   save();
@@ -1207,6 +1208,18 @@ function startBoot() {
 }
 let walkPriority = 0;
 function press(b) {
+  // The whole SDL event batch belongs to this frame. An affirmative choice
+  // must have been drawn, and Back, a new move or loss of focus can veto A.
+  if (overlay?.kind.endsWith('-confirm')) {
+    overlay.approveOnTick = false;
+    if (b === 4 && overlay.index === 1) {
+      overlay.approveOnTick = !!overlay.reviewed;
+      return;
+    }
+  }
+  dispatchPress(b);
+}
+function dispatchPress(b) {
   // SDL drains all queued taps before the next frame. Never confirm a response
   // on the same frame that reveals it, changes the selection or turns its page.
   if (b === 4 && !overlay && dialog?.choosing && !dialog.responseReady) return;
@@ -1528,6 +1541,10 @@ function updateWalking(dt) {
   }
 }
 function tick(dt) {
+  if (overlay?.approveOnTick) {
+    overlay.approveOnTick = false;
+    dispatchPress(4);
+  }
   wallClock += dt;
   const frozen = overlay || mode !== "game";
   if (dialog?.choosing) dialog.responseReady = !frozen;

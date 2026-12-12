@@ -12,9 +12,15 @@ async function feed(events, frames = 1) {
   check(slot && readSave()?.scene === 'guapo_party_boat', 'missing test saves');
   Port.startBoot();
   await feed('4');
-  await feed('87111461'); // Pause, Settings, Slots, X, highlight Replace
+  await feed('8711146'); // Pause, Settings, Slots, X
+  check(overlay?.kind === 'slot-confirm' && overlay.index === 0, 'Cancel not selected');
+  await feed('14'); // D-pad Down and A in the same SDL event batch
+  check(Native.readSlot(1) === slot, 'queued A replaced Slot 1 before the choice was visible');
   check(overlay?.kind === 'slot-confirm' && overlay.index === 1, 'replace not selected');
-  await feed('f4');
+  await feed('45'); // A followed by Back in the same batch
+  check(overlay?.kind === 'save-slots' && Native.readSlot(1) === slot, 'Back lost to queued A');
+  await feed('61'); // Highlight Replace again and let the frame reach the display
+  await feed('4f4'); // An A before focus loss must also be discarded
   check(Native.readSlot(1) === slot, 'inactive confirm replaced Slot 1');
   await feed('a4F4'); // input restored, still inactive
   await feed('x4');

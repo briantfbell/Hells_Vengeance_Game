@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {createSession}=require('../test-node.cjs');
 const fixture=name=>fs.readFileSync(path.join(__dirname,'fixtures',name),'utf8');
 const finished=fixture('checkpoint-ui-v73.json'),early=fixture('checkpoint-chapter3-v6.json');
-const key=(a,b)=>a.evaluate('Port.press('+b+');Port.release('+b+')');
+const key=(a,b)=>a.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
 const value=(a,s)=>JSON.parse(a.evaluate('JSON.stringify('+s+')'));
 function start(initial={}){const a=createSession({primary:finished,...initial});a.evaluate('resume()');return a;}
 function newGame(a){

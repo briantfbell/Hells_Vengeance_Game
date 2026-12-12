@@ -4,7 +4,7 @@ const {createSession}=require('../test-node.cjs'),base=path.resolve(__dirname,'.
 const fixture=name=>fs.readFileSync(path.join(__dirname,'fixtures',name),'utf8');
 const raw=fixture('checkpoint-chapter3-v6.json');
 const val=(a,s)=>JSON.parse(a.evaluate('JSON.stringify('+s+')'));
-const key=(a,b)=>a.evaluate('Port.press('+b+');Port.release('+b+')');
+const key=(a,b)=>a.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
 function start(initial={}){
  const a=createSession({primary:raw,...initial}),N=a.context.Native;
  // Keep the isolated new interface testable before root wires the real bridge.
@@ -30,6 +30,60 @@ function start(initial={}){
 function home(a){if(a.evaluate('!!overlay'))key(a,8);key(a,8);key(a,7);assert.equal(a.evaluate('overlay.kind'),'storage-home');}
 function slots(a,index=0){home(a);for(let i=0;i<3;i++)key(a,1);key(a,4);assert.equal(a.evaluate('overlay.kind'),'save-slots');for(let i=0;i<index;i++)key(a,1);}
 function walkLeft(a){if(a.evaluate('!!overlay'))key(a,8);key(a,2);a.evaluate('Port.tick(.2);Port.tick(.04)');}
+
+test('Back, Y or a change of direction in the same frame veto a pending replacement',()=>{
+ const other=fixture('checkpoint-chapter42-v44.json');
+ for(const b of [5,7,2]){
+  const a=start({slots:{1:other}});
+  slots(a);key(a,6);key(a,1);
+  const files=a.files();
+  a.evaluate('Port.press(4);Port.release(4);Port.press('+b+');Port.release('+b+');Port.tick(.03)');
+  assert.deepEqual(a.files(),files);
+  assert.equal(a.evaluate('overlay.kind'),b===2?'slot-confirm':'save-slots');
+  assert.equal(a.evaluate('overlay.index'),0);
+ }
+});
+
+test('queued A cannot accept a slot or New Game until its affirmative choice is drawn',()=>{
+ const other=fixture('checkpoint-chapter42-v44.json');
+ for(const operation of ['replace','load','new game']){
+  const a=start({slots:{1:other}}),queued=(...buttons)=>{
+   for(const b of buttons)a.evaluate('Port.press('+b+');Port.release('+b+')');
+  };
+  if(operation==='new game'){
+   // Real Pause, Main menu, New Game, lead choice.
+   queued(8,0,0,4,1,4,4);
+  }else{
+   slots(a);queued(operation==='replace'?6:4);
+  }
+  const expected=operation==='replace'?'slot-confirm':operation==='load'?'slot-load-confirm':'new-game-confirm';
+  assert.equal(a.evaluate('overlay.kind'),expected);
+  a.evaluate('Port.render()');assert.equal(a.evaluate('overlay.index'),0);
+  const files=a.files(),sounds=a.soundEffects.length;
+  queued(1,4);
+  assert.equal(a.evaluate('overlay.index'),1);
+  assert.equal(a.evaluate('overlay.kind'),expected);
+  assert.deepEqual(a.files(),files);assert.equal(a.soundEffects.length,sounds);
+  a.evaluate('Port.tick(.1)');queued(4);
+  assert.deepEqual(a.files(),files,'a simulation tick alone does not display the selection');
+  a.evaluate('Port.render()');queued(0,1,4);
+  assert.deepEqual(a.files(),files,'another movement requires another draw');
+  a.evaluate('Port.render()');queued(4);
+  assert.deepEqual(a.files(),files,'wait for the end of the input batch');
+  a.evaluate('Port.focusLost();Port.tick(.03)');
+  assert.deepEqual(a.files(),files,'focus loss cancels the queued confirmation');
+  a.evaluate('Port.render()');queued(4);a.evaluate('Port.tick(.03)');
+  const after=a.files();
+  if(operation==='replace'){
+   assert.notEqual(after.slots[1],other);assert.equal(after.slotBackups[1],other);
+   assert.equal(after.primary,files.primary);
+  }else if(operation==='load'){
+   assert.equal(after.primary,other);assert.equal(after.backup,files.primary);
+  }else{
+   assert.equal(after.previous,files.primary);assert.notEqual(after.primary,files.primary);
+  }
+ }
+});
 function fits(a){a.evaluate('Native.scope();NativeStorageMenu.draw()');for(const d of a.drawing().filter(d=>d.op==='text'))assert.ok(d.args[0]>=0&&d.args[1]>=0&&d.args[0]+d.args[2].length*11<=630&&d.args[1]+20<=468,JSON.stringify(d));}
 
 test('versioned preferences validate strictly, recover a backup and fall back to defaults without changing campaign data',()=>{
