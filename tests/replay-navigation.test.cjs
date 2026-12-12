@@ -445,6 +445,22 @@ function dialogueScene(){
  return {world,inspect,evaluate,listeners};
 }
 
+test('defeat retries the encounter or opens the main menu without choosing a new lead',async()=>{
+ for(const choice of [0,1]){
+  const w=campaign(),events=[];
+  w.reset=(resume=false)=>events.push(resume?'continue':'reset');
+  vm.runInContext("TitleScreen.show=menu=>onMenu(menu)",w);
+  w.onMenu=menu=>events.push(menu?'menu':'prompt');
+  w.say=async(_speaker,_body,labels)=>{
+   if(!labels)return;
+   assert.deepEqual([...labels],['[Retry the encounter]','[Return to main menu]']);
+   return choice;
+  };
+  await w.fail('The party is overwhelmed.');
+  assert.deepEqual(events,choice===0?['continue']:['reset','menu']);
+ }
+});
+
 test('desktop portraits keep each crew role distinct and fit the original magistrate and rider crops',async()=>{
  const {inspect}=dialogueScene(),roles=[['Instrument Buyer','townsfolk-sheet-v2.png'],['Blacksmith','townsfolk-sheet-v1.png'],
   ['Lookout','townsfolk-sheet-v2.png'],['Tavern patron','townsfolk-sheet-v1.png'],['Brigand','rachikan-pirates-v1.png']];

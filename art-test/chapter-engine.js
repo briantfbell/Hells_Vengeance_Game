@@ -1512,7 +1512,12 @@ async function enemyStrike(enemy,token){
  paintParty();
  if(!atImpact)await delay(220);
 }
-async function fail(text){await say('Defeat',text);const c=await say(null,'Return to the last checkpoint?',['[Retry the encounter]','[Restart the chapter]']);if(c===0)reset(true);else reset();}
+async function fail(text){
+ await say('Defeat',text);
+ const choice=await say(null,'Return to the last checkpoint?',['[Retry the encounter]','[Return to main menu]']);
+ if(choice===0)reset(true);
+ else{reset();TitleScreen.show(true);}
+}
 function stepUnit(u,gx,gy){if(!passable(gx,gy))return false;const tx=gx*T+8,ty=gy*T+8,dx=tx-u.x,dy=ty-u.y;u.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';u.step={sx:u.x,sy:u.y,tx,ty,p:0};return true;}
 function advance(u,dt,speed){
  const s=u.step;
