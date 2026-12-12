@@ -46,7 +46,7 @@ jobs:
   arm:
     needs: assets
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 65
     defaults:
       run:
         working-directory: native/miyoo
@@ -70,10 +70,34 @@ jobs:
           tar -xJf "$cache/toolchain.tar.xz" -C "$cache"
           HV_NATIVE_CACHE="$cache" sh bootstrap.sh
           echo "HV_NATIVE_CACHE=$cache" >> "$GITHUB_ENV"
-      - name: Compile Cortex-A7 and test campaign, recovery and presentation
+      - name: Compile Cortex-A7 and test finale and recovery
         run: |
           set -o pipefail
-          sh verify-arm.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 66 2>&1 | tee build/arm.log
+          sh check.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 66 2>&1 | tee -a build/arm.log
+      - name: Check menus, exploration, portraits and dialogue
+        run: |
+          set -o pipefail
+          sh check-ui.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
+      - name: Check story staging
+        run: |
+          set -o pipefail
+          sh check-story-ui.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
+      - name: Check spell effects
+        run: |
+          set -o pipefail
+          sh check-effects-ui.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
+      - name: Check recovery across fresh processes
+        run: |
+          set -o pipefail
+          sh check-profile.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
+      - name: Check inventory, equipment, combat and controls
+        run: |
+          set -o pipefail
+          sh check-parity-ui.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
+      - name: Check targeting and fallen artwork
+        run: |
+          set -o pipefail
+          sh check-enemy-labels.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
       - name: Stage tested runtime and check ZIP
         run: python3 package-onion.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

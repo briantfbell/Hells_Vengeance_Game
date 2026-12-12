@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 77 • Campaign polish
+
+* Replaced sideways companion and recurring character poses with new pixel art. Restored clipped fallen sprites, isolated Bob's frame and corrected Riley's altar pose.
+* Added target previews, low-profile combat lighting, contact effects and outlined damage. Refined map headers, menus and dialogue frames. Ocean maps share a new pattern that keeps decks and shorelines fixed.
+* Expanded the region and battle score, added a distinct banquet theme, rebalanced effects and smoothed music transitions with a bounded fade buffer.
+* Improved directional input, blocked unsafe saves during active events and resolved the Jason-only Malix retry loop.
+* Retained the party boat, original story progression, older save formats and Onion configuration. Upgrade by merging the game folder and retaining all saves.
+
 ## Build 76 - enemy readouts beside smaller formations
 
 Encounters with one to three enemies put names, health/status and HP bars beside their artwork, using actual opaque sprite-row bounds. Labels retain gold/cyan styles and target highlighting. Numbered short names fit especially wide trios; full source names remain in details. Four-plus enemy formations keep the prior top-band layout, even after casualties. No combat or save-rule changes. Audit: audits/ui-v76.md.
