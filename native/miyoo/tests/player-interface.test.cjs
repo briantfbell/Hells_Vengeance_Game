@@ -39,6 +39,28 @@ test('real inventory potion actions roll two D4, pause correctly, cap healing, c
  const before=a.evaluate('JSON.stringify(capture())');drawOnly(a);assert.equal(a.evaluate('JSON.stringify(capture())'),before);assert.equal(a.evaluate('playerRandomCalls'),4,'drawing uses no RNG');assert.equal(a.evaluate('errors.length'),0);
 });
 
+test('after a full potion heal the D-pad searches from the highlighted companion in the requested direction',async()=>{
+ for(const [direction,expected] of [[1,'jason'],[0,'freya'],[2,'freya'],[3,'jason']]){
+  const a=start();
+  a.evaluate('Math.random=()=>0');
+  inspect(a,'potion');key(a,4);target(a,'jamal');key(a,4);
+  await a.run("until(()=>!taskBusy&&!NativePlayerMenu.busy(),'first potion')");
+  const selected=()=>a.evaluate('partyRoster()[overlay.index]');
+  assert.equal(selected(),'jamal');assert.equal(a.evaluate('hp.jamal'),35);
+  const hint=()=>drawOnly(a).find(c=>c.op==='text'&&c.args[1]===424).args[2];
+  const healedHint=hint();
+  key(a,direction);assert.equal(selected(),expected);
+  assert.doesNotMatch(healedHint,/A: Use potion/);
+  assert.match(hint(),/A: Use potion/);
+  if(direction!==1)continue;
+  key(a,4);await a.run("until(()=>!taskBusy&&!NativePlayerMenu.busy(),'second potion')");
+  const saved=JSON.parse(a.files().primary);
+  assert.equal(saved.hp.freya,38);assert.equal(saved.hp.jason,36);assert.equal(saved.potions,0);
+  assert.doesNotMatch(hint(),/A: Use potion/);
+  key(a,1);assert.equal(selected(),'draymus','out of stock still allows inspecting all rows');
+ }
+});
+
 test('full-health and away companions cannot consume a potion or change their equipment',()=>{
  const a=start(),before=value(a,'({hp,potions,inventory})');assert.equal(a.evaluate('partyRoster().includes("guapo")'),false);inspect(a,'guapo');key(a,4);assert.deepEqual(value(a,'inventory'),before.inventory);
  key(a,5);inspect(a,'potion');key(a,4);a.evaluate('overlay.index=partyRoster().indexOf("draymus")');assert.equal(a.evaluate('hp.draymus'),a.evaluate('STATS.draymus.hp'));key(a,4);assert.equal(a.evaluate('potions'),before.potions);assert.deepEqual(value(a,'hp'),before.hp);assert.equal(a.evaluate('NativePlayerMenu.busy()'),false);

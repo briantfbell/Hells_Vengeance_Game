@@ -500,6 +500,30 @@ function inventoryFromReplay(id,prepare=''){
  run('save()');reload();return {...menu,inspect,run,button,reload};
 }
 
+test('an inventory potion keeps the chosen recipient or returns to Back without targeting someone else',async()=>{
+ const m=inventoryFromReplay('ship','hp.freya-=6;hp.jason-=6;potions=2;damage=async()=>4;');
+ m.inspect(/Healing potion/);
+ const first=m.run('hp.freya'),jason=m.run('hp.jason');
+ await m.button(/^Jason/).onclick();
+ assert.equal(m.doc.activeElement,m.button(/^Jason/),'Jason still needs 2 HP');
+ await m.doc.activeElement.onclick();
+ assert.equal(m.doc.activeElement,m.button(/^Back$/),'empty stock cannot select another companion');
+ m.reload();
+ assert.equal(m.run('potions'),0);
+ assert.equal(m.run('hp.jason'),jason+6);
+ assert.equal(m.run('hp.freya'),first);
+
+ const full=inventoryFromReplay('ship','hp.freya-=6;hp.jamal-=4;potions=2;');
+ full.inspect(/Healing potion/);
+ await full.button(/^J’Mal/).onclick();
+ assert.equal(full.doc.activeElement,full.button(/^Back$/),'a full heal cannot spend the next potion on Freya');
+ full.key('Enter');
+ assert.equal(full.$('pause-panel').dataset.view,'inventory');
+ full.reload();
+ assert.equal(full.run('potions'),1);
+ assert.equal(full.run('hp.freya'),full.run('STATS.freya.hp')-6);
+});
+
 test('Pale Ball menus warn about the sword duel, keep old saves readable and unlock the naginata afterward',async()=>{
  let m=inventoryFromReplay('pale-armor');
  m.inspect(/Naginata/);assert.match(m.text(),/Summoning.*katana/i);

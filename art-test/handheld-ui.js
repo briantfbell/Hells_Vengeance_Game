@@ -168,7 +168,26 @@ window.Handheld=(()=>{
   else rows.push('Story item · Inspect only');
   buttons.push(['Back',()=>{view='inventory';paint();}]);entries(buttons);details(rows);
  }
- async function usePotion(id){if(itemBusy||battle||!open||potionRefusal(id)||potions<=0||!partyRoster().includes(id)||hp[id]>=STATS[id].hp)return;itemBusy=true;$('pause-options').querySelectorAll('button').forEach(b=>b.disabled=true);message('Uncorking a healing potion…');document.body.classList.add('inventory-roll');try{const before=hp[id],value=await damage([2,4,2],NAMES[id]+' · Healing potion');hp[id]=Math.min(STATS[id].hp,before+value);potions--;paintParty();save();paint();message(NAMES[id]+' healed '+(hp[id]-before)+' HP · '+potions+'/2 potions remain.');}catch(error){if(error!==CANCEL)message('The potion could not be used.');}finally{itemBusy=false;$('dice-panel').hidden=true;document.body.classList.remove('inventory-roll');}}
+ async function usePotion(id){
+  if(itemBusy||battle||!open||potionRefusal(id)||potions<=0||!partyRoster().includes(id)||hp[id]>=STATS[id].hp)return;
+  itemBusy=true;
+  $('pause-options').querySelectorAll('button').forEach(b=>b.disabled=true);
+  message('Uncorking a healing potion…');
+  document.body.classList.add('inventory-roll');
+  try{
+   const before=hp[id],value=await damage([2,4,2],NAMES[id]+' · Healing potion');
+   hp[id]=Math.min(STATS[id].hp,before+value);potions--;
+   paintParty();save();paint();
+   // Rebuilding the list must not silently retarget a second dose.
+   const buttons=$('pause-options').children,target=buttons[partyRoster().indexOf(id)];
+   (target&&!target.disabled?target:buttons[buttons.length-1]).focus({preventScroll:true});
+   message(NAMES[id]+' healed '+(hp[id]-before)+' HP · '+potions+'/2 potions remain.');
+  }catch(error){
+   if(error!==CANCEL)message('The potion could not be used.');
+  }finally{
+   itemBusy=false;$('dice-panel').hidden=true;document.body.classList.remove('inventory-roll');
+  }
+ }
  // The guide uses the same floor as the field, without actors or HUD.
  // The planning map shares this canvas and needs its original 640×400 surface.
  function paintFieldGuide(goal,guidance){

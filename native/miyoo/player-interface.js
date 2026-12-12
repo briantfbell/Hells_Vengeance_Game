@@ -139,7 +139,7 @@ window.NativePlayerMenu = (() => {
         hp[id] = Math.min(STATS[id].hp, hp[id] + value);
         potions--;
         overlay = returnTo;
-        tell(NAMES[id] + ' healed ' + (hp[id] - before) + ' HP; ' + potions + ' potions remain.');
+        tell(NAMES[id] + ' healed ' + (hp[id] - before) + ' HP. Potions left: ' + potions + '/2');
         save(true);
       } finally {
         if (potionJob === job) potionJob = null;
@@ -180,11 +180,15 @@ window.NativePlayerMenu = (() => {
       if (b === 5) overlay = o.from;
       else if (b === 6) overlay = null;
       else if (b < 4 && present.length) {
-        const direction = b === 0 || b === 2 ? -1 : 1, eligible = present.filter(id => canDrink(id));
-        if (eligible.length) {
-          const next = (eligible.indexOf(present[o.index]) + direction + eligible.length) % eligible.length;
-          o.index = present.indexOf(eligible[next]);
-        } else o.index = (o.index + direction + present.length) % present.length;
+        // A full heal leaves the highlighted row outside the eligible set.
+        // Start there so Down still moves toward the next companion.
+        const direction = b === 0 || b === 2 ? -1 : 1;
+        for (let step = 1; step <= present.length; step++) {
+          const next = (o.index + direction * step + present.length) % present.length;
+          if (canDrink(present[next])) { o.index = next; return true; }
+        }
+        // With no eligible targets, keep every row available for inspection.
+        o.index = (o.index + direction + present.length) % present.length;
       } else if (b === 4 && present[o.index]) drink(present[o.index], o);
     } else if (o.kind === 'party') {
       const all = members(); o.index = clamp(o.index, 0, all.length - 1);
@@ -487,7 +491,10 @@ window.NativePlayerMenu = (() => {
       text(24, 362, 'Uses the same potion supply as combat.', UI.text);
       const injury = !battle && present.includes('jamal') && potionRefusal('jamal');
       if (injury) text(24, 384, injury, UI.muted);
-      text(24, 424, 'D-pad: Companion   A: Use potion', UI.muted);
+      const action = !potions ? 'No potions left' : !free() ? 'Potions locked'
+        : canDrink(present[o.index]) ? 'A: Use potion'
+        : present.some(canDrink) ? 'Choose a hurt companion' : 'No one can drink';
+      text(24, 424, 'D-pad: Companion   ' + action, UI.muted);
       text(24, 446, 'B: Item details   X: Close', UI.muted);
     } else if (o.kind === 'party') {
       drawParty(o, top);

@@ -5,10 +5,12 @@
 | Action | Desktop | Miyoo |
 | --- | --- | --- |
 | Inspect gear | I or Pause → Inventory, then Enter | X, then A |
-| Browse inventory | Previous and Next, four items per page | Left and Right, eight items per page |
+| Browse inventory | Up and Down select an item. Left and Right or Previous and Next turn pages of eight. | Up and Down select an item. Left and Right turn pages of eight. |
 | Party sheet | O or Pause → Party & equipment | Y |
 | Campaign history | Pause → Progression | Y, then X |
 | Read history | Up and Down turn pages. Left jumps to the first entry and Right to the latest. | Same directions |
+
+After a potion, desktop keeps the same companion selected if they can take another dose. Otherwise, focus returns to Back. On Miyoo the healed companion stays highlighted. Use Up or Down to find the next companion who can drink.
 
 The journal opens at the latest events. Its order follows the campaign, including the individual steps of the Barleybridge scouting mission. Optional discoveries appear only when made. Miyoo slot previews use chapter titles for chapters 1–12. From chapter 13 onward, a preview shows the latest event recorded in that chapter when available.
 
