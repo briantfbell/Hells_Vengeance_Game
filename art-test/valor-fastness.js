@@ -2,10 +2,12 @@
 
 window.FastnessArc = (() => {
  const gate = 'fastness_gate';
+ // Leave the center lane open for the party. The three soldiers charge
+ // from the courtyard flanks toward the same three wounded defenders.
  const undeadFormation = [
-  {x:280,y:232,endX:248,endY:205},
-  {x:328,y:248,endX:296,endY:192},
-  {x:376,y:232,endX:360,endY:192}
+  {x:152,y:260,endX:248,endY:205},
+  {x:200,y:260,endX:296,endY:192},
+  {x:456,y:260,endX:360,endY:192}
  ];
  const chargeDuration = 820;
  let chargeStarted = null;
