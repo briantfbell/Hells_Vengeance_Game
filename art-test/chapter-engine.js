@@ -1368,7 +1368,19 @@ function flash(target,value,color='#f0d5a0'){
  }
  fx.push({x:position.x,y,text:String(value),color,life:.9});target.flash=.18;
 }
-function hitTarget(attacker,target,value){GameAudio.effect('hit');target.hp=Math.max(0,target.hp-value);attacker.lunge=.22;flash(target,'−'+value);return value;}
+function hitTarget(attacker,target,value,action){
+ // Color the existing contact beat. Scripted damage, magic and bow shots
+ // keep their familiar impact, as do lance charges and unarmed strikes.
+ const id=attacker.id;
+ let cue='hit';
+ if((action==='attack'||action==='special')&&!unarmedWeapon(id)&&!window.SouthRoad?.lance(id,battle.kind)){
+  if(id==='freya')cue='sweep-hit';
+  else if(id==='jamal'||id==='guapo'||id==='draymus'&&action==='attack')cue='point-hit';
+  else if(id==='jason'&&action==='attack')cue='hammer-hit';
+ }
+ GameAudio.effect(cue);
+ target.hp=Math.max(0,target.hp-value);attacker.lunge=.22;flash(target,'−'+value);return value;
+}
 function paintParty(){
  syncBattleView();
  $('party').replaceChildren();
@@ -1717,7 +1729,7 @@ async function performActionImpl(action){
   }
   const result=combatOutcome(actor,target,skill,value,roll,bonus);
   const caption={start:result.split('\n',1)[0]+'\n'+target.name,result};
-  await animateAction(actor,target,maximized?'special':action,hit,hit?()=>hitTarget(actor,target,value):null,caption);
+  await animateAction(actor,target,maximized?'special':action,hit,hit?()=>hitTarget(actor,target,value,action):null,caption);
   if(hit){
    target.hitRound=battle.round;
    if(skill?.drain)hp[actor.id]=Math.min(STATS[actor.id].hp,hp[actor.id]+value);

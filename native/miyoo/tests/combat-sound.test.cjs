@@ -11,7 +11,7 @@ test('all combat sounds are registered in the mixer and match the browser render
   const bank = source.match(/effect_names\[\]\s*=\s*\{([^}]+)\}/);
   assert.deepEqual(JSON.parse('['+bank[1]+']'),kinds);
   const plans = effectPlans(path.resolve(__dirname,'../../..'));
-  for(const kind of ['swing','bow','bow-short','miss-tail','bolt','crossbow']){
+  for(const kind of ['swing','bow','bow-short','miss-tail','bolt','crossbow','sweep-hit','point-hit','hammer-hit']){
     const wav = fs.readFileSync(path.join(__dirname,'../dist/App/HellsVengeance/assets/sfx',kind+'.wav'));
     assert.deepEqual(wav,pcm(plans[kind]));
     assert.ok(wav.subarray(44,44+4096).some(Boolean),kind+' starts within the SDL self-test buffer');
@@ -105,4 +105,26 @@ test('Malix lands one fatal spell at the story marker, even after a pause',async
   assert.equal(app.soundEffects.at(-1),'hit');
   await app.run("until(()=>!battle.animation,'Malix recovery')");
   assert.equal(app.soundEffects.slice(index).filter(kind=>kind==='hit').length,1);
+});
+
+test('consecutive party hits sound once per contact at both motion settings',async()=>{
+  for(const reduced of [false,true]){
+    const app=createSession({primary});
+    app.evaluate(`resume();reduce.matches=`+reduced+`;
+      startBattle(1,false);battle.pendingInit=false;
+      battle.enemies[0].hp=battle.enemies[0].max=200;
+      battle.order=units.map((u,index)=>({side:'party',index}));
+      Math.random=()=>.999;`);
+    for(const [id,cue] of [
+      ['freya','sweep-hit'],['jamal','point-hit'],['jason','hammer-hit'],
+      ['draymus','point-hit'],['guapo','point-hit']
+    ]){
+      assert.equal(app.evaluate('activeUnit().id'),id);
+      const before=app.soundEffects.length;
+      await app.run("performActionImpl('attack')");
+      const sounds=app.soundEffects.slice(before).filter(name=>!name.startsWith('dice'));
+      assert.deepEqual(sounds,reduced?[cue]:['swing',cue]);
+    }
+    assert.equal(app.evaluate('errors.length'),0);
+  }
 });

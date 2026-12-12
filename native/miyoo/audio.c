@@ -6,7 +6,7 @@
 #include <errno.h>
 #include <string.h>
 
-static const char *effect_names[]={"dice","dice-result","confirm","hit","miss","heal","fire","spell","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","crossbow","splinter","glass","ripple","default"};
+static const char *effect_names[]={"dice","dice-result","confirm","hit","sweep-hit","point-hit","hammer-hit","miss","heal","fire","spell","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","crossbow","splinter","glass","ripple","default"};
 enum { EFFECT_COUNT=sizeof(effect_names)/sizeof(effect_names[0]), VOICES=4, FADE_SAMPLES=4096 };
 typedef struct { Uint8 *data; Uint32 length; int failed; } Effect;
 typedef struct { const Effect *effect; Uint32 position; } Voice;

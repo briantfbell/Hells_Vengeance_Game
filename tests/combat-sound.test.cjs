@@ -65,3 +65,34 @@ test('reduced motion keeps only contact for weapons and bolts, and canceled acti
     assert.deepEqual(canceled.events,[['swing',0]]);
   }
 });
+
+test('party contacts keep the hit frame, with distinct sounds for cuts, quick strikes and heavy blows',async()=>{
+  const damage = engine.slice(engine.indexOf('function hitTarget('),engine.indexOf('function paintParty('));
+  for(const reduced of [false,true]){
+    for(const [id,type,cue,exception] of [
+      ['freya','attack','sweep-hit'], ['freya','special','sweep-hit'],
+      ['jamal','special','point-hit'], ['guapo','attack','point-hit'],
+      ['draymus','attack','point-hit'], ['jason','attack','hammer-hit'],
+      ['draymus','special','hit'], ['jason','special','hit'], ['jason','maximize','hit'],
+      ['reese','special','hit'], ['freya','attack','hit','lance'], ['guapo','attack','hit','unarmed']
+    ]){
+      const {page,events,waits}=stage(reduced);
+      page.window={SouthRoad:{lance:()=>exception==='lance'}};
+      page.unarmedWeapon=()=>exception==='unarmed';
+      page.flash=()=>{};
+      vm.runInContext(damage,page);
+      const actor={id}, target={hp:20};
+      await page.animateAction(actor,target,type==='maximize'?'special':type,true,
+        ()=>page.hitTarget(actor,target,7,type));
+      assert.equal(target.hp,13);
+      assert.deepEqual(events.filter(([name])=>name.endsWith('hit')),[[cue,waits[0]]],id+' '+type);
+    }
+  }
+  for(const kind of ['sweep-hit','point-hit','hammer-hit']){
+    const pcm=synth(effectPlan(kind));
+    assert.ok(pcm.length<=.217*rate+1);
+    assert.equal(pcm[0],0);
+    assert.equal(pcm.at(-1),0);
+    assert.notDeepEqual(pcm,synth(effectPlan('hit')));
+  }
+});

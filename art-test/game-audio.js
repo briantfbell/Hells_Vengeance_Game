@@ -378,6 +378,41 @@
     play('bell',91,.008,.2,.066,-2);
     play('drum',49,.03,.187,.17,-15);
     break;
+
+   case 'sweep-hit':
+    // A rasp across the edge, then a short falling ring.
+    play('grain',0,0,.073,.216);
+    play('body',64,0,.153,.189,-20);
+    play('bell',93,.004,.191,.069,-5);
+    play('air',0,0,.175,.171);
+    play('grain',0,.027,.126,.141);
+    play('spinet',86,.021,.14,.047,-9);
+    play('drum',50,.016,.17,.121,-15);
+    play('bell',98,.025,.178,.032,-7);
+    break;
+   case 'point-hit':
+    // A bright contact with a tight second tick.
+    play('grain',0,0,.064,.212);
+    play('body',71,0,.124,.199,-17);
+    play('bell',97,.002,.125,.069,-1);
+    play('bell',90,.006,.122,.059,-2);
+    play('bell',107,.012,.102,.042,-1);
+    play('drum',55,.011,.139,.152,-12);
+    play('wood',80,.019,.052,.141);
+    play('grain',0,.027,.057,.117);
+    break;
+   case 'hammer-hit':
+    // A dry crack over a deeper knock. Keep some midrange on a small speaker.
+    play('wood',58,0,.078,.154);
+    play('body',59,0,.173,.196,-14);
+    play('body',74,.003,.091,.103,-13);
+    play('drum',50,.017,.185,.188,-14);
+    play('grain',0,.014,.101,.161);
+    play('bell',77,.005,.162,.045,-3);
+    play('wood',57,.043,.096,.106);
+    play('body',66,.040,.156,.11,-18);
+    play('bell',85,.041,.171,.043,-1);
+    break;
    case 'bolt':
     // A brief charge, then a crackle at the first visible arc. Clear the
     // contact frame so the impact or miss can speak for itself.
