@@ -401,6 +401,7 @@ window.NextChapter=(()=>{
    await say('Chronicle','The splashing comes from a porcelain tub at the far wall. Dirty water slops over the rim, though the room appears empty.');
    await say('jamal','Nothing in here but a bathtub. I’ll be right—');
    bathAmbush={epoch};
+   GameAudio.effect('splash');
    await say('Chronicle','The water rises into the shape of a woman. She drags J’Mal over the rim. He gets his head above water just long enough to shout.');
    await say('jamal','Kendrick Lamar!');
    quest.bathStarted=true;

@@ -334,6 +334,8 @@ test('tannery scout stages the delivery, misses and return through the gate',asy
 test('Ash House stages J’Mal alone until the shout and resumes either rescue checkpoint',async()=>{
  for(const checkpoint of [{},{bathStarted:true},{bathStarted:true,jamalRescued:true}]){
   const w=world();
+  const sounds=[];
+  w.GameAudio={effect:kind=>sounds.push(kind)};
   w.scene='bathroom';
   w.epoch=1;
   w.quest={chapter2:true,reward:true,rested:true,...checkpoint};
@@ -356,6 +358,7 @@ test('Ash House stages J’Mal alone until the shout and resumes either rescue c
   };
   assert.equal(w.NextChapter.npcs().length,checkpoint.bathStarted?1:0);
   await w.NextChapter.interact('bath');
+  assert.deepEqual(sounds,checkpoint.bathStarted?[]:['splash']);
   assert.equal(w.transcript.some(line=>line.text==='Kendrick Lamar!'),!checkpoint.bathStarted);
   assert.deepEqual(rolls,checkpoint.jamalRescued?['Draymus · Control undead']:['Draymus · Necromancy','Draymus · Control undead']);
   assert(w.quest.spiritCalmed);

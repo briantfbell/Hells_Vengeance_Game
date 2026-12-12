@@ -83,10 +83,10 @@ test('city streets share a clock and the covenant returns after the battle',()=>
   c.scene='egorian_square';
   unlock();
   checkCue('city');
-  for(const scene of ['egorian_manor','egorian_lantern_lane','egorian_court']){
+  for(const scene of ['egorian_manor','egorian_court','egorian_forge']){
     c.scene=scene;
     advance(1);
-    assert.equal(sources.length,1,'no restart crossing the capital');
+    assert.equal(sources.length,1,'no restart between civic interiors');
   }
   c.scene='barrow_covenant';
   advance(1);
@@ -135,4 +135,35 @@ test('visibility, muted startup, failed resume and effects reuse honor existing 
   assert.equal(files.length,1,'ordinary input does not continually retry a broken Ogg');
   game.change('effects');
   assert.deepEqual(JSON.parse(saved()),{version:2,music:75,effects:50,muted:false});
+});
+
+test('night investigation keeps its phrase, even on quick street changes',()=>{
+  const {c,sources,unlock,advance}=browser();
+  c.scene='egorian_manor';
+  unlock();
+  advance(.3);
+  const city=sources.at(-1).buffer;
+  for(let visit=0;visit<3;visit++){
+    c.scene='egorian_lantern_lane';
+    advance(.04);
+    const night=sources.at(-1);
+    assert.equal(night.buffer.getChannelData(0).length,score('lantern').periodSamples);
+    c.scene='egorian_guard_lane';
+    advance(.04);
+    assert.equal(sources.at(-1),night);
+    c.scene='egorian_manor';
+    advance(.04);
+    assert.equal(sources.at(-1).buffer,city);
+    advance(.25);
+    assert.equal(sources.filter(v=>!v.stopped).length,1);
+  }
+  for(const [scene,cue] of [['egorian_lower_lane','lantern'],['egorian_discharge_square','covenant'],
+    ['egorian_fountain','lantern'],['bathroom','cavern'],['ash_house','ambient']]){
+    c.scene=scene;
+    advance(.05);
+    const {notes,periodSamples}=score(cue);
+    assert.deepEqual(sources.at(-1).buffer.getChannelData(0),synth(notes,periodSamples));
+  }
+  advance(.25);
+  assert.equal(sources.filter(v=>!v.stopped).length,1);
 });

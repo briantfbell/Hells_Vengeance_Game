@@ -6,7 +6,7 @@
 #include <errno.h>
 #include <string.h>
 
-static const char *effect_names[]={"dice","dice-result","confirm","hit","miss","heal","fire","spell","swing","bow","bow-short","miss-tail","default"};
+static const char *effect_names[]={"dice","dice-result","confirm","hit","miss","heal","fire","spell","swing","bow","bow-short","miss-tail","splash","default"};
 enum { EFFECT_COUNT=sizeof(effect_names)/sizeof(effect_names[0]), VOICES=4, FADE_SAMPLES=4096 };
 typedef struct { Uint8 *data; Uint32 length; int failed; } Effect;
 typedef struct { const Effect *effect; Uint32 position; } Voice;
@@ -132,7 +132,7 @@ int hv_audio_effect(const char *kind) {
     }
     /* Advancing dialogue can immediately roll dice or play a story effect.
        Replace only the last chime if it hasn't reached an SDL buffer yet. */
-    int story=!strcmp(kind,"dice")||!strcmp(kind,"hit")||!strcmp(kind,"spell")||!strcmp(kind,"fire");
+    int story=!strcmp(kind,"dice")||!strcmp(kind,"hit")||!strcmp(kind,"spell")||!strcmp(kind,"fire")||!strcmp(kind,"splash");
     const Effect *confirm=&effects[effect_index("confirm")];
     SDL_LockAudio();
     int last=(next_voice+VOICES-1)%VOICES;

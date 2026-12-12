@@ -26,6 +26,7 @@
    40,47,52,43,50,55, 45,52,57,42,49,54,
    40,47,52,43,50,55, 48,55,60,47,54,59
   ],
+  lantern:[40,36,38],
   covenant:[38,45,50,53,39,46,51,55,38,45,50,54,33,40,45,49],
   woodland:[45,52,55,59,57,52,50,47,45,52,60,59,55,52,47,43],
   cavern:[38,45,50,53,50,48,43,45,38,45,51,50,46,45,43,39],
@@ -37,12 +38,13 @@
   ]
  };
  const routes={
-  city:'longacre_jail longacre_cells longacre_armory scarlet_manor_approach scarlet_manor execution_manor kantaria_streets kantaria_market kantaria_patrol_lane kantaria_guild kantaria_manor kantaria_council senara_fex_villa egorian_bridge egorian_square egorian_manor egorian_lantern_lane egorian_guard_lane egorian_court egorian_forge egorian_lower_lane egorian_inquiry egorian_hotel_barato egorian_discharge_square egorian_fountain egorian_tailor_street egorian_efisio_apartment egorian_efisio_street egorian_sting_hall egorian_judicial_records egorian_loan_strongroom egorian_nicolo_lane egorian_migos_hideaway egorian_bellflower_barn egorian_sethic_mansion pezzack_egorian tathlum_orders egorian_westcrown_orders',
-  covenant:'church_ruins burning_jail heist_aftermath egorian_excruciation arego_inferno_gate arego_malebolge_ledge egorian_pale_graveyard barrow_covenant',
+  city:'longacre_jail longacre_cells longacre_armory scarlet_manor_approach scarlet_manor execution_manor kantaria_streets kantaria_market kantaria_patrol_lane kantaria_guild kantaria_manor kantaria_council senara_fex_villa egorian_bridge egorian_square egorian_manor egorian_court egorian_forge egorian_inquiry egorian_hotel_barato egorian_tailor_street egorian_efisio_apartment egorian_efisio_street egorian_sting_hall egorian_judicial_records egorian_loan_strongroom egorian_nicolo_lane egorian_migos_hideaway egorian_bellflower_barn egorian_sethic_mansion pezzack_egorian tathlum_orders egorian_westcrown_orders',
+  lantern:'egorian_lantern_lane egorian_guard_lane egorian_lower_lane egorian_fountain',
+  covenant:'egorian_discharge_square church_ruins burning_jail heist_aftermath egorian_excruciation arego_inferno_gate arego_malebolge_ledge egorian_pale_graveyard barrow_covenant',
   western_star:'western_star_pezzack western_star_corentyn ballerina_deck egorian_bellflower_barge hinji_shipyard senara_waterfront senara_patrolled_quay senara_locked_quay westcrown_quay corentyn_quay longacre_north_docks smear_docks kantaria_docks kantaria_supply_wharf',
   remesiana:'remesiana_return remesiana_rival_market',
   woodland:'whisperwood_trail whisperwood_road whisperwood_night_camp whisperwood_unicorn_glade arego_forest_approach barrow_grove ilnius_forest south_road_camp',
-  cavern:'fungus_shelter supply_caves kantaria_mines lamashtu_grotto senara_sewers egorian_sethic_cellar nidal_giant_lair darkrain_skull_passage',
+  cavern:'bathroom fungus_shelter supply_caves kantaria_mines lamashtu_grotto senara_sewers egorian_sethic_cellar nidal_giant_lair darkrain_skull_passage',
   pass:'menador_pass darkrain_pass darkrain_skull_slope frost_giant_yard molthune_remorhaz_slope dinyar_ridge',
   sanctuary:'church_sanctuary fastness_chapel egorian_temple ilnius_shrine ilnius_inner_temple'
  };
@@ -121,6 +123,26 @@
   function play(type,midi,beat,length,gain,slide=0){
    notes.push({type,midi,when:beat*step,duration:length*step,gain,slide});
   }
+  if(name==='lantern'){
+   // The city spinet continues quietly under the leads and threats in Egorian.
+   motif.forEach((p,bar)=>{
+    const i=bar*4;
+    play('pad',p,i,4.5,.105);
+    play('pad',p+7,i+.13,4.3,.085);
+    play('spinet',p+12,i+.22,2.2,.073);
+    play('pluck',p,i,2.7,.094);
+   });
+   for(const [p,i,d] of [[59,.65,2.6],[55,3,1.6],[54,5,1.8],[55,6.55,1.9],[57,8.7,2],[54,10.5,1.9]])
+    play('reed',p,i,d,.09);
+   play('spinet',67,5.62,2.8,.046);
+   play('spinet',69,9.3,2.1,.04);
+   play('bell',71,1.64,3.1,.052);
+   play('bell',67,7.32,3,.058);
+   play('wood',53,2.61,.19,.017,-2);
+   play('wood',55,3.2,.15,.013,-3);
+   play('gust',0,6.1,6.3,.085);
+   return {step,periodSamples:Math.round(motif.length*4*step*rate),notes};
+  }
   for(let i=0;i<beats;i++){
    const pitch=motif[i%motif.length];
    if(city){
@@ -194,6 +216,22 @@
    for(let i=0;i<beats;i+=4)play('surf',0,i+.2,3.7,boat?.043:.064);
    if(!boat)[67,72,71,67,64,62].forEach((p,i)=>play('reed',p,[.5,2,3.5,4.5,6,7][i],1.35,.072));
   }
+  if(name==='western_star'){
+   // Let the familiar first eight beats finish before a lower pipe answers.
+   for(const [p,i] of [[45,8],[43,12]]){
+    play('pad',p,i,4.45,.089);
+    play('pad',p+7,i+.14,4.1,.071);
+    play('surf',0,i+.25,4.1,.074);
+   }
+   for(const [p,i] of [[45,8],[52,9],[60,10.5],[52,11],[43,12],[50,13.5],[55,15]])
+    play('pluck',p,i,2.3,i%1 ? .089 : .129);
+   for(const [p,i,d] of [[60,8.5,1.1],[64,9.5,1.8],[62,11.3,1.2],[59,12.5,1.4],[55,14,1.7]])
+    play('pipe',p,i,d,.082);
+   play('bell',72,8.08,4.1,.054);
+   play('bell',74,13.53,2.2,.038);
+   play('wood',52,11.6,.15,.012,-2);
+   return {step,periodSamples:Math.round(2*beats*step*rate),notes};
+  }
   if(name==='ambient'){
    for(const [pitch,i] of [[64,.6],[67,2.2],[64,3.3],[60,4.7],[59,6],[55,7]])play('reed',pitch,i,1.4,.073);
    for(const [p,i,d] of [[60,9,2.1],[62,11,1.3],[59,12.4,1.5],[57,14,2.3],[53,17,2.3],
@@ -227,6 +265,20 @@
     play('body',66,0,.155,.235,-21);
     play('bell',91,.008,.2,.066,-2);
     play('drum',49,.03,.187,.17,-15);
+    break;
+   case 'splash':
+    // A short slosh against porcelain, then two drops at different pitches.
+    play('surf',0,.055,.176,.116);
+    play('air',0,.072,.155,.039);
+    play('body',51,.072,.152,.083,-5);
+    for(const [p,t] of [[71,.09],[68,.105],[74,.13],[75,.175],[69,.19]])play('bell',p,t,.032,.027,7);
+    play('bell',87,.122,.2,.017);
+    for(const [p,t,g] of [[72,.281,.065],[83,.503,.045]]){
+     play('bell',p,t,.027,g,11);
+     play('reed',p-6,t+.002,.03,g*.67,5);
+     play('surf',0,t+.002,.049,g);
+     play('bell',p+9,t+.012,.092,g*.25,1);
+    }
     break;
    case 'swing':
     play('wood',52,.067,.068,.083,-4);
