@@ -595,6 +595,27 @@ test('defeat retries the encounter or opens the main menu without choosing a new
  }
 });
 
+test('field listeners face the speaking NPC, then keep their original directions outside dialogue',async()=>{
+ for(const [section,x,y,prompt,lines] of [
+  ['hinji-tavern-watch',328,248,'hinjiTavernArrest',[['guard','down'],['titus_vel','up'],['guard','down'],['titus_vel','up']]],
+  ['pale-loot',376,264,'paleAftermath',[['Chronicle','left'],['abrogail','up'],['Chronicle','left']]]
+ ]){
+  const {world:w,evaluate:run}=dialogueScene();
+  w.checkpoint=w.replayCheckpoint(w.replaySections().find(r=>r.id===section));
+  run(`({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=checkpoint);
+       applyProgression();seedParty(${x},${y},'down');faceFieldSpeaker(nearPoint());`);
+  assert.equal(run('nearPoint().id'),prompt);
+  const state=()=>run('JSON.stringify([units,quest,lead])'),before=state();
+  for(const [speaker,direction] of lines){
+   const done=w.say(speaker,'Testimony');
+   assert.equal(run('listeningPose(units[0]).dir'),direction,speaker);
+   assert.equal(state(),before);
+   w.clearDialog();await done;
+   assert.equal(run('listeningPose(units[0])===units[0]'),true);
+  }
+ }
+});
+
 test('desktop portraits keep each crew role distinct and fit the original magistrate and rider crops',async()=>{
  const {inspect}=dialogueScene(),roles=[['Instrument Buyer','townsfolk-sheet-v2.png'],['Blacksmith','townsfolk-sheet-v1.png'],
   ['Lookout','townsfolk-sheet-v2.png'],['Tavern patron','townsfolk-sheet-v1.png'],['Brigand','rachikan-pirates-v1.png']];

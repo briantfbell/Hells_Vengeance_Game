@@ -298,6 +298,7 @@ function waitForPanel(panel) {
 }
 function say(speaker, body, choices = null) {
   dialogOpen = true;
+  faceDialogueSpeaker(speaker);
   keys.clear();
   held = 0;
   const lines = wrap(body,typeof dialoguePortrait==='function'&&dialoguePortrait(speaker)?45:53);

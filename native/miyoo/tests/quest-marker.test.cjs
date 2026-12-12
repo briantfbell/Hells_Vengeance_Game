@@ -43,6 +43,27 @@ test('controller progress moves the marker from shop rope to stairs and Viggo ra
  a.evaluate('reduce.matches=true');assert.deepEqual(sourceParity(a,0),sourceParity(a,1.2),'reduced motion keeps original diamond still');
 });
 
+test('both renderers set aside only the current speaker marker until the dialogue closes',async()=>{
+ const a=saved('checkpoint-chapter48-v50.json');
+ await a.run("(async()=>{await chapterInteract('hinjiTavernDepart');await chapterInteract('hinjiTavernToast',()=>0);await walkNear('hinjiTavernArrest');})()");
+ const before=sourceParity(a);
+ assert.equal(before.length,3);
+ a.evaluate("faceFieldSpeaker(nearPoint());say('guard','Name?')");
+ assert.deepEqual(ids(a),['hinjiTavernArrest'],'dialogue never changes the underlying objective');
+ assert.deepEqual(sourceParity(a),[]);
+ await a.run('key(4)');
+ assert.deepEqual(sourceParity(a),before,'same position immediately after dismissal');
+ a.evaluate("say('titus_vel','Titus Vel.')");
+ assert.deepEqual(sourceParity(a),[],'the watch diamond does not reappear over a reply from the bar');
+ await a.run('key(4)');
+ assert.deepEqual(sourceParity(a),before);
+
+ const street=await opening();
+ const silver=sourceParity(street);
+ await street.run("(async()=>{await walkNear('guard');await key(4);await until(()=>!!dialog,'guard');})()");
+ assert.deepEqual(sourceParity(street),silver,'the next destination stays visible during an optional conversation');
+});
+
 test('Westcrown marks Brado, then only unfinished parallel favors, then his report',async()=>{
  const a=saved('checkpoint-chapter39-v41.json');await a.run("chapterInteract('westcrownDepart')");assert.deepEqual(ids(a),['westcrownMeetBrado']);sourceParity(a,.3);
  await a.run("chapterInteract('westcrownMeetBrado')");assert.deepEqual(ids(a),['westcrownCheckManifest','westcrownDeliverNote','westcrownCheckBerth']);sourceParity(a);

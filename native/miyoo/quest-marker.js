@@ -31,7 +31,7 @@ window.NativeQuestMarker = (() => {
   }
 
   function draw(g, t = clock) {
-    const targets = current().targets;
+    const targets = current().targets.filter(showFieldMarker);
     if (!targets.length) return 0;
     const npcs = actors();
     for (const rawTarget of targets) {

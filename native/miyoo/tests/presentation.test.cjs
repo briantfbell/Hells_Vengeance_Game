@@ -27,6 +27,28 @@ test("briefing draws Corrine, Freya and Jason above the compact panel with stabl
   app.evaluate("Port.tick(.8);Port.render()");
   assert.deepEqual(blits(app, "briefing-cast"), poses);
 });
+test("the watch and Titus take turns speaking without moving the party at Hinji", async () => {
+  const file = require.resolve("./fixtures/checkpoint-chapter48-v50.json");
+  const app = createSession({primary: require("node:fs").readFileSync(file, "utf8")});
+  await app.run(`(async () => {
+    resume();
+    await chapterInteract("hinjiTavernDepart");
+    await chapterInteract("hinjiTavernToast", () => 0);
+    await walkNear("hinjiTavernArrest");
+    await key(4);
+    await until(() => !!dialog, "Hinji arrest");
+  })()`);
+  const state = () => app.evaluate("JSON.stringify([units, quest, lead])");
+  const before = state();
+  for (const [speaker, dir] of [["guard","down"], ["titus_vel","up"], ["guard","down"], ["titus_vel","up"]]) {
+    assert.equal(app.evaluate("dialog.speakerId"), speaker);
+    assert.equal(app.evaluate("listeningPose(units[0]).dir"), dir);
+    assert.equal(state(), before);
+    await app.run("key(4)");
+  }
+  await app.run("chapterDismiss()");
+  assert.equal(app.evaluate("quest.hinjiTavernArrested && listeningPose(units[0]) === units[0]"), true);
+});
 test("dialogue, responses and illustrated journeys retain all text in one fixed three-line panel", async () => {
  const app=createSession();await start(app);
  app.evaluate("say('Chronicle',Array(85).fill('word').join(' '));Port.render()");

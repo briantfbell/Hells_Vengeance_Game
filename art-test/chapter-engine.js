@@ -411,6 +411,7 @@ function say(name,text,choices=null){
  if(!battle&&name!=='Intimidation')$('dice-panel').hidden=true;
  const token=epoch;
  dialogOpen=true;dialogOpenedAt=performance.now();keys.clear();path=[];
+ faceDialogueSpeaker(name);
  const variant=dialogueCitizenVariant(name);
  const generic=typeof name==='string'&&(name.startsWith('citizen-')||name.startsWith('execution-citizen-'));
  $('speaker').textContent=NAMES[name]||(generic?citizenLabels[variant]:name==='guard'?'Guard':name)||'Chronicle';
@@ -1111,25 +1112,43 @@ const FIELD_SPEAKERS={
 };
 // Facing during a conversation is presentation only. Some encounters reuse
 // the arrival direction when rebuilding the formation after battle.
-const fieldTurns=new Map();
+const fieldTurns=new Map(),lineTurns=new Map();
+// Hide only the marker for the person being addressed. Other destinations
+// remain useful during a conversation, including multi-stop objectives.
+const speakerMarker={id:null,leader:null};
+function showFieldMarker(p){
+ return !dialogOpen||p.id!==speakerMarker.id||units[0]!==speakerMarker.leader;
+}
 function faceFieldSpeaker(p){
- fieldTurns.clear();
+ speakerMarker.id=null;speakerMarker.leader=null;
+ fieldTurns.clear();lineTurns.clear();
  const citizen=p.id.startsWith('citizen-'),id=p.speaker||FIELD_SPEAKERS[p.id];
  if(!id&&!citizen)return;
  const actor=citizen?townsfolk().find(n=>n.id===p.id):
   !quest.chapter2&&(p.id==='barkeep'||p.id==='guard')?p:worldActorFootprints().find(n=>n.id===id);
+ if(actor){speakerMarker.id=p.id;speakerMarker.leader=units[0];}
+ turnListeners(fieldTurns,actor);
+}
+// The NPC answering may be across the room from the interaction marker.
+// Narration and party replies retain the original conversation staging.
+function faceDialogueSpeaker(name){
+ lineTurns.clear();
+ if(!quest.chapter2||battle||!name||name==='Chronicle'||units.some(u=>u.id===name))return;
+ turnListeners(lineTurns,worldActorFootprints().find(n=>n.id===name));
+}
+function turnListeners(turns,actor){
  if(!actor||actor.hp===0||actor.pose==='prone'||actor.opacity===0)return;
  for(const u of units){
   if(u.step||u.pose||u.id===actor.id||hp[u.id]===0)continue;
   const dx=actor.x-u.x,dy=actor.y-u.y,range=Math.hypot(dx,dy);
   if(range<4||range>128)continue;
   const dir=Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';
-  if(dir!==u.dir)fieldTurns.set(u,dir);
+  turns.set(u,dir);
  }
 }
 function listeningPose(u){
- const dir=dialogOpen&&!u.step&&fieldTurns.get(u);
- return dir?{...u,dir}:u;
+ const dir=dialogOpen&&!u.step&&(lineTurns.size?lineTurns:fieldTurns).get(u);
+ return dir&&dir!==u.dir?{...u,dir}:u;
 }
 async function interact(requestedId=null){
  const leader=units[0];
@@ -2069,7 +2088,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  window.EgorianMort?.effects(ctx);
  const guide=QuestGuide.current();if($('quest-task-text').textContent!==guide.text)$('quest-task-text').textContent=guide.text;
  if(scene==='church_watch'&&quest.watchStarted||scene==='execution_square'){ctx.fillStyle='#121a3c55';ctx.fillRect(0,0,640,400);}
- if(!finished())for(const rawTarget of guide.targets??(guide.target?[guide.target]:[])){const target=fieldMarkerPosition(rawTarget,npcs,reduce.matches?0:Math.round(Math.sin(t*2.5)*2)),y=target.y;ctx.save();ctx.globalAlpha=.8;ctx.fillStyle='#f2cf7e';ctx.strokeStyle='#31202a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(target.x,y-9);ctx.lineTo(target.x+9,y);ctx.lineTo(target.x,y+10);ctx.lineTo(target.x-9,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#492a2a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.beginPath();ctx.moveTo(target.x,y-5);ctx.lineTo(target.x+4,y);ctx.lineTo(target.x,y+5);ctx.lineTo(target.x-4,y);ctx.closePath();ctx.fill();ctx.restore();}
+ if(!finished())for(const rawTarget of guide.targets??(guide.target?[guide.target]:[])){if(!showFieldMarker(rawTarget))continue;const target=fieldMarkerPosition(rawTarget,npcs,reduce.matches?0:Math.round(Math.sin(t*2.5)*2)),y=target.y;ctx.save();ctx.globalAlpha=.8;ctx.fillStyle='#f2cf7e';ctx.strokeStyle='#31202a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(target.x,y-9);ctx.lineTo(target.x+9,y);ctx.lineTo(target.x,y+10);ctx.lineTo(target.x-9,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#492a2a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.beginPath();ctx.moveTo(target.x,y-5);ctx.lineTo(target.x+4,y);ctx.lineTo(target.x,y+5);ctx.lineTo(target.x-4,y);ctx.closePath();ctx.fill();ctx.restore();}
 
  if(quest.burned&&scene==='tavern'){ctx.fillStyle='rgba(80,55,38,.1)';ctx.fillRect(0,0,640,400);if(!reduce.matches)for(let i=0;i<12;i++){const y=350-(t*35+i*47)%320,x=490+Math.sin(i+t)*60;rect(x,y,1,2,'#ffb97377');}}
  for(const f of fx){ctx.save();ctx.globalAlpha=Math.min(1,f.life*2);ctx.font='11px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=3;const y=f.y-(.9-f.life)*18;ctx.strokeStyle='#0b1018';ctx.strokeText(f.text,f.x,y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,y);ctx.restore();}
