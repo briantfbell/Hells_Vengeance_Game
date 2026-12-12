@@ -15,6 +15,7 @@ window.NativeStorageMenu = (() => {
   const defaults = () => ({version: 1, music: 50, effects: 100, reduced: false});
   const kinds = new Set(['storage-home', 'save-slots', 'slot-confirm', 'slot-load-confirm', 'previous-confirm', 'new-game-confirm']);
   let preferences = defaults();
+  let quickDice = false;
   const percent = n => n === 0 ? 'Off' : n + '%';
   const free = () => mode === 'game' && units.length > 0 && !battle && !taskBusy && !dialog && !journey;
   const loadAllowed = () => !battle && !taskBusy && !dialog && !journey;
@@ -37,6 +38,7 @@ window.NativeStorageMenu = (() => {
     let raw = '';
     try { if (typeof Native.readPreferences === 'function') raw = Native.readPreferences(); } catch {}
     preferences = validatePreferences(raw) ? JSON.parse(raw) : defaults();
+    try { quickDice = Native.readQuickDice?.() === true; } catch { quickDice = false; }
     apply();
     return {...preferences};
   }
@@ -44,6 +46,11 @@ window.NativeStorageMenu = (() => {
     if (!levels.includes(value)) return false;
     preferences.music = value;
     return persist();
+  }
+  function toggleQuickDice() {
+    quickDice = !quickDice;
+    try { if (Native.writeQuickDice?.(quickDice)) return tell('Preferences saved.'); } catch {}
+    tell('Quick dice changed for this session only.');
   }
   function change(key, direction = 1) {
     if (key === 'reduced') preferences.reduced = !preferences.reduced;
@@ -170,13 +177,14 @@ window.NativeStorageMenu = (() => {
     const o = overlay;
     if (!Number.isInteger(o.index)) o.index = 0;
     if (o.kind === 'storage-home') {
-      o.index = clamp(o.index, 0, 5);
+      o.index = clamp(o.index, 0, 6);
       if (b === 5 || b === 7) backFromHome(o);
-      else if (b === 0 || b === 1) o.index = (o.index + (b === 0 ? -1 : 1) + 6) % 6;
+      else if (b === 0 || b === 1) o.index = (o.index + (b === 0 ? -1 : 1) + 7) % 7;
       else if ((b === 2 || b === 3 || b === 4) && o.index < 3) change(['music', 'effects', 'reduced'][o.index], b === 2 ? -1 : 1);
       else if (b === 4 && o.index === 3) overlay = {kind: 'save-slots', index: 0, entries: readSlots(), from: o};
       else if (b === 4 && o.index === 4) requestPrevious(o);
-      else if (b === 4 && o.index === 5) backFromHome(o);
+      else if ((b === 2 || b === 3 || b === 4) && o.index === 5) toggleQuickDice();
+      else if (b === 4 && o.index === 6) backFromHome(o);
     } else if (o.kind === 'save-slots') {
       o.index = clamp(o.index, 0, 3);
       if (b === 5 || b === 7) overlay = o.from;
@@ -243,17 +251,22 @@ window.NativeStorageMenu = (() => {
     const o = overlay, top = mode === 'game' && !battle && !briefingOpen && !journey?.illustration ? 48 : 24;
     if (!Number.isInteger(o.index)) o.index = 0;
     if (o.kind === 'storage-home') {
-      o.index = clamp(o.index, 0, 5);
+      o.index = clamp(o.index, 0, 6);
       frame('SETTINGS & SAVES', top);
       const previous = o.previous || (o.previous = readPrevious());
-      const rows = [['Music', percent(preferences.music)], ['Effects', percent(preferences.effects)], ['Reduced motion', preferences.reduced ? 'On' : 'Off'], ['Save slots', '4 manual slots'], ['Previous campaign', previous.raw ? 'Chapter ' + previous.chapter : 'None saved'], ['Back', 'Pause menu']];
+      const rows = [
+        ['Music', percent(preferences.music)], ['Effects', percent(preferences.effects)],
+        ['Reduced motion', preferences.reduced ? 'On' : 'Off'], ['Save slots', '4 manual slots'],
+        ['Previous campaign', previous.raw ? 'Chapter ' + previous.chapter : 'None saved'],
+        ['Quick dice', quickDice ? 'On' : 'Off'], ['Back', 'Pause menu']
+      ];
       rows.forEach(([label, value], i) => {
-        const y = top + 62 + i * 38;
+        const y = top + 56 + i * 35;
         if (i === o.index) { box(24, y - 3, 592, 32, UI.selected); box(24, y - 3, 3, 32, UI.border); }
         text(36, y + 3, label, UI.label); text(314, y + 3, value, UI.value);
       });
-      text(24, 358, 'Preferences are separate from campaign saves.', UI.text);
-      text(24, 380, 'New Game preserves a separate previous campaign.', UI.text);
+      text(24, 358, o.index === 5 ? 'Quick dice speeds up combat rolls only.' : 'Preferences are separate from campaign saves.', UI.text);
+      text(24, 380, o.index === 5 ? 'Reduced motion takes priority.' : 'New Game preserves a separate previous campaign.', UI.text);
       text(24, 424, 'Up/Down: Choose  Left/Right/A: Change', UI.muted);
       text(24, 446, 'B/Y: Pause menu', UI.muted);
     } else if (o.kind === 'save-slots') {
@@ -276,5 +289,5 @@ window.NativeStorageMenu = (() => {
     } else drawConfirmation(o, top);
     return true;
   }
-  return Object.freeze({init, rememberMusic, key, draw, preview, requestNewGame, preferences: () => ({...preferences})});
+  return Object.freeze({init, rememberMusic, key, draw, preview, requestNewGame, preferences: () => ({...preferences}), quickDice: () => quickDice});
 })();

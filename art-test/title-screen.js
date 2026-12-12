@@ -68,6 +68,7 @@ const TitleScreen=(()=>{
     ['Music · '+s.music+'%',()=>{GameAudio.change('music');paint('settings');}],
     ['Effects · '+s.effects+'%',()=>{GameAudio.change('effects');paint('settings');}],
     [s.muted?'Sound · Off':'Sound · On',()=>{GameAudio.change('muted');paint('settings');}],
+    [Handheld.quickDiceLabel(),()=>{Handheld.toggleQuickDice();paint('settings');}],
     ['Controls',()=>paint('controls')],['Back',()=>paint('main')]
    ]);
   }

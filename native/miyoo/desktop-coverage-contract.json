@@ -449,8 +449,11 @@
             "isOpen",
             "key",
             "navigate",
+            "quickDice",
+            "quickDiceLabel",
             "show",
-            "time"
+            "time",
+            "toggleQuickDice"
           ]
         }
       ],

@@ -5,7 +5,7 @@
 #define HV_PROFILE_STORAGE_H
 
 typedef int (*HVProfileValidator)(const char *);
-enum { HV_PREFERENCES_LIMIT = 4096 };
+enum { HV_PREFERENCES_LIMIT = 4096, HV_QUICK_DICE_LIMIT = 5 };
 
 static int profile_preferences_valid(const char *raw) {
     if (!raw || strlen(raw) > HV_PREFERENCES_LIMIT) return 0;
@@ -141,6 +141,32 @@ static JSValue native_write_preferences(JSContext *c, JSValueConst self, int arg
     JS_FreeCString(c, raw);
     return JS_NewBool(c, ok);
 }
+/* Keep older releases' strictly validated v1 preferences readable on rollback. */
+static int profile_quick_dice_valid(const char *raw) {
+    return raw && (!strcmp(raw, "true") || !strcmp(raw, "false"));
+}
+
+static JSValue native_read_quick_dice(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
+    (void)self; (void)argv;
+    if (argc != 0) return JS_ThrowTypeError(c, "Quick dice read takes no arguments");
+    char primary[1100], backup[1108], temporary[1108], *raw = NULL;
+    if (profile_paths("quick-dice.json", primary, sizeof(primary), backup, sizeof(backup), temporary, sizeof(temporary)))
+        raw = profile_read_valid(primary, backup, HV_QUICK_DICE_LIMIT, profile_quick_dice_valid);
+    JSValue result = JS_NewBool(c, raw && !strcmp(raw, "true"));
+    free(raw);
+    return result;
+}
+
+static JSValue native_write_quick_dice(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
+    (void)self;
+    if (argc != 1 || !JS_IsBool(argv[0])) return JS_FALSE;
+    char primary[1100], backup[1108], temporary[1108];
+    const char *raw = JS_ToBool(c, argv[0]) ? "true" : "false";
+    int ok = profile_paths("quick-dice.json", primary, sizeof(primary), backup, sizeof(backup), temporary, sizeof(temporary)) &&
+        profile_atomic_write(primary, backup, temporary, raw, HV_QUICK_DICE_LIMIT, profile_quick_dice_valid);
+    return JS_NewBool(c, ok);
+}
+
 /* The prior campaign is independent of the active checkpoint and four slots. */
 static JSValue native_read_previous(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
     (void)self; (void)argv;

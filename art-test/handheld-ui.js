@@ -2,6 +2,15 @@
 window.Handheld=(()=>{
  let open=false,view='home',slotMode='save',member=0,frozen=0,page=0,itemId=null,itemBusy=false,historyPage=0;
  let planNoteIndex=0;
+ const quickDiceKey='hells-bubbies-quick-dice-v1';
+ let quickDice=false,sessionOnly=false;
+ try{quickDice=localStorage.getItem(quickDiceKey)==='true';}catch{}
+ function quickDiceLabel(){return 'Quick dice · '+(quickDice?'On':'Off')+(sessionOnly?' (session)':'');}
+ function toggleQuickDice(){
+  quickDice=!quickDice;
+  try{localStorage.setItem(quickDiceKey,String(quickDice));sessionOnly=false;}
+  catch{sessionOnly=true;}
+ }
  let planId=null,planImage=null,planCast={},planPaths=false;
  const planningMaps={
   'barleybridge-approach-v1':'Barleybridge · Scout’s approach',
@@ -137,7 +146,7 @@ window.Handheld=(()=>{
   details(summary.split('\n\n'));
   return;
  }
- if(view==='home'){entries([['Resume',close],['Party & equipment',()=>{view='character';member=activeMember();paint();}],['Inventory',()=>{view='inventory';page=0;itemId=null;paint();}],[battle?'Combat help':'Current quest',()=>{view=battle?'combat-help':'quest';paint();}],['Progression',()=>{view='progression';historyPage=Infinity;paint();}],['Save game',()=>{slotMode='save';view='slots';paint();},!!battle],['Load game',()=>{slotMode='load';view='slots';paint();},!!battle],['Export save',()=>{SaveFiles.exportSave();message($('save-file-status').textContent);},!!battle],['Import save',()=>{close();$('save-import').click();},!!battle],['Audio',()=>{view='audio';paint();}],['Controls',()=>{view='controls';paint();}],['Title screen',()=>{save();close();reset();TitleScreen.show();},!!battle]]);}
+ if(view==='home'){entries([['Resume',close],['Party & equipment',()=>{view='character';member=activeMember();paint();}],['Inventory',()=>{view='inventory';page=0;itemId=null;paint();}],[battle?'Combat help':'Current quest',()=>{view=battle?'combat-help':'quest';paint();}],['Progression',()=>{view='progression';historyPage=Infinity;paint();}],['Save game',()=>{slotMode='save';view='slots';paint();},!!battle],['Load game',()=>{slotMode='load';view='slots';paint();},!!battle],['Export save',()=>{SaveFiles.exportSave();message($('save-file-status').textContent);},!!battle],['Import save',()=>{close();$('save-import').click();},!!battle],['Audio & dice',()=>{view='audio';paint();}],['Controls',()=>{view='controls';paint();}],['Title screen',()=>{save();close();reset();TitleScreen.show();},!!battle]]);}
  else if(view==='progression'){
  const rows=Progression.history(quest,progression),pages=Math.max(1,Math.ceil(rows.length/4));historyPage=Math.max(0,Math.min(historyPage,pages-1));
  $('pause-title').textContent='Campaign progression · '+(historyPage+1)+'/'+pages;
@@ -191,7 +200,18 @@ window.Handheld=(()=>{
  }
  message(GameInput.confirmLabel()+' / '+GameInput.backLabel()+' · Back   '+GameInput.hint('Start','P')+' · Resume');
  }
- else if(view==='audio'){const s=GameAudio.settings();$('pause-title').textContent='Audio';entries([['Music · '+s.music+'%',()=>{GameAudio.change('music');paint();$('pause-options').children[0].focus();}],['Effects · '+s.effects+'%',()=>{GameAudio.change('effects');paint();$('pause-options').children[1].focus();}],['Sound · '+(s.muted?'Muted':'On'),()=>{GameAudio.change('muted');paint();$('pause-options').children[2].focus();}],['Back',()=>{view='home';paint();}]]);details(['Select a volume to cycle 0 / 25 / 50 / 75 / 100%.','The opening has its own score through the Silver Star fight.']);}
+ else if(view==='audio'){
+  const s=GameAudio.settings();$('pause-title').textContent='Audio & dice';
+  function change(index,action){action();paint();$('pause-options').children[index].focus();}
+  entries([
+   ['Music · '+s.music+'%',()=>change(0,()=>GameAudio.change('music'))],
+   ['Effects · '+s.effects+'%',()=>change(1,()=>GameAudio.change('effects'))],
+   ['Sound · '+(s.muted?'Muted':'On'),()=>change(2,()=>GameAudio.change('muted'))],
+   [quickDiceLabel(),()=>change(3,toggleQuickDice)],
+   ['Back',()=>{view='home';paint();}]
+  ]);
+  details(['Select a volume to cycle 0 / 25 / 50 / 75 / 100%.','Quick dice speeds up combat rolls only.']);
+ }
  else{ $('pause-title').textContent='Controls';entries([['Back',()=>{view='home';paint();}]]);$('pause-details').hidden=false;$('pause-details').replaceChildren(...GameInput.controls().map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));}
  }
  async function commitSlot(slot){
@@ -290,5 +310,5 @@ window.Handheld=(()=>{
  function dialogKey(e){if(!dialogOpen)return false;const d=KEY[e.key],buttons=[...$('choices').querySelectorAll('button')];if(d){e.preventDefault();const columns=buttons.length<=2&&(d==='up'||d==='down')?1:2;navigate(buttons,d,columns);return true;}if(confirm(e.key)){e.preventDefault();if(!e.repeat){if(buttons.length){(buttons.includes(document.activeElement)?document.activeElement:buttons[0])?.click();}else $('close').click();}return true;}if(back(e.key)){e.preventDefault();if(!buttons.length)$('close').click();return true;}return false;}
  function importKey(e){if(!$('save-import-dialog').open)return false;const d=KEY[e.key];if(d){e.preventDefault();navigate([$ ('import-confirm'),$('import-cancel')],d);}else if(confirm(e.key)){e.preventDefault();if(!e.repeat)(['import-confirm','import-cancel'].includes(document.activeElement.id)?document.activeElement:$('import-confirm')).click();}else if(back(e.key)){e.preventDefault();$('import-cancel').click();}return true;}
  function install(){ $('pause-toggle').onclick=()=>show();}
- return {install,show,close,key,dialogKey,importKey,navigate,isOpen:()=>open,time:t=>open?frozen:t};
+ return {install,show,close,key,dialogKey,importKey,navigate,isOpen:()=>open,time:t=>open?frozen:t,quickDice:()=>quickDice,quickDiceLabel,toggleQuickDice};
 })();

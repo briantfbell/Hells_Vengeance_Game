@@ -40,6 +40,8 @@ def upgrade(candidate, previous=None):
             "App/Other/config.json": b"unrelated app",
             APP + "saves/preferences.json": b'{"version":1,"musicPercent":35}',
             APP + "saves/preferences.json.bak": b'{"version":1,"musicPercent":60}',
+            APP + "saves/quick-dice.json": b"true",
+            APP + "saves/quick-dice.json.bak": b"false",
             APP + "saves/previous-campaign.json": (FIXTURES / "checkpoint-v2.json").read_bytes(),
             APP + "saves/previous-campaign.json.bak": b"earlier campaign",
         }

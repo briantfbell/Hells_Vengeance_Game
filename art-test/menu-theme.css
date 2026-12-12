@@ -14,12 +14,14 @@
 #title-options button:focus-visible:before{content:'◆';position:absolute;left:.7cqw;color:#ffb660;font-size:1.4cqw;top:50%;transform:translateY(-50%)}
 #title-options button:disabled{opacity:.4}
 #title-menu:has(#title-detail:not([hidden])){left:20%;right:20%}
+#title-screen[data-view="settings"] #title-menu{left:21%;right:21%}
 #title-detail{white-space:pre-line;font:1.95cqw/1.5 Consolas,monospace;margin:0 0 1cqw;color:#e6d5b9}
 #title-screen.menu-open{background:#09060a35}
 #pause-panel,#intro,#level-up{background:linear-gradient(135deg,#231b22fa,#100d13fa);color:#f0dab0}
 #pause-title,.intro-heading h2,#level-title{color:#f2cf89;text-shadow:2px 2px #080509;border-color:#975a3e}
 #pause-options button,#intro-start,#intro-resume,#intro-import,#level-continue,.journey-card button{background:linear-gradient(#622029,#35121d);border-color:#aa8050;color:#f7deaa;box-shadow:inset 0 1px #c27b4933}
 #pause-options button:focus-visible,#intro button:focus-visible{background:#782b2f;outline-color:#ffd28a}
+#pause-panel[data-view="audio"] #pause-body #pause-options{width:100%}
 .journey-card{background:linear-gradient(#261b23,#140f18);border-color:#aa8050;color:#eddbb8;box-shadow:inset 0 0 0 2px #100d12,0 6px 24px #0008}
 #dialog{background:linear-gradient(120deg,#261c24f7,#150f17f7);border-color:#635859;color:#f0dfc1;box-shadow:inset 0 0 0 1px #b18a53,inset 0 0 0 3px #110d13,0 6px 24px #0008}
 #speaker{color:#f4ce85;text-shadow:1px 1px #000}

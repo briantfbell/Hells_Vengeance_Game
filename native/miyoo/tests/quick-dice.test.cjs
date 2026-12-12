@@ -1,0 +1,133 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createSession } = require('../test-node.cjs');
+const primary = JSON.stringify(require('./fixtures/checkpoint-chapter13-v15.json'));
+function start(initial={}) {
+  const app = createSession({primary,...initial});
+  app.evaluate('let seedForRolls=48285; Math.random=()=>{seedForRolls=seedForRolls*16807%2147483647;return (seedForRolls-1)/2147483646;};resume()');
+  return app;
+}
+function key(app,b) { app.evaluate('Port.press('+b+');Port.release('+b+')'); }
+function selectQuickDice(app) {
+  for (const b of [8,7,0,0]) key(app,b);
+  assert.equal(app.evaluate('overlay.kind'),'storage-home');
+  app.evaluate('Native.scope();NativeStorageMenu.draw()');
+  const labels = app.drawing().filter(call=>call.op==='text').map(call=>call.args);
+  assert.ok(labels.some(row=>row[2]==='Quick dice'));
+  assert.ok(labels.some(row=>row[2].includes('Reduced motion takes priority')));
+  for (const [x,y,label] of labels) assert.ok(x+label.length*11<=630 && y+20<=468,label);
+}
+
+test('Quick dice is opt-in and persists through Settings & Saves without rewriting saves or v1 preferences', () => {
+  for (const music of [0,25,50,75,100]) {
+    const preferences=JSON.stringify({version:1,music,effects:100-music,reduced:music===25});
+    const app=start({preferences,preferencesBackup:'old',slots:{1:primary},previous:primary});
+    const before=app.files();
+    assert.equal(app.evaluate('NativeStorageMenu.quickDice()'),false);
+    selectQuickDice(app);
+    key(app,4);
+    assert.deepEqual(app.files(),{...before,quickDice:'true'});
+    const restored=start(app.files());
+    assert.equal(restored.evaluate('NativeStorageMenu.quickDice()'),true);
+    assert.equal(restored.evaluate('muted'),music===0);
+    assert.equal(restored.evaluate('reduce.matches'),music===25);
+    assert.equal(restored.audioState.musicPercent,music);
+    assert.equal(restored.audioState.effectsPercent,100-music);
+    selectQuickDice(restored);
+    key(restored,2);
+    assert.deepEqual(restored.files(),{...before,quickDice:'false',quickDiceBackup:'true'});
+    key(restored,3);
+    assert.equal(restored.evaluate('NativeStorageMenu.quickDice()'),true);
+    key(restored,1); key(restored,4);
+    assert.equal(restored.evaluate('overlay.kind'),'pause');
+  }
+});
+
+test('Quick dice rejects malformed inputs, recovers its last valid value and reports a failed write', () => {
+  for (const invalid of ['','true\0','true\n','"true"','1','TRUE','null','true'+' '.repeat(4096)]) {
+    const app=start({quickDice:invalid});
+    assert.equal(app.evaluate('NativeStorageMenu.quickDice()'),false);
+  }
+  const app=start({quickDice:'bad',quickDiceBackup:'true'}), host=app.context.Native;
+  assert.equal(app.evaluate('NativeStorageMenu.quickDice()'),true);
+  for (const bad of ['true',1,null,undefined,{}]) assert.equal(host.writeQuickDice(bad),false);
+  assert.equal(host.writeQuickDice(false,true),false);
+  assert.throws(()=>host.readQuickDice(false));
+  assert.equal(host.writeQuickDice(false),true);
+  assert.equal(app.files().quickDiceBackup,'true');
+  app.evaluate('NativeStorageMenu.init()');
+  selectQuickDice(app);
+  host.writeQuickDice=()=>{throw Error('storage unavailable');};
+  key(app,4);
+  assert.equal(app.evaluate('NativeStorageMenu.quickDice()'),true);
+  assert.match(app.evaluate('notice'),/session only/);
+  assert.equal(app.files().quickDice,'false');
+});
+
+test('ordinary combat only, with story, scripted, initiative and reduced-motion timings intact', async () => {
+  const app=start({quickDice:'true'});
+  const timing=()=>[app.evaluate('rollFx.rollingFor'),app.evaluate('rollFx.duration')];
+  await app.run("rollDice('Outside combat',20)");
+  assert.deepEqual(timing(),[.52,1.05]);
+  await enterMine(app);
+  await app.run("rollDice('Attack',20)");
+  assert.deepEqual(timing(),[.3,.63]);
+  assert.equal(await app.run("storyRoll('Story',17,5,'Fixed')"),22);
+  assert.deepEqual(timing(),[.52,1.05]);
+  for (const flag of ['scripted','reveal']) {
+    app.evaluate('battle.'+flag+'=true');
+    await app.run("rollDice('Guarded',20)");
+    assert.deepEqual(timing(),[.52,1.05]);
+    app.evaluate('battle.'+flag+'=false');
+  }
+  app.evaluate('reduce.matches=true');
+  await app.run("rollDice('Reduced',20)");
+  assert.deepEqual(timing(),[.08,.20]);
+});
+
+async function enterMine(app) {
+  await app.run("(async()=>{for(const id of ['supplyRoad','supplyBrief','mineRoad','mineSurvey','mineFight']) await chapterInteract(id);await key(4);await until(()=>!battle.busy,'first turn');})()");
+}
+
+test('pause freezes an active roll, changing the option applies next roll, busy presses do not queue', async () => {
+  const app=start();
+  await enterMine(app);
+  await app.run(`(async()=>{
+    const act=performActionImpl;
+    let commands=0;
+    performActionImpl=async action=>{commands++;return act(action);};
+    await key(4);await key(4);await until(()=>!!currentRoll(),'rolling');
+    const first=rollFx;
+    await key(8);
+    const frozen=clock;
+    for(const b of [7,0,0,4])await key(b);
+    for(let n=0;n<45;n++)await pause();
+    check(clock===frozen&&rollFx===first&&first.duration===1.05,'active roll stayed frozen');
+    check(NativeStorageMenu.quickDice(),'quick selected');
+    await key(8);
+    for(let n=0;n<7;n++)await key(4);
+    await until(()=>!battle.busy,'one action complete');
+    check(commands===1,'no second command');
+    await rollDice('Next',20);
+    check(rollFx.duration===.63,'next roll uses the new option');
+  })()`);
+});
+
+test('the seeded two-chapter button replay keeps rolls, audio, HP and both saves identical', async () => {
+  async function replay(quickDice) {
+    const app=start({quickDice});
+    app.evaluate(`const rolls=[], actualRoll=rollDice;
+      rollDice=async (...args)=>{
+        const total=await actualRoll(...args);
+        rolls.push([rollFx.label,rollFx.values,total]);
+        return total;
+      };`);
+    await app.run('(async()=>{await runChapterFourteenChecks();await runChapterFifteenChecks();})()');
+    const {primary,backup}=app.files();
+    return {clock:app.evaluate('clock'), state:{primary,backup,sounds:app.soundEffects,rolls:app.evaluate('JSON.stringify({rolls,hp})')}};
+  }
+  const normal=await replay('false'),quick=await replay('true');
+  assert.ok(quick.clock<normal.clock);
+  assert.deepEqual(quick.state,normal.state);
+});

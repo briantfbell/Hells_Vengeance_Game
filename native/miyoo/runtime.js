@@ -207,6 +207,7 @@ async function rollDice(
   context = "",
   fixed = null,
 ) {
+  const quick = !fixed && battle?.order?.length && !battle.scripted && !battle.reveal && window.NativeStorageMenu?.quickDice?.();
   const values = fixed || Array.from({ length: count }, () => dice(sides)),
     total = values.reduce((a, b) => a + b, modifier);
   diceLine =
@@ -226,8 +227,8 @@ async function rollDice(
     modifier,
     context,
     start: clock,
-    rollingFor: reduce.matches ? 0.08 : 0.52,
-    duration: reduce.matches ? 0.20 : 1.05,
+    rollingFor: reduce.matches ? 0.08 : quick ? 0.30 : 0.52,
+    duration: reduce.matches ? 0.20 : quick ? 0.63 : 1.05,
   };
   rollFx = effect;
   GameAudio.effect("dice");

@@ -8,6 +8,8 @@ function createSession(initial = {}) {
     quitRequests = 0,
     preferences = initial.preferences || "",
     preferencesBackup = initial.preferencesBackup || "",
+    quickDice = initial.quickDice || "",
+    quickDiceBackup = initial.quickDiceBackup || "",
     previous = initial.previous || "",
     previousBackup = initial.previousBackup || "",
     logs = [],
@@ -98,6 +100,16 @@ function createSession(initial = {}) {
     writeSlot(n,raw){ordinal(n);if(!validProfile(raw))return false;if(validProfile(slots[n]))slotBackups[n]=slots[n];slots[n]=raw;return true;},
     readPrevious(...args){if(args.length)throw TypeError('Previous campaign read takes no arguments');return validProfile(previous)?previous:validProfile(previousBackup)?previousBackup:'';},
     writePrevious(raw,...args){if(args.length||!validProfile(raw))return false;if(validProfile(previous))previousBackup=previous;previous=raw;return true;},
+    readQuickDice(){
+      if(arguments.length)throw TypeError('Quick dice read takes no arguments');
+      return (quickDice==='true'||quickDice==='false'?quickDice:quickDiceBackup)==='true';
+    },
+    writeQuickDice(value){
+      if(arguments.length!==1||typeof value!=='boolean')return false;
+      if(quickDice==='true'||quickDice==='false')quickDiceBackup=quickDice;
+      quickDice=String(value);
+      return true;
+    },
     readPreferences(){return validProfile(preferences,true)?preferences:validProfile(preferencesBackup,true)?preferencesBackup:'';},
     writePreferences(raw){if(!validProfile(raw,true))return false;if(validProfile(preferences,true))preferencesBackup=preferences;preferences=raw;return true;},
     effectsVolume(value){if(![0,25,50,75,100].includes(value))throw RangeError('Effects level');audioState.effectsPercent=value;},
@@ -135,7 +147,7 @@ function createSession(initial = {}) {
     batteryState,
     drawing: () => drawing,
     evaluate: (code) => vm.runInContext(code, context),
-    files: () => ({ primary, backup,slots:{...slots},slotBackups:{...slotBackups},preferences,preferencesBackup,previous,previousBackup }),
+    files: () => ({ primary, backup,slots:{...slots},slotBackups:{...slotBackups},preferences,preferencesBackup,quickDice,quickDiceBackup,previous,previousBackup }),
     quitRequests: () => quitRequests,
     setFiles: (a, b) => {
       primary = a;
