@@ -493,8 +493,9 @@ function reset(resume=false,selected=null){
   return;
  }
  const stage=artStage(saved);
- if(!loadedArtStages.has(stage)){
-  void prepareCampaign(stage).then(loaded=>{if(loaded)reset(resume,selected);});
+ const selecting=!resume&&!selected;
+ if(!loadedArtStages.has(stage)&&!(selecting&&selectionReady)){
+  void prepareCampaign(stage,selecting).then(loaded=>{if(loaded)reset(resume,selected);});
   return;
  }
  if(!resume&&selected&&readSave()){
@@ -1726,7 +1727,7 @@ function imageLoad(src){
  }));
  return imageRequests.get(src);
 }
-const loadedArtStages=new Set([0]);
+const loadedArtStages=new Set();
 let campaignLoading=false;
 const ART_ENTRY_STAGES={
  nextChapter:1,chapterThree:2,fortArcRoad:3,egorianApproach:4,aregoEscape:5,barrowDepart:6,
@@ -1752,6 +1753,20 @@ async function loadCastArt(cast){
  await Promise.all([...sources].map(async src=>{art[src]=await imageLoad(src);}));
 }
 
+let selectionReady=false,prologueRequest=null;
+async function loadSelectionArt(){
+ await Promise.all(ROSTER.map(async id=>{
+  sheets[id]=await imageLoad(PARTY_FRAMES[id].src||id+'-sheet.png');
+ }));
+ selectionReady=true;
+}
+function ensurePrologue(){
+ if(!prologueRequest)prologueRequest=loadPrologueArt().then(()=>loadedArtStages.add(0),error=>{
+  prologueRequest=null;
+  throw error;
+ });
+ return prologueRequest;
+}
 async function loadPrologueArt(){
  const maps={briefingRoom:'kintargo-briefing-v1.png',citizens:'townsfolk-sheet-v1.png',
   street:'kintargo-map.png',tavern:'silver-star-music-shop-v2.png',temple:'chapter-temple.png',
@@ -1759,11 +1774,11 @@ async function loadPrologueArt(){
  const openingCast=[...OPENING_ROSTER,'viggo','cultist','nox','corrine','barzillai'];
 
  await Promise.all([
+  loadSelectionArt(),
   ...Object.entries(maps).map(async ([id,src])=>{art[id]=await imageLoad(src);}),
   loadCastArt(openingCast),
   ...ROSTER.map(async id=>{
-   const model=PARTY_FRAMES[id];
-   [sheets[id],sheets[id+'-opposite']]=await Promise.all([model.src||id+'-sheet.png',model.oppositeStep.src].map(imageLoad));
+   sheets[id+'-opposite']=await imageLoad(PARTY_FRAMES[id].oppositeStep.src);
   }),
   ...Object.entries(QUESTGIVER_MODELS).map(async ([id,model])=>{art[id]=await imageLoad(model.src);}),
   CombatArt.load(imageLoad),PresentationPolish.load(imageLoad)
@@ -1906,15 +1921,17 @@ const ART_STAGES=[
 function requiredArtStages(stage){
  return stage>=6?[stage]:Array.from({length:stage},(_,index)=>index+1);
 }
-async function prepareCampaign(stage){
+async function prepareCampaign(stage,selectOnly=false){
  if(loadedArtStages.has(stage))return true;
  if(campaignLoading)return false;
  campaignLoading=true;
  keys.clear();
- $('loadingText').textContent=ART_STAGES[stage][1];
+ $('loadingText').textContent=ART_STAGES[stage]?.[1]||'Gathering the party…';
  $('loading').hidden=false;
  $('load-retry').hidden=true;
  try{
+  if(selectOnly){await loadSelectionArt();return true;}
+  await ensurePrologue();
   for(const required of requiredArtStages(stage)){
    if(loadedArtStages.has(required))continue;
    await ART_STAGES[required][0]();
@@ -1926,7 +1943,11 @@ async function prepareCampaign(stage){
   $('loading').hidden=true;
   campaignLoading=false;
   $('save-file-status').textContent='Campaign artwork could not load. Try opening the chapter or checkpoint again.';
-  if(introOpen)TitleScreen.show(true);
+  if(introOpen){
+   TitleScreen.show(true);
+   $('title-detail').hidden=false;
+   $('title-detail').textContent='Artwork could not load. Please try again.';
+  }
   else if(!Handheld.isOpen())await say('Artwork unavailable','Campaign artwork could not load. Try opening the chapter again.');
   return false;
  }finally{
@@ -1938,12 +1959,15 @@ async function load(){
  $('loading').hidden=false;
  $('load-retry').hidden=true;
  try{
-  await Promise.all([loadPrologueArt(),TitleScreen.load(imageLoad)]);
+  await TitleScreen.load(imageLoad);
   ready=true;
   $('loading').hidden=true;
   TitleScreen.show();
  }
- catch(e){console.error(e);$('loadingText').textContent='The chapter art could not load. Keep this HTML beside its art-test folder.';$('load-retry').hidden=false;}
+ catch(e){console.error(e);$('loadingText').textContent='The chapter art could not load. Keep this HTML beside its art-test folder.';$('load-retry').hidden=false;return;}
+ // Start warming the opening in the background. Every game entry still waits
+ // for all its art, and failed requests can be retried from the title.
+ try{await ensurePrologue();}catch(error){console.warn(error);}
 }
 $('load-retry').onclick=load;
 function loop(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;update(dt);render(now/1000);requestAnimationFrame(loop);}
