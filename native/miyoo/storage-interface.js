@@ -13,7 +13,7 @@ window.validatePreferences = function validatePreferences(raw) {
 window.NativeStorageMenu = (() => {
   const levels = [0, 25, 50, 75, 100];
   const defaults = () => ({version: 1, music: 50, effects: 100, reduced: false});
-  const kinds = new Set(['storage-home', 'save-slots', 'slot-confirm', 'slot-load-confirm', 'previous-confirm', 'new-game-confirm']);
+  const kinds = new Set(['storage-home', 'save-slots', 'slot-confirm', 'slot-load-confirm', 'previous-confirm', 'new-game-confirm', 'unsaved-confirm']);
   let preferences = defaults();
   let quickDice = false;
   const percent = n => n === 0 ? 'Off' : n + '%';
@@ -196,6 +196,10 @@ window.NativeStorageMenu = (() => {
       if (b === 5 || b === 7 || (b === 4 && o.index === 0)) {
         overlay = o.kind === 'new-game-confirm' ? null : o.from;
       } else if (b < 4) o.index = 1 - o.index;
+      else if (b === 4 && o.kind === 'unsaved-confirm') {
+        if (o.epoch !== epoch || mode !== 'game') { overlay = null; return true; }
+        leavePause(o.exit);
+      }
       else if (b === 4 && o.kind === 'new-game-confirm') commitNewGame(o);
       else if (b === 4 && o.kind === 'slot-confirm') {
         if (!free() || o.epoch !== epoch) { overlay = o.from; tell('The scene changed; save again when ready.'); }
@@ -220,6 +224,14 @@ window.NativeStorageMenu = (() => {
     return rows.slice(0, limit - 1).concat(rows[limit - 1].slice(0, columns - 3) + '...');
   }
   function drawConfirmation(o, top) {
+    if (o.kind === 'unsaved-confirm') {
+      frame(o.exit ? 'EXIT TO ROOT MENU?' : 'RETURN TO MAIN MENU?', top);
+      text(24, top + 68, 'The game could not save this checkpoint.', UI.label);
+      text(24, top + 96, 'If you leave now, recent progress may be lost.', UI.text);
+      text(24, top + 150, 'Cancel to keep playing and try saving again.', UI.text);
+      drawConfirmationChoices(o, top, o.exit ? 'Exit without saving' : 'Main menu without saving');
+      return;
+    }
     const saved = o.existing;
     const replacing = o.kind === 'slot-confirm', starting = o.kind === 'new-game-confirm', previous = o.kind === 'previous-confirm';
     const title = replacing ? 'REPLACE SLOT ' + o.ordinal + '?' : starting ? 'START NEW GAME?' : previous ? 'RESTORE PREVIOUS CAMPAIGN?' : 'LOAD SLOT ' + saved.ordinal + '?';
@@ -238,6 +250,9 @@ window.NativeStorageMenu = (() => {
       : 'Loaded campaign becomes the active checkpoint. Other saved campaigns are kept.');
     linesAt(24, top + 218, wrap(message, 53).slice(0, 2), 20, UI.text);
     const confirm = replacing ? 'Replace Slot ' + o.ordinal : starting ? 'Start New Game' : previous ? 'Restore previous' : 'Load Slot ' + saved.ordinal;
+    drawConfirmationChoices(o, top, confirm);
+  }
+  function drawConfirmationChoices(o, top, confirm) {
     ['Cancel', confirm].forEach((label, i) => {
       const y = top + 274 + i * 40;
       if (i === o.index) { box(24, y - 3, 592, 32, UI.selected); box(24, y - 3, 3, 32, UI.border); }

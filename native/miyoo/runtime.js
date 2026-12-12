@@ -944,18 +944,42 @@ function readSave() {
   }
   return null;
 }
-function save(force = false) {
+// Only a failed write needs an unsaved-exit confirmation. A non-saveable
+// scene or an invalid capture does not attempt a write.
+function tryCheckpoint(force = false) {
   restoreNativeBattleFormation();
   if (mode !== "game" || !units.length || battle || dialog || journey || (!force && taskBusy))
-    return false;
+    return null;
   const raw = JSON.stringify(capture());
-  if (!validateSave(raw)) return false;
+  if (!validateSave(raw)) return null;
   if (raw === lastSave && !force && !checkpointError) return true;
   let ok = false;
   try { ok = Native.writeSave(raw); } catch {}
   if (ok) { lastSave = raw; clearCheckpointError(); }
   else setCheckpointError();
-  return ok;
+  return !!ok;
+}
+function save(force = false) { return tryCheckpoint(force) === true; }
+function leavePause(exit) {
+  if (exit) Native.quit();
+  else { mode = "menu"; overlay = null; selection = 0; }
+}
+function requestLeavePause(exit) {
+  if (tryCheckpoint() === false) {
+    overlay = {kind: "unsaved-confirm", exit, from: overlay, index: 0, epoch};
+    return;
+  }
+  leavePause(exit);
+}
+function focusLost() {
+  held = 0;
+  if (mode !== "game" || overlay) return;
+  openOverlay("pause");
+  save();
+}
+function platformQuit() {
+  held = 0;
+  if (mode === "game") save();
 }
 function resume() {
   const s = readSave();
@@ -1194,16 +1218,7 @@ function press(b) {
       if (index === 3) {
         cycleMusic();
       }
-      if (index === 4) {
-        if (!taskBusy && !battle && !dialog && !journey) save();
-        mode = "menu";
-        overlay = null;
-        selection = 0;
-      }
-      if (index === 5) {
-        if (!taskBusy && !battle && !dialog && !journey) save();
-        Native.quit();
-      }
+      if (index === 4 || index === 5) requestLeavePause(index === 5);
     } else if (b === 4 && o.kind === "inventory" && quest.scimitar && !quest.scimitarDisposed) {
       inventory = Inventory.equip(
         inventory,
@@ -1460,6 +1475,8 @@ function tick(dt) {
 }
 const Port = {
   startBoot,
+  focusLost,
+  platformQuit,
   press,
   release,
   tick,
