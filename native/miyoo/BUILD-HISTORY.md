@@ -1,6 +1,18 @@
 # Hell's Vengeance - native Miyoo campaign
 
-## Build 78 • Party and encounter detail
+## Build 79 • The company on the road
+
+* Reloading during a victory or defeat dialogue clears the old input locks. Guard and other commands work on retry.
+* If a checkpoint fails when leaving Pause, confirm before discarding progress. Losing input focus pauses the game. Platform exit attempts a checkpoint during safe exploration.
+* Choose a lead from five portraits in a new pixel-art hall. Follow the current speaker during the Kintargo briefing.
+* Companions spread into open spaces and gather behind the leader through narrow passages. Viggo stays visible at the altar. Existing checkpoints on the old approach tile remain playable.
+* Review armor class, health and healing restrictions before confirming. Quick dice shortens ordinary combat rolls when enabled in Settings & Saves.
+* Keep Jason's disguise and Freya's plate consistent after loading. Point Reese’s bow toward the target. Correct stray pixels, clipped battle animations and defeat opacity.
+* Give the capital and the covenant separate themes. Extend exploration music and El Guapo's final waltz. A missing score file no longer triggers an SD read on every frame.
+
+## Build 78 • Party and encounter detail (unreleased)
+
+The candidate failed a new reload test in the Kantaria mines. Its changes are included with the correction in build 79.
 
 * Gave the Whisperwood unicorns, Rachikan pirates, cave giants, bear, Sylvestra and the stone archons distinct fallen poses. The glade reflects horn collection.
 * Show weapon accuracy and damage side by side. Keep the selected item in focus. Open campaign history at the latest page and preserve the order of individual events.

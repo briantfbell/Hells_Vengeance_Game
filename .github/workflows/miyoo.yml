@@ -1,7 +1,7 @@
 name: Miyoo campaign
 on:
   push:
-    branches: [campaign-polish-v78]
+    branches: [campaign-polish-v79]
     paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
@@ -37,6 +37,7 @@ jobs:
           node generate.cjs
           ./prepare-assets.ps1 -Ffmpeg $ffmpeg
           ./tests/asset-cache.ps1
+          python tests/package-assets.py
           npm test
           node test-node.cjs
           node tests/campaign-ranges.cjs
@@ -80,6 +81,12 @@ jobs:
         run: |
           set -o pipefail
           sh check.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 66 2>&1 | tee -a build/arm.log
+      - name: Reload an open victory dialogue and recover missing music on ARM
+        run: |
+          set -o pipefail
+          sh check-recovery.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
+          grep -F 'PASS SDL cue recovery, retry suppression and restart' build/arm.log
+          grep -F 'PASS dialogue reload restores combat and advances initiative' build/arm.log
       - name: Exercise torn saves and the exact 64 KiB boundary
         run: |
           set -o pipefail
@@ -121,8 +128,9 @@ jobs:
           test "$(grep -c '^PASS ROUTE ' build/arm.log)" -eq 10
       - name: Stage tested runtime and check ZIP
         run: |
+          python3 tests/package-assets.py
           python3 package-onion.py
-          python3 tests/upgrade.py dist/Hells-Vengeance-Miyoo-UI-v78.zip
+          python3 tests/upgrade.py dist/Hells-Vengeance-Miyoo-UI-v79.zip
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: onion
@@ -138,8 +146,8 @@ jobs:
             native/miyoo/build/arm.log
             native/miyoo/build/route-checks/*/arm.log
             native/miyoo/build/route-checks/*/audit-*/saves/*.bmp
-            native/miyoo/build/enemy-label-ui-checks-v78/*.txt
-            native/miyoo/build/enemy-label-ui-checks-v78/run.log
+            native/miyoo/build/enemy-label-ui-checks-v79/*.txt
+            native/miyoo/build/enemy-label-ui-checks-v79/run.log
             native/miyoo/build/**/*checks*/*.bmp
             native/miyoo/build/**/*checks*/*/*.bmp
           retention-days: 7

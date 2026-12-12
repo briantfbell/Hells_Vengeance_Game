@@ -7,7 +7,7 @@ param(
  [switch]$IncludeStartup
 )
 $ErrorActionPreference='Stop'
-foreach($name in @('build.sh','check.sh','check-enemy-labels.sh','check-ui.sh','check-story-ui.sh','check-effects-ui.sh','check-parity-ui.sh','check-profile.sh','bootstrap.sh','launch.sh','audio-env.sh','tests/audio-env.sh','boot/hells-vengeance.sh','tests/boot-hook.sh')) {
+foreach($name in @('build.sh','check.sh','check-enemy-labels.sh','check-recovery.sh','check-ui.sh','check-story-ui.sh','check-effects-ui.sh','check-parity-ui.sh','check-profile.sh','bootstrap.sh','launch.sh','audio-env.sh','tests/audio-env.sh','boot/hells-vengeance.sh','tests/boot-hook.sh')) {
  $scriptPath=Join-Path $PSScriptRoot $name
  [IO.File]::WriteAllText($scriptPath,([IO.File]::ReadAllText($scriptPath).Replace("`r`n","`n")),[Text.UTF8Encoding]::new($false))
 }
@@ -17,6 +17,8 @@ try {
  if($LASTEXITCODE -ne 0){throw 'Source extraction failed; run npm ci first.'}
  & ./prepare-assets.ps1 -Ffmpeg $Ffmpeg
  & ./tests/asset-cache.ps1
+ & python tests/package-assets.py
+ if($LASTEXITCODE -ne 0){throw 'Game asset validation failed.'}
  & npm test
  if($LASTEXITCODE -ne 0){throw 'Native regression checks failed.'}
  $linuxPath=(& wsl -d $Distribution -- wslpath -a $PSScriptRoot.Replace('\','/')).Trim()
@@ -25,6 +27,8 @@ try {
  if($LASTEXITCODE -ne 0){throw 'QuickJS source verification failed.'}
  & wsl -d $Distribution -u brian -- sh "$linuxPath/check.sh" $Toolchain $Emulator $AuditFrom
  if($LASTEXITCODE -ne 0){throw 'ARM checks failed.'}
+ & wsl -d $Distribution -u brian -- sh "$linuxPath/check-recovery.sh" $Toolchain $Emulator
+ if($LASTEXITCODE -ne 0){throw 'ARM dialogue reload or score recovery failed.'}
  & wsl -d $Distribution -u brian -- sh "$linuxPath/check-ui.sh" $Toolchain $Emulator
  if($LASTEXITCODE -ne 0){throw 'ARM presentation checks failed.'}
  & wsl -d $Distribution -u brian -- sh "$linuxPath/check-story-ui.sh" $Toolchain $Emulator
@@ -37,7 +41,7 @@ try {
  if($LASTEXITCODE -ne 0){throw 'ARM desktop-parity presentation checks failed.'}
  & wsl -d $Distribution -u brian -- sh "$linuxPath/check-enemy-labels.sh" $Toolchain $Emulator
  if($LASTEXITCODE -ne 0){throw 'ARM enemy label audit failed.'}
- $zip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-UI-v78.zip'
+ $zip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-UI-v79.zip'
  & python package-onion.py
  if($LASTEXITCODE -ne 0){throw 'Package integrity checks failed.'}
  & python tests/upgrade.py $zip
@@ -52,7 +56,7 @@ try {
  Copy-Item 'boot/hells-vengeance.sh' (Join-Path $optional 'startup/hells-vengeance.sh') -Force
  Copy-Item 'build/bootScreen.png' (Join-Path $optional 'branding/bootScreen.png') -Force
  Copy-Item 'boot/README.md' (Join-Path $packageRoot 'BOOT-INSTALL.txt') -Force
- $bootZip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-Boot-v78.zip'
+ $bootZip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-Boot-v79.zip'
  Compress-Archive -Path (Join-Path $packageRoot 'App'),$optional,(Join-Path $packageRoot 'BOOT-INSTALL.txt'),(Join-Path $packageRoot 'BUILD-HISTORY.md') -DestinationPath $bootZip -Force
  Get-FileHash -LiteralPath $bootZip
  Get-Item -LiteralPath $bootZip | Select-Object FullName,Length

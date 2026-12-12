@@ -1,15 +1,17 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 78 improves the inventory and journal, protects backups when a checkpoint is damaged and reduces frame work during exploration and combat. Fallen characters and creatures in six more encounters now have individual poses. The story still ends on El Guapo’s party boat.
+Build 79 includes the inventory, performance and recovery work from the unpublished build 78. The new roster, party movement, battle previews, costumes and score use the same campaign events. The story still ends on El Guapo’s party boat.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v78.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v79.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 
 The archive contains no saves folder. Existing native checkpoints migrate automatically. Existing Onion startup and theme setup remain valid; no Onion settings change is needed for this update. This update includes only the game. Leave startup and theme files alone. Nothing in the build scripts modifies or formats an SD card.
+
+If saving fails as you leave through Pause, **Cancel** keeps you in the game. Free up space and try again. Exiting during a fight, conversation or unfinished scene keeps the previous checkpoint. Wait for a successful save before switching off.
 
 ## Controls
 
@@ -43,6 +45,12 @@ The original optional citizen conversations and captive Riley banter are availab
 Combat navigation follows the displayed two-column grid and skips unavailable actions without stranding charged abilities. SELECT begins with the selected command's source damage/cost/rules, followed by recent action history, enemy intentions and initiative. The command preview shows the active move and dice. Targeting previews the enemy’s plan, missing health or healing restrictions where available. Cyan corners mark the foe and mint corners mark the healing recipient. The active companion has a gold footlight. A downed companion is marked DOWN. Spent actions have muted labels and remaining counts. SELECT places the selected command, current enemy plans and initiative ahead of recent actions, with gold section labels and cyan changing values. Long initiative names use a fitting source short name while details retain the full name. Modal views suppress underlying control/header fragments. Source weapon banks, unarmed Guapo, all three enlarged Freya fights, Reese/Kuribu arrows, faded defeated enemies and the post-victory Viggo body are restored. The Longacre open-gate scenes use the original polygon composite; source sprite-clean masks, bell details and night shading are preserved. Illustrated journeys gain their authored light/water overlays while retaining the existing image/text layout.
 
 Reduced Motion holds dice, initiative and healing/armored attack poses steady and uses the source short dice waits. Normal motion keeps the established animation pacing.
+
+## Choosing an action
+
+The target panel shows armor class and current health or resolve. Cover and bonuses update as the encounter changes. A potion warning appears before a forbidden use. Press B to return to the highlighted action without spending a turn.
+
+Quick dice is optional and starts off. Press Start, then Y for Settings & Saves. Choose Quick dice and press A to toggle it. Only ordinary combat rolls speed up. Story outcomes and initiative keep their normal timing. Reduced motion takes priority. Keep the whole saves folder when switching versions, including quick-dice.json and its backup.
 
 ## Checkpoints and audio
 

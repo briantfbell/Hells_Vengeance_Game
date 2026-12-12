@@ -1,0 +1,34 @@
+#!/bin/sh
+# Use independent saves and audio files. Never touch the installed application.
+set -eu
+base=$(cd "$(dirname "$0")" && pwd)
+toolchain=${1:?Expected Miyoo toolchain}
+emulator=${2:?Expected qemu-arm}
+sysroot="$toolchain/arm-linux-gnueabihf/libc"
+compiler="$toolchain/bin/arm-linux-gnueabihf-gcc"
+stage="$base/dist/App/HellsVengeance"
+scratch=$(mktemp -d)
+mkdir "$scratch/audio" "$scratch/app" "$scratch/saves"
+export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
+run_arm() {
+ "$emulator" -L "$sysroot" -E LD_LIBRARY_PATH=/usr/lib "$@"
+}
+# Link the same audio object used in the staged executable.
+"$compiler" --sysroot="$sysroot" -O2 -mcpu=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard \
+ -D_GNU_SOURCE -std=c99 -Wall -Wextra -Werror -I"$sysroot/usr/include" \
+ "$base/tests/audio-recovery.c" "$base/build/obj/audio.o" -L"$sysroot/usr/lib" -lSDL -lm \
+ -o "$scratch/audio/probe"
+(cd "$scratch/audio" && run_arm ./probe)
+
+# The test driver changes, the playable binary and all shipped data stay identical.
+for file in "$stage"/*; do
+ case "${file##*/}" in saves|checks.js) continue;; esac
+ ln -s "$file" "$scratch/app/"
+done
+cp "$base/tests/fixtures/checkpoint-chapter13-v15.json" "$scratch/saves/checkpoint.json"
+driver="$scratch/app/checks.js"
+cat "$base/tests/dialogue-reload.js" > "$driver"
+printf '\n' >> "$driver"
+sed 's/^runChecks()\.catch(/runDialogueReloadChecks().then(()=>{globalThis.TestDone=true;}).catch(/' "$base/checks.js" >> "$driver"
+grep -q '^runDialogueReloadChecks().then' "$driver"
+(cd "$scratch/app" && run_arm ./hv-campaign --self-test "$scratch/saves")
