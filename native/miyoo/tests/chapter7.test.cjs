@@ -9,11 +9,11 @@ test('real church support cannot kill, Allamar channels, and her wolf vanishes o
  const a=start();a.evaluate(`battle={kind:'church_entry',round:1,enemies:[{id:'church_acolyte',name:'Acolyte',hp:3,max:18}],busy:false};`);await a.run('ChurchArc.support()');assert.equal(a.evaluate('battle.enemies[0].hp'),1);
  a.evaluate(`battle={kind:'church_allamar',round:2,enemies:[{id:'allamar',name:'Allamar',hp:20,max:65},{id:'celestial_wolf',name:'Wolf',hp:24,max:24}],busy:false};`);await a.run('ChurchArc.enemyPreparation(battle.enemies[0])');assert.equal(a.evaluate('battle.enemies[0].hp'),25);a.evaluate('battle.enemies[0].hp=0;ChurchArc.dismissSummons(battle)');assert.equal(a.evaluate('battle.enemies[1].hp'),0);
 });
-test('ruined sanctuary precedes conversion, and all original synthesized scene cues remain selectable',()=>{
+test('ruined sanctuary precedes conversion and the hospice shares the Longacre theme',()=>{
  const a=start();a.evaluate(`quest.chapter7=true;quest.mantisTraining=true;scene='church_asmodeus';Port.render()`);assert.ok(a.drawing().some(d=>d.op==='background'&&d.args[0]==='church-broken'));a.evaluate('quest.churchConverted=true;Port.render()');assert.ok(a.drawing().some(d=>d.op==='background'&&d.args[0]==='church_asmodeus'));
  const expected={gate_watch:'gate_watch',church_watch:'church_watch',escape_jail:'escape_jail',
   gramel_gate:'gate_watch',longacre_church:'church_watch',execution_square:'execution_square',
-  rohalendi_hospice:'rohalendi_hospice',church_entry:'ambient'};
+  longacre_square:'longacre_square',rohalendi_hospice:'longacre_square',church_entry:'ambient'};
  for(const [location,cue] of Object.entries(expected)){
   a.evaluate('scene='+JSON.stringify(location));
   assert.equal(a.evaluate('nativeMusicCue()'),cue,location);
