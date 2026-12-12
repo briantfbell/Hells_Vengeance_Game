@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 toolchain=${1:-/home/brian/.cache/hells-vengeance/miyoomini-toolchain}
-quickjs=${2:-/home/brian/.cache/hells-vengeance/quickjs-2025-09-13}
+quickjs=${2:-${HV_NATIVE_CACHE:-/home/brian/.cache/hells-vengeance}/quickjs-2025-09-13}
 compiler="$toolchain/bin/arm-linux-gnueabihf-gcc"
 sysroot="$toolchain/arm-linux-gnueabihf/libc"
 mkdir -p build/obj dist/App/HellsVengeance

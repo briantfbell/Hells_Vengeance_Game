@@ -1,0 +1,80 @@
+"""Stage a clean game-only Onion update, or verify a downloaded one against its inputs."""
+import hashlib
+import struct
+import sys
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parent
+PREFIX = 'App/HellsVengeance/'
+DEFAULT = ROOT / 'dist/Hells-Vengeance-Miyoo-UI-v77.zip'
+RUNTIME = """hv-campaign runtime.js campaign.js render.js dice-presentation.js quest-marker.js
+ambient-presentation.js smoke-effects.js spell-effects.js combat-interface.js player-interface.js
+art-parity.js journey-presentation.js storage-interface.js launch.sh audio-env.sh config.json
+icon.png QUICKJS-LICENSE.txt provenance.json""".split()
+
+
+def inputs():
+    app = ROOT / 'dist' / PREFIX
+    files = {'INSTALL.txt': ROOT / 'README.md', 'BUILD-HISTORY.md': ROOT / 'BUILD-HISTORY.md'}
+    for filename in RUNTIME:
+        files[PREFIX + filename] = app / filename
+    for asset in sorted((app / 'assets').rglob('*')):
+        if asset.is_dir():
+            continue
+        if asset.is_symlink() or asset.suffix not in {'.bin', '.bmp', '.wav'}:
+            raise ValueError(f'Unexpected asset {asset.name}')
+        files[PREFIX + asset.relative_to(app).as_posix()] = asset
+    return files
+
+
+def verify(path, files=None):
+    with ZipFile(path) as archive:
+        names = archive.namelist()
+        if len(names) != len(set(n.casefold() for n in names)):
+            raise ValueError('Duplicate paths')
+        required = {'INSTALL.txt', 'BUILD-HISTORY.md'} | {PREFIX + f for f in RUNTIME}
+        required |= {PREFIX + 'assets/' + f for f in ['title.bmp', 'font.bmp', 'combatants.bmp', 'title.wav']}
+        if not required.issubset(names):
+            raise ValueError(f'Missing {required.difference(names)}')
+        if files is not None and set(names) != set(files):
+            raise ValueError('Unexpected archive membership')
+        for name in names:
+            if name not in required and not (name.startswith(PREFIX + 'assets/')
+                                             and name.endswith(('.bmp', '.bin', '.wav'))):
+                raise ValueError(f'Unapproved path {name}')
+            if ('\\' in name or ':' in name or any(part.lower() in ('', '..', '.', 'saves')
+                                                  for part in name.split('/'))):
+                raise ValueError(f'Unsafe path {name}')
+            info = archive.getinfo(name)
+            if (info.external_attr >> 16) & 0o170000 != 0o100000:
+                raise ValueError(f'Expected regular file {name}')
+            if name in (PREFIX + 'launch.sh', PREFIX + 'hv-campaign') and not (info.external_attr >> 16 & 0o111):
+                raise ValueError(f'Missing execute bit {name}')
+            data = archive.read(name)  # also verifies CRC
+            if not data or (files is not None and data != files[name].read_bytes()):
+                raise ValueError(f'Content mismatch {name}')
+            if name.endswith('.sh') and b'\r' in data:
+                raise ValueError(f'Non-Unix script {name}')
+        elf = archive.read(PREFIX + 'hv-campaign')
+        if (elf[:6] != b'\x7fELF\x01\x01' or struct.unpack_from('<H', elf, 18)[0] != 40
+                or not struct.unpack_from('<I', elf, 36)[0] & 0x400):
+            raise ValueError('Expected an ARM ELF32 hard-float executable')
+        print(f'Verified {len(names)} files, ARM hard-float, all CRCs and install paths')
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    print(digest, path.name)
+    return digest
+
+
+if __name__ == '__main__':
+    if len(sys.argv) == 2:
+        verify(Path(sys.argv[1]))
+    elif len(sys.argv) == 1:
+        files = inputs()
+        with ZipFile(DEFAULT, 'x', compression=ZIP_DEFLATED) as archive:
+            for name, source in files.items():
+                archive.write(source, name)
+        digest = verify(DEFAULT, files)
+        DEFAULT.with_suffix('.zip.sha256').write_text(f'{digest}  {DEFAULT.name}\n', encoding='ascii')
+    else:
+        sys.exit('Provide one ZIP to verify, or no arguments to build a new ZIP.')

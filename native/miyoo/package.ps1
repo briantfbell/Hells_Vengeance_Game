@@ -42,14 +42,14 @@ try {
  foreach($file in $runtime){Copy-Item -LiteralPath (Join-Path $app $file) -Destination $staging -Recurse -Force}
  Copy-Item README.md (Join-Path $packageRoot 'INSTALL.txt') -Force
  Copy-Item BUILD-HISTORY.md (Join-Path $packageRoot 'BUILD-HISTORY.md') -Force
- $zip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-UI-v76.zip'
+ $zip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-UI-v77.zip'
  Compress-Archive -Path (Join-Path $packageRoot 'App'),(Join-Path $packageRoot 'INSTALL.txt'),(Join-Path $packageRoot 'BUILD-HISTORY.md') -DestinationPath $zip -Force
  $optional=Join-Path $packageRoot 'Optional'
  $null=New-Item -ItemType Directory -Force -Path (Join-Path $optional 'startup'),(Join-Path $optional 'branding')
  Copy-Item 'boot/hells-vengeance.sh' (Join-Path $optional 'startup/hells-vengeance.sh') -Force
  Copy-Item 'build/bootScreen.png' (Join-Path $optional 'branding/bootScreen.png') -Force
  Copy-Item 'boot/README.md' (Join-Path $packageRoot 'BOOT-INSTALL.txt') -Force
- $bootZip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-Boot-v76.zip'
+ $bootZip=Join-Path $PSScriptRoot 'dist/Hells-Vengeance-Miyoo-Boot-v77.zip'
  Compress-Archive -Path (Join-Path $packageRoot 'App'),$optional,(Join-Path $packageRoot 'BOOT-INSTALL.txt'),(Join-Path $packageRoot 'BUILD-HISTORY.md') -DestinationPath $bootZip -Force
  Get-FileHash -LiteralPath $bootZip
  Get-Item -LiteralPath $bootZip | Select-Object FullName,Length

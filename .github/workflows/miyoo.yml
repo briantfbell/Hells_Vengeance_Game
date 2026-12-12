@@ -1,0 +1,94 @@
+name: Miyoo campaign
+on:
+  push:
+    branches: [campaign-polish-v77]
+    paths-ignore: ['docs/**', '**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assets:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - name: Use the same source bytes on Windows and Linux
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+      - name: Desktop regressions
+        run: npm test
+      - name: Extract the campaign and bake original art, font and audio
+        working-directory: native/miyoo
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm ci --ignore-scripts
+          python -m pip install --only-binary=:all: --no-deps imageio-ffmpeg==0.8.2
+          $ffmpeg = python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
+          New-Item -ItemType Directory -Force dist/App/HellsVengeance/assets | Out-Null
+          node generate.cjs
+          ./prepare-assets.ps1 -Ffmpeg $ffmpeg
+          ./tests/asset-cache.ps1
+          npm test
+          tar -cf inputs.tar build/asset-manifest.h build/music-manifest.h build/campaign.js build/provenance.json dist/App
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: prepared-assets
+          path: native/miyoo/inputs.tar
+          retention-days: 2
+          if-no-files-found: error
+
+  arm:
+    needs: assets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: native/miyoo
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: prepared-assets
+          path: native/miyoo
+      - name: Install QEMU and verify original toolchain and QuickJS
+        run: |
+          tar xf inputs.tar
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y qemu-user
+          cache="$RUNNER_TEMP/hv"
+          mkdir -p "$cache"
+          curl --retry 3 -fLsS https://github.com/shauninman/miyoomini-toolchain-buildroot/releases/download/v0.0.3/miyoomini-toolchain.tar.xz -o "$cache/toolchain.tar.xz"
+          echo "e158b6ebde0c933ecd57b36760fb8602fad4176a09fb61559dc7bcffe6624f2e  $cache/toolchain.tar.xz" | sha256sum -c -
+          tar -xJf "$cache/toolchain.tar.xz" -C "$cache"
+          HV_NATIVE_CACHE="$cache" sh bootstrap.sh
+          echo "HV_NATIVE_CACHE=$cache" >> "$GITHUB_ENV"
+      - name: Compile Cortex-A7 and test campaign, recovery and presentation
+        run: |
+          set -o pipefail
+          sh verify-arm.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 66 2>&1 | tee build/arm.log
+      - name: Stage tested runtime and check ZIP
+        run: python3 package-onion.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: onion
+          path: native/miyoo/dist/*.zip*
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: arm-evidence
+          path: |
+            native/miyoo/build/arm.log
+            native/miyoo/build/**/*checks*/*.bmp
+            native/miyoo/build/**/*checks*/*/*.bmp
+          retention-days: 7
