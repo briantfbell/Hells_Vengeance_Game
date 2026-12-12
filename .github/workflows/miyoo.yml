@@ -81,6 +81,10 @@ jobs:
         run: |
           set -o pipefail
           sh check.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 66 2>&1 | tee -a build/arm.log
+      - name: Check queued buttons during SDL input and display focus loss
+        run: |
+          set -o pipefail
+          sh check-focus.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
       - name: Reload an open victory dialogue and recover missing music on ARM
         run: |
           set -o pipefail

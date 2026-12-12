@@ -4,6 +4,7 @@
 
 * Press SELECT during exploration to see the current area, your party and the available stops. The compass points toward a single goal. Numbers match the labels when several tasks are open.
 * Read a response before another A tap can confirm it. The guard also covers D-pad changes, turning a page and returning from Settings.
+* Discard queued buttons while SDL reports lost input or display focus. A paused overwrite confirmation stays in place until both return and the player makes a fresh choice.
 * Let nearby companions turn toward the speaker during conversation. Leave space for Reese in the Fastness courtyard before the soldiers charge.
 * See whom a cleric or warpriest may attack if their support action is unnecessary. Read the correct Shocking Grasp description in the Armory.
 * Hear the latch at Fort Arego and the party’s Word of Recall. A longer harbor theme runs through Remesiana market. Two pairs of identical music files share their recordings.
