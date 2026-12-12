@@ -110,14 +110,51 @@
 }
 #loading button:focus-visible,#loading button:hover{outline:2px solid #ffd28a;outline-offset:2px}
 
+/* Reuse the planning canvas only while the current field is available. */
+#pause-panel[data-view=quest] #pause-title{line-height:1.18;text-wrap:balance}
+#pause-panel[data-view=quest] #pause-body:has(#pause-plan-map:not([hidden])){
+ display:grid;grid-template-columns:50cqw minmax(0,1fr);
+ grid-template-rows:auto minmax(31.25cqw,1fr) auto;
+ gap:1.875cqw 2.5cqw;align-items:center;
+}
+#pause-panel[data-view=quest] #pause-plan-map{
+ grid-area:2/1;width:50cqw;height:31.25cqw;border:0;
+ outline:1px solid #ae7946;box-shadow:0 0 0 .625cqw #100e17;
+}
+#pause-panel[data-view=quest] #pause-details:has(.field-key){display:contents;font-size:2.5cqw;line-height:1.28}
+#pause-panel[data-view=quest] #pause-details:has(.field-key)>p{
+ grid-area:1/1/2/-1;margin:0;padding:1.25cqw 1.875cqw;background:#37212b80;
+ border-left:2px solid #a97748;color:#ffe6b3;font-size:2.8125cqw;text-wrap:balance;
+}
+#pause-panel[data-view=quest] .field-key{grid-area:2/2;display:grid;gap:1.875cqw;align-content:center}
+#pause-panel[data-view=quest] #pause-details .field-key p{margin:0}
+#pause-panel[data-view=quest] .field-key p[data-pin]{
+ display:grid;grid-template-columns:2.5cqw minmax(0,1fr);gap:1.5625cqw;color:#ffdc78;align-items:start;
+}
+#pause-panel[data-view=quest] .field-key p[data-pin]::before{
+ content:attr(data-pin);display:block;text-align:center;margin-top:.3125cqw;
+ color:#17111c;background:#ffdc78;font-size:2.1875cqw;line-height:2.5cqw;
+}
+#pause-panel[data-view=quest] .field-key p[data-pin=you]{color:#78f7ef}
+#pause-panel[data-view=quest] .field-key p:is([data-pin=you],[data-pin=goal])::before{
+ content:"";margin:.78125cqw .46875cqw 0;aspect-ratio:1;
+ background:#17111c;box-shadow:inset 0 0 0 .46875cqw currentColor;
+}
+#pause-panel[data-view=quest] .field-key p[data-pin=you]::before{color:#78f7ef}
+#pause-panel[data-view=quest] .field-key p[data-pin=goal]::before{color:#ffdc78;transform:rotate(45deg)}
+#pause-panel[data-view=quest] #pause-options{grid-area:3/1/4/-1}
+#pause-panel[data-view=quest] #pause-options button{font-size:2.5cqw}
+#pause-panel[data-view=quest] #pause-options button:last-child{grid-column:1/-1;text-align:center}
+#pause-panel[data-view=quest] #pause-help{white-space:pre-wrap}
+
 /* Keep the bag in reading order on both 4:3 displays. Three touch controls
    below the list stay available without an extra stop on the D-pad. */
-#pause-panel:is([data-view=inventory],[data-view=item],[data-view=character]){
+#pause-panel:is([data-view=inventory],[data-view=item],[data-view=character],[data-view=quest]){
  padding:2.5cqw 3.75cqw;
  box-shadow:inset 0 0 0 2px #160f17,inset 0 0 0 3px #92653d,inset 0 0 0 5px #22151d;
  background:linear-gradient(130deg,#251b25,#16121c 60%,#100e17);
 }
-#pause-panel:is([data-view=inventory],[data-view=item],[data-view=character]) #pause-help{font-size:2.15cqw;color:#dcc096;text-align:center}
+#pause-panel:is([data-view=inventory],[data-view=item],[data-view=character],[data-view=quest]) #pause-help{font-size:2.15cqw;color:#dcc096;text-align:center}
 #pause-panel[data-view=inventory] #pause-title{margin-bottom:1cqw}
 #pause-panel[data-view=inventory] #pause-body{align-items:stretch;flex-direction:column;gap:1cqw}
 #pause-panel[data-view=inventory] #pause-options{grid-template-columns:repeat(3,1fr);width:100%;gap:.3125cqw 1.25cqw;flex:auto;grid-template-rows:repeat(8,5.3125cqw) 1fr;align-items:end}

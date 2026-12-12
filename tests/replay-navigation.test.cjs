@@ -734,6 +734,58 @@ test('Kantaria traders occupy their feet until the crowd leaves, and old saves c
  assert.deepEqual([...result],[true,true,true,true,'marketSurvey',true]);
 });
 
+test('Current quest labels the visible stops and preserves planning and resume routes',()=>{
+ const w=campaign(),$=w.document.getElementById,run=source=>vm.runInContext(source,w);
+ const map=$('pause-plan-map'),details=$('pause-details'),options=$('pause-options');
+ const numbers=[],rects=[],floors=[];
+ const g={save(){},restore(){},scale(){},fillRect(...args){rects.push(args);},fillText(...args){numbers.push(args);}};
+ map.getContext=()=>g;
+ map.setAttribute=(key,value)=>{map[key]=value;};
+ details.replaceChildren=(...rows)=>{details.children=rows;};
+ details.append=key=>{details.key=key;};
+ options.replaceChildren=()=>{options.children=[];};
+ options.append=button=>options.children.push(button);
+ w.document.createElement=()=>({dataset:{},children:[],append(row){this.children.push(row);}});
+ w.SceneLayers.draw=(context,layer,image,t,settings)=>floors.push([context===g,settings.area,image.id,settings.reduced]);
+ const open=vm.runInContext(`id=>{
+  const s=replayCheckpoint(replaySections().find(r=>r.id===id));
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=SaveFiles.decode(SaveFiles.encode(s)));
+  applyProgression();seedParty(s.position.x,s.position.y);updateObjective();
+  art[scene]={id:scene};ready=true;Handheld.show('quest');
+ }`,w);
+ const press=(key,repeat=false)=>w.Handheld.key({key,repeat,preventDefault(){}});
+ const labels=()=>Array.from(details.key.children,p=>[p.dataset.pin,p.textContent]).filter(([pin])=>pin);
+ open('westcrown-freight');
+ assert.equal(map.hidden,false);
+ assert.deepEqual(floors,[[true,'westcrown_quay','westcrown_quay',true]]);
+ assert.deepEqual(labels(),[['you','You'],['1','Check the freight ledger'],['2','Deliver the sealed note'],['3','Check the canal berth']]);
+ assert.deepEqual(numbers.map(([n,x,y])=>[n,Math.floor(x),Math.floor(y)]),[['1',36,84],['2',184,76],['3',288,188]]);
+ assert.match(map['aria-label'],/3 Check the canal berth/);
+ press('F1',true);assert.ok(w.Handheld.isOpen());
+ press('F1');assert.ok(!w.Handheld.isOpen());
+ open('guapo-invite');
+ assert.deepEqual(labels(),[['you','You'],['goal','Objective']]);
+ assert.deepEqual(options.children.map(b=>b.textContent),['Planning maps','Tathlum journal','Back']);
+ // The party starts on the objective. Leave its pin at 164,172 and the diamond just above it.
+ assert.ok(rects.some(([x,y,width])=>x===155&&y===150&&width===19));
+ assert.ok(rects.some(([x,y,width])=>x===158&&y===166&&width===13));
+ options.children[0].onclick();
+ assert.equal($('pause-panel').dataset.view,'planning-maps');
+ assert.ok(map.hidden);press('Escape');assert.ok(!map.hidden);
+ options.children[1].onclick();
+ assert.equal($('pause-panel').dataset.view,'plan-notes');
+ assert.ok(map.hidden);press('Escape');assert.ok(!map.hidden);
+ press('Escape');assert.equal($('pause-panel').dataset.view,'home');assert.ok(map.hidden);
+ press('p');assert.ok(!w.Handheld.isOpen());
+ run("QuestGuide.current=()=>({text:'Return to the river',target:{id:'hidden',x:24,y:24,label:'Secret'}});Handheld.show('quest')");
+ assert.deepEqual(labels(),[['you','You']]);
+ assert.doesNotMatch(map['aria-label'],/Secret/);
+ run("Handheld.close();briefingOpen=true;Handheld.show('quest')");
+ assert.ok(map.hidden);
+ run("Handheld.close();briefingOpen=false;battle={};Handheld.show('combat-help')");
+ assert.ok(map.hidden);assert.equal($('pause-title').textContent,'Combat help');
+});
+
 test('the battle dock leaves HP to live badges during an action and honors hidden targets',()=>{
  const w=campaign(),$=w.document.getElementById,run=source=>vm.runInContext(source,w);
  const label=$('combat-target'),dock=$('battle');

@@ -169,6 +169,65 @@ window.Handheld=(()=>{
   buttons.push(['Back',()=>{view='inventory';paint();}]);entries(buttons);details(rows);
  }
  async function usePotion(id){if(itemBusy||battle||!open||potionRefusal(id)||potions<=0||!partyRoster().includes(id)||hp[id]>=STATS[id].hp)return;itemBusy=true;$('pause-options').querySelectorAll('button').forEach(b=>b.disabled=true);message('Uncorking a healing potion…');document.body.classList.add('inventory-roll');try{const before=hp[id],value=await damage([2,4,2],NAMES[id]+' · Healing potion');hp[id]=Math.min(STATS[id].hp,before+value);potions--;paintParty();save();paint();message(NAMES[id]+' healed '+(hp[id]-before)+' HP · '+potions+'/2 potions remain.');}catch(error){if(error!==CANCEL)message('The potion could not be used.');}finally{itemBusy=false;$('dice-panel').hidden=true;document.body.classList.remove('inventory-roll');}}
+ // The guide uses the same floor as the field, without actors or HUD.
+ // The planning map shares this canvas and needs its original 640×400 surface.
+ function paintFieldGuide(goal,guidance){
+  const player=units[0],floor=fieldBackdrop();
+  if(!player||!floor)return false;
+  const visible=new Set(visiblePoints().filter(Boolean).map(p=>p.id));
+  const targets=finished()?[]:(goal.targets??(goal.target?[goal.target]:[]))
+   .filter(p=>p&&visible.has(p.id)&&Number.isFinite(p.x)&&Number.isFinite(p.y));
+  const map=$('pause-plan-map'),g=map.getContext('2d');
+  g.save();
+  g.imageSmoothingEnabled=false;
+  SceneLayers.draw(g,MAP_LAYERS[scene],floor,frozen,{area:scene,reduced:true});
+  g.scale(2,2);
+  const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
+  const dark='#17111c',gold='#ffdc78',aqua='#78f7ef';
+  const pos=(n,max)=>Math.max(10,Math.min(max-10,Math.round(n/2)));
+  const px=pos(player.x,320),py=pos(player.y,200);
+  const key=document.createElement('div');
+  key.className='field-key';
+  function row(pin,label){
+   const p=document.createElement('p');
+   if(pin)p.dataset.pin=pin;
+   p.textContent=label;key.append(p);
+  }
+  row('you','You');
+  targets.forEach(({x,y,label},i)=>{
+   const tx=pos(x,320),ty=pos(y,200);
+   let cy=ty;
+   // Many replays start on the interaction tile. Keep both marks visible.
+   if(Math.abs(tx-px)<18&&Math.abs(ty-py)<18){
+    cy=py+(py<32||ty>py&&py<=168?22:-22);
+    const top=Math.min(ty,cy),length=Math.abs(cy-ty);
+    rect(tx-1,top,3,length+1,dark);rect(tx,top,1,length+1,gold);
+   }
+   if(targets.length>1){
+    rect(tx-8,cy-9,17,19,dark);rect(tx-6,cy-7,13,15,gold);
+    g.fillStyle=dark;g.font='bold 13px FolkenPixel,monospace';g.textAlign='center';g.textBaseline='middle';
+    g.fillText(String(i+1),tx+.5,cy+.5);
+    row(String(i+1),label);
+   }else{
+    for(let dy=-9;dy<=9;dy++){
+     const r=9-Math.abs(dy);
+     rect(tx-r,cy+dy,2*r+1,1,dark);
+     if(r>=2)rect(tx-r+2,cy+dy,2*r-3,1,gold);
+    }
+    rect(tx-2,cy-2,5,5,dark);
+    row('goal',label&&!goal.text.includes(label)?label:'Objective');
+   }
+  });
+  rect(px-6,py-6,13,13,dark);rect(px-4,py-4,9,9,aqua);rect(px-1,py-1,3,3,dark);
+  g.restore();
+  map.setAttribute('aria-label',scenes[scene].name+' · You'+targets.map((p,i)=>' · '+(targets.length>1?(i+1)+' ':'')+p.label).join(''));
+  map.hidden=false;
+  if(guidance)row('',guidance);
+  else if(targets.length)row('','Move close and press '+GameInput.confirmLabel()+' to interact.');
+  $('pause-title').textContent=scenes[scene].name;
+  details([goal.text]);$('pause-details').append(key);
+  return true;
+ }
  function paint(){ $('pause-plan-map').hidden=true;$('pause-panel').dataset.view=view;$('pause-panel').hidden=false;$('pause-title').textContent='Pause';message(navigationHint());if(view==='character'){paintCharacter();return;}if(view==='inventory'){paintInventory();return;}if(view==='item'){paintItem();return;}
  if(view==='plan-map'){paintPlanMap();return;}
  if(view==='planning-maps'){paintPlanningMaps();return;}
@@ -232,11 +291,15 @@ window.Handheld=(()=>{
  if(combat)details([GameInput.hint('D-pad selects a command. A confirms, then selects a target. B cancels targeting.','Arrows or WASD select a command. Enter confirms it and the target. Esc cancels targeting.'), 'Initiative rolls once; Now / Next shows the fixed turn order.', 'Skill spends a limited use, even on a miss.', 'Guard adds +4 AC and halves damage until your next turn.', GameInput.hint('Select shows command details. X opens inventory. Y opens party.','F1 shows command details. I opens inventory. O opens party.')]);
  else{
   const goal=QuestGuide.current();
-  const parallel=window.DinyarRecon?.parallelObjective();
-  const guidance=quest.barleybridgePlanReviewed?['Open Planning maps and start at the scout’s approach to trace the route from the river.']:
-   parallel?[parallel]:
-   ['Follow the diamond marker to the next interaction.',GameInput.confirmLabel()+' interacts when you are close enough.'];
-  details([scenes[scene].name,goal.text,...guidance]);
+  const guidance=quest.barleybridgePlanReviewed?
+   'Open Planning maps and start at the scout’s approach to trace the route from the river.':
+   window.DinyarRecon?.parallelObjective();
+  if(!battle&&!briefingOpen&&!campaignLoading&&paintFieldGuide(goal,guidance)){
+   message(GameInput.confirmLabel()+' · Confirm   '+GameInput.backLabel()+' · Back   '+GameInput.hint('Select / Start','F1 / P')+' · Resume');
+   return;
+  }
+  details([scenes[scene].name,goal.text,...(guidance?[guidance]:
+   ['Follow the diamond marker to the next interaction.',GameInput.confirmLabel()+' interacts when you are close enough.'])]);
  }
  message(GameInput.confirmLabel()+' / '+GameInput.backLabel()+' · Back   '+GameInput.hint('Start','P')+' · Resume');
  }
@@ -344,7 +407,7 @@ window.Handheld=(()=>{
   const button=$('pause-options').children[forward?1:0];
   if(!button.disabled)button.focus({preventScroll:true});
  }
- function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||view==='combat-command'&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&back(e.key))return true;if(back(e.key)){if(view==='home'||view==='combat-command')close();else{view=({'slot-confirm':'slots',item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){turnMember(d==='left'?-1:1);}else if(confirm(e.key)){view='home';paint();}return true;}if(view==='inventory'&&DIR[d]){moveInventory(d);return true;}if(view==='progression'&&DIR[d]){
+ function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||(view==='combat-command'||view==='quest')&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&back(e.key))return true;if(back(e.key)){if(view==='home'||view==='combat-command')close();else{view=({'slot-confirm':'slots',item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){turnMember(d==='left'?-1:1);}else if(confirm(e.key)){view='home';paint();}return true;}if(view==='inventory'&&DIR[d]){moveInventory(d);return true;}if(view==='progression'&&DIR[d]){
    turnHistory(({left:0,right:Infinity,up:historyPage-1,down:historyPage+1})[d]);
   }else if(DIR[d])navigate([...$('pause-options').querySelectorAll('button')],view==='slot-confirm'?(d==='left'||d==='up'?'up':'down'):d,view==='slot-confirm'?1:2);else if(confirm(e.key))document.activeElement?.click();return true;}
  function dialogKey(e){

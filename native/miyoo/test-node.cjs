@@ -46,6 +46,7 @@ function createSession(initial = {}) {
     line(...args) {
       drawing.push({ op: "line", args });
     },
+    fieldMap(...args) { drawing.push({op:"fieldMap",args});return true; },
     background(...args) {
       drawing.push({ op: "background", args });
     },

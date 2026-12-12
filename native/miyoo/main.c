@@ -204,6 +204,30 @@ static void load_background(const char *name) {
     }
     asset_bytes();
 }
+/* The guide uses the 640x400 scene already converted to the screen format.
+ * Average each two-by-two block so thin walls survive at handheld scale. */
+static Uint32 field_map_pixel(Uint32 a, Uint32 b, Uint32 c, Uint32 d) {
+    const Uint32 rb = 0xff00ff, g = 0x00ff00;
+    Uint32 red_blue = (a & rb) + (b & rb) + (c & rb) + (d & rb) + 0x020002;
+    Uint32 green = (a & g) + (b & g) + (c & g) + (d & g) + 0x000200;
+    return ((red_blue >> 2) & rb) | ((green >> 2) & g);
+}
+static JSValue native_field_map(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
+    (void)self;
+    if (argc < 2 || !background || background->w != 640 || background->h != 400 ||
+        background->format->BytesPerPixel != 4 || screen->format->BytesPerPixel != 4)
+        return JS_FALSE;
+    int x = number(c,argv[0]), y = number(c,argv[1]);
+    if (x < 0 || x > WIDTH - 320 || y < 0 || y > HEIGHT - 200) return JS_FALSE;
+    for (int row = 0; row < 200; row++) {
+        const Uint8 *src = (const Uint8 *)background->pixels + row * 2 * background->pitch;
+        const Uint32 *a = (const Uint32 *)src, *b = (const Uint32 *)(src + background->pitch);
+        Uint32 *dest = (Uint32 *)((Uint8 *)screen->pixels + (y + row) * screen->pitch) + x;
+        for (int col = 0; col < 320; col++, a += 2, b += 2)
+            dest[col] = field_map_pixel(a[0], a[1], b[0], b[1]);
+    }
+    return JS_TRUE;
+}
 static JSValue native_background(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
     (void)self;
     if (argc < 2) return JS_UNDEFINED;
@@ -312,8 +336,10 @@ static JSValue native_audio_test(JSContext *c,JSValueConst self,int argc,JSValue
 static JSValue native_snapshot(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){(void)self;if(!testing||!argc)return JS_UNDEFINED;const char *name=JS_ToCString(c,argv[0]);if(!name||strspn(name,"abcdefghijklmnopqrstuvwxyz-0123456789")!=strlen(name)){JS_FreeCString(c,name);return JS_ThrowTypeError(c,"Snapshot name");}char path[1100];snprintf(path,sizeof(path),"%s/%s.bmp",test_dir,name);JS_FreeCString(c,name);if(SDL_SaveBMP(screen,path)!=0)return JS_ThrowTypeError(c,"Snapshot failed");return JS_UNDEFINED;}
 static JSValue native_metrics(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){(void)self;(void)argc;(void)argv;JSMemoryUsage usage;JS_ComputeMemoryUsage(rt,&usage);JSValue v=JS_NewObject(c);JS_SetPropertyStr(c,v,"quitRequests",JS_NewInt32(c,quit_requests));JS_SetPropertyStr(c,v,"jsBytes",JS_NewInt64(c,usage.malloc_size));JS_SetPropertyStr(c,v,"assetBytes",JS_NewInt64(c,asset_bytes()));JS_SetPropertyStr(c,v,"waterBytes",JS_NewInt64(c,native_water_bytes()));JSValue loads=JS_NewObject(c);for(int i=0;i<ATLAS_COUNT;i++)if(atlas_loads[i])JS_SetPropertyStr(c,loads,atlas_names[i],JS_NewInt32(c,atlas_loads[i]));JS_SetPropertyStr(c,v,"atlasLoads",loads);JS_SetPropertyStr(c,v,"frameBytes",JS_NewInt64(c,surface_bytes(screen)+surface_bytes(video)+surface_bytes(rotated)));return v;}
 static void bind(const char *name,JSCFunction *fn,int length,JSValue native){JS_SetPropertyStr(ctx,native,name,JS_NewCFunction(ctx,fn,name,length));}
-static void install_bindings(void){JSValue global=JS_GetGlobalObject(ctx),native=JS_NewObject(ctx);bind("box",native_box,5,native);bind("line",native_line,7,native);bind("radial",native_radial,12,native);bind("text",native_text,3,native);bind("background",native_background,2,native);bind("ocean",native_ocean_tracked,8,native);bind("mapLights",native_map_lights,3,native);bind("scope",native_scope,1,native);bind("blit",native_blit,7,native);bind("spriteBounds",native_sprite_bounds,4,native);bind("crop",native_crop,10,native);bind("readSave",native_read,1,native);bind("writeSave",native_write,1,native);bind("readSlot",native_read_slot,1,native);bind("writeSlot",native_write_slot,2,native);bind("readPreferences",native_read_preferences,0,native);bind("writePreferences",native_write_preferences,1,native);bind("readQuickDice",native_read_quick_dice,0,native);bind("writeQuickDice",native_write_quick_dice,1,native);bind("readPrevious",native_read_previous,0,native);bind("writePrevious",native_write_previous,1,native);bind("log",native_log,1,native);bind("quit",native_quit,0,native);bind("mute",native_mute,1,native);bind("volume",native_volume,1,native);bind("effectsVolume",native_effects_volume,1,native);bind("batteryStatus",native_battery_status,0,native);bind("music",native_music,1,native);bind("effect",native_effect,1,native);bind("audioStatus",native_audio_status,0,native);bind("audioTest",native_audio_test,0,native);bind("snapshot",native_snapshot,1,native);bind("metrics",native_metrics,0,native);JS_SetPropertyStr(ctx,global,"Native",native);JS_FreeValue(ctx,global);}
+static void install_bindings(void){JSValue global=JS_GetGlobalObject(ctx),native=JS_NewObject(ctx);bind("box",native_box,5,native);bind("line",native_line,7,native);bind("radial",native_radial,12,native);bind("text",native_text,3,native);bind("background",native_background,2,native);bind("fieldMap",native_field_map,2,native);bind("ocean",native_ocean_tracked,8,native);bind("mapLights",native_map_lights,3,native);bind("scope",native_scope,1,native);bind("blit",native_blit,7,native);bind("spriteBounds",native_sprite_bounds,4,native);bind("crop",native_crop,10,native);bind("readSave",native_read,1,native);bind("writeSave",native_write,1,native);bind("readSlot",native_read_slot,1,native);bind("writeSlot",native_write_slot,2,native);bind("readPreferences",native_read_preferences,0,native);bind("writePreferences",native_write_preferences,1,native);bind("readQuickDice",native_read_quick_dice,0,native);bind("writeQuickDice",native_write_quick_dice,1,native);bind("readPrevious",native_read_previous,0,native);bind("writePrevious",native_write_previous,1,native);bind("log",native_log,1,native);bind("quit",native_quit,0,native);bind("mute",native_mute,1,native);bind("volume",native_volume,1,native);bind("effectsVolume",native_effects_volume,1,native);bind("batteryStatus",native_battery_status,0,native);bind("music",native_music,1,native);bind("effect",native_effect,1,native);bind("audioStatus",native_audio_status,0,native);bind("audioTest",native_audio_test,0,native);bind("snapshot",native_snapshot,1,native);bind("metrics",native_metrics,0,native);JS_SetPropertyStr(ctx,global,"Native",native);JS_FreeValue(ctx,global);}
 static int foundation_check(void){
+ if(field_map_pixel(0xff0000,0x00ff00,0x0000ff,0xffffff)!=0x808080 ||
+    field_map_pixel(0x18bcdf,0x18bcdf,0x18bcdf,0x18bcdf)!=0x18bcdf)return 0;
  if(video->format->BitsPerPixel!=32||screen->format->BitsPerPixel!=32)return 0;
  SDL_FillRect(screen,NULL,0);Uint32 *first=screen->pixels;Uint32 *last=(Uint32 *)((Uint8 *)screen->pixels+(HEIGHT-1)*screen->pitch);first[0]=0x123456;first[WIDTH-1]=0x654321;last[0]=0xabcdef;last[WIDTH-1]=0xfedcba;rotate_frame();
  Uint32 *top=rotated->pixels,*bottom=(Uint32 *)((Uint8 *)rotated->pixels+(HEIGHT-1)*rotated->pitch);

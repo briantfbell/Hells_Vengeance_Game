@@ -317,6 +317,12 @@ function drawWorld() {
     drawBriefing();
     return;
   }
+  // Only the perimeter and location name remain visible behind the guide.
+  if (NativePlayerMenu.showingMap()) {
+    Native.background(nativeWorldImage(), 40);
+    drawMapHeader();
+    return;
+  }
   drawWorldBackdrop();
   drawNativeWorldAmbientBeforeActors(clock);
   if(quest.chapter2)drawChapterWorld();
@@ -343,7 +349,7 @@ function drawWorld() {
   }
   box(0, 440, 640, 40, "#17131e");
   if(p){text(12,443,'A:',UI.label);text(45,443,p.label,UI.text);}else text(12,443,objective(),UI.text);
-  text(12, 460, "B+direction Run   X Inventory  Y Party  START Pause",UI.muted);
+  text(12, 460, "B+Pad Run  X Inventory  Y Party  SELECT Map  START Pause",UI.muted);
 }
 function drawDie(...args){return drawNativeDie(...args);}
 function currentRoll() {

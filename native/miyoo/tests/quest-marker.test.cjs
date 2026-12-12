@@ -97,3 +97,59 @@ test('Corrine’s debrief turns the listening party without changing their appro
  assert.deepEqual(poses(),approach);
  assert.equal(formation(),before);
 });
+
+function guideFrame(a){
+ a.evaluate('Port.render()');
+ const calls=a.drawing();
+ assert.equal(calls.filter(c=>c.op==='fieldMap').length,1);
+ return calls.filter(c=>c.op==='text').map(c=>c.args);
+}
+const guideTap=(a,b)=>a.evaluate('Port.press('+b+');Port.release('+b+')');
+
+test('SELECT honors old checkpoints and closing the field guide never moves the party or writes a save',()=>{
+ for(const file of fs.readdirSync(path.join(__dirname,'fixtures')).filter(f=>/^checkpoint.*[.]json$/.test(f))){
+  const a=saved(file),save=a.files().primary;
+  const player=()=>a.evaluate('JSON.stringify([capture(),units])'),before=player();
+  guideTap(a,9);
+  const rows=guideFrame(a);
+  assert.ok(rows.every(([x,y,label])=>x>=0&&y>=0&&x+label.length*11<=630&&y<450),file);
+  assert.ok(rows.some(row=>row[2]===a.evaluate('ascii(objective())')),file);
+  assert.equal(rows.some(row=>row[2]==='No active marker'),!!a.evaluate('quest.guapoBanquetComplete'),file);
+  assert.equal(a.evaluate('NativeStorageMenu.chapterInfo(quest).chapter'),a.evaluate('NativeStorageMenu.preview(Native.readSave(0)).chapter'));
+  guideTap(a,9);
+  assert.equal(a.evaluate('overlay'),null,file);
+  assert.equal(player(),before,file);
+  assert.equal(a.files().primary,save,file);
+ }
+});
+
+test('the quay numbers three active favors, then drops the visited berth',async()=>{
+ const a=saved('checkpoint-chapter39-v41.json');
+ await a.run("(async()=>{await chapterInteract('westcrownDepart');await chapterInteract('westcrownMeetBrado');})()");
+ function guide(){
+  guideTap(a,9);
+  const rows=guideFrame(a);
+  guideTap(a,5);
+  return [rows.filter(([x,y,t])=>x>=365&&y>=160&&/^[123]$/.test(t)).map(row=>row[2]),
+    rows.filter(([x,y])=>x===400&&y>=160).map(row=>row[2]).join(' ')];
+ }
+ assert.deepEqual(guide(),[['1','2','3'],'Check the freight ledger Deliver the sealed note Check the canal berth']);
+ await a.run("chapterInteract('westcrownCheckBerth')");
+ assert.deepEqual(guide(),[['1','2'],'Check the freight ledger Deliver the sealed note']);
+});
+
+test('the guide preserves the completed boat, Tathlum journal, planning map and exit routes',()=>{
+ const a=saved('checkpoint-ui-v76.json'),before=a.evaluate('JSON.stringify(capture())'),file=a.files().primary;
+ guideTap(a,9);
+ assert.ok(guideFrame(a).some(row=>row[2]==='A: Planning maps and Tathlum journal'));
+ for(const [b,kind] of [[4,'planning'],[4,'planjournal'],[5,'planning'],[1,'planning'],[4,'planmap'],[5,'planning'],[5,'details']]){
+  guideTap(a,b);
+  assert.equal(a.evaluate('overlay?.kind'),kind);
+  a.evaluate('Port.render()');
+ }
+ guideFrame(a);
+ guideTap(a,5);
+ assert.equal(a.evaluate('overlay'),null);
+ assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+ assert.equal(a.files().primary,file);
+});

@@ -320,8 +320,131 @@ window.NativePlayerMenu = (() => {
     if (fixedLeader) rows.push('The current scene keeps its assigned leader.');
     return rowsFor(rows);
   }
+  // The map and field share the same filtered objectives. Only place the
+  // party and the visible goal points. Hidden story actors stay off the map.
+  function partyPin(x, y) {
+    for (const s of [-1, 1]) for (const t of [-1, 1]) {
+      const a = x + s * 10, b = y + t * 10;
+      line(a, b, a - s * 5, b, '#0b1120', 5);
+      line(a, b, a, b - t * 5, '#0b1120', 5);
+      line(a, b, a - s * 5, b, '#84f6ee', 2);
+      line(a, b, a, b - t * 5, '#84f6ee', 2);
+    }
+    box(x - 4, y - 4, 9, 9, '#10232c');
+    box(x - 2, y - 2, 5, 5, '#9dfdf5');
+  }
+  function goalPin(x, y, number) {
+    if (number) {
+      box(x - 10, y - 10, 21, 22, '#17101b');
+      box(x - 8, y - 8, 17, 18, '#ffd981');
+      text(x - 5, y - 6, String(number), '#381529');
+    } else {
+      for (const s of [-1, 1]) for (const t of [-1, 1])
+        line(x + s * 8, y, x, y + t * 8, '#2e1222', 6);
+      for (const s of [-1, 1]) for (const t of [-1, 1])
+        line(x + s * 8, y, x, y + t * 8, '#ffdc80', 3);
+    }
+  }
+  function drawBearing(p, actor, y) {
+    const close = nearPoint()?.id === p.id;
+    const dx = p.x - actor.x, dy = p.y - actor.y;
+    // Eight directions describe the map, never a claim that a path is clear.
+    const a = Math.abs(dx) > Math.abs(dy) * .4142 ? Math.sign(dx) : 0;
+    const b = Math.abs(dy) > Math.abs(dx) * .4142 ? Math.sign(dy) : 0;
+    const x = 409;
+    for (const s of [-1,1]) for (const t of [-1,1]) {
+      line(x + s*32, y + t*13, x + s*13, y + t*32, '#7a5838', 2);
+      line(x + s*32, y, x + s*32, y + t*13, '#a37c48', 2);
+      line(x, y + t*32, x + s*13, y + t*32, '#a37c48', 2);
+      line(x + s*35, y, x + s*24, y + t*4, '#f0ce86', 1);
+      line(x, y + t*35, x + s*4, y + t*24, '#f0ce86', 1);
+      box(x + s*19 - 1, y + t*19 - 1, 3, 3, '#b28a52');
+    }
+    if (close || !a && !b) {
+      line(x-11,y-1,x-4,y+7,'#91ecdb',4);
+      line(x-4,y+7,x+11,y-9,'#91ecdb',4);
+    } else {
+      const u = a && b ? 15 : 21;
+      line(x-a*u,y-b*u,x+a*u,y+b*u,'#90e7eb',2);
+      for (const side of [-1,1]) {
+        const sx = side * b * u / 4, sy = -side * a * u / 4;
+        line(x+a*u,y+b*u,x+sx,y+sy,side>0?'#ffe39f':'#cf9953',3);
+        line(x-a*u,y-b*u,x+sx,y+sy,'#547689',2);
+      }
+      box(x-4,y-4,9,9,'#57342e');
+      box(x-2,y-2,5,5,'#ffd788');
+    }
+    const direction = [b < 0 ? 'Up' : b > 0 ? 'Down' : '', a < 0 ? 'Left' : a > 0 ? 'Right' : ''].filter(Boolean).join(' / ');
+    text(461, y-23, close ? 'In reach' : 'From party', UI.muted);
+    text(461, y+3, close ? 'Close, then A' : direction || 'Here', UI.value);
+  }
+  function showingMap() {
+    return overlay?.kind === 'details' && free() && !briefingOpen && units.length > 0;
+  }
+  function mapGoal(x, y, px, py, number) {
+    // Keep a marker readable when the party is on the action tile. Leave
+    // the party fixed and join the displaced flag to its original point.
+    const dx = x - px, dy = y - py;
+    if (Math.abs(dx) < 25 && Math.abs(dy) < 25) {
+      const sx = px + (dx < 0 ? -31 : 31), sy = py + (dy > 0 ? 31 : -31);
+      const horizontal = Math.abs(dx) > Math.abs(dy) && sx >= 39 && sx <= 332;
+      const gx = horizontal ? sx : x;
+      const gy = horizontal ? y : sy < 132 || sy > 305 ? 2*py - sy : sy;
+      line(x, y, gx, gy, '#220e1a', 4);
+      line(x, y, gx, gy, '#ffdc80', 2);
+      goalPin(gx, gy, number);
+    } else goalPin(x, y, number);
+  }
+  function fieldGuide() {
+    const {chapter, title} = NativeStorageMenu.chapterInfo(quest);
+    const {targets} = NativeQuestMarker.current(), actor = units[0];
+    const parallel = window.DinyarRecon?.parallelObjective(), goal = objective();
+    panel(10, 48, 620, 420);
+    text(24, 58, uiTitle('Chapter ' + chapter + '   ' + title, 53), UI.label);
+    box(24, 82, 592, 1, UI.border);
+    text(24, 89, goal, UI.text);
+    box(24, 117, 324, 204, UI.border);
+    const available = Native.fieldMap(26, 119);
+    if (!available) {
+      box(26, 119, 320, 200, UI.surface);
+      text(75, 209, 'Map unavailable', UI.muted);
+    }
+    const mapX = u => 26 + clamp(Math.round(u.x / 2), 13, 306);
+    const mapY = u => 119 + clamp(Math.round(u.y / 2), 13, 186);
+    partyPin(380, 132);
+    text(400, 123, 'Party', UI.value);
+    if (targets.length <= 1) goalPin(501, 132, 0);
+    text(targets.length > 1 ? 496 : 520, 123, targets.length > 1 ? 'Goals' : 'Goal', UI.label);
+    box(366, 152, 250, 1, '#67483a');
+    for (const [i, p] of targets.entries()) {
+      const y = 167 + i * 53, single = targets.length === 1;
+      const n = single ? 0 : i + 1;
+      if (available) mapGoal(mapX(p), mapY(p), mapX(actor), mapY(actor), n);
+      const duplicate = single && ascii(p.label) === ascii(goal);
+      if (!duplicate) {
+        goalPin(380, y + 9, n);
+        linesAt(400, y, wrap(p.label, 19), 20, UI.text);
+      }
+      if (single) drawBearing(p, actor, duplicate ? 235 : 276);
+    }
+    if (available) partyPin(mapX(actor), mapY(actor));
+    if (!targets.length) text(366, 169, 'No active marker', UI.muted);
+    box(24, 334, 592, 1, UI.border);
+    if (parallel) linesAt(24, 344, wrap(parallel), 20, UI.text);
+    else {
+      text(24, 345, 'D-pad: move     Hold B: run     A: interact', UI.text);
+      text(24, 373, 'X: inventory    Y: party        START: pause', UI.text);
+    }
+    box(24, 412, 592, 1, '#67483a');
+    text(24, 432, quest.barleybridgePlanReviewed ? 'A: Planning maps and Tathlum journal' : 'SELECT: map / combat details', UI.label);
+    text(521, 432, 'B: close', UI.muted);
+  }
   function draw() {
     activeJob();
+    if (showingMap()) {
+      fieldGuide();
+      return true;
+    }
     if (!overlay || !kinds.has(overlay.kind)) return false;
     const o = normalize(overlay), top = mode === 'game' && !battle && !briefingOpen && !journey?.illustration ? 48 : 24;
     if (o.kind === 'inventory') {
@@ -374,5 +497,5 @@ window.NativePlayerMenu = (() => {
     }
     return true;
   }
-  return Object.freeze({key, draw, partyFace, pauseParty, busy: () => !!activeJob(), leadAllowed, historyRecords, historyEntries});
+  return Object.freeze({key, draw, showingMap, partyFace, pauseParty, busy: () => !!activeJob(), leadAllowed, historyRecords, historyEntries});
 })();

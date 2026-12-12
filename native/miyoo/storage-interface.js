@@ -58,16 +58,20 @@ window.NativeStorageMenu = (() => {
     apply();
     if (persist()) tell('Preferences saved.');
   }
-  function preview(raw) {
-    if (!validateSave(raw)) return {raw: '', scene: '', lead: '', chapter: 0, title: '', objective: '', condition: '', health: []};
-    const saved = JSON.parse(raw), q = saved.quest;
-    const equipment = Inventory.validate(saved.inventory, q);
-    const progression = saved.version === 2 ? saved.progression : Progression.migrate(q);
+  function chapterInfo(q) {
     let chapter = 1;
     for (let n = 2; n <= 12; n++) if (q['chapter' + n] || q['chapter' + n + 'Complete']) chapter = n;
     for (const story of nativeStories) if (q[story.started || ('chapter' + story.chapter)] || q[story.complete]) chapter = Math.max(chapter, story.chapter);
     const titles = ['', 'Kintargo Mission', 'The Western Star', 'The Hellfire Compact', 'Last Stand', 'Debts and Rumors', 'Political Movement', 'The Church', 'The Armory', 'Fort Estazano', 'Court of Spears', 'Kantaria', 'Disruption'];
     const title = nativeStories.find(story => story.chapter === chapter)?.title || titles[chapter] || 'Campaign';
+    return {chapter, title};
+  }
+  function preview(raw) {
+    if (!validateSave(raw)) return {raw: '', scene: '', lead: '', chapter: 0, title: '', objective: '', condition: '', health: []};
+    const saved = JSON.parse(raw), q = saved.quest;
+    const equipment = Inventory.validate(saved.inventory, q);
+    const progression = saved.version === 2 ? saved.progression : Progression.migrate(q);
+    const {chapter, title} = chapterInfo(q);
     const history = NativePlayerMenu.historyRecords(q, progression);
     const currentMilestones = history.filter(row => row.chapter === chapter);
     // Source history is grouped by chapter rather than treating its original
@@ -304,5 +308,5 @@ window.NativeStorageMenu = (() => {
     } else drawConfirmation(o, top);
     return true;
   }
-  return Object.freeze({init, rememberMusic, key, draw, preview, requestNewGame, preferences: () => ({...preferences}), quickDice: () => quickDice});
+  return Object.freeze({init, rememberMusic, key, draw, preview, chapterInfo, requestNewGame, preferences: () => ({...preferences}), quickDice: () => quickDice});
 })();

@@ -99,6 +99,7 @@ jobs:
           set -o pipefail
           sh check-ui.sh "$HV_NATIVE_CACHE/miyoomini-toolchain" "$(command -v qemu-arm)" 2>&1 | tee -a build/arm.log
           node tests/check-harbor.cjs build/ui-checks-v81/startup-harbor.bmp
+          node tests/check-field-map.cjs build/ui-checks-v81/ui-street-guide.bmp
           grep -F 'PASS ARM QuickJS releases function source and retains stack locations' build/arm.log
       - name: Check story staging
         run: |

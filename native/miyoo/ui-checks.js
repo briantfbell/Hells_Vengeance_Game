@@ -201,6 +201,13 @@ async function runNativeUIPresentationChecks() {
     // Real walking may change only the party position, never which objective is active.
     check(typeof NativeQuestMarker === 'object', 'UI audit loads the original quest diamond presenter');
     activeSilver();mapHeader(renderPage('ui-opening-street-marker'));
+    await key(9);
+    const mapPage = renderPage('ui-street-guide');
+    check(overlay?.kind === 'details' && mapPage.calls.some(row => row[2] === 'Find the Silver Star.') &&
+      !mapPage.calls.some(row => row[2] === 'Map unavailable'), 'UI SELECT shows the street map and current objective');
+    await key(9);
+    check(!overlay && JSON.stringify(capture()) === beforePause && Native.readSave(0) === savedBeforePause,
+      'UI closing the guide preserves progress and field position');
     const withoutPosition = () => { const {position, ...rest} = capture(); return JSON.stringify(rest); };
     const beforeWalk = withoutPosition(), checkpointBeforeWalk = Native.readSave(0);
     await walkNear('ship');
