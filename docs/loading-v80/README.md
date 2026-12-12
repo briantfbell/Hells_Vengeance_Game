@@ -26,7 +26,7 @@ Run `node --test tests/title-loading.test.cjs native/miyoo/tests/loading-harbor.
 
 ## Campaign memory
 
-Two isolated runs used the same Windows SDL 1.2.15 host, QuickJS 2025-09-13, scripted controls, dummy drivers and 30 Hz self-test step. The reference used the source at \`a5fd25d\`. The second changed only the script loading strategy. Both played all 66 chapters and returned to the original party boat and boot menu.
+Two isolated runs used the same Windows SDL 1.2.15 host, QuickJS 2025-09-13, scripted controls, dummy drivers and 30 Hz self-test step. The reference used the source at `a5fd25d`. The second changed only the script loading strategy. Both played all 66 chapters and returned to the original party boat and boot menu.
 
 | Metric | Original | Revised |
 | --- | ---: | ---: |
@@ -39,4 +39,4 @@ All 649 scene captures, checkpoint and backup matched byte for byte. At each bou
 
 The runtime keeps bytecode and line tables without a second copy of every function's source. Function.toString() no longer reproduces the original source on Miyoo. No shipped code relies on that feature. An embedded test checks that a thrown error still identifies its file and line. Parsing the large native art table as JSON adds quoting to the generated file but avoids compiling each cell. Its decoded contents matched the previous version. The 16 MiB heap limit, interrupt guards and save format stay unchanged.
 
-The ARM workflow runs \`node tests/check-harbor.cjs build/ui-checks-v80/startup-harbor.bmp\` from the native directory after the presentation checks. It compares the captured 640×480 surface with the indexed art, including the frame, the background and the caption bounds.
+The ARM workflow runs `node tests/check-harbor.cjs build/ui-checks-v80/startup-harbor.bmp` from the native directory after the presentation checks. It compares the captured 640×480 surface with the indexed art, including the frame, the background and the caption bounds.

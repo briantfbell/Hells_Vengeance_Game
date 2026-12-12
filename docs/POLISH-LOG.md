@@ -98,11 +98,19 @@ Work continues on [campaign-polish-v80](https://github.com/briantfbell/Hells_Ven
 * **Character art.** `1dfdef9` grounds six more [adversaries](FALLEN_ADVERSARIES.md), including the manticore. Its landing persists through the Chronicle line with and without motion. The 74-battle route shows no enemy combat rotations.
 * **Asset lifetime.** `9fd6a8d` keeps the fallen poses through combat. The isolated paired Windows SDL runs reduced repeated reads from 2,295 to six and matched 649 captures, both save files and peak asset memory. Host timing and file request counts cannot establish physical SD speed.
 * **Townsfolk.** `65c6d70` restores two missing [Kintargo residents](townsfolk-v80/README.md). A regression caught one resident moving during the approach. With motion held during movement and taps, all eight pre-sermon and four post-sermon conversation checks pass. The full controller replay and ten separate chapter ranges still return to the original party boat.
+* **Travel cards.** `1cfff13` reduces walking sheet loads from 321 to 76 across a complete run. The [before and after](MIYOO_ATLAS_LIFETIME_V80.md) includes atlas counts, retained memory and repeated boots.
+* **Field poses.** `e33d940` replaces the last 13 observed rotated figures. The [field gallery](FIELD_POSES.md) distinguishes the sleeping Ovinnik, captive Riley, the live Sethic and multiple antagonists. The campaign audit observed all 74 battle starts.
+* **Party equipment.** `3cd2ffb` explains the katana at the Pale Ball and stops a potion from being spent on J’Mal during the scripted recovery. [Edge screenshots and checkpoint checks](inventory-v80/README.md) include a pre-fix weapon save and the menu after victory.
+* **Opening.** `a5fd25d` introduces an [original harbor scene](loading-v80/README.md) before the title. A held confirm no longer stalls controller retry or advances beyond the restored title. Completed requests are counted while downloading a chapter.
+* **The Pass of Dark Rain.** `bd3e65f` uncovers the two figures in the ice and lets each later portal close behind its traveler. [Both editions](wights-v80/README.md) keep the original map, inspection point and rescue sequence.
+* **Script memory.** `dee7126` retains debug line numbers while releasing function source text and loading native art metadata as JSON. The median QuickJS heap at 65 chapter boundaries fell from 6,929,547 to 5,053,709 bytes. Both Windows SDL runs matched all 649 captures, the checkpoint and its backup.
 
 ### Priorities at this checkpoint
 
-1. Validate the corrected v79 download against its frozen checkout and simulate both v76 and v77 upgrades.
-2. Complete the remaining 13 rotated field identities and recheck art availability when entering later chapters directly. Keep resting, captive and restored states distinct.
-3. Check the measured walking-sheet retention across travel cards, menu transitions and repeated loads. Confirm all memory limits on ARM.
-4. Audit equipment, abilities and optional choices against the campaign record. Revisit late-party combat options and the readability of high-density menu screens on the small panel.
-5. Rebuild the complete version, run every route and review actual native captures. Keep physical controls, frame timing, battery, speaker and suspend tests open until a handheld is connected.
+1. Verify v79 against the frozen checkout. Check the v76 and v77 upgrades and the public download. The current build branch remains separate.
+2. Close the full-health combat healing loophole. Preserve the original costs, dice and restrictions for valid uses. Recheck the forced temple and covenant events.
+3. Run the complete version through the ARM workflow. Inspect the native startup image, controller routes, script memory, recovery tests and actual ZIP. Physical controls, frame timing, battery, speaker and suspend tests remain open until a handheld is connected.
+4. Revisit item and party layouts on both displays. The small, crowded text on desktop leaves most of the screen empty. The handheld pause menu has space to show useful party context.
+5. Refine the silhouette and alignment of large downed opponents, especially the final statues. Check the staging around the basin and Skadi’s throne.
+6. Listen through the longest uninterrupted harbor and capital sequences. Compare a second phrase at sea and a quieter arrangement in the lanes. Keep the final waltz and closing dialogue intact.
+7. Profile loading a later section directly. Audit the remaining cost of loading the entire prologue on a late checkpoint and identify a safe split before changing asset lifetimes.
