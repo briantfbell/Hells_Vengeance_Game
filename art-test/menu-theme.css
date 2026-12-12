@@ -31,7 +31,7 @@
 @keyframes title-prompt{0%,100%{opacity:1}50%{opacity:.68}}
 @media(prefers-reduced-motion:reduce){#title-push,.booting #title-push{animation:none}}
 
-#title-screen[data-view=load] #title-options button{font-size:1.9cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title-screen[data-view=load] #title-options button{font-size:1.9cqw;white-space:normal;overflow-wrap:anywhere}
 .battle-dispatch{background:linear-gradient(110deg,#261c27,#17111c);color:#ead6b0;border-color:#9c7548}
 #combat-log{color:#baa98e;border-color:#9c754888}
 #save-import-dialog{background:linear-gradient(#261b23,#140f18);color:#eddbb8;border-color:#aa8050}

@@ -12,6 +12,8 @@ You can also run **npm start** from the extracted folder with Node.js 18 or newe
 
 The Miyoo Mini Plus is the primary target. Both browser modes use a fixed 640 × 480 game frame. Handheld mode hides the development toolbar and disables page scrolling. Native packaging, device input and save integration, and testing on physical Miyoo hardware are still pending.
 
+A separate [Miyoo hardware test](native/miyoo-test/README.md) builds a standalone Onion app for title artwork, buttons, music, and SD-card save/load checks. Its source, launcher, converted assets, and saves live under native/miyoo-test. The browser campaign continues to use index.html and art-test.
+
 ## Starting a new story
 
 Press **A** at the animated Folken Games title screen in handheld mode or **Enter** on PC. **New game** opens character selection, **Continue** resumes the latest checkpoint, and **Load game** opens the four manual slots and save import. Audio and control help are under **Settings**.
