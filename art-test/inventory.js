@@ -69,6 +69,11 @@ window.Inventory=(()=>{
   const result=ids.filter(id=>id!=='reese'||q.reeseJoined).map(id=>({id,name:weapons[id].name+' · '+({freya:'Freya',jamal:'J’Mal',jason:'Jason',draymus:'Draymus',guapo:'El Guapo',reese:'Reese'})[id],kind:'weapon',owner:id,description:'Starting weapon. Available to its owner outside combat.'}));
   if(q.scimitar&&!q.scimitarDisposed)result.push({id:'scimitar',name:weapons.scimitar.name,kind:'weapon',owner:'freya',description:'Recovered from Viggo’s altar. Freya can wield this curved blade in close combat.'});
   if(q.churchLoadout)for(const [owner,id]of [['freya','naginata'],['jason','lucerne'],['jamal','kukri'],...(q.mantisTraining?[['jamal','mantis_blades']]:[])])result.push({id,name:weapons[id].name,owner,kind:'weapon',description:id==='mantis_blades'?'A gift from J’Mal’s master after twenty-four hours of Red Mantis training.':'Issued for the church assault.'});
+  // Keep earlier saves readable. The duel script still draws the katana on entry.
+  if(q.paleChallenged&&!q.paleDuelWon)for(const item of result)if(item.owner==='freya'&&item.kind==='weapon'){
+   item.description=q.paleArmorSummoned?'Freya fights Vokadus with her katana. She can switch weapons after the duel.':'Summoning her plate equips Freya’s katana for the duel with Vokadus.';
+   if(q.paleArmorSummoned&&item.id!=='freya')item.equipLocked=true;
+  }
   result.push({id:'potion',name:'Healing potion ['+potions+'/2]',kind:'consumable',description:'Shared supply. Restore 2D4+2 HP to one present companion, up to their maximum. Uses the same stock as combat.'});
   if(q.briefed&&!q.planted)result.push({id:'missionRapier',name:'False-trail rapier',kind:'quest',description:'The mission’s false evidence to plant at Viggo’s altar. Reserved for the mission.'});
   if(q.payroll&&!q.reward)result.push({id:'payroll',name:'Tannery payroll box',kind:'quest',description:'Carry to Razelago at Ash House. Delivery removes it from the inventory.'});

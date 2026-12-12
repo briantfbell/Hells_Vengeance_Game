@@ -80,10 +80,10 @@ window.NativePlayerMenu = (() => {
   }
   function itemFor(o) { return items().find(item => item.id === o.itemId); }
   function editableOwner(item) {
-    return free() && !activeJob() && item?.kind === 'weapon' && currentParty().includes(item.owner);
+    return free() && !activeJob() && item?.kind === 'weapon' && !item.equipLocked && currentParty().includes(item.owner);
   }
   function canDrink(id) {
-    return free() && !activeJob() && potions > 0 && currentParty().includes(id) && hp[id] < STATS[id].hp;
+    return free() && !activeJob() && potions > 0 && !potionRefusal(id) && currentParty().includes(id) && hp[id] < STATS[id].hp;
   }
   function leadAllowed(id) {
     if (!free() || activeJob() || !currentParty().includes(id) || !CORE.includes(id)) return false;
@@ -107,6 +107,7 @@ window.NativePlayerMenu = (() => {
     save();
   }
   function equip(item) {
+    if (item.equipLocked) { tell('Freya needs her katana to duel Vokadus.'); return; }
     if (!editableOwner(item)) { tell(battle ? 'Equipment is locked during combat.' : 'That companion is away or the scene is busy.'); return; }
     if (inventory.equipped[item.owner] === item.id) { tell('Already equipped.'); return; }
     inventory = Inventory.equip(inventory, quest, item.owner, item.id);
@@ -115,6 +116,8 @@ window.NativePlayerMenu = (() => {
     save();
   }
   function drink(id, returnTo) {
+    const refusal = potionRefusal(id);
+    if (refusal) { tell(refusal); return; }
     if (!canDrink(id)) {
       tell(potions <= 0 ? 'No potions remaining.' : !free() ? 'Finish the scene or battle before using a potion.' : 'Choose a present companion below full health.');
       return;
@@ -128,7 +131,7 @@ window.NativePlayerMenu = (() => {
       try {
         const value = await damage([2, 4, 2], NAMES[id] + ' - Healing potion');
         if (job.epoch !== epoch || potionJob !== job || mode !== 'game') return;
-        if (battle || potions <= 0 || !currentParty().includes(id)) return;
+        if (battle || potions <= 0 || potionRefusal(id) || !currentParty().includes(id)) return;
         const before = hp[id];
         hp[id] = Math.min(STATS[id].hp, hp[id] + value);
         potions--;
@@ -268,10 +271,12 @@ window.NativePlayerMenu = (() => {
         const y = top + 56 + i * 34, enabled = canDrink(id);
         if (i === o.index) { box(24, y - 2, 592, 28, UI.selected); box(24, y - 2, 3, 28, UI.border); }
         text(34, y + 2, NAMES[id], enabled ? UI.label : UI.muted);
-        text(270, y + 2, hp[id] + '/' + STATS[id].hp + (hp[id] >= STATS[id].hp ? '  FULL' : ''), enabled ? UI.value : UI.muted);
+        text(270, y + 2, hp[id] + '/' + STATS[id].hp + (potionRefusal(id) ? '  INJURED' : hp[id] >= STATS[id].hp ? '  FULL' : ''), enabled ? UI.value : UI.muted);
       });
       text(24, 340, 'Heals 2D4+2 HP, up to maximum health.', UI.text);
       text(24, 362, 'Uses the same potion supply as combat.', UI.text);
+      const injury = !battle && present.includes('jamal') && potionRefusal('jamal');
+      if (injury) text(24, 384, injury, UI.muted);
       text(24, 424, 'D-pad: Companion   A: Use potion', UI.muted);
       text(24, 446, 'B: Item details   X: Close', UI.muted);
     } else if (o.kind === 'party') {

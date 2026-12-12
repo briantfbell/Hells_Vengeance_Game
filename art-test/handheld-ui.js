@@ -117,18 +117,22 @@ window.Handheld=(()=>{
    if(!equipped)rows.push('Current · '+Inventory.weapon(inventory,id).name,compare(STATS[id]));
    if(id==='freya')rows.push('Challenge uses the equipped weapon’s damage die.');
    if(away)rows.push('This companion is away.');
-   buttons.push([equipped?'Equipped':'Equip · '+NAMES[id],()=>{
-    if(battle||!partyRoster().includes(id))return;
+   buttons.push([equipped?'Equipped':item.equipLocked?'Locked for duel':'Equip · '+NAMES[id],()=>{
+    if(battle||item.equipLocked||!partyRoster().includes(id))return;
     inventory=Inventory.equip(inventory,quest,id,item.id);applyProgression();paintParty();save();paint();message(item.name+' equipped.');
-   },!!battle||away||equipped]);
+   },!!battle||away||equipped||!!item.equipLocked]);
   }else if(item.kind==='consumable'){
-   for(const id of partyRoster())buttons.push([NAMES[id]+' · '+hp[id]+'/'+STATS[id].hp,()=>usePotion(id),!!battle||potions<=0||hp[id]>=STATS[id].hp]);
+   for(const id of partyRoster()){
+    const refusal=potionRefusal(id);
+    if(refusal)rows.push(refusal);
+    buttons.push([NAMES[id]+' · '+hp[id]+'/'+STATS[id].hp,()=>usePotion(id),!!battle||!!refusal||potions<=0||hp[id]>=STATS[id].hp]);
+   }
    rows.push('Choose a companion to heal. Full-health companions do not consume a potion.');
   }else if(item.kind==='gear')rows.push((item.record?'Record · ':'Worn by ')+NAMES[item.owner]);
   else rows.push('Story item · Inspect only');
   buttons.push(['Back',()=>{view='inventory';paint();}]);entries(buttons);details(rows);
  }
- async function usePotion(id){if(itemBusy||battle||!open||potions<=0||!partyRoster().includes(id)||hp[id]>=STATS[id].hp)return;itemBusy=true;$('pause-options').querySelectorAll('button').forEach(b=>b.disabled=true);message('Uncorking a healing potion…');document.body.classList.add('inventory-roll');try{const before=hp[id],value=await damage([2,4,2],NAMES[id]+' · Healing potion');hp[id]=Math.min(STATS[id].hp,before+value);potions--;paintParty();save();paint();message(NAMES[id]+' healed '+(hp[id]-before)+' HP · '+potions+'/2 potions remain.');}catch(error){if(error!==CANCEL)message('The potion could not be used.');}finally{itemBusy=false;$('dice-panel').hidden=true;document.body.classList.remove('inventory-roll');}}
+ async function usePotion(id){if(itemBusy||battle||!open||potionRefusal(id)||potions<=0||!partyRoster().includes(id)||hp[id]>=STATS[id].hp)return;itemBusy=true;$('pause-options').querySelectorAll('button').forEach(b=>b.disabled=true);message('Uncorking a healing potion…');document.body.classList.add('inventory-roll');try{const before=hp[id],value=await damage([2,4,2],NAMES[id]+' · Healing potion');hp[id]=Math.min(STATS[id].hp,before+value);potions--;paintParty();save();paint();message(NAMES[id]+' healed '+(hp[id]-before)+' HP · '+potions+'/2 potions remain.');}catch(error){if(error!==CANCEL)message('The potion could not be used.');}finally{itemBusy=false;$('dice-panel').hidden=true;document.body.classList.remove('inventory-roll');}}
  function paint(){ $('pause-plan-map').hidden=true;$('pause-panel').dataset.view=view;$('pause-panel').hidden=false;$('pause-title').textContent='Pause';message(navigationHint());if(view==='character'){paintCharacter();return;}if(view==='inventory'){paintInventory();return;}if(view==='item'){paintItem();return;}
  if(view==='plan-map'){paintPlanMap();return;}
  if(view==='planning-maps'){paintPlanningMaps();return;}

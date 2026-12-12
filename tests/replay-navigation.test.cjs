@@ -167,7 +167,7 @@ test('automatic gear follows the actual Pale Ball duel and leaves later player c
  assert.throws(()=>w.SaveFiles.validate(old),/Invalid equipped weapon/);
 });
 
-test('desktop journal jumps to recent and first pages, and inventory restores the inspected selection',()=>{
+function desktopMenu(){
  const w=campaign(),doc=w.document,$=doc.getElementById;
  const options=$('pause-options'),details=$('pause-details');
  const create=doc.createElement;
@@ -187,6 +187,11 @@ test('desktop journal jumps to recent and first pages, and inventory restores th
  const key=key=>w.Handheld.key({key,preventDefault(){}});
  const text=()=>details.children.map(el=>el.textContent).join(' ');
  const choose=label=>options.children.find(el=>el.textContent===label).click();
+ return {w,doc,$,options,key,text,choose};
+}
+
+test('desktop journal jumps to recent and first pages, and inventory restores the inspected selection',()=>{
+ const {w,doc,$,options,key,text,choose}=desktopMenu();
  w.Handheld.show();choose('Progression');
  assert.match(text(),/Tathlum plan/);
  key('ArrowLeft');assert.match(text(),/Viggo/);
@@ -199,6 +204,47 @@ test('desktop journal jumps to recent and first pages, and inventory restores th
  assert.match(text(),/Hit D20\+6.*Silent Sentry.*Hit D20\+8.*1D6 frost/);
  key('Escape');
  assert.equal(doc.activeElement.textContent,'Bow · Reese');
+});
+
+function inventoryFromReplay(id,prepare=''){
+ const menu=desktopMenu(),{w,options,choose}=menu;
+ w.checkpoint=w.replayCheckpoint(w.replaySections().find(r=>r.id===id));
+ const run=source=>vm.runInContext(source,w);
+ run("({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=checkpoint);applyProgression();seedParty(checkpoint.position.x,checkpoint.position.y);paintParty=()=>{};damage=async()=>5;save=()=>{globalThis.recorded=SaveFiles.encode(captureCheckpoint());};"+prepare);
+ const reload=()=>run("({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=SaveFiles.decode(recorded));applyProgression()");
+ const button=label=>options.children.find(b=>label.test(b.textContent));
+ function inspect(label){
+  w.Handheld.show('inventory');
+  while(!button(label)&&!button(/^Next$/).disabled)choose('Next');
+  button(label).click();
+ }
+ run('save()');reload();return {...menu,inspect,run,button,reload};
+}
+
+test('Pale Ball menus warn about the sword duel, keep old saves readable and unlock the naginata afterward',async()=>{
+ let m=inventoryFromReplay('pale-armor');
+ m.inspect(/Naginata/);assert.match(m.text(),/Summoning.*katana/i);
+ m=inventoryFromReplay('pale-duel');m.inspect(/Naginata/);
+ assert.match(m.text(),/Vokadus.*katana/i);assert.equal(m.button(/Locked for duel/).disabled,true);
+ m.button(/Locked for duel/).onclick();assert.equal(m.run('inventory.equipped.freya'),'freya');
+ m=inventoryFromReplay('pale-duel',"inventory=Inventory.equip(inventory,quest,'freya','naginata')");
+ assert.equal(m.run('inventory.equipped.freya'),'naginata');
+ await m.run("startBattle=(x,y,config)=>{battle=config;};PaleBall.interact('paleDuel')");
+ assert.equal(m.run('inventory.equipped.freya'),'freya');assert.equal(m.run('SPECIAL.freya.dmg[1]'),10);
+ await m.run('const position=battle.returnPosition;battle=null;say=async()=>{};PaleBall.afterBattle(position)');
+ m.inspect(/Naginata/);m.choose('Equip · Freya');m.reload();
+ assert.equal(m.run("quest.paleDuelWon&&inventory.equipped.freya==='naginata'&&SPECIAL.freya.dmg[1]===8"),true);
+});
+
+test('a potion cannot be spent on the unresolved temple injury, even after saving and resuming',async()=>{
+ const m=inventoryFromReplay('temple',"Object.assign(quest,{victory:true,templeWound:true});hp.jamal=0;hp.freya--;");
+ m.inspect(/Healing potion/);assert.match(m.text(),/too badly injured/);
+ assert.equal(m.button(/Freya/).disabled,false);assert.equal(m.button(/J’Mal/).disabled,true);
+ await m.button(/J’Mal/).onclick();assert.equal(m.run('hp.jamal===0&&potions===2'),true);
+ m.run('hp.jamal=3');m.inspect(/Healing potion/);assert.equal(m.button(/J’Mal/).disabled,false);
+ const late=inventoryFromReplay('ship','quest.templeWound=true;hp.jamal=0;');
+ late.inspect(/Healing potion/);await late.button(/J’Mal/).onclick();late.reload();
+ assert.equal(late.run('hp.jamal===5&&potions===1'),true);
 });
 
 function dialogueScene(){

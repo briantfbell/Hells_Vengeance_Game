@@ -269,3 +269,46 @@ test('the native slot preview and recent history agree on the last reached event
  assert.match(rows.at(-1),/^Tathlum plan/);
  assert.equal(preview.objective,rows.at(-1));
 });
+
+test('the Pale Ball inventory explains the katana and unlocks the naginata as soon as the duel ends',async()=>{
+ const a=start('checkpoint-chapter46-v48.json');
+ a.evaluate('let duelSeed=48318;Math.random=()=>{duelSeed=duelSeed*16807%2147483647;return(duelSeed-1)/2147483646;};');
+ await a.run("(async()=>{for(const id of ['paleLeaveSalon','paleMeetGuests','paleMysterio','paleMeetQueen','paleChallenge'])await chapterInteract(id);})()");
+ const text=()=>drawOnly(a).filter(d=>d.op==='text').map(d=>d.args[2]).join(' ');
+ inspect(a,'naginata');assert.match(text(),/Summoning.*katana/i);key(a,4);key(a,6);
+ assert.equal(a.evaluate('inventory.equipped.freya'),'naginata');
+ await a.run("chapterInteract('paleSummonArmor')");
+ assert.equal(a.evaluate('save(true)'),true);a.evaluate('resume()');
+ const raw=a.files().primary;
+ inspect(a,'naginata');fits(a);assert.match(text(),/Vokadus.*katana/i);assert.doesNotMatch(text(),/A: Equip/);
+ key(a,4);assert.match(a.evaluate('notice'),/katana/);assert.equal(a.files().primary,raw);
+ assert.equal(a.evaluate('inventory.equipped.freya'),'freya');key(a,6);
+ // A pre-fix save with the alternate weapon still loads, then follows the sword encounter.
+ a.evaluate("inventory=Inventory.equip(inventory,quest,'freya','naginata');applyProgression();save(true);resume()");
+ assert.equal(a.evaluate('inventory.equipped.freya'),'naginata');
+ await a.run("chapterInteract('paleDuel')");
+ assert.equal(a.evaluate("inventory.equipped.freya==='freya'&&SPECIAL.freya.dmg[1]===10"),true);
+ await a.run("chapterFight('pale_vokadus_duel')");
+ inspect(a,'naginata');assert.match(text(),/A: Equip/);key(a,4);a.evaluate('resume()');
+ assert.equal(a.evaluate("quest.paleDuelWon&&inventory.equipped.freya==='naginata'&&SPECIAL.freya.dmg[1]===8"),true);
+ assert.equal(a.evaluate('errors.length'),0);
+});
+
+test('only the unresolved temple injury blocks an inventory potion after the fight',async()=>{
+ const a=createSession();
+ await a.run("(async()=>{initialize('freya');await dismiss();for(const id of ['silver','stairs']){await walkNear(id);await key(4);await dismiss();}})()");
+ a.evaluate("Object.assign(quest,{victory:true,templeWound:true});hp.jamal=0;hp.freya--;save(true);resume()");
+ const raw=a.files().primary;
+ inspect(a,'potion');key(a,4);fits(a);
+ assert.ok(drawOnly(a).some(d=>d.op==='text'&&/too badly injured/.test(d.args[2])));
+ key(a,1);assert.equal(a.evaluate("partyRoster()[overlay.index]"),'freya','only Freya needs and can drink a potion');
+ a.evaluate('overlay.index=partyRoster().indexOf("jamal")');key(a,4);
+ assert.match(a.evaluate('notice'),/too badly injured/);assert.equal(a.files().primary,raw);
+ assert.equal(a.evaluate("!NativePlayerMenu.busy()&&hp.jamal===0&&potions===2"),true);
+ a.evaluate("resume();hp.jamal=3");inspect(a,'potion');key(a,4);target(a,'jamal');
+ a.evaluate("resume()");await a.run("(async()=>{for(let i=0;i<3;i++)await chapterInteract('aftermath');})()");
+ assert.equal(a.evaluate("quest.done&&hp.jamal===STATS.jamal.hp&&potions===2"),true);
+ a.evaluate("hp.jamal=0;save(true);resume()");inspect(a,'potion');key(a,4);target(a,'jamal');key(a,4);
+ await a.run("until(()=>!taskBusy&&!NativePlayerMenu.busy(),'normal potion after the safehouse')");
+ a.evaluate("resume()");assert.equal(a.evaluate('hp.jamal>0&&potions===1'),true);assert.equal(a.evaluate('errors.length'),0);
+});

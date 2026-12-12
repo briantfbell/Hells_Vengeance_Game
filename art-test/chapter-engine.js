@@ -1262,7 +1262,10 @@ function paintBattle(){
 async function performAction(action){try{await performActionImpl(action);}catch(e){if(e!==CANCEL){console.error(e);if(battle){battle.busy=false;paintBattle();}}}}
 function potionRefusal(id){
  if(battle?.covenantJasonKilled&&id==='jason')return 'Jason is dead. A potion cannot bring him back.';
- return battle?.kind==='temple'&&quest.templeWound&&id==='jamal'?'J’Mal is too badly injured to swallow a potion. He cannot consume it.':'';}
+ // The party can open Inventory between Viggo's defeat and the safehouse.
+ if(id!=='jamal'||!quest.templeWound)return '';
+ if(!battle&&quest.victory&&!quest.done&&!quest.chapter2&&hp.jamal===0)return 'J’Mal is too badly injured to drink.';
+ return battle?.kind==='temple'?'J’Mal is too badly injured to swallow a potion. He cannot consume it.':'';}
 function unarmedWeapon(id){return window.NextChapter?.unarmed?.(id,battle?.kind);}
 function combatOutcome(actor,target,skill,value,roll,bonus){
  const move=skill?(actor.id==='draymus'&&battle.kind==='armory_heist'?'Shocking Grasp':skill.name):(unarmedWeapon(actor.id)||window.SouthRoad?.lance(actor.id,battle.kind)||Inventory.weapon(inventory,actor.id)).move;
