@@ -62,7 +62,7 @@ window.Handheld=(()=>{
   const revoked=id==='jason'&&quest.egorianJasonBack;
   $('pause-title').textContent=NAMES[id]+' · Level '+progression.levels[id]+(away?' · Away':'');
   $('pause-options').hidden=true;$('pause-portrait').hidden=false;$('pause-details').hidden=false;
-  drawIntroArt($('pause-portrait'),id);
+  drawPartyArt($('pause-portrait'),id);
   const rows=[BIOS[id].role];
   if(id==='freya'&&quest.egorianStandingRestored)rows.push('Military and Hellknight standing restored.');
   if(id==='jason'&&quest.egorianStandingRestored)rows.push('Service recognized by the Church of Asmodeus.');

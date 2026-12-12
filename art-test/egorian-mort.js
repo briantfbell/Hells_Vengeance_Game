@@ -44,6 +44,9 @@ window.EgorianMort=(()=>{
   FUTURE_NPCS.joe_kek={source:'egorian-joe-kek-v1.png',frame:{x:366,y:12,w:403,h:1282}};
   FUTURE_NPCS.egorian_assailant=FUTURE_NPCS.joe_kek;
   FUTURE_NPCS.egorian_antique_chair={source:'egorian-antique-chair-v1.png',frame:{x:214,y:19,w:849,h:1142}};
+  FUTURE_NPCS.draymus_elder={source:disguise.src,frame:disguise.frames[0]};
+  // The man pushing the chair is Joe. Frame the hood below his shoulders.
+  DIALOGUE_FACE_CROPS.draymus_elder={x:207,y:87,w:76,h:76};
   DIALOGUE_FACE_CROPS.joe_kek={x:444,y:0,w:310,h:310};
  }
  async function load(loader){
@@ -135,8 +138,8 @@ window.EgorianMort=(()=>{
     break;
    case 'mortDisguise':
     await say('Chronicle','Draymus disguises himself as an elderly man and settles into the chair.');
-    await say('draymus','Joe Kek. I’ll tell you where we’re going. You push.');
     quest.egorianDisguiseReady=true;
+    await say('draymus','Joe Kek. I’ll tell you where we’re going. You push.');
     save();
     updateObjective();
     await say('joe_kek','Where to?');

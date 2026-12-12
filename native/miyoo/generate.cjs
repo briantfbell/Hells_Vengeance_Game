@@ -48,6 +48,7 @@ const functions = [
   "encounter",
   "startBattle",
   "battlefieldHeight",
+  "partyPortraitId",
   "planEnemyRound",
   "activeUnit",
   "livingEnemy",

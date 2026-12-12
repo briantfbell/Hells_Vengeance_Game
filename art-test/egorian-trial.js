@@ -46,6 +46,8 @@ window.EgorianTrial=(()=>{
   NAMES.zara_geitta='Zara Geitta';
   FUTURE_NPCS.thumbtown_smith={source:'egorian-thumbtown-smith-v1.png',frame:{x:282,y:14,w:617,h:1285}};
   FUTURE_NPCS.zara_geitta={source:'zara-geitta-display-v1.png',frame:{x:161,y:41,w:702,h:1423}};
+  FUTURE_NPCS.freya_geitta={source:armored.src,frame:armored.frames[0]};
+  DIALOGUE_FACE_CROPS.freya_geitta={x:100,y:15,w:166,h:166};
   DIALOGUE_FACE_CROPS.thumbtown_smith={x:421,y:0,w:328,h:328};
  }
  async function load(loader){

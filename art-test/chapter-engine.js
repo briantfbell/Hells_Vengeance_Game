@@ -414,14 +414,38 @@ function say(name,text,choices=null){
  (choices?$('choices').firstChild:$('close')).focus({preventScroll:true});
  return new Promise(r=>dialogResolve=r).then(v=>{if(token!==epoch)throw CANCEL;return v;});
 }
+// The same speaker keeps their name, voice and party identity through a
+// change of clothes. The lead selection always uses the opening costumes.
+function partyPortraitId(id){
+ if(id==='freya'){
+  if(scene==='egorian_discharge_square')return 'freya_servant';
+  if(Inventory.hasFreyaPlate(quest))return 'freya_geitta';
+ }
+ if(id==='jason'&&quest.egorianJasonBack)return 'jason_disguised';
+ if(id==='draymus'&&quest.egorianDisguiseReady&&!quest.egorianExcruciated)return 'draymus_elder';
+ return id;
+}
+function drawPartyArt(c,id){
+ const look=partyPortraitId(id),model=look!==id&&window.FUTURE_NPCS[look];
+ const im=model?art[model.source]:sheets[id],f=model?model.frame:window.PARTY_FRAMES[id].frames[0];
+ const g=c.getContext('2d'),feet=c.height-10,cx=Math.round(c.width/2);
+ const scale=Math.min((c.width-16)/f.w,(feet-8)/f.h),w=Math.round(f.w*scale),h=Math.round(f.h*scale);
+ g.clearRect(0,0,c.width,c.height);
+ g.imageSmoothingEnabled=false;
+ g.fillStyle='#0d0911';
+ g.fillRect(cx-36,feet-2,72,4);
+ g.fillRect(cx-25,feet+2,50,2);
+ g.drawImage(im,f.x,f.y,f.w,f.h,Math.round((c.width-w)/2),feet-h,w,h);
+}
 function paintPortrait(name,variant){
  const c=$('portrait'),g=c.getContext('2d');
  const show=visible=>{c.hidden=!visible;$('dialog').classList.toggle('has-portrait',visible);};
  if(variant!==undefined){show(PresentationPolish.citizenPortrait(name,g,variant));return;}
  let id=({
-  'Freya Kusanagi':'freya','Dottari Guard':'guard',Shopkeeper:'cultist',Outfitter:'farmer',
+  Jason:'jason','Freya Kusanagi':'freya','Dottari Guard':'guard',Shopkeeper:'cultist',Outfitter:'farmer',
   'The Woman in the Bath':'spirit',Brigand:'western_star_boarder','Prize Officer':'guard','Egorian escort':'south_road_knight'
  })[name]||name;
+ id=partyPortraitId(id);
  if(id==='razelago'){
   if(!quest.compactSworn){show(false);return;}
   id='razelago_revealed';

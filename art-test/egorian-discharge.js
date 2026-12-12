@@ -53,6 +53,8 @@ window.EgorianDischarge=(()=>{
   NAMES[disguised]='Jason';
   NAMES[zara]='Zara Orcelani';
   NAMES[thrower]='Man in the Crowd';
+  FUTURE_NPCS.freya_servant={source:civilian,frame:freyaFront};
+  DIALOGUE_FACE_CROPS.freya_servant={x:201,y:20,w:226,h:226};
   FUTURE_NPCS[disguised]={source:civilian,frame:{x:1236,y:0,w:381,h:875}};
   FUTURE_NPCS[zara]={source:helmet,frame:{x:5,y:0,w:1106,h:1316}};
   DIALOGUE_FACE_CROPS[disguised]={x:1349,y:9,w:215,h:215};

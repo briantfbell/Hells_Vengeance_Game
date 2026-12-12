@@ -35,3 +35,25 @@ test('real source crowd conversations preserve all eight world variants and frie
 });
 
 test('duplicate installation and invalid source crops fail before adding portrait pages or metadata',()=>{assert.throws(()=>portraits.extend(root,bundle.sandbox,bundle.assets,bundle.nativeArt),/already installed/);const b=capture(),before=b.assets.extraAtlases.length;b.sandbox.DIALOGUE_FACE_CROPS.sethic={x:999999,y:0,w:200,h:200};assert.throws(()=>portraits.extend(root,b.sandbox,b.assets,b.nativeArt),/crop outside source/);assert.equal(b.assets.extraAtlases.length,before);assert.equal(b.nativeArt.dialoguePortraits,undefined);});
+
+test('costume changes select the matching baked face without leaking into other chapters',()=>{
+ const {createSession}=require('../test-node.cjs'),app=createSession();
+ const p=bundle.data.people;
+ function face(speaker,id){
+  const portrait=JSON.parse(app.evaluate('JSON.stringify(dialoguePortrait('+JSON.stringify(speaker)+'))'));
+  assert.deepEqual(portrait,p[id]);
+  const page=bundle.pages.find(a=>a.name===portrait.atlas);
+  const cell=page.entries.find(e=>e.dx===portrait.x);
+  assert.equal(cell.src,p[id].source);
+  for(const key of ['x','y','w','h'])assert.equal(cell[key],p[id].crop[key]);
+ }
+ face('jason','jason');face('freya','freya');face('draymus','draymus');
+ app.evaluate('quest.zaraGeitta=true;quest.egorianDisguiseReady=true');
+ face('Freya Kusanagi','freya_geitta');face('draymus','draymus_elder');
+ app.evaluate("quest.egorianExcruciated=true;quest.egorianJasonBack=true;quest.egorianFreyaDischarged=true;scene='egorian_discharge_square'");
+ face('freya','freya_servant');face('draymus','draymus');face('jason','jason_disguised');
+ app.evaluate("scene='egorian_hotel_barato'");face('freya','freya');
+ app.evaluate("quest.paleArmorSummoned=true;scene='ilnius_inner_temple'");
+ face('freya','freya_geitta');face('Jason','jason_disguised');
+ face('reese','reese');face('guapo','guapo');face('jamal','jamal');
+});

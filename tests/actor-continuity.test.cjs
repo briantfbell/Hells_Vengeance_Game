@@ -142,3 +142,49 @@ test('Freya and J’Mal keep the ends of their strikes out of their recovery pos
   assert.equal(strike.x+strike.w,recovery.x);
  }
 });
+
+test('Party and dialogue follow the current clothes, with whole figures and unchanged selection art',async()=>{
+ const w=harness();
+ w.scenes.egorian_manor={points:[]};
+ for(const name of ['sprite-frames','jamal-frames-v3','egorian-mort'])vm.runInContext(read(name+'.js'),w);
+ w.EgorianTrial.install();w.EgorianMort.install();
+ for(const chapter of [w.EgorianTrial,w.EgorianMort,w.EgorianDischarge])await chapter.load(w.imageLoad);
+ const canvas={width:160,height:200,getContext:()=>w.g,classList:{toggle(){}}};
+ w.g.clearRect=()=>{};
+ w.$=()=>canvas;
+ w.QUESTGIVER_MODELS={};
+ w.ROSTER=Object.keys(w.PARTY_FRAMES);
+ w.sheets=Object.fromEntries(w.ROSTER.map(id=>[id,w.PARTY_FRAMES[id].src||id+'-sheet.png']));
+ vm.runInContext(segment('function partyPortraitId(','function syncBattleView(')+
+  segment('function drawIntroArt(','function paintIntro('),w);
+ function check(id,look=id){
+  const expected=look===id?w.sheets[id]:w.FUTURE_NPCS[look].source;
+  w.drawPartyArt(canvas,id);
+  const {src,args}=w.calls.at(-1),[x,y,width,height]=args.slice(4);
+  assert.equal(src,expected,look);
+  assert(x>=0&&x+width<=160&&y>=0&&y+height===190,look+' fits');
+  assert(Math.abs(width-height*args[2]/args[3])<1,look+' proportions');
+  w.paintPortrait(id);
+  assert.equal(w.calls.at(-1).src,expected);
+  if(look!==id){
+   const f=w.DIALOGUE_FACE_CROPS[look];
+   assert.deepEqual(w.calls.at(-1).args.slice(0,4),[f.x,f.y,f.w,f.h]);
+  }
+  w.drawIntroArt({...canvas,width:192,height:240},id);
+  assert.equal(w.calls.at(-1).src,w.sheets[id],id+' opening art');
+ }
+ for(const id of w.ROSTER)check(id);
+ w.quest={zaraGeitta:true,egorianDisguiseReady:true};
+ check('freya','freya_geitta');check('draymus','draymus_elder');
+ w.quest.egorianExcruciated=true;check('draymus');
+ w.quest.egorianFreyaDischarged=true;
+ w.scene='egorian_discharge_square';check('freya','freya_servant');
+ w.scene='egorian_hotel_barato';check('freya');
+ w.quest.egorianJasonBack=true;w.quest.paleArmorSummoned=true;
+ for(let stage=6;stage<=11;stage++){
+  w.art={};
+  await w.stages[stage][0]();
+  check('freya','freya_geitta');check('jason','jason_disguised');
+ }
+ assert.match(read('handheld-ui.js'),/drawPartyArt\(\$\('pause-portrait'\),id\)/);
+});
