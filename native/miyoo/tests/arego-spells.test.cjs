@@ -62,3 +62,21 @@ test('the ambush cloud and chain own their impacts, other attacks keep contact s
  assert.equal(sparks('arego_cloud'),0);assert.equal(sparks('arego_chain'),0);
  assert(sparks('attack')>0&&sparks('arcaneBolt')>0);
 });
+
+test('every condition leaves a full gap before the next party readout at the gate',async()=>{
+ const a=await ambush(false);
+ for(const knockedDown of [false,true]){
+  a.evaluate(`battle.clouded=battle.jamalConfused=battle.guapoDominated=true;
+   if(${knockedDown})hp.jason=hp.draymus=0;
+   Native.scope();Port.render();`);
+  const rows=a.drawing().filter(c=>c.op==='text'&&c.args[1]===308).map(c=>c.args);
+  assert.equal(rows.length,6);
+  assert.deepEqual(rows.filter((_,i)=>[0,1,4].includes(i)).map(r=>r[2]),['IN CLOUD','CONFUSED','DOMINATED']);
+  assert.match(rows[5][2],/^\d+\/\d+$/);
+  if(knockedDown)assert.deepEqual(rows.slice(2,4).map(r=>r[2]),['DOWN','DOWN']);
+  for(let i=1;i<rows.length;i++){
+   const [left,,label]=rows[i-1];
+   assert.ok(rows[i][0]-left-label.length*11>=9,'gap after '+label);
+  }
+ }
+});

@@ -658,7 +658,9 @@ function drawBattle() {
     const status=battle.script?.partyStatus?.(u);
     const down=!status && hp[u.id]===0;
     const readout=status?status.replace("IN THE CLOUD","IN CLOUD").slice(0,9):down?'DOWN':hp[u.id]+"/"+STATS[u.id].hp;
-    text(v.x - 43,308,readout,down?'#ea9e88':UI.value,'#120d17');
+    // Center wide conditions on the member so DOMINATED clears Reese’s HP.
+    const inset=Math.max(43,Math.ceil(readout.length*11/2));
+    text(v.x - inset,308,readout,down?'#ea9e88':UI.value,'#120d17');
     if(!status)drawCombatHPBar(v.x,329,86,hp[u.id],STATS[u.id].hp,true);
   });
   drawChurchSupport();
