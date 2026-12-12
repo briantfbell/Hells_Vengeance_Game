@@ -64,6 +64,26 @@ test('both renderers set aside only the current speaker marker until the dialogu
  assert.deepEqual(sourceParity(street),silver,'the next destination stays visible during an optional conversation');
 });
 
+test('the council marks the mayor, Loredana and Razelago in order on a legacy approach',async()=>{
+ const a=saved('checkpoint-chapter15-v17.json');
+ await a.run("chapterInteract('kantariaAftermathRoad')");
+ for(const [id,x,y,name] of [
+  ['kantariaMayor',328,133,'Linton Demeer'],
+  ['uskwoodDeed',232,141,'Loredana Viorica'],
+  ['kantariaGifts',424,141,'Razelago']
+ ]){
+  assert.deepEqual(ids(a),[id]);
+  assert.deepEqual(sourceParity(a)[0].shape[0],['move',x,y-9]);
+  await a.run("(async()=>{await walkNear('"+id+"');await key(4);await until(()=>!!dialog,'council');})()");
+  assert.equal(a.evaluate('dialog.speaker'),name);
+  assert.deepEqual(sourceParity(a),[],'addressed speaker stays visible');
+  await a.run('chapterDismiss()');
+ }
+ assert.equal(a.evaluate("quest.kantariaGiftsReceived&&inventory.equipped.reese==='silent_sentry'"),true);
+ assert.deepEqual(ids(a),['capitalOrders']);
+ assert.deepEqual(sourceParity(a)[0].shape[0],['move',328,282],'the transport marker stays at the exit');
+});
+
 test('Westcrown marks Brado, then only unfinished parallel favors, then his report',async()=>{
  const a=saved('checkpoint-chapter39-v41.json');await a.run("chapterInteract('westcrownDepart')");assert.deepEqual(ids(a),['westcrownMeetBrado']);sourceParity(a,.3);
  await a.run("chapterInteract('westcrownMeetBrado')");assert.deepEqual(ids(a),['westcrownCheckManifest','westcrownDeliverNote','westcrownCheckBerth']);sourceParity(a);

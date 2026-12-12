@@ -1190,7 +1190,12 @@ const FIELD_SPEAKERS={
   doctorTalk: 'gerya', ingoeTalk: 'ingoe', sermon: 'allamar',
   razelago: 'razelago', fexAudience: 'fex', jailDecree: 'rhona',
   owner: 'owner', cimri: 'cimri', guard: 'guard', barkeep: 'cultist',
-  altar: 'viggo',
+  altar: 'viggo', supplies: 'farmer', courtDebrief: 'fex',
+  uskwoodBriefing: 'loredana', guildEntry: 'guild_clerk',
+  corrineArrival: 'corrine', supplyBrief: 'corrine', supplyReport: 'corrine',
+  fastnessOppianCapture: 'oppian', kantariaMayor: 'linton',
+  uskwoodDeed: 'loredana', kantariaGifts: 'razelago',
+  egorianHandover: 'guard', sewerRendezvous: 'jamal',
 };
 // Facing during a conversation is presentation only. Some encounters reuse
 // the arrival direction when rebuilding the formation after battle.
@@ -2149,6 +2154,9 @@ function drawNPC(u){
  if(window.FastnessArc?.drawNPC(u))return;
  if(window.SupplyArc?.drawNPC(u))return;if(window.CovertArc?.drawNPC(u))return;
  if(PoliticalMovement.drawNPC(u))return;
+ // The silhouette belongs behind the Ash House screens. Later visitors
+ // keep their dialogue and collision identity but use the revealed sprite.
+ if(u.id==='razelago'&&scene!=='ash_house')u={...u,id:'razelago_revealed'};
  if(window.NextArc.drawNPC(u))return;
  if(window.NextChapter.drawNPC(u))return;
  if(u.id==='guard'){const im=art.guard;ctx.drawImage(im,u.x-17,u.y-54,34,56);return;}
@@ -2434,7 +2442,7 @@ function fieldDetour(actor,point,canStand){
 
 function fieldMarkerPosition(rawTarget,npcs,lift=0){
  const speaker=rawTarget.speaker||FIELD_SPEAKERS[rawTarget.id],actor=npcs.find(n=>n.id===speaker);
- const target=rawTarget.marker||(actor?{x:actor.x,y:actor.y-(actor.height||(speaker==='fex'?62:55))-12}:{x:rawTarget.x,y:rawTarget.y-53});
+ const target=rawTarget.marker||(actor?{x:actor.x,y:actor.y-(actor.height||(speaker==='fex'?62:speaker==='corrine'?58:55))-12}:{x:rawTarget.x,y:rawTarget.y-53});
  return {x:target.x,y:Math.max(12,Math.min(387,target.y+lift-(rawTarget.id==='churchWatch'?32:0)))};
 }
 function pointerObject(x,y){

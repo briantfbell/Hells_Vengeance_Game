@@ -866,6 +866,46 @@ test('pointer routes end at the clicked interaction, including overlapping hit a
  assert.deepEqual(w.replaySections().flatMap(check).join('\n'),'');
 });
 
+test('conversation diamonds clear the actual speaker and still point to the original trigger',()=>{
+ const w=campaign();
+ function inspect(section,role,height){
+  const s=replayCheckpoint(replaySections().find(r=>r.id===section));
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=s);
+  applyProgression();seedParty(s.position.x,s.position.y);
+  const guide=QuestGuide.current(),p=guide.targets?.[0]||guide.target;
+  const actors=worldActorFootprints(),actor=actors.find(n=>n.id===role);
+  const m=fieldMarkerPosition(p,actors,2);
+  faceFieldSpeaker(p);
+  return !!actor&&m.x===actor.x&&m.y+10<=actor.y-height&&
+   pointerObject(m.x,m.y)?.id===p.id&&speakerMarker.id===p.id;
+ }
+ const check=vm.runInContext('('+inspect+')',w);
+ for(const [section,role,height=55] of [
+  ['market','farmer'],['court-report','fex',62],['uskwood-briefing','loredana'],
+  ['guild-entry','guild_clerk'],['caves-liaison','corrine',58],
+  ['supply-plan','corrine',58],['supply-report','corrine',58],
+  ['fastness-capture','oppian',54],['kantaria-mayor','linton'],
+  ['kantaria-deed','loredana'],['kantaria-gifts','razelago',45],
+  ['egorian-handover','guard',54],['senara-sewer-rendezvous','jamal']
+ ])assert.equal(check(section,role,height),true,section);
+});
+
+test('the Ash House screens conceal Razelago while his later visits show the revealed sprite',()=>{
+ const w=campaign();
+ function appearance(section){
+  ({scene,quest}=replayCheckpoint(replaySections().find(r=>r.id===section)));
+  const actor=worldActorFootprints().find(n=>n.id==='razelago'),model=FUTURE_NPCS.razelago_revealed;
+  const calls=[],image=art[model.source]={};
+  Object.assign(ctx,{save(){},restore(){},beginPath(){},ellipse(){},fill(){},
+   fillRect(){calls.push('silhouette');},drawImage(im,x,y){if(im===image&&x===model.frame.x&&y===model.frame.y)calls.push('revealed');}});
+  drawNPC(actor);
+  return [actor.id,...calls].join(' ');
+ }
+ const draw=vm.runInContext('('+appearance+')',w);
+ for(const section of ['employer','church-watch'])assert.equal(draw(section),'razelago silhouette',section);
+ for(const section of ['church-conversion','kantaria-gifts','kantaria-departure'])assert.equal(draw(section),'razelago revealed',section);
+});
+
 test('a pointer on the floating diamond selects the live objective in every recorded section',()=>{
  const w=campaign();
  vm.runInContext("ready=true;introOpen=false;canvas.getBoundingClientRect=()=>({top:0,left:0,width:640,height:480})",w);
