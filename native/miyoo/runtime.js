@@ -499,6 +499,7 @@ function interact() {
   }
 }
 async function campaignInteraction(p){
+ GameAudio.effect("confirm");
  faceFieldSpeaker(p);
  if(p.id==="rileyBanter"){await PresentationPolish.banter();return;}
  if(p.id==="nativeNextChapter"){await say("Chronicle","Chapter "+nativeStories[nativeStories.length-1].chapter+" is complete. Your checkpoint is saved for the next chapter.");return;}
@@ -1164,16 +1165,22 @@ function press(b) {
   // on the same frame that reveals it, changes the selection or turns its page.
   if (b === 4 && !overlay && dialog?.choosing && !dialog.responseReady) return;
   // A menu selection or held dialogue button must not carry into exploration.
-  if (mode === "game" && !overlay && !dialog && !journey && !battle && !taskBusy) {
+  const playing = mode === "game" && !overlay && !dialog && !journey;
+  if (playing && !battle && !taskBusy) {
     held |= 1 << b;
     if (b < 4) walkPriority = b;
   }
-  if (
-    (b === 4 || b === 5) &&
-    !(b === 4 && mode === "game" && battle && !overlay && !dialog && !journey) &&
-    (!battle?.busy || overlay || dialog || journey || mode !== "game")
-  )
-    GameAudio.effect(b === 4 ? "confirm" : "miss");
+  // Field A confirms when the interaction starts. Field B is the run modifier.
+  if (b === 4 && !playing) {
+    // Manual saves acknowledge the write only after it succeeds.
+    const saving = overlay?.index === 1 && (overlay.kind === "pause" || overlay.kind === "slot-confirm");
+    if (!saving && overlay?.kind !== "controls" && overlay?.kind !== "details") GameAudio.effect("confirm");
+  } else if (b === 5) {
+    const targeting = playing && battle && !battle.busy && !battle.reveal &&
+      (battle.control?.mode === "enemy" || battle.control?.mode === "ally");
+    if (targeting || overlay || mode === "menu" || mode === "selection" || dialog?.choosing || dialog?.page > 0 || journey?.page > 0)
+      GameAudio.effect("back");
+  }
   if (mode === "boot") {
     if (b === 4) {
       held = 0;
@@ -1232,7 +1239,9 @@ function press(b) {
       const index = o.index;
       if (index === 0) overlay = null;
       if (index === 1) {
-        notice = !taskBusy && save(true)
+        const saved = !taskBusy && save(true);
+        if (saved) GameAudio.effect("saved");
+        notice = saved
           ? "Checkpoint saved"
           : "Finish the scene or battle before saving";
         noticeUntil = wallClock + 4;

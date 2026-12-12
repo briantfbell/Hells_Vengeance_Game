@@ -205,3 +205,32 @@ test('a cancelled slot, import or replay leaves the checkpoint and backup byte-f
  await files.loadSlot(1);
  assert.equal(resumed(),1);
 });
+
+test('pause sounds a manual save only after the selected slot is written',()=>{
+ const {w,nodes,values,storage}=game(),sounds=[];
+ function element(){
+  return {dataset:{},children:[],focus(){},append(child){this.children.push(child);},
+   replaceChildren(...items){this.children=items;},querySelector(){return this.children[0];}};
+ }
+ const $=id=>nodes[id]??=element();
+ Object.assign(w,{$,ready:true,introOpen:false,dialogOpen:false,taskBusy:false,journeyOpen:false,levelOpen:false,battle:null,
+  releaseWalkInput(){},performance:{now:()=>0},slotSummary:()=>[],
+  GameInput:{movementLabel:()=>'',confirmLabel:()=>'',backLabel:()=>''},
+  GameAudio:{effect(kind){sounds.push([kind,values.has('current-slot-1')]);}}});
+ w.document.createElement=element;
+ vm.runInContext(read('handheld-ui.js'),w);
+ const click=prefix=>$('pause-options').children.find(b=>b.textContent.startsWith(prefix)).onclick();
+ w.Handheld.show();
+ click('Save game');
+ click('Slot 1');
+ assert.deepEqual(sounds,[['saved',true]]);
+ click('Slot 1');click('Cancel');
+ assert.equal(sounds.length,1);
+ click('Slot 1');click('Replace save');
+ assert.deepEqual(sounds,[['saved',true],['saved',true]]);
+ const write=storage.setItem;
+ storage.setItem=(k,v)=>{if(k==='current-slot-2')throw Error('Quota');write(k,v);};
+ click('Slot 2');
+ assert.match($('pause-help').textContent,/Could not write slot 2/);
+ assert.equal(sounds.length,2);
+});

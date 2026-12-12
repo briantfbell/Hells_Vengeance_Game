@@ -35,7 +35,8 @@ test('target selection, target commit and immediate guard play one cue each',asy
   }
   assert.deepEqual(await sounds('key(4)'),['confirm']);
   assert.equal(app.evaluate('battle.control.mode'),'enemy');
-  assert.deepEqual(await sounds('key(5)'),['miss']);
+  assert.deepEqual(await sounds('key(5)'),['back']);
+  assert.deepEqual(await sounds('key(5)'),[],'B at the command grid cannot cancel a target twice');
   assert.deepEqual(await sounds('key(4)'),['confirm']);
   assert.deepEqual(await sounds('key(4)'),['dice']);
   assert.deepEqual(await sounds("until(()=>!battle.busy,'resolve attack')"),['dice-result','swing','miss-tail']);

@@ -327,7 +327,9 @@ window.Handheld=(()=>{
   }catch(error){
    view='slots';paint();
    message(error.message);
+   return;
   }
+  GameAudio.effect('saved');
  }
  function paintPlanningMaps(){
   $('pause-title').textContent='Tathlum planning maps';

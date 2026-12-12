@@ -115,6 +115,7 @@ window.NativeStorageMenu = (() => {
     if (!writeSlot(ordinal, raw)) { tell('Slot save failed. Check free space and launch.log.'); return; }
     o.entries = readSlots();
     tell('Saved to Slot ' + ordinal + '.');
+    GameAudio.effect('saved');
   }
   function requestSave(o) {
     if (!free()) { tell('Finish the scene or battle before saving.'); return; }

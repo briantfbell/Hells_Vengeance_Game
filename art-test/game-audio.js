@@ -386,6 +386,21 @@
     [64,67,55].forEach((pitch,i)=>play('reed',pitch,i*.05,.285,.092,7));
     play('bell',83,.075,.37,.1,-12);
     break;
+   case 'back':
+    // Invert the menu fifth and let it fall away before the next choice.
+    play('pluck',74,0,.086,.057);
+    play('pluck',67,.036,.123,.069);
+    break;
+   case 'saved':
+    // A soft stamp, then two open strings and a bell over the upper note.
+    play('wood',55,0,.074,.049);
+    play('body',47,0,.116,.068,-5);
+    play('spinet',62,.032,.292,.079);
+    play('pluck',69,.117,.298,.089);
+    play('bell',74,.203,.347,.096);
+    play('bell',81,.213,.248,.026);
+    play('reed',62,.168,.268,.049);
+    break;
    case 'confirm':
     play('bell',67,0,.127,.105);
     play('bell',74,.045,.14,.089);
