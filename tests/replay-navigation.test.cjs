@@ -108,3 +108,95 @@ test('field hints follow the actual interaction, device and menu state',()=>{
  apply('quest.guapoBanquetComplete=true');
  assert.ok(visible('pause-toggle')&&!visible('prompt')&&!visible('quest-task'));
 });
+
+test('each replay adds journal entries in order and carries every equipped weapon',()=>{
+ const w=campaign(),sections=w.replaySections();
+ let previous=[];
+ for(const section of sections){
+  const {quest,progression,inventory,potions}=w.replayCheckpoint(section);
+  const entries=[...w.Progression.history(quest,progression)];
+  // The opening placeholder is replaced on the first pickup. The scimitar
+  // entry changes once when the company plants it on the pirate captain.
+  assert.deepEqual(entries.slice(0,previous.length),previous,section.id);
+  if(quest.scimitarDisposed)previous=entries;
+  const items=w.Inventory.items(quest,potions);
+  assert.equal(new Set(items.map(item=>item.id)).size,items.length,section.id+' duplicate reward');
+  for(const [owner,id] of Object.entries(inventory.equipped)){
+   if(owner==='reese'&&!quest.reeseJoined)continue;
+   assert.ok(items.some(it=>it.kind==='weapon'&&it.owner===owner&&it.id===id),section.id+' '+owner+' '+id);
+  }
+ }
+ assert.match(previous.at(-1),/^Tathlum plan/);
+ assert.match(previous.at(-2),/^Barleybridge/);
+});
+
+test('automatic gear follows the actual Pale Ball duel and leaves later player choices intact',()=>{
+ const w=campaign(),sections=w.replaySections(),at=id=>w.replayCheckpoint(sections.find(s=>s.id===id));
+ const prepared=at('pale-armor'),duel=at('pale-duel'),late=at('guapo-banquet');
+ assert.equal(prepared.inventory.equipped.freya,'naginata');
+ assert.ok(!w.Inventory.hasFreyaPlate(prepared.quest));
+ assert.ok(w.Inventory.hasFreyaPlate(duel.quest));
+ assert.equal(duel.inventory.equipped.freya,'freya');
+ assert.equal(late.inventory.equipped.freya,'freya');
+ late.inventory=w.Inventory.equip(late.inventory,late.quest,'freya','naginata');
+ late.inventory=w.Inventory.equip(late.inventory,late.quest,'reese','reese');
+ late.quest.mosswaterSpent=3;
+ const back=w.SaveFiles.decode(w.SaveFiles.encode(late));
+ assert.equal(back.inventory.equipped.freya,'naginata');
+ assert.equal(back.inventory.equipped.reese,'reese');
+ const gear=w.Inventory.items(back.quest,back.potions),item=id=>gear.find(it=>it.id===id);
+ assert.match(item('mosswater_tunic').bonus,/Phase 2\/5/);
+ assert.match(item('dragon_helm').description,/unavailable/);
+ assert.match(item('wizardry_ring').bonus,/\+4 spell uses/);
+ assert.match(item('zara_geitta').bonus,/Physical DR 3/);
+ assert.ok(item('abbies_ring').record);
+ assert.equal(item('senara_infernal_talisman'),undefined);
+ assert.equal(item('nidal_travel_coffin'),undefined);
+ assert.equal(item('polar_bear_carcass'),undefined);
+ assert.ok(item('parnoneryx_head'));
+ assert.doesNotMatch(w.Inventory.items(at('tathlum-runes').quest,2).find(it=>it.id==='championship_belt').description,/Dinyar/);
+ for(const owner of ['draymus','guapo','freya','jason','jamal']){
+  const bad=structuredClone(back);
+  delete bad.inventory.equipped[owner];
+  assert.throws(()=>w.SaveFiles.validate(bad),/Invalid equipped weapon/,owner);
+ }
+ const old=structuredClone(back);
+ delete old.inventory.equipped.reese;
+ assert.equal(w.SaveFiles.validate(old).inventory.equipped.reese,'reese');
+ old.inventory.equipped.reese=null;
+ assert.throws(()=>w.SaveFiles.validate(old),/Invalid equipped weapon/);
+});
+
+test('desktop journal jumps to recent and first pages, and inventory restores the inspected selection',()=>{
+ const w=campaign(),doc=w.document,$=doc.getElementById;
+ const options=$('pause-options'),details=$('pause-details');
+ const create=doc.createElement;
+ doc.createElement=()=>{
+  const el=create();
+  el.focus=()=>{if(!el.disabled)doc.activeElement=el;};
+  el.click=()=>{if(!el.disabled)el.onclick();};
+  return el;
+ };
+ for(const node of [options,details]){
+  node.replaceChildren=(...nodes)=>node.children=nodes;
+  node.append=child=>node.children.push(child);
+ }
+ options.querySelector=()=>options.children.find(b=>!b.disabled);
+ options.querySelectorAll=()=>options.children;
+ vm.runInContext('({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=replayCheckpoint(replaySections().at(-1)));applyProgression();ready=true;introOpen=false;',w);
+ const key=key=>w.Handheld.key({key,preventDefault(){}});
+ const text=()=>details.children.map(el=>el.textContent).join(' ');
+ const choose=label=>options.children.find(el=>el.textContent===label).click();
+ w.Handheld.show();choose('Progression');
+ assert.match(text(),/Tathlum plan/);
+ key('ArrowLeft');assert.match(text(),/Viggo/);
+ key('ArrowDown');assert.match($('pause-title').textContent,/2\//);
+ key('ArrowUp');assert.match($('pause-title').textContent,/1\//);
+ key('ArrowRight');assert.match(text(),/Tathlum plan/);
+ key('Escape');choose('Inventory');
+ assert.ok(options.children.some(el=>el.textContent.startsWith('EQ')));
+ choose('Next');choose('Bow · Reese');
+ assert.match(text(),/Hit D20\+6.*Silent Sentry.*Hit D20\+8.*1D6 frost/);
+ key('Escape');
+ assert.equal(doc.activeElement.textContent,'Bow · Reese');
+});

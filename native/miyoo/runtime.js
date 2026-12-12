@@ -775,11 +775,15 @@ function validateSave(raw) {
     for (const k of flags.slice(0, 8))
       if (typeof s.quest[k] !== "boolean") return false;
     const savedProgression=s.version===2?Progression.validate(s.progression,s.quest):Progression.migrate(s.quest);
+    // Native checkpoints always contain an inventory. Validate its legacy
+    // keys before deriving stats so previews and actual restores agree.
+    if (s.inventory == null) return false;
+    const savedInventory = Inventory.validate(s.inventory, s.quest);
     for (const id of CORE)
       if (
         !Number.isInteger(s.hp[id]) ||
         s.hp[id] < 0 ||
-        s.hp[id] > Inventory.stats(Progression.stats(originalStats[id],id,savedProgression.levels[id]),s.inventory,id,s.quest).hp ||
+        s.hp[id] > Inventory.stats(Progression.stats(originalStats[id],id,savedProgression.levels[id]),savedInventory,id,s.quest).hp ||
         !Number.isInteger(s.uses[id]) ||
         s.uses[id] < 0 ||
         s.uses[id] > Inventory.skill(Progression.skill(originalSpecial[id],savedProgression.levels[id],id),id,s.quest).uses
@@ -901,7 +905,6 @@ function validateSave(raw) {
       map.blocks.some((r) => inside(s.position.x, s.position.y, r))
     )
       return false;
-    Inventory.validate(s.inventory, q);
     return true;
   } catch {
     return false;
@@ -953,7 +956,8 @@ function applyCheckpoint(s) {
   rollFx = null;
   floatingTexts = [];
   pending = pending.filter((p) => p.test);
-  ({ scene, lead, quest, hp, uses, potions, mendUses, inventory } = s);
+  ({ scene, lead, quest, hp, uses, potions, mendUses } = s);
+  inventory = Inventory.validate(s.inventory, quest);
   progression=s.version===2?Progression.validate(s.progression,quest):Progression.migrate(quest);
   applyProgression();
   seedParty(s.position.x, s.position.y);

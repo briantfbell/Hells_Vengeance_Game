@@ -27,9 +27,8 @@ window.NativePlayerMenu = (() => {
   }
   function historyRecords(q = quest, p = progression) {
     const source = Progression.history(q, p), records = source.map((text, sourceIndex) => ({text, chapter: 0, sourceIndex}));
-    // The desktop history mixes chronological early entries with reverse-order
-    // later blocks. Infer only the source chapter dependency, retaining every
-    // original string and its relative order within that chapter.
+    // Save previews need the chapter for each entry. Keep every original
+    // string, including duplicate entries, in its source order per chapter.
     for (const story of nativeStories) {
       const keys = [...new Set([...(story.flags || []), ...Object.keys(story.fields || {}), story.started, story.complete].filter(Boolean))].filter(key => Object.prototype.hasOwnProperty.call(q, key));
       if (!keys.length) continue;
@@ -45,7 +44,9 @@ window.NativePlayerMenu = (() => {
     }
     return records.sort((a, b) => a.chapter - b.chapter || a.sourceIndex - b.sourceIndex);
   }
-  function historyEntries(q = quest, p = progression) { return historyRecords(q, p).map(row => row.text); }
+  // The shared journal already emits campaign order. Only save previews
+  // need the more expensive per-chapter attribution above.
+  function historyEntries(q = quest, p = progression) { return Progression.history(q, p); }
   function normalize(o) {
     if (!Number.isInteger(o.index)) o.index = 0;
     if (!Number.isInteger(o.page)) o.page = 0;
@@ -56,7 +57,7 @@ window.NativePlayerMenu = (() => {
         notice = '';
         noticeUntil = 0;
       }
-      if (o.kind === 'party') o.index = Math.max(0, members().indexOf(lead));
+      if (o.kind === 'party') o.index = Math.max(0, members().indexOf(units[0]?.id ?? lead));
       o.playerReady = true;
     }
     return o;
@@ -202,18 +203,37 @@ window.NativePlayerMenu = (() => {
     const rows = [item.name, '', item.description];
     if (item.kind === 'weapon') {
       const id = item.owner, selected = Inventory.stats(Progression.stats(originalStats[id], id, progression.levels[id]), {equipped: {[id]: item.id}}, id, quest);
-      rows.push('', field('Owner', NAMES[id] + (currentParty().includes(id) ? '' : ' (away)')), field('Attack', 'D20' + sign(selected.atk)), field('Damage', diceText(selected.dmg) + (selected.frostDice ? ' + 1D6 frost' : '')), field('Equipped', Inventory.weapon(inventory, id).name), field('Current damage', diceText(STATS[id].dmg) + (STATS[id].frostDice ? ' + 1D6 frost' : '')));
+      const damage = stat => diceText(stat.dmg) + (stat.frostDice ? ' + 1D6 frost' : '');
+      rows.push('', field('Owner', NAMES[id] + (currentParty().includes(id) ? '' : ' (away)')),
+        field('Attack', 'D20' + sign(selected.atk)), field('Damage', damage(selected)));
+      if (inventory.equipped[id] !== item.id) {
+        rows.push(field('Equipped', Inventory.weapon(inventory, id).name),
+          field('Current attack', 'D20' + sign(STATS[id].atk)), field('Current damage', damage(STATS[id])));
+      }
       if (id === 'freya') rows.push('Challenge uses the equipped weapon damage die.');
       if (!free()) rows.push('Equipment changes are locked during scenes and combat.');
     } else if (item.kind === 'consumable') rows.push('', 'Choose a present companion to heal. Full-health companions do not consume a potion.');
-    else if (item.kind === 'gear') rows.push('', field('Worn by', NAMES[item.owner]));
+    else if (item.kind === 'gear') rows.push('', field(item.record ? 'Record' : 'Worn by', NAMES[item.owner]));
     else rows.push('', 'Story item - inspect only.');
     return rowsFor(rows);
   }
   function partyRows(id) {
     const stats = STATS[id], skill = SPECIAL[id], away = !currentParty().includes(id);
-    const rows = [BIOS[id].role, field('Level', progression.levels[id]), field('HP', hp[id] + '/' + stats.hp), field('AC', stats.ac), field('Attack', 'D20' + sign(stats.atk)), field('Weapon', Inventory.weapon(inventory, id).name), field('Damage', diceText(stats.dmg) + (stats.frostDice ? ' + 1D6 frost' : '')), field('Skill', id === 'jason' && quest.egorianJasonBack ? 'Clerical powers revoked' : skill.name + ' [' + Math.max(0, skill.uses - uses[id]) + '/' + skill.uses + ']'), field('Shared potions', potions + '/2'), '', BIOS[id].ability];
-    if (id === 'jason') rows.push(quest.egorianJasonBack ? 'Jason can attack, guard and use potions.' : 'Mending: ' + mendUses + '/2 uses, heals 2D8+3 HP.');
+    const revoked = id === 'jason' && quest.egorianJasonBack;
+    const rows = [BIOS[id].role, field('Level', progression.levels[id]), field('HP', hp[id] + '/' + stats.hp),
+      field('AC', stats.ac), field('Attack', 'D20' + sign(stats.atk)), field('Weapon', Inventory.weapon(inventory, id).name),
+      field('Damage', diceText(stats.dmg) + (stats.frostDice ? ' + 1D6 frost' : '')),
+      field('Skill', revoked ? 'Clerical powers revoked' : skill.name + ' [' + Math.max(0, skill.uses - uses[id]) + '/' + skill.uses + ']'),
+      field('Shared potions', potions + '/2')];
+    for (const item of items()) if (item.owner === id && item.bonus) rows.push(item.bonus);
+    rows.push({
+      jamal: 'Sneak Attack: +1D6 if already hit this round.',
+      jason: revoked ? 'Jason can attack, guard and use potions.' : 'Mending: ' + mendUses + '/2 uses, heals 2D8+3 HP.',
+      draymus: skill.name === 'Shocking Grasp' ? 'Shocking Grasp strikes through Spectral Hand.' : BIOS.draymus.ability,
+      freya: BIOS.freya.ability,
+      reese: 'Aimed Shot adds +2 to hit.',
+      guapo: 'Panache Thrust adds +2 to hit.'
+    }[id]);
     if (away) rows.push('This companion is away.');
     else rows.push(id === lead ? 'Preferred free-roam leader.' : leadAllowed(id) ? 'A: Make this companion the free-roam leader.' : 'The current scene keeps its assigned leader.');
     return rowsFor(rows);

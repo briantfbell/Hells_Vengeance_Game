@@ -1,15 +1,39 @@
-# Inventory and equipment
+# Inventory, equipment and journal
 
-Open Pause with B/P, choose Inventory, and use the direction buttons plus E/Enter to inspect items. Four items appear per page, with Previous/Next and Back. Weapon details show the compatible character, hit roll, prospective damage and current weapon. Equip saves immediately. Personal weapons stay in the bag when replaced; inspect Freya’s katana to switch back.
+## Controls
 
-Viggo’s scimitar appears only after the existing altar pickup. Freya can equip it: a 1D6 blade plus her existing +4 damage modifier, with her existing hit bonus. Challenge also uses the equipped weapon’s die while retaining its level damage bonus and resource limit. Equipment is locked during combat and for absent companions. Attack card names, summaries, damage dice, party details and completed-action text follow the selected weapon. The existing sword sprite/animation is reused; distinct scimitar artwork is a later combat-animation task.
+| Action | Desktop | Miyoo |
+| --- | --- | --- |
+| Inspect gear | I or Pause → Inventory, then Enter | X, then A |
+| Browse inventory | Previous and Next, four items per page | Left and Right, eight items per page |
+| Party sheet | O or Pause → Party & equipment | Y |
+| Campaign history | Pause → Progression | Y, then X |
+| Read history | Up and Down turn pages. Left jumps to the first entry and Right to the latest. | Same directions |
 
-The scimitar’s recovery is established by the opening campaign adaptation. Its damage and Freya-only compatibility are prototype equipment rules, not recovered item enchantments or an exhaustive Pathfinder proficiency system. No magic bonus or historical equip decision is asserted. Existing personal gear remains as documented in FIXED_SCREEN_COMBAT_AND_ACCURACY.md. The mace and Draymus’s starting dagger remain provisional.
+The journal opens at the latest events. Its order follows the campaign, including the individual steps of the Barleybridge scouting mission. Optional discoveries appear only when made. Miyoo slot previews use chapter titles for chapters 1–12. From chapter 13 onward, a preview shows the latest event recorded in that chapter when available.
 
-Healing potions show their shared remaining stock. Choose a present injured companion to roll 2D4+2 and restore HP up to their maximum. Full-health or absent companions cannot consume a potion. A busy lock prevents double presses from spending another dose. Potion use saves health and stock immediately. Combat draws from the same potions variable; supply/rest events retain the existing two-potion refill behavior. The game’s existing healing-from-zero behavior is retained.
+## What changes when you equip an item
 
-The false-trail rapier is inspect-only until planted. The payroll box is inspect-only until delivered to Razelago, then disappears. These items follow existing story flags and cannot be sold, equipped or consumed. There is no shop/currency or speculative loot added in this pass.
+**EQ** marks equipped weapons. Inspect a replacement to compare both hit rolls and damage before equipping. Returning to inventory keeps that item selected. Weapons stay in the bag when replaced. Only present companions can switch gear, and equipment is locked in combat. Healing potions draw from the same two-dose supply in and out of combat. Each restores 2D4+2 HP up to the target’s maximum. Both actions request a checkpoint.
 
-Equipment is saved in checkpoint.inventory (version 1, equipped map) alongside existing version-2 checkpoints. Old checkpoints without this field migrate to the original personal weapons; a prior scimitar pickup makes it available without automatically equipping it. Save validation rejects unowned or incompatible weapons, extra inventory fields and malformed data. Four slots and JSON export/import preserve equipped gear; use the updated build on the receiving device.
+- Freya can use Viggo’s scimitar after the altar pickup until it is planted on the pirate captain. The blade uses a 1D6 damage die and her existing modifier. Challenge follows her current weapon.
+- Reese’s Silent Sentry adds +2 to hit and 1D6 frost on Attack or Aimed Shot. Switching to his starting bow removes both bonuses.
+- Party sheets show active bonuses from [Fex’s gifts](kantaria-aftermath.md) and [Zara Geitta](egorian-trial.md). The displayed AC and spell totals already include these bonuses. Jason’s Dragon Helm explains why Maximize is unavailable after he loses his clerical powers.
+- **Record** identifies campaign possessions without an equipment effect. [Abbie’s Ring](barrow-covenant.md) retains its recorded properties without adding combat resistance. The [Championship Belt](tathlum-hunt.md) explains its Dinyar effects when the company reaches the citadel.
+- Mission items follow story flags. The false-trail rapier leaves the bag when planted, the payroll box when delivered, the talisman when handed over, and the remorhaz bait and travel coffin when used.
 
-Validation: ten Node tests pass, including old-save migration, portable equipment round trips, ownership/proficiency rejection and mission-item delivery rules. Browser checks covered the real Viggo encounter and altar pickup, keyboard pagination/equip, injury healing/full-health no-spend, double-confirm prevention, reload/export serialization, combat equipment lock and an actual 1D6+4 scimitar attack. The menu was inspected at 320×200. Existing progression/portable-save, offline startup and four fixed-screen viewport checks pass.
+## Save compatibility
+
+Equipment stays in the version 1 equipped map inside the checkpoint. Desktop replays and old desktop saves without that map follow the story’s weapon changes, including Freya drawing her katana at the [Pale Ball](pale-ball.md). Explicit saved choices take precedence. A disposed scimitar reverts to the katana.
+
+Both editions accept an older equipment map missing only Reese and supply his basic bow. His gear stays hidden until he joins. Missing founding members and empty or incompatible weapon choices fail validation. Miyoo still requires an inventory object and the original health and skill records. Previewing and loading leave the source file untouched.
+
+## Visual checks
+
+The same final replay in desktop handheld mode at 640×480 is shown below. The checks also covered all 35 journal pages, 32 inventory entries and six party sheets at 320×200 and 960×720.
+
+| View | Before | After |
+| --- | --- | --- |
+| Journal on opening | ![The earliest events](equipment-journal/gear-before-history.png) | ![Barleybridge and the Tathlum plan](equipment-journal/gear-after-history.png) |
+| Reese’s bow | ![Current damage without current accuracy](equipment-journal/gear-before-bow.png) | ![Both hit rolls and the frost benefit](equipment-journal/gear-after-bow.png) |
+| Freya after the Pale Ball | ![Earlier church loadout](equipment-journal/gear-before-party-0.png) | ![Katana, armor and damage reduction](equipment-journal/gear-after-party-0.png) |

@@ -78,7 +78,7 @@ test('Reese lead preference survives the actual Armory solo route, its source lo
 });
 
 test('Party X opens recent history and provides oldest/latest jumps while retaining every original line and Party return',()=>{
- const a=start('checkpoint-ui-v72.json'),before=a.evaluate('JSON.stringify(capture())'),expected=value(a,'NativePlayerMenu.historyEntries(quest,progression).flatMap(s=>wrap(s,53))');assert.equal(a.evaluate('Progression.history(quest,progression).length'),140);assert.deepEqual(value(a,'NativePlayerMenu.historyEntries().slice().sort()'),value(a,'Progression.history(quest,progression).slice().sort()'),'all original history strings are retained as a multiset');assert.equal(a.evaluate('NativePlayerMenu.historyRecords().at(-1).chapter'),66);assert.ok(a.evaluate('NativePlayerMenu.historyEntries().at(-1).startsWith("Barleybridge")'),'the last page belongs to the actual final section, not Corrine joining in section13');
+ const a=start('checkpoint-ui-v72.json'),before=a.evaluate('JSON.stringify(capture())'),expected=value(a,'NativePlayerMenu.historyEntries(quest,progression).flatMap(s=>wrap(s,53))');assert.equal(a.evaluate('Progression.history(quest,progression).length'),140);assert.deepEqual(value(a,'NativePlayerMenu.historyEntries().slice().sort()'),value(a,'Progression.history(quest,progression).slice().sort()'),'all original history strings are retained as a multiset');assert.equal(a.evaluate('NativePlayerMenu.historyRecords().at(-1).chapter'),66);assert.ok(a.evaluate('NativePlayerMenu.historyEntries().at(-1).startsWith("Tathlum plan")'),'the last page belongs to the actual final section, not Corrine joining in section13');
  key(a,7);key(a,3);const member=a.evaluate('overlay.index');key(a,6);assert.equal(a.evaluate('overlay.kind'),'history');
  const pages=Math.max(1,Math.ceil(expected.length/13));assert.equal(pages,24);assert.equal(a.evaluate('overlay.page'),pages-1,'returning players start at the latest events');
  const visible=()=>drawOnly(a).filter(d=>d.op==='text'&&d.args[0]===24&&d.args[1]>=104&&d.args[1]<=344).map(d=>d.args[2]);
@@ -176,10 +176,96 @@ test('recent history and end jumps remain bounded and state-pure across every hi
 test('history chapter inference preserves duplicate entries and sorts source chapters without touching caller or active state',()=>{
  const a=start('checkpoint-ui-v73.json'),before=a.evaluate('JSON.stringify(capture())');
  a.evaluate('Math.random=()=>{throw Error("History inference consumed randomness");}');
- const real=value(a,'NativePlayerMenu.historyRecords()');assert.equal(real.find(row=>row.text.startsWith('Corrine assigned')).chapter,13);assert.equal(real.at(-1).chapter,66);assert.ok(real.at(-1).text.startsWith('Barleybridge'));
+ const real=value(a,'NativePlayerMenu.historyRecords()');assert.equal(real.find(row=>row.text.startsWith('Corrine assigned')).chapter,13);assert.equal(real.at(-1).chapter,66);assert.ok(real.at(-1).text.startsWith('Tathlum plan'));
  const other=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/checkpoint-chapter18-v20.json'),'utf8'));a.context.suppliedHistoryProfile=other;const suppliedBefore=JSON.stringify(other);
  const preview=value(a,'NativePlayerMenu.historyRecords(suppliedHistoryProfile.quest,suppliedHistoryProfile.progression)');assert.ok(preview.length>0);assert.equal(JSON.stringify(other),suppliedBefore,'a save preview does not edit the supplied quest/progression');assert.equal(a.evaluate('JSON.stringify(capture())'),before,'a different save preview does not edit the active campaign');
  a.evaluate('globalThis.playerSourceHistory=Progression.history;Progression.history=q=>["Early","Repeated",...(q.covertBriefed?["Repeated"]:[]),...(q.supplyBriefed?["Supply"]:[])];');
  const duplicates=value(a,'NativePlayerMenu.historyRecords({covertBriefed:true,supplyBriefed:true},progression)');a.evaluate('Progression.history=playerSourceHistory');
  assert.deepEqual(duplicates.map(row=>row.text),['Early','Repeated','Repeated','Supply']);assert.deepEqual(duplicates.map(row=>row.chapter),[0,0,13,14]);assert.deepEqual(duplicates.map(row=>row.sourceIndex),[0,1,2,3]);assert.equal(a.evaluate('JSON.stringify(capture())'),before);assert.equal(a.evaluate('errors.length'),0);
+});
+
+test('equipment migration agrees across native validation, preview, resume, save and backup recovery',()=>{
+ const fixture=name=>fs.readFileSync(path.join(__dirname,'fixtures',name),'utf8');
+ for(const name of ['checkpoint-v2.json','checkpoint-chapter2-v5.json','checkpoint-chapter7-v9.json','checkpoint-ui-v73.json']){
+  const base=JSON.parse(fixture(name)),old=structuredClone(base);
+  delete old.inventory.equipped.reese;
+  if(old.quest.scimitarDisposed)old.inventory.equipped.freya='scimitar';
+  const raw=JSON.stringify(old),a=createSession({primary:raw,slots:{1:raw}});
+  a.context.raw=raw;
+  assert.equal(a.evaluate('validateSave(raw)'),true,name);
+  const preview=value(a,'NativeStorageMenu.preview(Native.readSlot(1))');
+  assert.equal(preview.health.some(h=>h.id==='reese'),!!base.quest.reeseJoined);
+  a.evaluate('resume()');
+  assert.equal(a.evaluate('inventory.equipped.reese'),'reese');
+  assert.equal(a.evaluate('Inventory.items(quest,potions).some(item=>item.id==="reese")'),!!base.quest.reeseJoined);
+  if(base.quest.scimitarDisposed){
+   assert.equal(a.evaluate('inventory.equipped.freya'),'freya');
+   assert.equal(a.evaluate('STATS.freya.dmg[1]'),10);
+  }
+  assert.equal(a.files().primary,raw,'inspection and restore never rewrite storage');
+  assert.equal(a.evaluate('save(true)'),true,name);
+  const saved=JSON.parse(a.files().primary);
+  assert.deepEqual(saved.hp,base.hp);
+  assert.deepEqual(saved.uses,base.uses);
+  assert.equal(saved.inventory.equipped.reese,'reese');
+  assert.equal(a.files().backup,raw);
+  assert.equal(a.files().slots[1],raw);
+ }
+ const good=fixture('checkpoint-chapter7-v9.json');
+ for(const edit of [s=>delete s.inventory,s=>s.inventory=null,s=>delete s.inventory.equipped.draymus,
+  s=>delete s.inventory.equipped.guapo,s=>s.inventory.equipped.reese=null,s=>s.inventory.equipped.jason='silent_sentry']){
+  const broken=JSON.parse(good);edit(broken);
+  const raw=JSON.stringify(broken),a=createSession({primary:raw,backup:good,slots:{2:raw},slotBackups:{2:good}});
+  a.context.raw=raw;
+  const before=a.files();
+  assert.equal(a.evaluate('validateSave(raw)'),false);
+  assert.equal(a.evaluate('NativeStorageMenu.preview(raw).raw'),'');
+  assert.equal(a.evaluate('Native.readSlot(2)'),good);
+  a.evaluate('resume()');
+  assert.equal(a.evaluate('notice'),'Recovered backup checkpoint');
+  assert.equal(a.evaluate('inventory.equipped.freya'),'naginata');
+  assert.deepEqual(a.files(),before);
+ }
+});
+
+test('native gift details, player sheets and inspection reflect real charges, attack changes and clerical loss',()=>{
+ const a=start('checkpoint-chapter17-v19.json');
+ const lines=()=>drawOnly(a).filter(d=>d.op==='text').map(d=>d.args[2]).join(' ');
+ a.evaluate('quest.mosswaterSpent=2;quest.dragonHelmSpent=2;uses.draymus=2;save(true);resume()');
+ inspect(a,'reese');
+ assert.match(lines(),/D20\+6.*Silent Sentry.*D20\+8.*1D6 frost/);
+ fits(a);
+ key(a,4);key(a,5);inspect(a,'silent_sentry');
+ assert.match(lines(),/D20\+8.*1D6 frost.*D20\+6/);
+ assert.equal(a.evaluate('STATS.reese.frostDice'),0);
+ key(a,4);key(a,5);key(a,5);key(a,7);
+ key(a,3);assert.match(lines(),/Mosswater Tunic.*\+3 AC.*Phase 3\/5/);fits(a);
+ key(a,3);assert.match(lines(),/Dragon Helm.*Maximize 1\/3/);fits(a);
+ key(a,3);assert.match(lines(),/Chill Touch \[6\/8\].*Ring of Wizardry I.*\+4 spell uses/);fits(a);
+ key(a,3);key(a,3);assert.match(lines(),/Aimed Shot adds \+2/);
+ a.evaluate('resume()');
+ assert.equal(a.evaluate('STATS.reese.frostDice'),1);
+ assert.equal(a.evaluate('STATS.reese.atk'),8);
+ assert.equal(a.evaluate('quest.mosswaterSpent'),2);
+ assert.equal(a.evaluate('quest.dragonHelmSpent'),2);
+ assert.equal(a.evaluate('uses.draymus'),2);
+ const b=start('checkpoint-ui-v73.json');
+ const latest=()=>drawOnly(b).filter(d=>d.op==='text').map(d=>d.args[2]).join(' ');
+ key(b,7);assert.match(latest(),/Zara Geitta.*\+2 AC.*Physical DR 3/);fits(b);
+ key(b,3);key(b,3);assert.match(latest(),/Clerical powers revoked/);
+ assert.doesNotMatch(latest(),/Mending|Burning Hands|Maximize/);
+ key(b,5);inspect(b,'dragon_helm');assert.match(latest(),/Maximize is unavailable/);
+ assert.doesNotMatch(latest(),/0\/3 charges/);
+ key(b,5);inspect(b,'abbies_ring');assert.match(latest(),/no effect in combat/);
+ assert.equal(b.evaluate('errors.length'),0);
+});
+
+test('the native slot preview and recent history agree on the last reached event within a chapter',()=>{
+ const a=start('checkpoint-ui-v73.json');
+ const preview=value(a,'NativeStorageMenu.preview(Native.readSave(0))');
+ const rows=value(a,'NativePlayerMenu.historyEntries()');
+ assert.deepEqual(rows,value(a,'NativePlayerMenu.historyRecords().map(row=>row.text)'));
+ assert.match(rows.at(-2),/^Barleybridge/);
+ assert.match(rows.at(-1),/^Tathlum plan/);
+ assert.equal(preview.objective,rows.at(-1));
 });

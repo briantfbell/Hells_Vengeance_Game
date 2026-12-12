@@ -54,6 +54,7 @@ window.NativeStorageMenu = (() => {
   function preview(raw) {
     if (!validateSave(raw)) return {raw: '', scene: '', lead: '', chapter: 0, title: '', objective: '', condition: '', health: []};
     const saved = JSON.parse(raw), q = saved.quest;
+    const equipment = Inventory.validate(saved.inventory, q);
     const progression = saved.version === 2 ? saved.progression : Progression.migrate(q);
     let chapter = 1;
     for (let n = 2; n <= 12; n++) if (q['chapter' + n] || q['chapter' + n + 'Complete']) chapter = n;
@@ -68,7 +69,7 @@ window.NativeStorageMenu = (() => {
     const objective = currentMilestones.length ? currentMilestones[currentMilestones.length - 1].text : title;
     const members = CORE.filter(id => id !== 'reese' || q.reeseJoined);
     const health = members.map(id => {
-      const stats = Inventory.stats(Progression.stats(originalStats[id], id, progression.levels[id] || 1), saved.inventory, id, q);
+      const stats = Inventory.stats(Progression.stats(originalStats[id], id, progression.levels[id] || 1), equipment, id, q);
       return {id, name: NAMES[id], hp: saved.hp[id], max: stats.hp};
     });
     const leader = health.find(row => row.id === saved.lead);
