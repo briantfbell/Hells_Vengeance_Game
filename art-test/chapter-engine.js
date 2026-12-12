@@ -1768,6 +1768,63 @@ async function fail(text){
  else{reset();TitleScreen.show(true);}
 }
 function stepUnit(u,gx,gy){if(!passable(gx,gy))return false;const tx=gx*T+8,ty=gy*T+8,dx=tx-u.x,dy=ty-u.y;u.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';u.step={sx:u.x,sy:u.y,tx,ty,p:0};return true;}
+
+// Record actual departures from snow, never the synthetic follower trail
+// used to set up a new formation. Reseeding the party leaves no old tracks.
+const snowTracks=new WeakMap();
+function snowStep(s){
+ if(!units.length)return;
+ const dx=(s.tx-s.sx)/16,dy=(s.ty-s.sy)/16;
+ if(Math.abs(dx)+Math.abs(dy)!==1)return;
+ const side=s.foot?3:-3;
+ const x=s.sx+dy*side,y=s.sy-dx*side;
+ let prints=snowTracks.get(units[0]);
+ if(!prints){prints=[];snowTracks.set(units[0],prints);}
+ // A follower may put a boot in a print the leader just made.
+ const old=prints.findIndex(p=>p.x===x&&p.y===y);
+ if(old!==-1)prints.splice(old,1);
+ if(prints.length>=32)prints.shift();
+ prints.push({x,y,dx,dy});
+}
+function winterField(paint,t,top=0){
+ const yard=scene==='frost_giant_yard',slope=scene==='molthune_remorhaz_slope';
+ if(!yard&&!slope&&scene!=='molthune_waystation')return;
+ const prints=(yard||slope)&&snowTracks.get(units[0]);
+ if(prints){
+  const span=units.length===1?22:32;
+  for(let i=0;i<prints.length;i++){
+   const fade=1-(prints.length-i-1)/span;
+   if(fade<=0)continue;
+   const {x,y,dx,dy}=prints[i],px=x+dx,py=y+dy+top;
+   // A toe, separate heel and a bright lip of displaced snow.
+   const ink=yard?'#344573':'#46639e',a=.64*fade;
+   paint(px-2,py+2,5,1,'#ffffff',a);
+   paint(px-(dx?2:1),py-1,dx?5:4,3,ink,a);
+   paint(x-4*dx-1,y+top-3*dy-1,dx?2:3,2,ink,a*.8);
+  }
+ }
+ if(reduce.matches)return;
+ // Light snow against the roofs. A low gust carries powder across
+ // exposed ground, leaving the mountain shelter in the lee.
+ const shelter=!yard&&!slope;
+ for(let i=0;i<(shelter?27:39);i++){
+  const close=i%4===0,age=(i*.618034+t*(close?.147:.087))%1;
+  const x=Math.floor((i*107+45+age*(slope?218:73)+7*Math.sin(i+age*7))%637);
+  const y=Math.floor(age*396);
+  const alpha=Math.min(1,age*8,(1-age)*6)*(close?.86:.6);
+  paint(x,y+top,close?3:2,close?2:1,'#fffefa',alpha);
+ }
+ if(!shelter){
+  const gust=t%(yard?8:5.6);
+  if(gust<3.5)for(let i=0;i<19;i++){
+   const p=(gust-(i*17%19)*.046)/2.6;
+   if(p<=0||p>=1)continue;
+   const x=Math.round(80+475*p);
+   const y=Math.round((yard?255:292)+i*7%33-39*p+Math.sin(i+5*p)*3);
+   paint(x,y+top,4+i%9,1,'#ffffff',Math.sin(p*Math.PI)*.66);
+  }
+ }
+}
 function advance(u,dt,speed){
  const s=u.step;
  if(!s)return false;
@@ -1781,7 +1838,10 @@ function advance(u,dt,speed){
  // foot in the middle eight pixels and meet the neutral pose at each seam.
  const phase=(3+2*s.foot+Math.floor(s.p*2+.5000001))%4;
  u.anim=(phase+.5)/10;
- if(s.p>=1){u.x=s.tx;u.y=s.ty;u.step=null;return true;}
+ if(s.p>=1){
+  if(scene==='frost_giant_yard'||scene==='molthune_remorhaz_slope')snowStep(s);
+  u.x=s.tx;u.y=s.ty;u.step=null;return true;
+ }
  return false;
 }
 function walkTo(gx,gy){if(!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle)return;const u=units[0],from=u.step?cell(u.step.tx,u.step.ty):cell(u.x,u.y),p=findPath(from,[gx,gy]);if(p){if(u.step)delete u.step.turn;path=p;return true;}return false;}
@@ -2047,7 +2107,7 @@ function updateFieldHUD(){
 function fieldBackdrop(){return window.BarleybridgeScout?.mapImage()||window.IlniusFountain?.mapImage()||window.DinyarRecon?.mapImage()||window.MolthuneCoffin?.mapImage()||window.SkadiParley?.mapImage()||window.DarkRain?.mapImage()||window.TathlumHunt?.mapImage()||window.Menador?.mapImage()||window.BarrowCovenant?.mapImage()||window.BarrowTrail?.mapImage()||window.VyreWish?.mapImage()||window.SethicMansion?.mapImage()||window.BellflowerBarn?.mapImage()||window.BellflowerBarge?.mapImage()||window.Pezzack?.mapImage()||window.Rachikan?.mapImage()||window.Ballerina?.mapImage()||window.HinjiTavern?.mapImage()||window.Belde?.mapImage()||window.PaleBall?.mapImage()||window.NicoloArc?.mapImage()||window.SethicLedgers?.mapImage()||window.SethicFarm?.mapImage()||window.EgorianFeud?.mapImage()||window.EgorianSting?.mapImage()||window.EfisioArc?.mapImage()||window.Hinji?.mapImage()||window.Westcrown?.mapImage()||window.RemesianaMarket?.mapImage()||window.EgorianFountain?.mapImage()||window.EgorianDischarge?.mapImage()||window.AregoExit?.mapImage()||window.AregoAmbush?.mapImage()||window.InfernoGate?.mapImage()||window.FortArego?.mapImage()||window.SenaraGraveyard?.mapImage()||window.SenaraWagon?.mapImage()||window.WhisperwoodGlade?.mapImage()||window.WhisperwoodCamp?.mapImage()||window.SenaraCitadel?.mapImage()||window.SenaraDaggers?.mapImage()||window.SenaraCover?.mapImage()||window.SenaraArrival?.mapImage()||window.EgorianExecution?.mapImage()||window.EgorianMort?.mapImage()||window.EgorianTrial?.mapImage()||window.EgorianNight?.mapImage()||window.EgorianArrival?.mapImage()||window.SouthRoad?.mapImage()||window.KantariaAftermath?.mapImage()||window.FastnessArc?.mapImage()||window.SupplyArc?.mapImage()||window.CovertArc?.mapImage()||DisruptionArc.mapImage()||KantariaArc.mapImage()||CourtArc.mapImage()||FortArc.mapImage()||ArmoryArc.mapImage()||ChurchArc.mapImage();}
 function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio.tick();t=Handheld.time(t);
  updateFieldHUD();
- rect(0,0,640,canvas.height,'#0b1018');if(ready&&TitleScreen.draw(ctx,t))return;if(!ready||introOpen)return;if(battle){renderBattle(t);return;}ctx.save();ctx.translate(0,SCREEN.mapTop);try{if(briefingOpen){renderBriefing(t);return;}window.SceneLayers.draw(ctx,window.MAP_LAYERS[scene],fieldBackdrop(),t,{area:scene,reduced:reduce.matches,top:-SCREEN.mapTop,bottom:SCREEN.height-SCREEN.mapTop});window.AregoAmbush?.effects(ctx,t);window.InfernoGate?.effects(ctx,t);window.AregoExit?.effects(ctx);window.EgorianDischarge?.effects(ctx);window.RemesianaMarket?.effects(ctx,t);window.SethicFarm?.effects(ctx,t);window.PaleBall?.effects(ctx,t);window.Pezzack?.effects(ctx,t);window.BellflowerBarge?.effects(ctx);window.BellflowerBarn?.effects(ctx,t);window.VyreWish?.effects(ctx);window.BarrowTrail?.effects(ctx,t);window.BarrowCovenant?.effects(ctx,t);window.DarkRain?.effects(ctx,t);window.MolthuneCoffin?.effects(ctx,t);window.DinyarRecon?.drawPostern(ctx);window.DinyarRecon?.drawCellVision(ctx);window.IlniusFountain?.drawWater(ctx,t);window.EgorianFountain?.drawWater(ctx,t);window.IlniusFountain?.drawRite(ctx,t);window.FortArego?.effects(ctx,t);window.SenaraWagon?.effects(ctx);window.WhisperwoodCamp?.effects(ctx,t);window.CovertArc?.effects(ctx,t);window.SupplyArc?.effects(ctx);window.SouthRoad?.effects(ctx);DisruptionArc.effects(ctx,t);ArmoryArc.effects(ctx,t);FortArc.effects(ctx,t);CourtArc.effects(ctx,t);KantariaArc.drawCell(ctx);
+ rect(0,0,640,canvas.height,'#0b1018');if(ready&&TitleScreen.draw(ctx,t))return;if(!ready||introOpen)return;if(battle){renderBattle(t);return;}ctx.save();ctx.translate(0,SCREEN.mapTop);try{if(briefingOpen){renderBriefing(t);return;}window.SceneLayers.draw(ctx,window.MAP_LAYERS[scene],fieldBackdrop(),t,{area:scene,reduced:reduce.matches,top:-SCREEN.mapTop,bottom:SCREEN.height-SCREEN.mapTop});if(scene==='frost_giant_yard'||scene==='molthune_remorhaz_slope'||scene==='molthune_waystation'){ctx.save();winterField(paintScenePixel,t);ctx.restore();}window.AregoAmbush?.effects(ctx,t);window.InfernoGate?.effects(ctx,t);window.AregoExit?.effects(ctx);window.EgorianDischarge?.effects(ctx);window.RemesianaMarket?.effects(ctx,t);window.SethicFarm?.effects(ctx,t);window.PaleBall?.effects(ctx,t);window.Pezzack?.effects(ctx,t);window.BellflowerBarge?.effects(ctx);window.BellflowerBarn?.effects(ctx,t);window.VyreWish?.effects(ctx);window.BarrowTrail?.effects(ctx,t);window.BarrowCovenant?.effects(ctx,t);window.DarkRain?.effects(ctx,t);window.MolthuneCoffin?.effects(ctx,t);window.DinyarRecon?.drawPostern(ctx);window.DinyarRecon?.drawCellVision(ctx);window.IlniusFountain?.drawWater(ctx,t);window.EgorianFountain?.drawWater(ctx,t);window.IlniusFountain?.drawRite(ctx,t);window.FortArego?.effects(ctx,t);window.SenaraWagon?.effects(ctx);window.WhisperwoodCamp?.effects(ctx,t);window.CovertArc?.effects(ctx,t);window.SupplyArc?.effects(ctx);window.SouthRoad?.effects(ctx);DisruptionArc.effects(ctx,t);ArmoryArc.effects(ctx,t);FortArc.effects(ctx,t);CourtArc.effects(ctx,t);KantariaArc.drawCell(ctx);
  window.SkadiParley?.drawDiversion(ctx,t);
  window.NextChapter?.drawTanneryEffects(ctx);
  NextArc.drawTornDecree(ctx);

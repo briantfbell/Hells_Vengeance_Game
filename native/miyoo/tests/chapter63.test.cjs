@@ -70,3 +70,27 @@ test('the staggered portals recede independently and no longer cover fully arriv
   assert.equal(done.filter(d=>d.op==='blit'&&d.args[0]===atlas).length,2);
  }
 });
+
+test('Reese leaves alternating tracks in the snow and a reload starts with a clean formation',async()=>{
+ const a=start();
+ await a.run("chapterInteract('molthuneDepart')");
+ const path=()=>a.evaluate('snowTracks.get(units[0])');
+ assert.equal(path(),undefined);
+ for(let n=0;n<4;n++)await a.run('key(0)');
+ const prints=path();
+ assert.equal(prints.length,4);
+ assert.deepEqual([...prints.map(p=>p.y)],[344,328,312,296]);
+ assert.deepEqual([...prints.map(p=>Math.abs(p.x-328))],[3,3,3,3]);
+ assert.ok(prints.every((p,i)=>i===0||p.x!==prints[i-1].x));
+ const record=a.evaluate('t=>{const rows=[];winterField((...row)=>rows.push(row),t,40);return rows;}');
+ assert.notDeepEqual(record(0),record(1));
+ a.evaluate('reduce.matches=true');
+ assert.deepEqual(record(0),record(1));
+ assert.equal(record(1).length,12);
+ assert.ok(record(1).every(([x,y,w,h])=>x>=0&&x+w<=640&&y>=40&&y+h<=440));
+ const before=a.evaluate('JSON.stringify(capture())');
+ assert.equal(a.evaluate('save(true)'),true);
+ a.evaluate('resume()');
+ assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+ assert.equal(path(),undefined);
+});

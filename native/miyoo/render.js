@@ -325,6 +325,7 @@ function drawWorld() {
     return;
   }
   drawWorldBackdrop();
+  winterField(nativeScenePixel,clock,40);
   drawNativeWorldAmbientBeforeActors(clock);
   if(quest.chapter2)drawChapterWorld();
   else for(const u of openingWorldActors()){
