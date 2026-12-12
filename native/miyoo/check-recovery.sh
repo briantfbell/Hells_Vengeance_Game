@@ -60,3 +60,13 @@ sed 's/^runChecks()\.catch(/checkFastnessRetry().then(()=>{globalThis.TestDone=t
 grep -q '^checkFastnessRetry().then' "$driver"
 (cd "$scratch/app" && run_arm ./hv-campaign --self-test "$scratch/rally")
 cp "$scratch/rally/"rally-*.bmp "$base/build/field-checks/"
+
+# Hold a live Chronicle line through the end of the gust on an isolated save.
+mkdir "$scratch/senara"
+cp "$base/tests/fixtures/checkpoint-chapter29-v31.json" "$scratch/senara/checkpoint.json"
+cat "$base/tests/senara-wind.js" > "$driver"
+printf '\n' >> "$driver"
+sed 's/^runChecks()\.catch(/checkSenaraWind().then(()=>{globalThis.TestDone=true;}).catch(/' "$base/checks.js" >> "$driver"
+grep -q '^checkSenaraWind().then' "$driver"
+(cd "$scratch/app" && run_arm ./hv-campaign --self-test "$scratch/senara")
+cp "$scratch/senara/"senara-wind-*.bmp "$base/build/field-checks/"

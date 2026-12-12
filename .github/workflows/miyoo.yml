@@ -98,6 +98,9 @@ jobs:
           grep -F 'PASS ordinary Retry keeps one HP' build/arm.log
           grep -F 'PASS Rally rematch reaches the original parapet rescue' build/arm.log
           test -s build/field-checks/rally-choice.bmp
+          grep -F 'PASS Senara resumes field music before the heart is taken' build/arm.log
+          test -s build/field-checks/senara-wind-gust.bmp
+          test -s build/field-checks/senara-wind-still.bmp
           grep -F 'PASS dialogue reload restores combat and advances initiative' build/arm.log
           grep -F 'PASS manual recovery from main menu retains the abandoned battle backup' build/arm.log
           grep -F 'PASS SDL splash survives spaced and simultaneous confirmations' build/arm.log
