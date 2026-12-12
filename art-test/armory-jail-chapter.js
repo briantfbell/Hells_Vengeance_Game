@@ -222,12 +222,84 @@ window.ArmoryArc=(()=>{
   }
   else return false;save();paintParty();updateObjective();return true;
  }
+ // Draymus's Spectral Hand. Two-pixel steps keep the gaps between
+ // fingers visible against both a dark cloak and polished armor.
+ const palm=[
+  '         ##',
+  '     ##  #W+  ##',
+  '    #Ww# #w+ #Ww#',
+  ' ##  #W+# w+ #w+#',
+  '#Ww#  w+# W+# W+#',
+  ' #W+# #W+ w+# w+#',
+  '  w+# +w+#Ww# W+#',
+  '  #W+# Ww+w+##w#    ##',
+  '   w++#wwWWwww+#  #Ww#',
+  '   #Ww+ww+wwWw+# #Ww#',
+  '    #ww++ww+ww+##Ww#',
+  '     #ww+bb+Www+ww#',
+  '      #wwWWWb+w+w#',
+  '       ##w++bwww#',
+  '         #Ww+bbw+#',
+  '          #w+wwb+#',
+  '           w++w++b',
+  '            +bw+ b#',
+  '             b +b',
+  '                b'
+ ];
+ // Three strokes leave the fingers and the fading wrist at different angles.
+ const forks=[
+  [-12,-6,-22,-3,-21,4,-35,0,-29,6,-38,9],
+  [10,-2,23,-9,21,-4,33,-8,29,-13,37,-16],
+  [6,10,20,7,16,14,27,17,23,23,30,21]
+ ];
+ const shades={W:'#ffffed',w:'#9cd9eb','+':'#4497c7',b:'#4c61ab','#':'#2d2353'};
+ function spectralHand(g,x,y,p){
+  const t=reduce.matches ? .57 : p;
+  if(t>=1)return;
+  const fade=reduce.matches ? .84 : Math.min(1,(p-.28)*6,(1-p)*3.8);
+  const ox=Math.round(x),oy=Math.round(y+5+Math.max(0,.53-t)*55);
+  const phase=Math.min(4,Math.floor((t-.28)*7));
+  const curl=Math.max(0,Math.min(3,Math.floor((t-.52)*13)));
+  // The forks jump to new paths at contact. Leave the face above clear.
+  const reach=Math.min(1,(t-.28)*4.8);
+  g.globalAlpha=fade;
+  for(let width=3;width>=1;width-=2){
+   g.strokeStyle=width===3?'#5963c7':'#ecffff';
+   g.lineWidth=width;g.beginPath();
+   for(let i=0;i<forks.length;i++){
+    const f=forks[i];
+    g.moveTo(ox+f[0],oy+f[1]);
+    const wiggle=2*((phase+i*3)%5-2);
+    for(let j=2;j<f.length;j+=2){
+     const dx=Math.round(f[0]+reach*(f[j]-f[0]));
+     const dy=f[j+1]+(j%4?wiggle:-wiggle);
+     g.lineTo(ox+dx,oy+dy);
+     if(j===6&&phase%3===i){
+      g.lineTo(ox+dx+(i?1:-1),oy+dy+7);
+      g.lineTo(ox+dx+(i?4:-4),oy+dy+9);
+      g.moveTo(ox+dx,oy+dy);
+     }
+    }
+   }
+   g.stroke();
+  }
+  for(let row=0;row<palm.length;row++){
+   const s=palm[row],tip=row<6?Math.round(curl*(6-row)/6):0;
+   for(let i=0;i<s.length;){
+    const c=s[i],start=i++;
+    if(c===' ')continue;
+    while(s[i]===c)i++;
+    g.fillStyle=shades[c];
+    g.fillRect(ox-22+start*2+(start<9?tip:-tip),oy-20+row*2+tip,2*(i-start),2);
+   }
+  }
+ }
  function effect(g,a){
   if(battle?.kind!=='armory_heist')return false;
   const electric=a.actor.id==='draymus'&&a.type==='special',bolt=a.actor.id==='armory_bo'&&a.type==='attack';if(!electric&&!bolt)return false;
   const p=CombatArt.phase(a),v=battlePosition(a.target),from=battlePosition(a.actor),x=v.x,y=v.y-v.height*.55;if(!a.hit||p<.28)return true;
   g.save();g.globalAlpha=reduce.matches?.65:Math.sin(p*Math.PI);
-  if(electric){g.fillStyle='#b5dcf2';g.fillRect(x-10,y-6,20,16);for(let i=0;i<4;i++)g.fillRect(x-10+i*6,y-18,4,14);g.strokeStyle='#e0f4ff';g.lineWidth=2;g.beginPath();g.moveTo(x-22,y-18);g.lineTo(x+2,y-7);g.lineTo(x-8,y+5);g.lineTo(x+24,y+18);g.stroke();}
+  if(electric)spectralHand(g,x,y,p);
   else{const t=Math.max(0,Math.min(1,(p-.28)/.34)),sx=from.x,sy=from.y-from.height*.55;g.translate(sx+(x-sx)*t,sy+(y-sy)*t);g.rotate(Math.atan2(y-sy,x-sx));g.fillStyle='#d8c39b';g.fillRect(-12,-1,24,2);g.fillStyle='#bac9d5';g.fillRect(10,-2,4,4);}
   g.restore();return true;
  }

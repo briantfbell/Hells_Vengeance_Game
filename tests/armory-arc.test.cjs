@@ -142,3 +142,43 @@ test('the river sound follows the first ring and never a cancelled animation',as
   assert.deepEqual(w.sounds,['ripple']);
  }
 });
+test('Spectral Hand stays on the Armory target and holds one reduced pose',()=>{
+ const w=world(),arc=w.ArmoryArc;
+ w.battle={kind:'armory_heist'};
+ w.battlePosition=u=>u;
+ const a={type:'special',actor:{id:'draymus'},hit:true};
+ const points=[];
+ let phase;
+ w.CombatArt={phase:()=>w.reduce.matches?.55:phase};
+ const g={
+  beginPath(){},save(){},restore(){},stroke(){},
+  moveTo(x,y){points.push([x,y,this.strokeStyle]);},
+  lineTo(x,y){this.moveTo(x,y);},
+  fillRect(x,y,width,height){points.push([x,y,this.fillStyle],[x+width-1,y+height-1,this.fillStyle]);}
+ };
+ function draw(p){
+  phase=p;points.length=0;assert(arc.effect(g,a));
+  return JSON.stringify(points);
+ }
+ w.reduce.matches=false;
+ for(const x of [275,355,435,515,595]){
+  a.target={x,y:180,height:82};
+  assert.equal(draw(.27),'[]');
+  for(let n=29;n<100;n++){
+   draw(n/100);
+   assert(points.some(pt=>pt[2]==='#ffffed'));
+   assert(points.some(pt=>pt[2]==='#ecffff'));
+   assert(points.every(([px,py])=>Math.abs(px-x)<=39&&px<638&&py>111&&py<190));
+  }
+  assert.notEqual(draw(.45),draw(.77));
+ }
+ w.reduce.matches=true;
+ const pose=draw(.1);
+ assert.notEqual(pose,'[]');
+ assert.equal(pose,draw(.95));
+ a.hit=false;
+ assert.equal(draw(.55),'[]');
+ w.battle.kind='church_entry';
+ a.hit=true;
+ assert.equal(arc.effect(g,a),false);
+});
