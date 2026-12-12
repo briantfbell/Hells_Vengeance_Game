@@ -43,7 +43,8 @@ test('first voyage, Longacre and direct Barrowood entry load only their required
  await w.loadLongacreArt();
  assert.equal(draw('ovinnik').src,patrol);
  assert.equal(draw('bolgart').src,crossings);
- for(const stage of [3,4,5])assert.deepEqual(Array.from(w.requiredArtStages(stage)).slice(0,2),[1,2]);
+ assert.deepEqual(Array.from(w.requiredArtStages(2)),[1,2]);
+ for(const stage of [3,4,5])assert.deepEqual(Array.from(w.requiredArtStages(stage)),[stage]);
  const late=harness();
  assert.deepEqual(Array.from(late.w.requiredArtStages(6)),[6]);
  late.w.scene='barrow_covenant';

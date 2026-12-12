@@ -66,6 +66,54 @@ function inspect(section){
  return errors;
 }
 
+test('fresh mid-story saves load their own maps and shared cast without replaying previous downloads',async()=>{
+ for(const stage of [3,4,5]){
+  const world=campaign(),requests=[];
+  world.Image=class{
+   set src(url){requests.push(url);this.url=url;queueMicrotask(()=>this.onload?.());}
+  };
+  const verify=vm.runInContext(`(async stage=>{
+   lead='freya';
+   if(!await prepareCampaign(stage))throw Error('Preparation failed');
+   const missing=[],sections=replaySections().map(replayCheckpoint).filter(s=>artStage(s)===stage);
+   for(const s of sections){
+    ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=s);
+    if(!fieldBackdrop())missing.push(scene);
+   }
+   const actors={
+    3:['court_ranger','fastness_archon','razelago_revealed'],
+    4:['fex','south_road_knight','oppian','zara','razelago_revealed','fastness_paladin','kantaria_guard'],
+    5:['kantaria_guard','egorian_bodyguard','bob','zara','freya_geitta','jason_disguised']
+   };
+   for(const id of actors[stage]){
+    const source=FUTURE_NPCS[id]?.source||COMBAT_IDLES[id]?.src||LORE_CAST[id]?.src;
+    if(!art[source])missing.push(id);
+   }
+   const groups={
+    3:[SUBDUED,FALLEN_PATROL,FALLEN_ARMORY,FALLEN_WARDENS],
+    4:[FALLEN_ADVERSARIES,FALLEN_ROAD,FALLEN_WILDS,FALLEN_GLADE],
+    5:[FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_WILDS]
+   };
+   for(const sheet of [FALLEN_DEFENDERS,FALLEN_CROSSINGS,...groups[stage]])if(!art[sheet.src])missing.push(sheet.src);
+   if(!art['reese-portrait'])missing.push('Reese');
+   if(stage===5&&(!art.egorian_court||art.egorian_sting_hall!==art.egorian_court||!art.remesiana||!art.egorian_hotel_barato))missing.push('return maps');
+   return {missing,count:sections.length,loaded:[...loadedArtStages]};
+  })`,world);
+  const {missing,count,loaded}=await verify(stage);
+  assert.ok(count>100);
+  assert.deepEqual([...missing],[]);
+  assert.deepEqual([...loaded],[0,stage]);
+  assert(!requests.includes('art-test/ship-deck-foreground.png'));
+  assert(!requests.includes('art-test/longacre-square.png'));
+  if(stage>3)assert(!requests.includes('art-test/fallen-wardens-v1.png'));
+  if(stage>4)assert(!requests.includes('art-test/arego-inferno-gate-sealed-v1.png'));
+  assert(await world.prepareCampaign(2),'earlier sections can still be replayed');
+  assert(requests.includes('art-test/ship-deck-foreground.png'));
+  assert(requests.includes('art-test/longacre-square.png'));
+  assert.equal(requests.length,new Set(requests).size);
+ }
+});
+
 test('every recorded replay round-trips with a clear party formation, quest marker and selectable prompts',()=>{
  const world=campaign(),check=vm.runInContext('('+inspect+')',world),sections=world.replaySections();
  assert.ok(sections.length>=496);

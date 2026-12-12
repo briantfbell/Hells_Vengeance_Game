@@ -3191,6 +3191,13 @@ async function loadLongacreArt(){
  ]);
 }
 async function loadKantariaArt(){
+  // A direct arrival skips the voyage and Longacre maps. Keep the Court
+  // rangers' three fallen poses, Rhona and the captured tower defenders.
+  await Promise.all([
+   loadFallenDefenders(),loadFallenSheet(FALLEN_CROSSINGS),loadFallenSheet(FALLEN_PATROL),
+   loadFallenSheet(FALLEN_ARMORY),loadFallenSheet(SUBDUED),
+   imageLoad('reese-early-portrait.png').then(im=>{art['reese-portrait']=im;})
+  ]);
   await Promise.all([...new Set(Object.values(LORE_CAST).map(m=>m.src))].map(async src=>{art[src]=await imageLoad(src);}));
   await Promise.all([FortArc.load(imageLoad),loadFallenSheet(FALLEN_ADVERSARIES)]);
   await CourtArc.load(imageLoad);
@@ -3204,6 +3211,12 @@ async function loadKantariaArt(){
   await Promise.all([...new Set(Object.values(COMBAT_IDLES).filter(model=>!model.deferred).map(model=>model.src))].map(async src=>{art[src]=await imageLoad(src);}));
 }
 async function loadAregoArt(){
+  // The escort, trial and Arego reuse earlier portraits and poses.
+  await Promise.all([
+   loadCastArt(['south_road_knight','oppian','zara','fex','razelago_revealed','fastness_paladin','kantaria_guard']),
+   loadFallenDefenders(),loadFallenSheet(FALLEN_CROSSINGS),loadFallenSheet(FALLEN_ADVERSARIES),loadFallenSheet(FALLEN_ROAD),
+   imageLoad('reese-early-portrait.png').then(im=>{art['reese-portrait']=im;})
+  ]);
   await EgorianArrival.load(imageLoad);
   await EgorianNight.load(imageLoad);
   await EgorianTrial.load(imageLoad);
@@ -3224,6 +3237,16 @@ async function loadAregoArt(){
   await AregoExit.load(imageLoad);
 }
 async function loadCheliaxArt(){
+  // The return to Remesiana, Pezzack and the sting reuse earlier maps.
+  // The court must be ready before EgorianSting.load aliases its image.
+  await Promise.all([
+   loadLateSharedArt(['kantaria_guard','egorian_bodyguard','bob','zara'],{
+    remesiana:scenes.remesiana.image,egorian_hotel_barato:scenes.egorian_hotel_barato.image,
+    egorian_court:scenes.egorian_court.image
+   }),
+   loadFallenDefenders(),loadFallenSheet(FALLEN_CROSSINGS),loadFallenSheet(FALLEN_ADVERSARIES),
+   loadFallenSheet(FALLEN_WILDS),loadFallenSheet(FALLEN_PATROL)
+  ]);
   await EgorianDischarge.load(imageLoad);
   await EgorianFountain.load(imageLoad);
   await RemesianaMarket.load(imageLoad);
@@ -3311,7 +3334,8 @@ const ART_STAGES=[
  ]),'Loading Barleybridge…']
 ];
 function requiredArtStages(stage){
- return stage>=6?[stage]:Array.from({length:stage},(_,index)=>index+1);
+ // Longacre still revisits the Ash House from the voyage.
+ return stage===0?[]:stage===2?[1,2]:[stage];
 }
 let cancelCampaignLoad=null;
 async function prepareCampaign(stage,selectOnly=false,cancellable=false,saved=null){
