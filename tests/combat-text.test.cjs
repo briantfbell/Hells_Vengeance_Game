@@ -14,3 +14,34 @@ test('die captions show the die type once and preserve the spoken result',()=>{
 });
 
 test('spell outcomes retain caster, target, damage, remaining uses and Spectral Hand in compact rows',()=>{const w=fixture();w.battle.kind='armory_heist';const skill={name:'Shocking Grasp',uses:4};w.uses.draymus=1;const text=w.combatOutcome({id:'draymus'},{name:'Dent Gramel'},skill,6,14,4);assert(text.includes('Draymus casts Shocking Grasp'));assert(text.includes('Dent Gramel: −6 HP'));assert(text.includes('Spectral Hand · [3/4] uses'));assert.equal(text.split('\n').length,3);for(const line of text.split('\n'))assert(line.length*8.25<=264);const miss=w.combatOutcome({id:'draymus'},{name:'Dent Gramel'},skill,null,1,4);assert(miss.includes('miss'));assert(miss.includes('D20 1 +4'));});
+
+test('health numbers sit above the gauge and scripted conditions never reveal HP',()=>{
+ const text=[],bars=[];
+ const ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){},
+  measureText:t=>({width:t.length*9}),fillText:(...args)=>text.push(args)};
+ const w=vm.createContext({ctx,rect:(...args)=>bars.push(args)});
+ vm.runInContext(source.slice(source.indexOf('function healthBadge('),source.indexOf('async function animateAction(')),w);
+ for(const [hp,max,label] of [[44,44,'44/44'],[1,96,'! 1/96'],[0,44,'DOWN']]){
+  text.length=bars.length=0;
+  w.healthBadge(50,329,88,'Freya',hp,max,true);
+  assert.equal(text[1][0],label);
+  if(hp){
+   assert.equal(bars.length,2);
+   assert.ok(bars.every(([x,y,width])=>y>text[1][2]&&width>0&&x+width<94));
+  }else assert.equal(bars.length,0);
+ }
+ for(const status of ['IN THE CLOUD','DOMINATED','HIDDEN','ON WATCH','BLINDED']){
+  text.length=bars.length=0;
+  w.healthBadge(595,63,76,'Ranger 3',12,35,false,true,status);
+  assert.deepEqual(text.map(row=>row[0]),['Ranger 3',status]);
+  assert.equal(bars.length,0);
+ }
+});
+
+test('the longest targeted spell retains its victim in the intent column',()=>{
+ const w=fixture();
+ vm.runInContext(source.slice(source.indexOf('function compactForecast('),source.indexOf('function paintEnemyIntent(')),w);
+ const foe={name:'Archbaron Fex',intent:{move:'Ritual lightning',target:'guapo',round:2}};
+ const line=w.compactForecast(foe);
+ assert.ok(line.length<=28&&line.includes('Fex')&&line.includes('Ritual lightning')&&line.endsWith('Guapo'));
+});

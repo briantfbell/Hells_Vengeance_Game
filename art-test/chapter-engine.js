@@ -504,19 +504,43 @@ function battlePosition(actor){
  return {x,y:180,height};
 }
 function healthBadge(x,y,w,name,value,max,selected=false,enemy=false,status=''){
- ctx.save();ctx.fillStyle='#131922ed';ctx.strokeStyle=selected?'#e4c581':'#766343';ctx.lineWidth=selected?2:1;ctx.beginPath();ctx.moveTo(x-w/2+5,y);ctx.lineTo(x+w/2,y);ctx.lineTo(x+w/2,y+27);ctx.lineTo(x-w/2,y+27);ctx.lineTo(x-w/2,y+5);ctx.closePath();ctx.fill();ctx.stroke();
- ctx.textAlign='left';ctx.font='10px FolkenPixel';ctx.fillStyle=selected?'#f4d795':'#e4d5b9';
+ // Keep the numbers and gauge on distinct rows, even at full health.
+ const left=Math.round(x-w/2),top=Math.round(y),mid=left+w/2,available=w-8;
+ const low=value>0&&value*4<=max;
+ ctx.save();
+ ctx.fillStyle=selected?'#35222bf7':'#12121cf2';
+ ctx.strokeStyle=selected?'#ebc77d':'#886740';
+ ctx.lineWidth=selected?2:1;
+ const inset=selected?0:.5;
+ ctx.beginPath();
+ ctx.moveTo(left+5,top+inset);
+ ctx.lineTo(left+w-inset,top+inset);
+ ctx.lineTo(left+w-inset,top+30-inset);
+ ctx.lineTo(left+inset,top+30-inset);
+ ctx.lineTo(left+inset,top+5);
+ ctx.closePath();
+ ctx.fill();
+ ctx.stroke();
+ ctx.textAlign='center';
+ ctx.font='12px FolkenPixel';
+ ctx.fillStyle=selected?'#ffe197':'#f7e6c6';
  const label=name.replace(/^(Sanctuary |Church |Porch )/,'').replace('El Guapo','Guapo').replace('Celestial Wolf','Cel. Wolf').replace(/^(Loran|Lacall) Allamar$/,'$1');
- const available=w-12;
- let fontSize=10;
- while(fontSize>8&&ctx.measureText(label).width>available){
-  fontSize--;
-  ctx.font=fontSize+'px FolkenPixel';
+ if(ctx.measureText(label).width>available)ctx.font='10px FolkenPixel';
+ ctx.fillText(label,mid,top+11,available);
+ ctx.font='11px FolkenPixel';
+ if(status){
+  ctx.fillStyle='#d3cadb';
+  ctx.fillText(status,mid,top+24,available);
+ }else if(!value){
+  ctx.fillStyle='#ffad95';
+  ctx.fillText('DOWN',mid,top+24);
+ }else{
+  ctx.fillStyle=low?'#ffb195':enemy?'#ffd4bc':'#c6ebed';
+  ctx.fillText((low?'! ':'')+value+'/'+max,mid,top+23,available);
+  rect(left+4,top+25,available,3,'#51444b');
+  rect(left+4,top+25,Math.max(1,Math.round(available*value/max)),3,low?'#ff926f':enemy?'#d37961':'#74bdc0');
  }
- ctx.fillText(label,x-w/2+6,y+10,available);
- if(status){ctx.font='9px FolkenPixel';ctx.fillStyle='#bcb8ab';ctx.fillText(status,x-w/2+6,y+21);ctx.restore();return;}
- ctx.font='9px FolkenPixel';ctx.fillStyle='#bcb8ab';ctx.fillStyle=value===0?'#dc9a87':'#bcb8ab';ctx.fillText(value===0?'DOWN':value+'/'+max,x-w/2+6,y+21);
- const barX=x-w/2+38,barW=w-44;rect(barX,y+16,barW,5,'#35333a');rect(barX,y+16,barW*Math.max(0,value/max),5,enemy?'#b86454':'#9dab77');if(selected){ctx.fillStyle='#e4c581';ctx.beginPath();ctx.moveTo(x-4,y-5);ctx.lineTo(x+4,y-5);ctx.lineTo(x,y-1);ctx.fill();}ctx.restore();
+ ctx.restore();
 }
 async function animateAction(actor,target,type,hit=true,onImpact=null){
  const token=epoch,duration=reduce.matches?120:actor.id==='reese'&&['attack','special'].includes(type)?760:['special','dismissal','purge'].includes(type)?780:['potion','mend'].includes(type)?720:600;
@@ -807,11 +831,11 @@ function renderBattle(t){
  for (const u of battle.enemies) combatFooting(u,battlePosition(u),current,paintScenePixel);
  for (const u of units) combatFooting(u,battlePosition(u),current,paintScenePixel);
  ctx.restore();
- ChurchArc.drawSupport(t);window.AregoReturn?.drawSupport(ctx,t);window.NicoloArc?.drawSupport(ctx);for(const enemy of battle.enemies){const v=battlePosition(enemy),m=window.FUTURE_NPCS?.[enemy.id],f=m?.frame||window.CHAPTER_NPCS[enemy.id],scale=v.height/f.h;ctx.save();ctx.globalAlpha=enemy.hp>0?(enemy.opacity??1):.22;if(enemy.id==='celestial_wolf'){ctx.shadowColor='#dce4ff';ctx.shadowBlur=9;}if(!drawCombatIdle(ctx,enemy,v,t))ctx.drawImage(m?art[m.source]:art.npcs,f.x,f.y,f.w,f.h,v.x-f.w*scale/2,v.y-v.height+(enemy.lunge?-5:0),f.w*scale,v.height);ctx.restore();if(enemy.hp>0)healthBadge(v.x,v.y-v.height-35,battle.enemies.length>=5?72:88,((enemy.shortName||enemy.name)+(enemy.resolve?' (R)':'')),enemy.hp,enemy.max,!battle.scripted&&battle.enemies[battle.target]===enemy&&battle.control?.mode!=='ally',true,battle.script?.enemyStatus?.(enemy)||'');}
+ ChurchArc.drawSupport(t);window.AregoReturn?.drawSupport(ctx,t);window.NicoloArc?.drawSupport(ctx);for(const enemy of battle.enemies){const v=battlePosition(enemy),m=window.FUTURE_NPCS?.[enemy.id],f=m?.frame||window.CHAPTER_NPCS[enemy.id],scale=v.height/f.h;ctx.save();ctx.globalAlpha=enemy.hp>0?(enemy.opacity??1):.22;if(enemy.id==='celestial_wolf'){ctx.shadowColor='#dce4ff';ctx.shadowBlur=9;}if(!drawCombatIdle(ctx,enemy,v,t))ctx.drawImage(m?art[m.source]:art.npcs,f.x,f.y,f.w,f.h,v.x-f.w*scale/2,v.y-v.height+(enemy.lunge?-5:0),f.w*scale,v.height);ctx.restore();if(enemy.hp>0)healthBadge(v.x,v.y-v.height-35,battle.enemies.length>=5?76:battle.enemies.length>=3?94:108,((enemy.shortName||enemy.name)+(enemy.resolve?' (R)':'')),enemy.hp,enemy.max,!battle.scripted&&battle.enemies[battle.target]===enemy&&battle.control?.mode!=='ally',true,battle.script?.enemyStatus?.(enemy)||'');}
 
  window.IlniusFountain?.drawSupport(ctx);
  const ordered=units.map(u=>({u,v:battlePosition(u)})).sort((a,b)=>a.v.y-b.v.y);
- for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,units.length>5?68:76,NAMES[u.id],hp[u.id],STATS[u.id].hp,(battle.control?.mode==='ally'?battle.ally===u.id:activeUnit()===u),false,battle.script?.partyStatus?.(u)||'');}
+ for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,88,NAMES[u.id],hp[u.id],STATS[u.id].hp,(battle.control?.mode==='ally'?battle.ally===u.id:activeUnit()===u),false,battle.script?.partyStatus?.(u)||'');}
  renderAction();CombatArt.impact(ctx,battle.animation);drawTargetBrackets(t);
  for(const f of fx){ctx.font='16px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#111';ctx.fillStyle=f.color;ctx.strokeText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));ctx.fillText(f.text,f.x,f.y-(reduce.matches?0:Math.round((.9-f.life)*15)));}
  $('prompt').hidden=true;
@@ -1084,6 +1108,17 @@ function fitCombatLine(element, baseSize, minimumSize){
  const required=element.scrollWidth;
  if(required>width)element.style.fontSize=Math.max(minimumSize,baseSize*width/(required+1))+'cqw';
 }
+// Keep the target on screen in the five-enemy column. The title still
+// carries the full actor name, move and target for each line.
+function compactForecast(enemy){
+ let line=EnemyTactics.preview(enemy,NAMES,true);
+ if(line.length>28)line=line.replace('Archbaron Fex ·','Fex ·')
+  .replace('El Guapo','Guapo').replace('Mend if an ally is wounded','Mend wounded ally')
+  .replace('Repeating crossbow','Crossbow');
+ if(line.length>28)line=line.replace(' · ','·');
+ if(line.length>28)line=line.replace(' → ','→');
+ return line;
+}
 function paintEnemyIntent(){
  const panel=$('enemy-intents');
  panel.hidden=!battle||!!battle.scripted;
@@ -1105,11 +1140,11 @@ function paintEnemyIntent(){
  }
  for(const enemy of battle.enemies.filter(enemy=>enemy.hp>0)){
   const row=document.createElement('div');
-  row.textContent=EnemyTactics.preview(enemy,NAMES,true);
+  row.textContent=compactForecast(enemy);
   row.title=EnemyTactics.preview(enemy,NAMES);
-  row.className=enemy.intent?.heavy?'heavy':'';
+  row.className=enemy.intent&&enemy.actedRound===enemy.intent.round?'spent':enemy.intent?.heavy?'heavy':'';
   panel.append(row);
-  fitCombatLine(row,1.25,1.05);
+  fitCombatLine(row,1.5625,1.1875);
  }
 }
 function startBattle(count,shaken,config=null){
@@ -1302,9 +1337,25 @@ function handleCombatKey(e){
 }
 function paintBattle(){
  if(!battle)return;paintEnemyIntent();const acting=activeUnit();
+ // An action can change HP before the next repaint of the options. While it
+ // plays the badges carry live values and the dock gives the result more room.
+ $('battle').dataset.resolving=(!acting||battle.reveal||battle.busy)?'yes':'';
  if(!acting||battle.reveal){$('battle').dataset.targeting='';$('actions').replaceChildren();$('heal-target').disabled=true;$('combat-target').disabled=true;setCombatHeading(battle.reveal?'Initiative · Battle order':'R'+battle.round+' · '+(battle.order?.[battle.turn]?.name||'Resolving turn'));paintParty();return;}
  if(battle.enemies[battle.target]?.hp<=0)battle.target=battle.enemies.findIndex(e=>e.hp>0);
- const actor=activeUnit(),script=battle.script?.command();if(!battle.control||battle.control.actor!==actor.id||battle.control.round!==battle.round)battle.control={actor:actor.id,round:battle.round,mode:'commands',index:0,action:null};$('heal-target').textContent='Aid: '+NAMES[battle.ally];$('heal-target').disabled=battle.busy||!!script;const turnHeading=(script?.title||'R'+battle.round)+' · '+NAMES[actor.id];const confirmLabel=GameInput.hint('A','E');setCombatHeading(battle.busy?turnHeading:turnHeading+' · '+confirmLabel+': select',turnHeading);$('battle-title').title='Round '+battle.round+' · '+NAMES[actor.id]+'’s turn';$('combat-target').replaceChildren();battle.enemies.forEach((e,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(e.shortName||e.name)+' '+e.hp+'/'+e.max+(e.resolve?' resolve':'');o.title=e.name;o.disabled=e.hp<=0;$('combat-target').append(o);});$('combat-target').value=battle.target;$('combat-target').disabled=battle.busy||!!script;
+ const actor=activeUnit(),script=battle.script?.command();if(!battle.control||battle.control.actor!==actor.id||battle.control.round!==battle.round)battle.control={actor:actor.id,round:battle.round,mode:'commands',index:0,action:null};$('heal-target').textContent='Aid: '+NAMES[battle.ally];$('heal-target').disabled=battle.busy||!!script;const turnHeading=(script?.title||'R'+battle.round)+' · '+NAMES[actor.id];const confirmLabel=GameInput.hint('A','E');setCombatHeading(battle.busy?turnHeading:turnHeading+' · '+confirmLabel+': select',turnHeading);$('battle-title').title='Round '+battle.round+' · '+NAMES[actor.id]+'’s turn';
+ const selector=$('combat-target');
+ selector.replaceChildren();
+ battle.enemies.forEach((e,i)=>{
+  const option=document.createElement('option');
+  const status=battle.script?.enemyStatus?.(e);
+  option.value=i;
+  option.textContent=(e.shortName||e.name)+' '+(status||e.hp+'/'+e.max+(e.resolve?' resolve':''));
+  option.title=e.name;
+  option.disabled=e.hp<=0;
+  selector.append(option);
+ });
+ selector.value=battle.target;
+ selector.disabled=battle.busy||!!script;
  $('actions').replaceChildren();const commands=[['attack','Attack'],['special',SPECIAL[actor.id].name+' ('+Math.max(0,SPECIAL[actor.id].uses-uses[actor.id])+')'],['guard','Guard'],['potion','Potion ('+potions+')']];
  if(script)commands.splice(0,commands.length,['special',script.name]);
  else if(unarmedWeapon(actor.id)||(actor.id==='jason'&&quest.egorianJasonBack))commands.splice(1,1);

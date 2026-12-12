@@ -733,3 +733,23 @@ test('Kantaria traders occupy their feet until the crowd leaves, and old saves c
  }+')()',w);
  assert.deepEqual([...result],[true,true,true,true,'marketSurvey',true]);
 });
+
+test('the battle dock leaves HP to live badges during an action and honors hidden targets',()=>{
+ const w=campaign(),$=w.document.getElementById,run=source=>vm.runInContext(source,w);
+ const label=$('combat-target'),dock=$('battle');
+ const options=[];
+ label.append=option=>options.push(option.textContent);
+ label.replaceChildren=()=>{options.length=0;};
+ run("units=[{id:'freya'}];paintParty=()=>{};battle={round:1,turn:0,ally:'freya',target:0,enemies:[{name:'Dent',hp:19,max:26}]};paintBattle()");
+ assert.deepEqual(options,['Dent 19/26']);
+ assert.equal(dock.dataset.resolving,'');
+ run("battle.busy=true;battle.enemies[0].hp=7;battle.order=[{side:'enemy',index:0,name:'Dent'}];paintBattle()");
+ assert.equal(dock.dataset.resolving,'yes');
+ assert.ok(label.disabled);
+ run("battle.busy=false;battle.order=null;paintBattle()");
+ assert.equal(dock.dataset.resolving,'');
+ assert.deepEqual(options,['Dent 7/26']);
+ run("battle.scripted=true;battle.scriptActor='freya';battle.script={enemyStatus:()=>'HIDDEN',command:()=>({name:'Reveal',label:'REVEAL'})};paintBattle()");
+ assert.deepEqual(options,['Dent HIDDEN']);
+ assert.ok(label.disabled);
+});

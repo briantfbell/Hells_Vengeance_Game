@@ -23,8 +23,20 @@ body.is-combat #dialog{z-index:14}
 #battle-title,#combat-target,#heal-target,#battle-message,#combat-log,.command-title,.command-subtitle,#enemy-intents,#enemy-intents strong{font-family:var(--game-font);letter-spacing:0}
 #battle-title,#battle-message{font-size:1.72cqw;line-height:1.3}
 #combat-log{font-size:1.4cqw}
-#enemy-intents{font-size:1.25cqw;line-height:1.55}
-#enemy-intents strong{font-size:1.25cqw}
+#enemy-intents{
+ top:23.75%;
+ width:34%;
+ padding:.46875cqw .625cqw;
+ border:1px solid #896442;
+ background:#15111bf2;
+ font-size:1.5625cqw;
+ line-height:1.953125cqw;
+ color:#f4e5c6;
+}
+#enemy-intents strong{font-size:1.5625cqw;color:#ffda8b}
+#enemy-intents .turn-next{color:#b2dfdf;margin-bottom:.15625cqw}
+#enemy-intents .spent{color:#b4a79f}
+#enemy-intents .heavy{color:#ffb18f}
 #actions,#actions.has-aux{padding:.9375cqw;gap:.625cqw;grid-template-columns:repeat(2,27.1875cqw);grid-template-rows:repeat(2,5.9375cqw);justify-content:center}
 #actions.has-aux{grid-template-columns:repeat(3,17.8125cqw)}
 .command-title{font-size:1.72cqw;line-height:1.1}
@@ -193,6 +205,13 @@ body.is-combat #dialog{z-index:14}
 #pause-panel[data-view="controls"] #pause-body{display:flex;flex-direction:column;align-items:stretch;justify-content:center}
 #pause-panel[data-view="controls"] #pause-details{order:-1;width:100%;flex:none}
 #pause-panel[data-view="controls"] #pause-options{width:100%;flex:none}
+
+/* Keep changing values on the actors while an attack resolves. */
+#battle #combat-target:disabled,#battle #heal-target:disabled{visibility:hidden}
+#battle[data-resolving="yes"] #actions{display:none}
+#battle[data-resolving="yes"] .battle-dispatch{grid-column:1 / -1;border-right:none}
+#battle[data-resolving="yes"] #battle-message{font-size:2.03125cqw;line-height:2.5cqw}
+#battle[data-resolving="yes"] .combat-entry{font-size:1.71875cqw;line-height:1.875cqw}
 
 /* The action stays in focus while the player changes targets. */
 #battle #actions button.is-chosen{
