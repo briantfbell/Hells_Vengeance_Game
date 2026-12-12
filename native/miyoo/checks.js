@@ -1110,6 +1110,7 @@ async function runOpeningChecks() {
   await key(4);
   check(mode === "selection", "main menu to character selection");
   snapshot("selection");
+  const walkingBefore = Native.metrics().atlasLoads?.walking || 0;
   await key(4);
   await until(() => !!dialog, "briefing");
   snapshot("briefing");
@@ -1176,6 +1177,10 @@ async function runOpeningChecks() {
   await dismiss();
   check(scene === "temple", "hidden temple reached");
   snapshot("temple");
+  const walkLoads = Native.metrics().atlasLoads;
+  if (walkLoads)
+    check(walkLoads.walking === walkingBefore + 1,
+      "street, tavern and temple share the walking sheet across travel cards");
   await walkNear("altar");
   await key(4);
   await dismiss();
@@ -1224,6 +1229,9 @@ async function runOpeningChecks() {
   check(!battle && quest.victory, "source combat resolves temple victory");
   check(hp.jamal === 0 && quest.templeWound, "injury persists after combat");
   snapshot("victory");
+  if (walkLoads)
+    check(Native.metrics().atlasLoads.walking === walkingBefore + 2,
+      "combat releases the walking sheet and victory reloads it once");
   await walkNear("aftermath");
   await key(4);
   await dismiss();

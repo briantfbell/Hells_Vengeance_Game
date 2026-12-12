@@ -558,6 +558,8 @@ for (const model of Object.values(nativeArt.enemies)) {
   if (model.proneAtlas) combatAtlases.add(model.proneAtlas);
 }
 const scopeFlags = atlasNames.map(name=>{
+  // The same party sheet is needed on both sides of a journey card.
+  if (name==="walking") return "ATLAS_WORLD|ATLAS_CARD|ATLAS_SHARED";
   if (name==="portraits" || name==="lead-hall") return "ATLAS_SELECTION";
   if (name==="briefing-cast") return "ATLAS_BRIEFING";
   if (name==="dice") return "ATLAS_BRIEFING|ATLAS_WORLD|ATLAS_COMBAT";
@@ -578,7 +580,7 @@ if(new Set(installAssets.map(name=>name.toLowerCase())).size!==installAssets.len
 fs.writeFileSync(path.join(out,"asset-manifest.h"),
   "enum { ATLAS_COUNT="+atlasNames.length+", SCENE_COUNT="+Object.keys(assets.maps).length+" };\n"+
   "static const char *atlas_names[]={"+atlasNames.map(JSON.stringify).join(",")+"};\n"+
-  "enum { ATLAS_WORLD=1, ATLAS_COMBAT=2, ATLAS_SELECTION=4, ATLAS_BRIEFING=8, ATLAS_DIALOGUE=16 };\n"+
+  "enum { ATLAS_WORLD=1, ATLAS_COMBAT=2, ATLAS_SELECTION=4, ATLAS_BRIEFING=8, ATLAS_DIALOGUE=16, ATLAS_CARD=32, ATLAS_SHARED=64 };\n"+
   "static const unsigned char atlas_scopes[]={"+scopeFlags.join(",")+"};\n"+
   "static const unsigned char ocean_rows[][5]={"+assets.oceanRows.map(row=>"{"+row.join(",")+"}").join(",")+"};\n"+
   "static const char *scene_names[]={"+Object.keys(assets.maps).map(JSON.stringify).join(",")+"};\n");

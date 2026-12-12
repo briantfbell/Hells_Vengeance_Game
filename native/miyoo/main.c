@@ -136,6 +136,7 @@ static JSValue native_scope(JSContext *c,JSValueConst self,int argc,JSValueConst
  const int active=!strcmp(scope,"world")?ATLAS_WORLD:
                   !strcmp(scope,"combat")?ATLAS_COMBAT:
                   !strcmp(scope,"selection")?ATLAS_SELECTION:
+                  !strcmp(scope,"card")?ATLAS_CARD:
                   !strcmp(scope,"briefing")?ATLAS_BRIEFING:0;
  for(int i=0;i<ATLAS_COUNT;i++)if(atlases[i]){
   if(atlas_scopes[i]&active)continue;
@@ -156,6 +157,8 @@ static void load_background(const char *name) {
         overlay_name[0] = 0;
     }
     for (int i = 0; i < ATLAS_COUNT; i++) if (atlases[i]) {
+        /* native_scope has already released sheets outside this mode. */
+        if (atlas_scopes[i] & ATLAS_SHARED) continue;
         SDL_FreeSurface(atlases[i]);
         atlases[i] = NULL;
     }

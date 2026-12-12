@@ -13,7 +13,8 @@ const scope = name => flags[names.indexOf(name)];
 test('every generated combat model keeps its standing and fallen rows resident',()=>{
   assert.equal(flags.length,names.length);
   assert.equal(new Set(names).size,names.length);
-  for(const model of [...Object.values(art.enemies),art.plateCombat,art.arcaneBolt]){
+  const overrides = Object.values(art.enemyKinds).flatMap(Object.values);
+  for(const model of [...Object.values(art.enemies),...overrides,art.plateCombat,art.arcaneBolt]){
     for(const name of [model.atlas,model.proneAtlas].filter(Boolean))
       assert.equal(scope(name),'ATLAS_COMBAT',name);
   }
@@ -34,7 +35,12 @@ test('selection, world art, dialogue and shared dice retain distinct lifetimes',
       for(const name of [model.atlas,model.proneAtlas,model.tiltAtlas].filter(Boolean))
         assert.equal(scope(name),'ATLAS_WORLD',name);
     }
-  for(const name of ['walking','chapter-20-plate-walking','chapter-21-chair-walking',
+  for(const name of ['chapter-20-plate-walking','chapter-21-chair-walking',
                       'chapter-21-spells','chapter-22-spells','party-prone-world','citizen-prone-world'])
     assert.equal(scope(name),'ATLAS_WORLD',name);
+});
+
+test('only the walking sheet spans map changes and travel cards',()=>{
+  assert.deepEqual(names.filter(name=>scope(name).includes('ATLAS_SHARED')),['walking']);
+  assert.deepEqual(scope('walking').split('|').sort(),['ATLAS_CARD','ATLAS_SHARED','ATLAS_WORLD']);
 });
