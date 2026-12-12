@@ -54,9 +54,9 @@ window.EgorianDischarge=(()=>{
    name:'Egorian · The Keep Gates',image:map,spawn:[328,144],blocks:[],
    walk:[{x:256,y:144,w:144,h:256}],lights:[[237,81],[405,81]],
    points:[
-    {id:'egorianWalkShame',x:328,y:192,label:'Walk past the jeering crowd'},
-    {id:'egorianZaraIntervenes',x:328,y:256,label:'Reach Zara in the crowd'},
-    {id:'egorianLeaveKeep',x:328,y:392,label:'Leave the square with Zara'}
+    {id:'egorianWalkShame',x:328,y:192,marker:{x:296,y:176},label:'Walk past the jeering crowd'},
+    {id:'egorianZaraIntervenes',x:328,y:256,marker:{x:296,y:240},label:'Reach Zara in the crowd'},
+    {id:'egorianLeaveKeep',x:328,y:392,marker:{x:296,y:376},label:'Leave the square with Zara'}
    ]
   };
   MAP_LAYERS[square]={foreground:map,contain:true,background:{type:'solid',color:'#171a23'}};

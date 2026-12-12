@@ -244,6 +244,26 @@ test('airborne companions leave no opaque ground bars during either Molthune dep
  }
 });
 
+test('Freya and Jason still cast one grounded field shadow in their civilian clothes',async()=>{
+ const w=harness(),marks=[];
+ await w.EgorianDischarge.load(w.imageLoad);
+ w.quest={egorianJasonBack:true,egorianFreyaDischarged:true};
+ w.paintScenePixel=(...args)=>marks.push(args);
+ vm.runInContext(segment('function walkingShadow(','function drawNPC('),w);
+ for(const id of ['freya','jason']){
+  w.scene=id==='freya'?'egorian_discharge_square':'egorian_hotel_barato';
+  const u={id,x:328,y:248,dir:'down'};
+  marks.length=w.calls.length=0;
+  w.drawActor(w.ctx,u);
+  assert.equal(w.calls.length,1);
+  assert.equal(marks.length,3);
+  assert.deepEqual(marks[2].slice(0,4),[320,245,16,6]);
+  marks.length=0;
+  w.drawActor({...w.ctx},u);
+  assert.equal(marks.length,0);
+ }
+});
+
 test('lamplight is confined to the right costumes and clear, grounded poses',()=>{
  const w=harness(),marks=[];
  vm.runInContext(segment('const LAMPLIGHT=','function walkingShadow('),w);

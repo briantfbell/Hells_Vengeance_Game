@@ -951,6 +951,38 @@ test('a pointer on the floating diamond selects the live objective in every reco
  assert.deepEqual(w.replaySections().flatMap(inspect).join('\n'),'');
 });
 
+test('the three public walk diamonds leave the central lane clear and route to the original prompts',()=>{
+ const w=campaign(),read=s=>vm.runInContext(s,w);
+ read("ready=true;introOpen=false;canvas.getBoundingClientRect=()=>({top:0,left:0,width:640,height:480})");
+ function check(section){
+  const checkpoint=replayCheckpoint(section);
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=checkpoint);
+  applyProgression();seedParty(checkpoint.position.x,checkpoint.position.y);
+  const obj=QuestGuide.current().target,mark=fieldMarkerPosition(obj,worldActorFootprints());
+  if(obj.x-mark.x<28||!passable(...cell(mark.x,mark.y))||nearPoint(mark.x,mark.y)?.id!==obj.id)
+   return 'diamond off the street or out of range';
+  let direct=null;
+  interact=id=>{direct=id;};
+  const tap=(x,y)=>{
+   direct=null;path=[];
+   canvas.onpointerdown({clientX:x,clientY:y+SCREEN.mapTop});
+   const goal=path.at(-1),prompt=direct||(goal&&nearPoint(goal[0]*T+8,goal[1]*T+8)?.id);
+   if(prompt!==obj.id)throw Error('Wrong prompt for '+obj.id);
+   return JSON.stringify([direct,path,units[0].dir]);
+  };
+  for(const [y,dir] of [[152,'down'],[392,'up'],[Math.floor(obj.y/T)*T+8,null]]){
+   seedParty(obj.x,y,dir||'down');
+   if(dir){beginWalkTap(dir);update(.1);}
+   const route=tap(obj.x,obj.y);
+   for(const lift of [-2,0,2])if(tap(mark.x,mark.y+lift)!==route)return 'route changed';
+  }
+  return '';
+ }
+ const inspect=read('('+check+')'),sections=w.replaySections().filter(s=>s.scene==='egorian_discharge_square');
+ assert.equal(sections.length,3);
+ for(const s of sections)assert.equal(inspect(s),'',s.id);
+});
+
 test('the diamond above a blocked door, actor heads and the hanging rope use reachable approach tiles',()=>{
  const listeners={},w=campaign(listeners),read=s=>vm.runInContext(s,w);
  read("ready=true;introOpen=false;scene='street';quest={briefed:true};lead='freya';seedParty(312,248);canvas.getBoundingClientRect=()=>({top:0,left:0,width:640,height:480})");
