@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 91 • The Angel Knight’s helm
+
+* Loran reaches for help and Lacall braces himself in the church hall. Lacall has a separate fallen pose in the sanctuary.
+* The helm on display in Longacre has a new musical phrase. Listen for the interrupted call at the jail and its return on low horn at dusk.
+* Draymus sends Shocking Grasp through a flickering Spectral Hand in the Armory. Two electric crackles give way to the existing hit sound. Reduced motion holds one pose.
+* Thirteen quest markers clear their speakers. The council doorway now has a shaded runner and stone steps. The arch sits between people in the hall and those on the stairs.
+* After the Ash House reveal, desktop shows Razelago in his proper form in the council hall and restored church.
+
 ## Build 90 • Wind among the graves
 
 * The battle music fades beneath a single gust as the Chronicle opens in Senara. Feathers settle on the stones. Reduced motion shows the still scene and A advances immediately.

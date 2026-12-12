@@ -1,11 +1,11 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 90 lets Senara fall quiet while the player reads. Spells face the chosen target and the Longacre duel stays visible. Reduced motion holds the settled scene. Save and recovery formats are unchanged.
+Build 91 follows the Allamar twins through two encounters. The helm’s call returns at dusk, Shocking Grasp lights the Armory and the council entrance has a proper threshold. Existing saves and the ending are unchanged.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v90.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v91.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 

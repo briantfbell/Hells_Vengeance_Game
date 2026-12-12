@@ -341,3 +341,19 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. v90 passed 345 desktop and 567 native tests, 768 art frames, 593 declared assets, 3,789 controller checks, ten ranges, 10,267 combat label checks, 1,775 guide cases, 2,304 inventory layouts and 12,606 browser HUD checks. Windows SDL reached the boat, Continue and Exit. Both saves and 645 of 649 captures matched v89. Only the two casts, duel and graveyard changed. Peak tracked assets were 10,537,942 bytes.
 3. Next, check why desktop Razelago can stay hidden after the reveal, move diamonds off speakers, compare Loran and Lacall in the hall and sanctuary, and listen for repeated bass figures in the Longacre square, jail and procession. Inspect the pale, flat hand in Shocking Grasp alongside the detailed fire effect.
 4. Continue checking the longer route for avoidable pauses and for interaction errors. The campaign ending and the party boat stay intact. Physical controls, display, sound, SD latency, suspend and power behavior still need a handheld.
+
+## 12 December 2026 • v91
+
+### The helm and the brothers
+
+* `6d33744` gives [Loran and Lacall](twins-v91/README.md) different ways of yielding the hall. Lacall falls for good only in the sanctuary. All three new poses share an 81 KiB native sheet. In Chapter 7 the new figures changed 22 of 78 frames. All 15 repositioned values stayed legible.
+* `e6309ab` introduces [the helm theme](longacre-v91/README.md). The pipe call in the square breaks off at the empty jail and returns on horn with the rider. The second half of the longer town track carries the hospice bass line. The 19 generated tracks take 10,454,300 bytes in total, down 44 bytes. The two largest playing together still fit in 2 MiB.
+* `8bae55a` and `16f49b5` pair [Draymus’s Spectral Hand](grasp-v91/armory.mp4) with twin crackles. The second sounds 228 ms after release. The first visible sparks follow at 233 ms. We sampled 71 frames at each of five positions. Adding sound changed just four releases on the full route and kept all 319 paired images. `97b3dd7` documents the independent count of 1,167,744 consecutive samples through a browser recorder timestamp anomaly.
+* `9e3822c` raises thirteen quest diamonds and fixes desktop Razelago after his reveal. `019e25e` adds worn stone steps and a runner at the [council](council-v91/README.md). A v17 checkpoint led to the three conversations, deed, Silent Sentry and transport orders. Both editions kept all 507 objective paths. `5ecf477` and `3ad1cdb` bring test expectations for the Molthune flight and shared town music up to date.
+
+### Verification and priorities
+
+1. The [v89 audit](../native/miyoo/audits/ui-v89.md) records public download and protected upgrades. Verify v90 and v91 on ARM, publish each passing package and check its public contents.
+2. v91 passed 350 desktop and 573 native tests, 771 art frames, 594 assets, 3,789 controller checks, ten chapter ranges, 10,267 combat label checks, 1,775 guide cases, 2,304 inventory layouts and 12,606 browser HUD checks. Keyboard, gamepad and touch reached combat. Windows SDL reached the boat, Continue and Exit. Peak tracked assets were 10,557,920 bytes.
+3. Both saves and 640 of 649 captures matched v90. The nine differences were one cast, five quest diamonds, two council views and Lacall’s nameplate. Reserving room for the new fallen silhouette moves the label two pixels right while he is standing. It stays clear of his figure.
+4. Next, time the four late-game save previews, compare the Arego ambush effects to its narration, and look at the gray bands over J’Mal in the sanctuary. Check how to tell older saves apart in Falco’s residence. Preserve the party boat and keep physical D-pad, sound, SD, suspend and power checks open.
