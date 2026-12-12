@@ -243,8 +243,8 @@ function run(fn) {
   taskBusy = true;
   const token = epoch;
   Promise.resolve()
-    .then(fn)
-    .catch(reportError)
+    .then(() => { if (token === epoch) return fn(); })
+    .catch(error => { if (token === epoch) reportError(error); })
     .finally(() => {
       if (token === epoch) {
         taskBusy = false;
@@ -286,6 +286,16 @@ function wrap(s, width = 53) {
   }
   return result;
 }
+// SDL can deliver a dismissal and a checkpoint load before the next job pump.
+// Abandon the old panel's continuation just as reset drops its pending timers.
+function waitForPanel(panel) {
+  const token = epoch;
+  return new Promise(resolve => {
+    panel.resolve = value => Promise.resolve().then(() => {
+      if (token === epoch) resolve(value);
+    });
+  });
+}
 function say(speaker, body, choices = null) {
   dialogOpen = true;
   keys.clear();
@@ -301,7 +311,7 @@ function say(speaker, body, choices = null) {
     choosing: false,
     choicePage: 0,
   };
-  return new Promise((resolve) => (dialog.resolve = resolve));
+  return waitForPanel(dialog);
 }
 function closeDialogue() {
   if(dialog.choosing){
@@ -333,7 +343,7 @@ async function journeyCard(
   held = 0;
   journey = { title, lines: wrap(summary), page: 0, illustration, outro };
   commit();
-  await new Promise((resolve) => (journey.resolve = resolve));
+  await waitForPanel(journey);
   journey = null;
   journeyOpen = false;
 }
@@ -506,13 +516,23 @@ async function campaignInteraction(p){
  if(quest.done||quest.chapter2){await NextChapter.interact(p.id);return;}
  await openingInteraction(p);
 }
-function initialize(id, previousRaw = "") {
+function resetCampaignInteraction() {
   window.NativeCombatUI?.reset();
-  for (const id of CORE) STATS[id] = structuredClone(originalStats[id]);
   epoch++;
+  held = 0;
+  keys.clear();
+  path = [];
   rollFx = null;
   floatingTexts = [];
+  nativeBattleFormation = null;
   pending = pending.filter((p) => p.test);
+  overlay = dialog = journey = battle = null;
+  // Extracted campaign actions use these flags even after the native panel is gone.
+  briefingOpen = dialogOpen = journeyOpen = taskBusy = false;
+}
+function initialize(id, previousRaw = "") {
+  resetCampaignInteraction();
+  for (const id of CORE) STATS[id] = structuredClone(originalStats[id]);
   quest = {
     briefed: false,
     ropeCut: false,
@@ -534,11 +554,6 @@ function initialize(id, previousRaw = "") {
   scene = "street";
   seedParty(312, 248);
   mode = "game";
-  overlay = null;
-  dialog = null;
-  journey = null;
-  battle = null;
-  taskBusy = false;
   if (!save(true)) {
     // The independent archive was committed before this replacement attempt.
     // Restore the prior in-memory campaign without another filesystem write.
@@ -943,7 +958,6 @@ function save(force = false) {
   return ok;
 }
 function resume() {
-  window.NativeCombatUI?.reset();
   const s = readSave();
   if (!s) {
     notice = "No valid checkpoint";
@@ -955,25 +969,13 @@ function resume() {
   else if (quest.burned && !quest.done) run(finishTempleEscape);
 }
 function applyCheckpoint(s) {
-  epoch++;
-  held = 0;
-  keys.clear();
-  path = [];
-  rollFx = null;
-  floatingTexts = [];
-  pending = pending.filter((p) => p.test);
+  resetCampaignInteraction();
   ({ scene, lead, quest, hp, uses, potions, mendUses } = s);
   inventory = Inventory.validate(s.inventory, quest);
   progression=s.version===2?Progression.validate(s.progression,quest):Progression.migrate(quest);
   applyProgression();
   seedParty(s.position.x, s.position.y);
   mode = "game";
-  overlay = null;
-  dialog = null;
-  journey = null;
-  battle = null;
-  taskBusy = false;
-  briefingOpen = false;
   lastSave = JSON.stringify(s);
 }
 function beginInitiative() {
@@ -1001,7 +1003,7 @@ async function fail(body) {
     "Return to main menu",
   ]);
   if (choice === 0) resume();
-  else {epoch++;mode="menu";selection=0;overlay=null;battle=null;dialog=null;journey=null;taskBusy=false;held=0;keys.clear();pending=pending.filter(p=>p.test);}
+  else {resetCampaignInteraction();mode="menu";selection=0;}
 }
 function commands() {
   const actor = activeUnit();
