@@ -391,3 +391,44 @@ test('held keys cannot move a loaded character or navigate the menu after cancel
  press('ArrowUp',true);w.update(.2);
  assert.equal(evalIn('units[0].y'),216);
 });
+
+test('companions rejoin past the chapel aisle, the quayside turn and the Remesiana wall',()=>{
+ const w=campaign();
+ const checkRoute=vm.runInContext('('+function(id,x,y,route,back){
+  const s=replayCheckpoint(replaySections().find(r=>r.id===id));
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=s);
+  applyProgression();ready=true;introOpen=false;seedParty(x,y);
+  const before=JSON.stringify([quest,hp,inventory]),leader=units[0];
+  const directions={U:'up',D:'down',L:'left',R:'right'};
+  const reverse={U:'D',D:'U',L:'R',R:'L'};
+  function step(d){
+   const start=units.map(u=>[u.x,u.y]);
+   if(d&&!beginWalkTap(directions[d]))throw Error(id+' blocked input '+d);
+   update(keys.has('run')?.125:.2);
+   const taken=new Set();
+   for(const [i,u] of units.entries()){
+    const tile=cell(u.x,u.y);
+    if(!passable(...tile)||taken.has(tile.join()))throw Error(id+' invalid destination '+u.id);
+    taken.add(tile.join());
+    if(Math.abs(u.x-start[i][0])+Math.abs(u.y-start[i][1])>16)throw Error(id+' skipped tile '+u.id);
+   }
+  }
+  for(const d of route)step(d);
+  if(back){
+   if(id==='senara-grave-lockdown')keys.add('run');
+   for(const d of [...route].reverse())step(reverse[d]);
+   if(keys.has('run'))for(const d of 'UD'.repeat(7))step(d);
+   keys.delete('run');
+  }
+  for(let i=0;i<14;i++)step();
+  if(JSON.stringify([quest,hp,inventory])!==before)throw Error(id+' campaign data changed');
+  if(units.some(u=>u.step||Math.hypot(u.x-leader.x,u.y-leader.y)>128))throw Error(id+' follower left behind');
+  return [leader.x,leader.y,units.length];
+ }+')',w);
+ const chapel='U'.repeat(8)+'RUU'+'R'.repeat(10);
+ const quay='U'.repeat(10)+'RRRRUUUU'+'R'.repeat(8)+'UURR';
+ const wall='UU'+'L'.repeat(5)+'UU'+'L'.repeat(19);
+ assert.deepEqual([...checkRoute('fastness-chapel',328,344,chapel,true)],[328,344,6]);
+ assert.deepEqual([...checkRoute('senara-grave-lockdown',360,344,quay,true)],[360,344,6]);
+ assert.deepEqual([...checkRoute('remesiana-florio',472,216,wall,false)],[88,152,6]);
+});

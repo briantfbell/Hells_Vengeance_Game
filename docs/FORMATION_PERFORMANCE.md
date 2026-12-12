@@ -33,3 +33,23 @@ A separate native JavaScript sweep used one valid multi-member checkpoint per sc
 * On the return to Remesiana, walk up 2, left 5, up 2 and left 19. Stop at (88, 152). One follower remained at (440, 152), 352 pixels away after 90 idle frames.
 
 One of 161 return routes and 31 of 161 far-end stops still had a follower beyond the 128-pixel recovery threshold. Those distances measure feet to leader, independent of body width or sprite overlap. The highest priority for a follow-up is reliable recovery around walls without repeated searches on idle frames. Check both routes and arrival spacing again on the handheld.
+
+## v80 movement follow-up
+
+The planner now looks up actor positions once per search. The step itself checks for blockers again, including anyone who moved since planning. A follower can consider eight older trail positions when the recent ten miss a turn. The search radius remains four tiles. If anyone falls more than eight tiles behind, the group can take up to ten extra steps each toward unoccupied floor when the leader stops. A full-tile update now reads the same trail positions as shorter updates.
+
+The same private Windows host and v79 renderer ran four more cycles with only the v80 movement changes. This isolates the solver from later lighting and art changes.
+
+| Timed work | v79 P95 ms | v80 movement P95 ms |
+| --- | ---: | ---: |
+| Full walking frame | 3.070 | 3.043 |
+| Walking update | 0.804 | 0.361 |
+| Planning a leader step | 0.741 | 0.242 |
+| Party placement | 4.904 | 2.251 |
+| Full arrival frame | 9.979 | 7.981 |
+
+There were no walking or arrival frames above 33.33 ms in this warm run. QuickJS reported 4,889,340 allocated bytes and 9,308 objects after collection at the end of each cycle. The full walking frame changed little. The main savings were in formation planning and party placement.
+
+The 161-scene sweep repeated all 322 stops at both 30 and 60 updates per second. Every follower settled within 128 pixels of the leader. The longest temporary gap at 30 Hz fell from 352 to 235 pixels. A separate whole-tile test covered 13,408 directional inputs in each edition, including the same long walks, returns and reversals. No one landed on blocked terrain, skipped a tile or shared a destination in those tests. Moving sprites can still overlap between tiles, especially when reversing in a narrow passage.
+
+Focused regression tests live in [desktop replay navigation](../tests/replay-navigation.test.cjs) and [native walk input](../native/miyoo/tests/walk-input.test.cjs). They cover the locked quay, the Remesiana wall, the chapel reversal, idle search termination and fresh collision checks after planning.

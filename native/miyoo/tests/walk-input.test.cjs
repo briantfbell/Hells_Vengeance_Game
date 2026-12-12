@@ -99,3 +99,68 @@ test('companions spread at the Silver Star, pass the tables and double back with
  assert.equal(visits,0,'no repeated path search at rest');
  assert.deepEqual(state(),idle);
 });
+
+test('six companions recover around walls after sustained travel and quick reversals',()=>{
+ const cases=[
+  ['checkpoint-chapter30-v32',360,344,'U'.repeat(10)+'RRRRUUUU'+'R'.repeat(8)+'UURR',true],
+  ['checkpoint-chapter37-v39',472,216,'UU'+'L'.repeat(5)+'UU'+'L'.repeat(19),false],
+ ];
+ for(const [file,x,y,path,reverse] of cases){
+  const data=structuredClone(require('./fixtures/'+file+'.json'));
+  data.position={x,y};
+  if(reverse)delete data.quest.senaraLockdownObserved;
+  const primary=JSON.stringify(data),a=createSession({primary});
+  a.evaluate('resume()');
+  assert.deepEqual(pose(a),[x,y]);
+  const state=()=>JSON.parse(a.evaluate('JSON.stringify(units.map(u=>[u.x,u.y]))'));
+  const move=(direction,dt=.2)=>{
+   const previous=state();
+   if(direction){
+    tap(a,'UDLR'.indexOf(direction));
+    assert.ok(a.evaluate('!!units[0].step'),file+' leader stopped');
+   }
+   a.evaluate('Port.tick('+dt+')');
+   const next=state();
+   assert.equal(new Set(next.map(p=>p.join())).size,6,file+' shared tile');
+   assert.ok(a.evaluate('units.every(u=>passable(u.x,u.y))'),file+' blocked tile');
+   for(const [i,[px,py]] of next.entries()){
+    assert.ok(Math.abs(px-previous[i][0])+Math.abs(py-previous[i][1])<=16,file+' skipped tile');
+   }
+  };
+  for(const d of path)move(d);
+  if(reverse){
+   a.evaluate('Port.press(5)');
+   for(const d of [...path].reverse())move(d==='U'?'D':'L',.125);
+   for(const d of 'UD'.repeat(7))move(d,.125);
+   a.evaluate('Port.release(5)');
+  }
+  for(let i=0;i<14;i++)move();
+  assert.deepEqual(pose(a),reverse?[x,y]:[88,152]);
+  assert.ok(a.evaluate('units.every(u=>!u.step&&Math.hypot(u.x-units[0].x,u.y-units[0].y)<=128)'),file);
+  const settled=state();
+  const calls=a.evaluate('(()=>{const original=actorBlocking;let n=0;actorBlocking=(...args)=>{n++;return original(...args);};try{for(let i=0;i<120;i++)Port.tick(.0333);}finally{actorBlocking=original;}return n;})()');
+  assert.equal(calls,0,'idle recovery finishes');
+  assert.deepEqual(state(),settled);
+  assert.equal(a.files().primary,primary);
+ }
+});
+
+test('one actor lookup per formation search still allows a new blocker to stop a step',async()=>{
+ const a=await opening();
+ const stats=a.evaluate('('+function(){
+  const original=worldActorFootprints;
+  let calls=0,visitors=[];
+  worldActorFootprints=()=>{calls++;return original().concat(visitors);};
+  try{
+   const plan=walkingFormation(passable,p=>p),placement=calls;
+   beginWalkDirection(0);
+   calls=0;
+   const next=plan(1),planning=calls;
+   visitors=[{id:'visitor',x:next[0],y:next[1]}];
+   const blocked=!beginStep(units[1],...next);
+   visitors=[];
+   return [placement,planning,blocked,beginStep(units[1],...next)];
+  }finally{worldActorFootprints=original;}
+ }+')()');
+ assert.deepEqual([...stats],[1,1,true,true]);
+});

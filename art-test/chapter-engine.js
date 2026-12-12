@@ -39,17 +39,17 @@ async function rollDice(label,sides,count=1,modifier=0,context='',fixed=null){
 async function storyRoll(label,face,modifier,outcome){return rollDice(label,20,1,modifier,outcome+' · Story roll',[face]);}
 async function damage(spec,label,fixed=null){return rollDice(label,spec[1],spec[0],spec[2],'',fixed);}
 function point(id){return scenes[scene].points.find(p=>p.id===id);}
-function actorBlocking(x,y,which=scene){
+function actorBlocking(x,y,which=scene,feet){
  // Reserve the step directly below the live swordmaster. Existing checkpoints
  // on that step may still walk out or start the conversation.
  if(which===scene&&scene==='temple'&&!quest.victory&&x===312&&y===152)return true;
- return (which===scene&&worldActorFootprints().some(p=>Math.hypot(x-p.x,y-p.y)<12))||scenes[which].points.some(p=>['guard','barkeep'].includes(p.id)&&Math.hypot(x-p.x,y-p.y)<12);
+ return (which===scene&&(feet??worldActorFootprints()).some(p=>Math.hypot(x-p.x,y-p.y)<12))||scenes[which].points.some(p=>['guard','barkeep'].includes(p.id)&&Math.hypot(x-p.x,y-p.y)<12);
 }
 function worldActorFootprints(){
  if(!quest.chapter2)return scene==='temple'&&!quest.victory?[{id:'viggo',x:312,y:136}]:[];
  return window.BarleybridgeScout?.npcs()||window.IlniusFountain?.npcs()||window.DinyarRecon?.npcs()||window.MolthuneCoffin?.npcs()||window.SkadiParley?.npcs()||window.DarkRain?.npcs()||window.TathlumHunt?.npcs()||window.Menador?.npcs()||window.BarrowCovenant?.npcs()||window.BarrowTrail?.npcs()||window.VyreWish?.npcs()||window.SethicMansion?.npcs()||window.BellflowerBarn?.npcs()||window.BellflowerBarge?.npcs()||window.Pezzack?.npcs()||window.Rachikan?.npcs()||window.Ballerina?.npcs()||window.HinjiTavern?.npcs()||window.Belde?.npcs()||window.PaleBall?.npcs()||window.NicoloArc?.npcs()||window.SethicLedgers?.npcs()||window.SethicFarm?.npcs()||window.EgorianFeud?.npcs()||window.EgorianSting?.npcs()||window.EfisioArc?.npcs()||window.Hinji?.npcs()||window.Westcrown?.npcs()||window.RemesianaMarket?.npcs()||window.EgorianFountain?.npcs()||window.EgorianDischarge?.npcs()||window.AregoExit?.npcs()||window.AregoReturn?.npcs()||window.AregoAmbush?.npcs()||window.InfernoGate?.npcs()||window.FortArego?.npcs()||window.SenaraGraveyard?.npcs()||window.SenaraWagon?.npcs()||window.WhisperwoodGlade?.npcs()||window.WhisperwoodCamp?.npcs()||window.SenaraCitadel?.npcs()||window.SenaraDaggers?.npcs()||window.SenaraCover?.npcs()||window.SenaraArrival?.npcs()||window.EgorianExecution?.npcs()||window.EgorianMort?.npcs()||window.EgorianTrial?.npcs()||window.EgorianNight?.npcs()||window.EgorianArrival?.npcs()||window.SouthRoad?.npcs()||window.KantariaAftermath?.npcs()||window.FastnessArc?.npcs()?.filter(unit=>unit.hp!==0)||window.SupplyArc?.npcs()||DisruptionArc.npcs()||KantariaArc.npcs()||CourtArc.npcs()||FortArc.npcs()||ArmoryArc.npcs()||ChurchArc.npcs()||PoliticalMovement.npcs()||DebtsRumors.npcs()||LastStand.npcs()||(quest.chapter3?window.NextArc.npcs():window.NextChapter.npcs());
 }
-function passable(gx,gy,which=scene){if(gx<0||gy<0||gx>=COLS||gy>=ROWS)return false;const x=gx*T+8,y=gy*T+8,s=scenes[which];return s.walk.some(r=>inside(x,y,r))&&!s.blocks.some(r=>inside(x,y,r))&&!actorBlocking(x,y,which);}
+function passable(gx,gy,which=scene,feet){if(gx<0||gy<0||gx>=COLS||gy>=ROWS)return false;const x=gx*T+8,y=gy*T+8,s=scenes[which];return s.walk.some(r=>inside(x,y,r))&&!s.blocks.some(r=>inside(x,y,r))&&!actorBlocking(x,y,which,feet);}
 function findPath(from,to,which=scene){if(!passable(...to,which))return null; // Allow walking out of a cell occupied by a newly revealed NPC.
 const q=[from],prev=new Map([[from.join(','),null]]);for(let i=0;i<q.length;i++){const a=q[i],key=a.join(',');if(key===to.join(',')){let k=key,result=[];while(prev.get(k)!==null){result.unshift(k.split(',').map(Number));k=prev.get(k);}return result;}for(const [dx,dy] of Object.values(DIR)){const n=[a[0]+dx,a[1]+dy],k=n.join(',');if(passable(...n,which)&&!prev.has(k)){prev.set(k,key);q.push(n);}}}return null;}
 function soloScout(){return scene==='tannery'&&!quest.scouted;}
@@ -57,7 +57,7 @@ function soloParty(){return soloScout()||window.ChurchArc?.soloFlank()||(scene==
 function partyRoster(){return window.NextChapter?.rosterOverride?.()||window.BarleybridgeScout?.roster()||window.IlniusFountain?.roster()||window.DinyarRecon?.roster()||window.MolthuneCoffin?.roster()||window.SkadiParley?.roster()||window.DarkRain?.roster()||window.TathlumHunt?.roster()||window.Menador?.roster()||window.BarrowCovenant?.roster()||window.BarrowTrail?.roster()||window.VyreWish?.roster()||window.SethicMansion?.roster()||window.BellflowerBarn?.roster()||window.BellflowerBarge?.roster()||window.Pezzack?.roster()||window.Rachikan?.roster()||window.Ballerina?.roster()||window.HinjiTavern?.roster()||window.PaleBall?.roster()||window.EfisioArc?.roster()||window.EgorianFountain?.roster()||window.EgorianDischarge?.roster()||window.AregoExit?.roster()||window.AregoReturn?.roster()||window.AregoAmbush?.roster()||window.SenaraDaggers?.roster()||window.SenaraCover?.roster()||window.SenaraArrival?.roster()||window.EgorianExecution?.roster()||window.EgorianMort?.roster()||window.EgorianTrial?.roster()||window.EgorianNight?.roster()||window.SouthRoad?.roster()||window.SupplyArc?.roster()||window.CovertArc?.roster()||DisruptionArc.roster()||KantariaArc.roster()||CourtArc.roster()||FortArc.roster()||ArmoryArc.roster()|| (soloParty()?['jamal']:(quest.activeRoster||(quest.reeseJoined?CORE:OPENING_ROSTER)));}
 function finished(){return !!quest.guapoBanquetComplete;}
 let fieldFormation=null;
-function fieldPeople(){return worldActorFootprints().concat(townsfolk(),scenes[scene].points.filter(p=>p.id==='guard'||p.id==='barkeep'));}
+function fieldPeople(feet=worldActorFootprints()){return feet.concat(townsfolk(),scenes[scene].points.filter(p=>p.id==='guard'||p.id==='barkeep'));}
 // The desktop and handheld use different tile units in their trails. Keep this
 // short-lived plan in world pixels. Only the leader is stored in checkpoints.
 function walkingFormation(clear,worldPoint){
@@ -66,17 +66,20 @@ function walkingFormation(clear,worldPoint){
  const directions=[[0,-16],[0,16],[-16,0],[16,0]],key=(x,y)=>x+640*y;
  const x=hero.x,y=hero.y,sy=hero.dir==='down'?-1:1;
  // Search just the connected room around the door, up to eight steps away.
+ // Snapshot actor feet for this synchronous search only. Walking validates
+ // the next tile again when the step starts.
+ const arrival=worldActorFootprints();
  const queue=[[x,y,0]],seen=new Set([key(x,y)]),floor=new Set(seen);
  for(let i=0;i<queue.length;i++){
   const [a,b,d]=queue[i];if(d>=8)break;
   for(const [dx,dy] of directions){
    const cx=a+dx,cy=b+dy,k=key(cx,cy);if(seen.has(k))continue;
-   seen.add(k);if(!clear(cx,cy))continue;
+   seen.add(k);if(!clear(cx,cy,arrival))continue;
    queue.push([cx,cy,d+1]);floor.add(k);
   }
  }
  if(queue.length<units.length)return null;
- const points=visiblePoints().filter(Boolean),actors=fieldPeople();
+ const points=visiblePoints().filter(Boolean),actors=fieldPeople(arrival);
  for(let j=1;j<queue.length;j++){
   const p=queue[j],[cx,cy,d]=p;
   let cost=d*2+Math.max(0,(y-cy)*sy-16)*(y<=312?4:1.5);
@@ -107,18 +110,26 @@ function walkingFormation(clear,worldPoint){
  }
  // Retain only the selected tiles. Check four neighbors and the option to
  // wait once per leader tile, never once per animation frame.
- let started=false;
- const attempts=[];
+ let started=false,regroup=false;
+ const attempts=[],maxExtraSteps=10;
  const choices=[[0,0],...directions];
 
- // A follower caught on the wrong side of a corner can find the leader's
- // recent path. Stop at the first usable trail tile within four steps.
- function rejoin(x,y){
-  const goals=new Set();
-  for(let i=0;i<Math.min(10,trail.length);i++){
-   const [a,b]=worldPoint(trail[i]);
-   if(a===x&&b===y)return i?worldPoint(trail[i-1]):null;
-   goals.add(key(a,b));
+ // Follow recent steps around a corner. At rest, look for open floor
+ // nearer the leader so an occupied trail tile cannot strand a companion.
+ // Both searches stay within four tiles of this follower.
+ function rejoin(x,y,feet,history=0,offset=0){
+  const rest=history===0;
+  const goals=new Set(),older=history>10?new Set():null;
+  let best=rest?Math.hypot(x-hero.x,y-hero.y):0,toward=null;
+  // Prefer the latest ten steps. Earlier ones can point back to a
+  // crossing when a wall separates the party on a long run.
+  for(let i=0;i<Math.min(history,trail.length-offset);i++){
+   const [a,b]=worldPoint(trail[i+offset]);
+   if(a===x&&b===y){
+    if(i<10)return i?worldPoint(trail[i+offset-1]):null;
+    toward=worldPoint(trail[i+offset-1]);break;
+   }
+   (i<10?goals:older).add(key(a,b));
   }
   const search=[[x,y,null,0]],visited=new Set([key(x,y)]);
   for(let i=0;i<search.length;i++){
@@ -126,27 +137,38 @@ function walkingFormation(clear,worldPoint){
    for(const [dx,dy] of directions){
     const cx=a+dx,cy=b+dy,k=key(cx,cy);
     if(visited.has(k))continue;
-    visited.add(k);if(!clear(cx,cy))continue;
+    visited.add(k);if(!clear(cx,cy,feet))continue;
     const next=first||[cx,cy];
-    if(goals.has(k))return next;
+    if(rest){
+     if(planned.some(q=>q[0]===cx&&q[1]===cy))continue;
+     const gap=Math.hypot(cx-hero.x,cy-hero.y);
+     if(gap<=96)return next;
+     if(gap<best){best=gap;toward=next;}
+    }else if(goals.has(k))return next;
+    else if(!toward&&older?.has(k))toward=next;
     search.push([cx,cy,next,d+1]);
    }
   }
-  return null;
+  return toward;
  }
 
  function plan(tx,ty){
   // Favor the same stride as the leader. Avoid both shared destinations
   // and swapping places. Hold back in narrow halls and spread out on turns.
-  const [ox,oy]=planned[0],taken=[[tx,ty]],base=[[ox,oy]],nearby=fieldPeople();
+  const [ox,oy]=planned[0],taken=[[tx,ty]],base=[[ox,oy]];
+  const feet=worldActorFootprints(),nearby=fieldPeople(feet);
+  // A whole tile can finish in one update. Its new destination has
+  // already entered the trail, so skip it to match shorter frames.
+  const offset=hero.step?0:1;
   for(let i=1;i<units.length;i++){
    const f=units[i],sx=f.step?.tx??f.x,sy=f.step?.ty??f.y;
-   const [hx,hy]=worldPoint(trail[Math.min(i+1,trail.length-1)]);
+   const [hx,hy]=worldPoint(trail[Math.min(i+offset+1,trail.length-1)]);
    let best=Infinity,pair;
-   const catchup=Math.hypot(sx-tx,sy-ty)>128?rejoin(sx,sy):null;
+   const gap=Math.hypot(sx-tx,sy-ty);
+   const catchup=gap>128?rejoin(sx,sy,feet,gap>160?18:10,offset):null;
    for(const [vx,vy] of choices){
     const a=sx+vx,b=sy+vy;
-    if((vx||vy)&&!clear(a,b))continue;
+    if((vx||vy)&&!clear(a,b,feet))continue;
     const r=Math.abs(a-hx)+Math.abs(b-hy),range=Math.abs(a-tx)+Math.abs(b-ty);
     let cost=r+range*.28+Math.max(0,r-64)*3+Math.max(0,range-80)*3;
     if(vx===tx-ox&&vy===ty-oy)cost-=23;
@@ -159,12 +181,13 @@ function walkingFormation(clear,worldPoint){
      if(ex<32&&ey<52)cost+=(32-ex)*(52-ey)*.15;
      if(a===base[j][0]&&b===base[j][1]&&taken[j][0]===sx&&taken[j][1]===sy)cost+=70;
     }
-    if(catchup&&catchup[0]===a&&catchup[1]===b)cost-=150;
+    if(catchup&&catchup[0]===a&&catchup[1]===b)cost-=gap>160?300:150;
     if(cost<best){best=cost;pair=[a,b];}
    }
    taken.push(pair);base.push([sx,sy]);
   }
   planned=taken;started=true;attempts.length=0;
+  regroup=planned.some(([a,b])=>Math.hypot(a-tx,b-ty)>128);
  }
  return i=>{
   if(hero!==units[0])return null;
@@ -175,15 +198,16 @@ function walkingFormation(clear,worldPoint){
   const f=units[i],p=planned[i];
   if(!started||!p)return false;
   if(f.x===p[0]&&f.y===p[1]){
-   // Allow a short walk back after a long run, then stay at rest.
+   // Only close ranks when someone fell more than eight tiles behind.
+   // A short, bounded walk leaves room for companions farther back.
    const used=attempts[i]||0;
-   if(!hero.step&&used<3&&Math.hypot(f.x-tx,f.y-ty)>128){
-    const next=rejoin(f.x,f.y);
-    if(next&&!planned.some(q=>q[0]===next[0]&&q[1]===next[1])){
+   if(regroup&&!hero.step&&used<maxExtraSteps&&Math.hypot(f.x-tx,f.y-ty)>96){
+    const next=rejoin(f.x,f.y,worldActorFootprints());
+    if(next){
      attempts[i]=used+1;
      planned[i]=next;return next;
     }
-    attempts[i]=3;
+    attempts[i]=maxExtraSteps;
    }
    return false;
   }
@@ -197,7 +221,7 @@ function seedParty(x,y,dir='up'){
  const roster=partyRoster(),fixed=window.NextChapter?.rosterOverride?.();
  const front=soloParty()?'jamal':!fixed&&roster.includes(lead)?lead:roster[0];
  units=[front,...roster.filter(id=>id!==front)].map((id,i)=>{const c=trail[Math.min(i*2,trail.length-1)];return {id,x:c[0]*T+8,y:c[1]*T+8,dir,step:null,anim:0};});path=[];keys.clear();
- fieldFormation=fixed?null:walkingFormation((x,y)=>passable(...cell(x,y)),([a,b])=>[a*T+8,b*T+8]);
+ fieldFormation=fixed?null:walkingFormation((x,y,feet)=>passable(...cell(x,y),scene,feet),([a,b])=>[a*T+8,b*T+8]);
 }
 function setScene(next,x,y,dir='up'){$('dice-panel').hidden=true;scene=next;if(PoliticalMovement.soloWatch()){x=168;y=280;dir='right';}if(soloScout()){x=136;y=280;dir='right';}seedParty(x,y,dir);buildFlicker();$('location-name').textContent=scenes[next].name;updateObjective();window.NextChapter.syncRoster();save();}
 const JOURNEYS={

@@ -407,10 +407,10 @@ function worldActorFootprints() {
     ? fastness.filter((u) => u.hp !== 0)
     : campaignNPCs();
 }
-function actorBlocking(x, y) {
+function actorBlocking(x, y, feet) {
   // The step below the living swordmaster belongs to the altar encounter.
   if (scene === 'temple' && !quest.victory && x === 312 && y === 152) return true;
-  return worldActorFootprints().some((u) => Math.hypot(x - u.x, y - u.y) < 12) ||
+  return (feet ?? worldActorFootprints()).some((u) => Math.hypot(x - u.x, y - u.y) < 12) ||
     scenes[scene].points.some((p) =>
       ["guard", "barkeep"].includes(p.id) && Math.hypot(x - p.x, y - p.y) < 12,
     );
@@ -421,7 +421,7 @@ function interactionDistance(x, y, p) {
     : null;
   return Math.hypot(x - (actor || p).x, y - (actor || p).y);
 }
-function passable(x, y) {
+function passable(x, y, feet) {
   const s = scenes[scene];
   return (
     x >= 8 &&
@@ -430,7 +430,7 @@ function passable(x, y) {
     y < 400 &&
     s.walk.some((r) => inside(x, y, r)) &&
     !s.blocks.some((r) => inside(x, y, r)) &&
-    !actorBlocking(x, y)
+    !actorBlocking(x, y, feet)
   );
 }
 function nativeSourcePointAvailable(p){
