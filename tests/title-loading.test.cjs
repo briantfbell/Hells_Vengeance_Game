@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../art-test/chapter-engine.js'), 'utf8');
-function loader() {
+function loader(saved=null) {
   const elements = {}, pending = new Map(), requests = [];
   class Image {
     removeAttribute() {}
@@ -17,7 +17,7 @@ function loader() {
     }
   }
   const ctx = vm.createContext({
-    Image, setTimeout, clearTimeout, document:{}, keys: new Set(), $: id => elements[id] ??= {focus(){}}, ready: false, introOpen: true,
+    readSave:()=>saved, Image, setTimeout, clearTimeout, document:{}, keys: new Set(), $: id => elements[id] ??= {focus(){}}, ready: false, introOpen: true,
     TitleScreen: { load: load => load('title.png'), show: () => {} },
     OPENING_ROSTER: ['freya'], ROSTER: ['freya'], art: {}, sheets: {},
     FALLEN_COMPANY: { src: 'fallen.png' }, LORE_CAST: {}, COMBAT_IDLES: {}, QUESTGIVER_MODELS: {},
@@ -192,4 +192,104 @@ test('opening a local file gives the directory hint after a missing title',async
   await attempt;
   assert.match(elements.loadingText.textContent,/art-test folder/);
   assert.doesNotMatch(elements.loadingText.textContent,/connection/);
+});
+
+test('a Barleybridge or boat checkpoint warms the party and waits for the complete finale',async()=>{
+  for(const scene of ['barleybridge_approach','guapo_party_boat']){
+    const {ctx,hold,requests,loaded,elements}=loader({scene,quest:{barleybridgeReached:true,briefed:true,done:true}});
+    await ctx.load();
+    assert.equal(ctx.ready,true);
+    assert.equal(loaded(0),false);
+    assert.equal(loaded(11),false);
+    for(const file of ['freya-sheet.png','opposite.png','dice-atlas-v1.png'])
+      assert.ok(requests.includes('art-test/'+file));
+    const ready=hold('boat.png');
+    const resume=ctx.prepareCampaign(11,false,true,ctx.readSave());
+    await settle();
+    assert.equal(loaded(11),false);
+    assert.equal(elements.loading.hidden,false);
+    ready();
+    assert.equal(await resume,true);
+    assert.ok(loaded(11)&&!loaded(0));
+    for(const file of ['egorian-jason-disguise-v1.png','freya-zara-geitta-walk-v1.png','reese-early-portrait.png'])
+      assert.ok(requests.includes('art-test/'+file));
+    assert.ok(ctx.art['reese-portrait']&&ctx.art['dice-atlas-v1.png']);
+    for(const file of ['kintargo-map.png','battle.png','fallen.png'])
+      assert.ok(!requests.includes('art-test/'+file));
+    assert.equal(await ctx.prepareCampaign(0,true),true);
+    assert.equal(loaded(0),false,'selecting a new party does not mark the opening ready');
+    const map=hold('kintargo-map.png');
+    const opening=ctx.prepareCampaign(0);
+    await settle();
+    assert.equal(loaded(0),false);
+    map();
+    assert.equal(await opening,true);
+    assert.ok(loaded(0)&&loaded(11));
+    assert.equal(new Set(requests).size,requests.length,'shared images remain reusable');
+  }
+});
+
+test('a direct finale retry handles failed party art, cancellation and a broken costume',async()=>{
+  const {ctx,hold,requests,loaded,elements}=loader({scene:'guapo_party_boat',quest:{barleybridgeReached:true,briefed:true,done:true}});
+  const dice=hold('dice-atlas-v1.png');
+  const boot=ctx.load();
+  await settle();
+  dice(false);
+  await boot;
+  assert.ok(ctx.ready&&!loaded(0)&&!loaded(11));
+  const release=hold('boat.png');
+  const cancelled=ctx.prepareCampaign(11,false,true,ctx.readSave());
+  await settle();
+  elements['load-cancel'].onclick();
+  assert.equal(await cancelled,null);
+  release();
+  await settle();
+  assert.equal(loaded(11),false);
+  assert.equal(requests.filter(r=>r.endsWith('/dice-atlas-v1.png')).length,2);
+  assert.equal(await ctx.prepareCampaign(11,false,true,ctx.readSave()),true);
+  assert.ok(loaded(11)&&!loaded(0));
+  const other=loader({scene:'barleybridge_approach',quest:{barleybridgeReached:true,briefed:true,done:true}});
+  await other.ctx.load();
+  const costume=other.hold('egorian-jason-disguise-v1.png');
+  const pending=other.ctx.prepareCampaign(11,false,true,other.ctx.readSave());
+  await settle();
+  costume(false);
+  assert.equal(await pending,false);
+  assert.equal(other.loaded(11),false);
+  assert.equal(await other.ctx.prepareCampaign(11,false,true,other.ctx.readSave()),true);
+  assert.ok(!other.loaded(0)&&other.loaded(11));
+});
+
+test('earlier checkpoints still load the full opening on a direct jump from a late title',async()=>{
+  const {ctx,hold,loaded}=loader({scene:'guapo_party_boat',quest:{barleybridgeReached:true,briefed:true,done:true}});
+  ctx.IlniusFountain={load:load=>load('temple.png')};
+  ctx.FALLEN_SANCTUARY={src:'sanctuary.png'};
+  ctx.FALLEN_GLADE={src:'glade.png'};
+  ctx.FUTURE_NPCS={};
+  await ctx.load();
+  const map=hold('kintargo-map.png');
+  const jump=ctx.prepareCampaign(10,false,true);
+  await settle();
+  assert.ok(!loaded(0)&&!loaded(10));
+  map();
+  assert.equal(await jump,true);
+  assert.ok(loaded(0)&&loaded(10)&&!loaded(11));
+});
+
+test('a cached boat does not skip prologue art needed by a different checkpoint',async()=>{
+  const saved={scene:'guapo_party_boat',quest:{barleybridgeReached:true,briefed:true,done:true,burned:true}};
+  for(const flag of ['briefed','done']){
+    const {ctx,hold,loaded}=loader(saved);
+    await ctx.load();
+    assert.equal(await ctx.prepareCampaign(11,false,true,saved),true);
+    assert.ok(!loaded(0)&&loaded(11));
+    const prior={...saved,quest:{...saved.quest,[flag]:false}};
+    const map=hold('kintargo-map.png');
+    const jump=ctx.prepareCampaign(11,false,true,prior);
+    await settle();
+    assert.ok(!loaded(0));
+    map();
+    assert.equal(await jump,true);
+    assert.ok(loaded(0)&&loaded(11));
+  }
 });

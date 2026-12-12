@@ -883,8 +883,8 @@ function reset(resume=false,selected=null){
  }
  const stage=artStage(saved);
  const selecting=!resume&&!selected;
- if(!loadedArtStages.has(stage)&&!(selecting&&selectionReady)){
-  void prepareCampaign(stage,selecting,resume&&introOpen).then(loaded=>{if(loaded)reset(resume,selected);});
+ if(!hasCampaignArt(stage,saved)&&!(selecting&&selectionReady)){
+  void prepareCampaign(stage,selecting,resume&&introOpen,saved).then(loaded=>{if(loaded)reset(resume,selected);});
   return;
  }
  if(!resume&&selected&&readSave()){
@@ -2454,6 +2454,24 @@ async function loadSelectionArt(){
  }));
  selectionReady=true;
 }
+function loadOppositeSteps(){
+ return Promise.all(ROSTER.map(async id=>{
+  sheets[id+'-opposite']=await imageLoad(PARTY_FRAMES[id].oppositeStep.src);
+ }));
+}
+// No battles at Barleybridge or on the boat, but inventory potions still roll dice.
+async function loadFinaleParty(){
+ const dice='dice-atlas-v1.png';
+ await Promise.all([loadSelectionArt(),loadOppositeSteps(),imageLoad(dice).then(im=>{art[dice]=im;})]);
+}
+// Some older records can still enter the briefing or temple escape in reset().
+function canResumeFinale(saved){
+ return saved?.quest?.briefed&&saved.quest.done&&saved.quest.barleybridgeReached&&
+  (saved.scene==='barleybridge_approach'||saved.scene==='guapo_party_boat');
+}
+function hasCampaignArt(stage,saved){
+ return loadedArtStages.has(stage)&&(loadedArtStages.has(0)||canResumeFinale(saved));
+}
 function ensurePrologue(){
  if(!prologueRequest)prologueRequest=loadPrologueArt().then(()=>loadedArtStages.add(0),error=>{
   prologueRequest=null;
@@ -2471,9 +2489,7 @@ async function loadPrologueArt(){
   loadSelectionArt(),
   ...Object.entries(maps).map(async ([id,src])=>{art[id]=await imageLoad(src);}),
   loadCastArt(openingCast),
-  ...ROSTER.map(async id=>{
-   sheets[id+'-opposite']=await imageLoad(PARTY_FRAMES[id].oppositeStep.src);
-  }),
+  loadOppositeSteps(),
   ...Object.entries(QUESTGIVER_MODELS).map(async ([id,model])=>{art[id]=await imageLoad(model.src);}),
   CombatArt.load(imageLoad),PresentationPolish.load(imageLoad)
  ]);
@@ -2616,14 +2632,17 @@ const ART_STAGES=[
  [loadMolthuneArt,'Loading the Frost Giant settlement and Molthune…'],
  [loadDinyarArt,'Loading Citadel Dinyar…'],
  [loadIlniusArt,'Loading St. Ilnius…'],
- [()=>Promise.all([BarleybridgeScout.load(imageLoad),loadLateWalkingArt()]),'Loading Barleybridge…']
+ [()=>Promise.all([
+  BarleybridgeScout.load(imageLoad),loadLateWalkingArt(),
+  imageLoad('reese-early-portrait.png').then(im=>{art['reese-portrait']=im;})
+ ]),'Loading Barleybridge…']
 ];
 function requiredArtStages(stage){
  return stage>=6?[stage]:Array.from({length:stage},(_,index)=>index+1);
 }
 let cancelCampaignLoad=null;
-async function prepareCampaign(stage,selectOnly=false,cancellable=false){
- if(loadedArtStages.has(stage))return true;
+async function prepareCampaign(stage,selectOnly=false,cancellable=false,saved=null){
+ if(hasCampaignArt(stage,saved))return true;
  if(campaignLoading)return false;
  campaignLoading=true;
  keys.clear();
@@ -2632,11 +2651,13 @@ async function prepareCampaign(stage,selectOnly=false,cancellable=false){
  let cancelled=false;
  async function prepare(){
   if(selectOnly){await loadSelectionArt();return true;}
-  await ensurePrologue();
+  if(canResumeFinale(saved)&&!prologueRequest)await loadFinaleParty();
+  else await ensurePrologue();
   for(const required of requiredArtStages(stage)){
    if(cancelled)return null;
    if(loadedArtStages.has(required))continue;
    await ART_STAGES[required][0]();
+   if(cancelled)return null;
    loadedArtStages.add(required);
   }
   return true;
@@ -2701,14 +2722,17 @@ async function load(){
   $('load-retry').focus({preventScroll:true});
   return;
  }
- // Start warming the opening in the background. Every game entry still waits
- // for all its art, and failed requests can be retried from the title.
- try{await ensurePrologue();}catch(error){console.warn(error);}
+ // A direct finale resume only needs the party before its own stage loads.
+ // New game, replay and earlier saves still wait for a complete prologue.
+ try{
+  if(canResumeFinale(readSave()))await loadFinaleParty();
+  else await ensurePrologue();
+ }catch(error){console.warn(error);}
 }
 $('load-retry').onclick=load;
 function loop(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;update(dt);render(now/1000);if(!ready||campaignLoading)paintLoading(now);requestAnimationFrame(loop);}
 window.__chapter={state:()=>({title:TitleScreen.state(),ready,introOpen,briefingOpen,journeyOpen,levelOpen,progression:structuredClone(progression),scene,lead,quest:{...quest},hp:{...hp},potions,uses:{...uses},mendUses,interaction:nearPoint()?.id,guide:window.QuestGuide.current(),dialogOpen,taskBusy,party:units.map(u=>({id:u.id,x:u.x,y:u.y,dir:u.dir,moving:!!u.step})),pathLength:path.length,battle:battle?{round:battle.round,turn:battle.turn,actor:activeUnit()?.id,busy:battle.busy,enemies:battle.enemies.map(e=>({name:e.name,hp:e.hp})),smoke:battle.smoke}:null}),passable,findPath};
-window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsRumors.install();PoliticalMovement.install();ChurchArc.install();ArmoryArc.install();FortArc.install();CourtArc.install();KantariaArc.install();DisruptionArc.install();CovertArc.install();SupplyArc.install();FastnessArc.install();KantariaAftermath.install();SouthRoad.install();EgorianArrival.install();EgorianNight.install();EgorianTrial.install();EgorianMort.install();EgorianExecution.install();SenaraArrival.install();SenaraCover.install();SenaraDaggers.install();SenaraCitadel.install();WhisperwoodCamp.install();WhisperwoodGlade.install();SenaraWagon.install();SenaraGraveyard.install();FortArego.install();InfernoGate.install();AregoAmbush.install();AregoReturn.install();AregoExit.install();EgorianDischarge.install();EgorianFountain.install();RemesianaMarket.install();Hinji.install();Westcrown.install();EfisioArc.install();EgorianSting.install();EgorianFeud.install();SethicFarm.install();SethicLedgers.install();NicoloArc.install();PaleBall.install();Belde.install();HinjiTavern.install();Ballerina.install();Rachikan.install();Pezzack.install();BellflowerBarge.install();BellflowerBarn.install();SethicMansion.install();VyreWish.install();BarrowTrail.install();BarrowCovenant.install();Menador.install();TathlumHunt.install();DarkRain.install();SkadiParley.install();MolthuneCoffin.install();DinyarRecon.install();IlniusFountain.install();BarleybridgeScout.install();PresentationPolish.install();window.SaveFiles.install({scenes,core:CORE,stats:BASE_STATS,special:BASE_SPECIAL,names:NAMES,key:SAVE,capture:save,safeToCapture:replayAllowed,canImport:()=>ready&&!campaignLoading&&!battle&&!dialogOpen&&!taskBusy&&!journeyOpen&&!levelOpen,prepare:data=>prepareCampaign(artStage(data),false,true),resume:()=>reset(true)});installSectionReplay();Handheld.install();GameInput.install({
+window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsRumors.install();PoliticalMovement.install();ChurchArc.install();ArmoryArc.install();FortArc.install();CourtArc.install();KantariaArc.install();DisruptionArc.install();CovertArc.install();SupplyArc.install();FastnessArc.install();KantariaAftermath.install();SouthRoad.install();EgorianArrival.install();EgorianNight.install();EgorianTrial.install();EgorianMort.install();EgorianExecution.install();SenaraArrival.install();SenaraCover.install();SenaraDaggers.install();SenaraCitadel.install();WhisperwoodCamp.install();WhisperwoodGlade.install();SenaraWagon.install();SenaraGraveyard.install();FortArego.install();InfernoGate.install();AregoAmbush.install();AregoReturn.install();AregoExit.install();EgorianDischarge.install();EgorianFountain.install();RemesianaMarket.install();Hinji.install();Westcrown.install();EfisioArc.install();EgorianSting.install();EgorianFeud.install();SethicFarm.install();SethicLedgers.install();NicoloArc.install();PaleBall.install();Belde.install();HinjiTavern.install();Ballerina.install();Rachikan.install();Pezzack.install();BellflowerBarge.install();BellflowerBarn.install();SethicMansion.install();VyreWish.install();BarrowTrail.install();BarrowCovenant.install();Menador.install();TathlumHunt.install();DarkRain.install();SkadiParley.install();MolthuneCoffin.install();DinyarRecon.install();IlniusFountain.install();BarleybridgeScout.install();PresentationPolish.install();window.SaveFiles.install({scenes,core:CORE,stats:BASE_STATS,special:BASE_SPECIAL,names:NAMES,key:SAVE,capture:save,safeToCapture:replayAllowed,canImport:()=>ready&&!campaignLoading&&!battle&&!dialogOpen&&!taskBusy&&!journeyOpen&&!levelOpen,prepare:data=>prepareCampaign(artStage(data),false,true,data),resume:()=>reset(true)});installSectionReplay();Handheld.install();GameInput.install({
  context:()=>{
   if(!ready&&!$('load-retry').hidden)return 'retry';
   if(cancelCampaignLoad)return 'loading';

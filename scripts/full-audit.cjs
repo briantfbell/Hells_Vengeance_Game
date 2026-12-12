@@ -45,6 +45,7 @@ function compressedBytes(files){
  return [...files].reduce((total,file)=>total+fs.statSync(path.join(root,'art-test',file)).size,0);
 }
 async function auditLoading(){
+ w.readSave=()=>w.SaveFiles.latest();
  await w.load();
  out.startupComplete=w.ready===true;
  out.startupAssets=loaded.size;
@@ -79,9 +80,16 @@ async function auditLoading(){
   const files=[...loaded].filter(file=>!before.has(file));
   out.laterArtStages[name]={files:files.length,bytes:compressedBytes(files)};
  }
+ // The closing chapter can start without downloading combat and prologue art.
+ requested=new Set();
+ await vm.runInContext('TitleScreen.load(imageLoad)',w);
+ await w.loadFinaleParty();
+ const finaleParty=requested;
+ requested=null;
  out.missingReplayArt=data.sections.flatMap(section=>{
   const stage=w.artStage(section),file=data.scenes[section.scene].image;
-  const files=stage<6?artByStage[stage]:new Set([...artByStage[0],...directStageAssets[stage]]);
+  const base=w.canResumeFinale(section)?finaleParty:artByStage[0];
+  const files=stage<6?artByStage[stage]:new Set([...base,...directStageAssets[stage]]);
   return file&&!files.has(file)?[{id:section.id,stage,file}]:[];
  });
  const stageEntries=vm.runInContext('ART_ENTRY_STAGES',w);
@@ -93,7 +101,7 @@ async function auditLoading(){
   .filter(model=>model.deferred&&(artByStage[5].has(model.src)||!loaded.has(model.src)))
   .map(model=>model.src);
  out.lateCheckpointArt=Object.fromEntries(names.slice(3).map((name,index)=>{
-  const stage=index+6,files=new Set(artByStage[0]);
+  const stage=index+6,files=new Set(stage===11?finaleParty:artByStage[0]);
   for(const required of w.requiredArtStages(stage))for(const file of directStageAssets[required])files.add(file);
   return [name,{files:files.size,bytes:compressedBytes(files)}];
  }));

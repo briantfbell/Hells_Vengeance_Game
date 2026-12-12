@@ -2,8 +2,8 @@
   "scripts": 103,
   "scenes": 175,
   "replays": 496,
-  "framesInspected": 744,
-  "framesChecked": 744,
+  "framesInspected": 747,
+  "framesChecked": 747,
   "uncheckedFrames": [],
   "frameErrors": [],
   "missingLiteralAssets": [],
@@ -14,7 +14,7 @@
     "accepted": false,
     "error": "Premature campaign location: church_sanctuary"
   },
-  "assetBytes": 816820722,
+  "assetBytes": 816826342,
   "largestAssets": [
     {
       "name": "menador-pass-v1.png",
@@ -168,8 +168,8 @@
       "bytes": 91601245
     },
     "barleybridge": {
-      "files": 44,
-      "bytes": 80731769
+      "files": 21,
+      "bytes": 39002762
     }
   },
   "campaignAssets": 305,
