@@ -150,3 +150,32 @@ Work continues on [campaign-polish-v80](https://github.com/briantfbell/Hells_Ven
 * `a95dcad` draws [the wagon, gates, market bays, standing stones and coffin](scenery-v81.png) before the cast. Across 2,073 sampled field states on 172 maps, 105 of 15,809 actor draws recovered visible pixels. Actor positions and game state matched.
 
 Next checks cover the v81 ARM workflow, an exact source and package comparison, and Reese’s position during the Chapter 15 muster. On earlier releases, use Continue before trying manual recovery if a menu still thinks a scene is busy.
+
+## 12 December 2026 • v82
+
+### Release record
+
+- [v80 verification](../native/miyoo/audits/ui-v80.md) covers the new harbor, held input and full HP guard. The download and all four isolated upgrades, including a repeat using the public file, passed. The v80 tag points at `1e92355`.
+- [v81 verification](../native/miyoo/audits/ui-v81.md) covers the active roster, audio timing, main-menu recovery and all ten chapter ranges. The tag points at `b160094`. The public file retained the expected checksum and passed another upgrade. Both releases leave the desktop publishing branch and Pages untouched.
+
+### Field, conversations and saves
+
+* `67dd80d` moves the [three reanimated soldiers](courtyard-v82.png) off the approach to the Fastness gate. Reese is visible again, all 30 muster tiles stay open and the charge reaches the same defenders. Click and controller approaches stop at the same point.
+* `b47fc05` and `d297da4` fix [browser replay and defeat recovery](recovery-v82/README.md). The old bookmark survives an unsuccessful jump. Loading a slot and replaying from the new run preserves its progress. An unmarked legacy save keeps the original bookmark. All 495 field checkpoints round-tripped through two jumps. The introductory briefing ran separately.
+* `bf844f4` lets [nearby listeners turn toward the speaker](listeners-v82.png). Turning the actual travel direction had altered a later formation at Dark Rain. The final change affected 123 poses in 62 conversations and preserved all 1,089 sampled arrival and conversation states.
+* `1b95ce3` prevents [two queued A taps](confirm-v82/README.md) from committing an unseen answer. Tests reproduced the original at Viggo and Skadi. The correction keeps natural timing and requires a frame in which the choice can be seen.
+* `bc3727a` adds [current area maps](field-guide-v82/README.md) in both editions. The handheld uses the existing background buffer. The browser reuses the planning canvas. Checks cover 1,775 native states, 73 historical saves, 3,968 browser layouts and an SDL pixel comparison.
+
+### Combat and music
+
+* `96a707f` separates [battle numbers and health bars](combat-v82/README.md), fits Fex’s longest plan and suppresses a stale disabled selector during a hit. Tests covered 12,606 browser previews and matched both seeded fights.
+* `d69498a` identifies the [potential victim of a conditional attack](forecasts-v82/README.md) in both editions and explains Shocking Grasp at the Armory. The 560 Fastness runs matched all 11,135 player decisions. The change leaves the original rules and balance intact.
+* `bd356ce` times the [Fort Arego seal and Word of Recall](recall-v82/README.md) to the existing animations. `693e891` gives [Remesiana](harbor-score-v82/README.md) an 18.72-second arrangement. The generated score shrank by 88 bytes by sharing two pairs of identical recordings. Campaign mix tests found no clipping.
+
+### Verification and next priorities
+
+1. Verify the frozen v82 ARM candidate, especially the exact street pixels, guide controls, queued dialogue taps, music aliases, existing slots and upgrade from v81. The local suite passed 297 desktop tests, 491 native Node tests, 3,789 continuous campaign checks and 7,197 combat geometry assertions. The installer manifest has 573 assets.
+2. Compare native combat, water and map frame times in the next branch. Require matching frame pixels, encounter outcomes and checkpoints. Distinguish software-host measurements from physical hardware.
+3. Revisit the main Controls page, battle instructions and new-player feedback. Play from the start with no shortcuts. Look for paths where a missing or late instruction causes an avoidable stop.
+4. Reassess palette separation and character silhouettes in the darkest interiors, especially draped or dark-armored actors. Inspect the actual 640×480 frames before choosing a treatment.
+5. Test physical display, speaker, controls, SD latency, battery, shutdown, focus and resume when hardware is available. No real card, Onion configuration, theme, startup or player save has been modified.
