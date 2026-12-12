@@ -500,6 +500,37 @@ function inventoryFromReplay(id,prepare=''){
  run('save()');reload();return {...menu,inspect,run,button,reload};
 }
 
+for(const [section,interaction,locked,flag] of [
+ ['ship-pezzack-ambush','NextChapter.interact("voyagePezzackAmbush")',true,'voyagePezzackWon'],
+ ['ship-boarding','NextChapter.interact("land")',false,'voyageBoardingWon'],
+ ['bellflower-boarders','BellflowerBarge.interact("bellflowerBoarders")',true,'bellflowerHeld'],
+ ['ilnius-statues','IlniusFountain.interact("ilniusWake")',true,'ilniusStatuesCleared']
+]){
+ test('victory and reload preserve the field leader rules at '+section,async()=>{
+  const m=inventoryFromReplay(section);
+  m.run("const selector=$('character');selector.options=CORE.map(value=>({value}));NextChapter.syncRoster()");
+  const start=m.run("JSON.stringify([lead,selector.value,units.map(u=>u.id)])");
+  assert.equal(m.run('selector.disabled'),locked);
+  m.run("say=async()=>{};setTimeout=fn=>fn();showCombatMessage=paintBattle=updateObjective=log=()=>{};run=fn=>{globalThis.aftermath=fn()};animateAction=async(a,t,k,h,impact)=>impact?.();rollDice=async()=>20;hitTarget=(a,e)=>{e.hp=0;return 1;}");
+  await m.run(interaction);
+  assert.equal(m.run('selector.disabled'),true,'no switching during combat');
+  if(section==='bellflower-boarders')m.run('finishBellflowerBoarding()');
+  else{
+   m.run("battle.control={};battle.target=Math.max(0,battle.enemies.findIndex(e=>e.id==='western_star_captain'));if(battle.target===0)battle.enemies.slice(1).forEach(e=>e.hp=0)");
+   await m.run("performActionImpl('attack')");
+  }
+  await m.run('aftermath');
+  assert.equal(m.run('battle'),null);
+  assert.equal(m.run('quest.'+flag),true);
+  assert.equal(m.run('selector.disabled'),locked,'the field selector obeys the original scene rule');
+  assert.equal(m.run("JSON.stringify([lead,selector.value,units.map(u=>u.id)])"),start);
+  m.reload();
+  m.run("seedParty(checkpoint.position.x,checkpoint.position.y);NextChapter.syncRoster()");
+  assert.equal(m.run('selector.disabled'),locked);
+  assert.equal(m.run("JSON.stringify([lead,selector.value,units.map(u=>u.id)])"),start);
+ });
+}
+
 test('an inventory potion keeps the chosen recipient or returns to Back without targeting someone else',async()=>{
  const m=inventoryFromReplay('ship','hp.freya-=6;hp.jason-=6;potions=2;damage=async()=>4;');
  m.inspect(/Healing potion/);
