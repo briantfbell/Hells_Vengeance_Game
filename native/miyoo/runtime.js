@@ -589,6 +589,9 @@ function capture() {
     },
   };
 }
+// The flag names are shared by all slots. Cache only the names, never
+// a save value or a validation result.
+let savedFlagNames;
 function validateSave(raw) {
   try {
     if (typeof raw !== "string" || raw.length > 65536) return false;
@@ -790,10 +793,12 @@ function validateSave(raw) {
       "bathStarted",
       "jamalRescued",
       "spiritCalmed",
-    ].concat(nativeStories.flatMap(s=>s.flags));
+    ];
+    const flagNames = savedFlagNames ??= new Set(flags.concat(nativeStories.flatMap(s=>s.flags)));
     if (
       Object.keys(s.quest).some(
-        (k) => !nativeStoryFieldValid(k,s.quest[k],s.quest) && !(flags.includes(k)&&typeof s.quest[k]==="boolean") && !(k==="sermonApproach"&&["challenge","whispers"].includes(s.quest[k])) && !(k==="activeRoster"&&Array.isArray(s.quest[k])&&s.quest[k].length>0&&s.quest[k].length<=6&&new Set(s.quest[k]).size===s.quest[k].length&&s.quest[k].every(id=>CORE.includes(id))) && !(k==="originalLead"&&CORE.includes(s.quest[k])&&(s.quest[k]!=="reese"||s.quest.reeseJoined)) && !(k==="goldReward"&&s.quest[k]===100),
+        (k) => !(typeof s.quest[k] === "boolean" && flagNames.has(k)) &&
+          !nativeStoryFieldValid(k,s.quest[k],s.quest) && !(k==="sermonApproach"&&["challenge","whispers"].includes(s.quest[k])) && !(k==="activeRoster"&&Array.isArray(s.quest[k])&&s.quest[k].length>0&&s.quest[k].length<=6&&new Set(s.quest[k]).size===s.quest[k].length&&s.quest[k].every(id=>CORE.includes(id))) && !(k==="originalLead"&&CORE.includes(s.quest[k])&&(s.quest[k]!=="reese"||s.quest.reeseJoined)) && !(k==="goldReward"&&s.quest[k]===100),
       )
     )
       return false;
@@ -1563,6 +1568,7 @@ const nativeStories=[],nativeStoryScenery=[],nativeStoryOverlays=[];
 function registerNativeStory(story){
  if(nativeStories.some(s=>s.chapter===story.chapter))throw Error('Duplicate native story chapter');
  nativeStories.push(story);
+ savedFlagNames = null;
  const {api}=story;
  if(!api.effects&&!api.drawWater)return;
  // Match the desktop scenery layer. In particular the dissolving gate
