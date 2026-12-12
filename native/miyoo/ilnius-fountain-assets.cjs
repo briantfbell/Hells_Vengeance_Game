@@ -7,10 +7,9 @@ exports.extend=function(root,sandbox,assets,nativeArt){
   requires:{ilniusBruceMet:['ilniusForestReached'],ilniusShrineReached:['ilniusBruceMet'],ilniusStatuesCleared:['ilniusShrineReached'],ilniusWardChecked:['ilniusStatuesCleared'],ilniusTempleReached:['ilniusWardChecked'],ilniusPaladinSlain:['ilniusTempleReached'],ilniusDefiled:['ilniusPaladinSlain']}
  });
  assets.extraAtlases=assets.extraAtlases.filter(a=>!a.name.startsWith('chapter-65-world-'));
- // Source world NPCs use static FUTURE frames, rotated about their feet when down.
  for(const [id,height,displayHeight]of [['ilnius_archon_statue',53,82],['ilnius_sylvestra',60,104]]){
-  const n=sandbox.FUTURE_NPCS[id],f=n.frame,cell=192,inset=95,name='chapter-65-'+id+'-world',entry={src:n.source,...f,anchorX:f.x+f.w/2,basis:f.h,dx:0,dy:0,size:cell,height,targetWidth:Math.round(height*f.w/f.h)};
-  assets.extraAtlases.push({name,w:cell,h:cell*2,cellHeight:cell,entries:[entry,{...entry,dy:cell,rotate:-90,rotateBottom:true,rotateInset:inset}]});nativeArt.npcs[id]={atlas:name,row:0,cell,cycle:[0],frames:1,proneRow:1,proneAtFeet:true,proneInset:inset,sourceHeight:height};Object.assign(nativeArt.enemies[id],{displayHeight,downIdleAlpha:64});
+  nativeArt.npcs[id]=sandbox.fallenNpc(id,'chapter-65-'+id+'-world',height);
+  nativeArt.enemies[id].displayHeight=displayHeight;
  }
  const model=sandbox.PARTY_FRAMES.bruce,f=model?.frames?.[6];if(!f)throw Error('Missing original Bruce back-facing movement frame');
  const height=65,scale=height/(f.scaleBasis||model.maxHeight),w=Math.round(f.w*scale),h=Math.round(f.h*scale),cell=128,name='chapter-65-combat-bruce-blink',src=model.src||'bruce-sheet.png';

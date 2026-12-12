@@ -82,11 +82,11 @@ test('the human altar pose precedes the upright ghast without changing Riley in 
  assert.notEqual(ghast.args[4],sy);
  assert.equal(selected(app,"drawChapterNPC({id:'riley',x:328,y:180})")[0].src,pose.src);
 });
-test('foot-pivoted bodies stay inside their atlas rows and do not bleed into Bob’s bed',()=>{
+test('fallen bodies stay inside their atlas rows and do not bleed into Bob’s bed',()=>{
  const app=session();
  for(const [map,id,minHeight]of [
   ['egorian_sethic_mansion','sethic',20],['barrow_covenant','sethic',19],
-  ['nidal_giant_lair','tathlum_cave_giant',64],['darkrain_skull_slope','darkrain_bear',66],
+  ['nidal_giant_lair','tathlum_cave_giant',28],['darkrain_skull_slope','darkrain_bear',36],
   ['egorian_sethic_cellar','bob',14]
  ]){
   app.evaluate("scene='"+map+"';Native.scope();drawChapterNPC({id:'"+id+"',x:328,y:200,pose:'prone'})");
@@ -97,4 +97,64 @@ test('foot-pivoted bodies stay inside their atlas rows and do not bleed into Bob
   assert(Math.abs(y+(b.top+b.bottom)/2-240)<=2,map+' world ground line preserved');
   if(id==='bob')assert(b.top>size/3&&b.bottom<2*size/3,'no stray pixels from Sethic in the preceding row');
  }
+});
+
+test('encounter poses survive depth sorting, horn recovery and reduced motion without changing quest state',()=>{
+ const app=session();
+ const encounters=[
+  ['whisperwood_unicorn_glade','WhisperwoodGlade','whisper_unicorn',3,{whisperwoodUnicornsDefeated:true}],
+  ['rachikan_ruins','Rachikan','rachikan_pirate',4,{rachikanRaidWon:true}],
+  ['nidal_giant_lair','TathlumHunt','tathlum_cave_giant',3,{tathlumBaitSet:true,tathlumDuels:3}],
+  ['darkrain_skull_slope','DarkRain','darkrain_bear',1,{darkrainColdSeen:true,darkrainBearWon:true}],
+  ['ilnius_shrine','IlniusFountain','ilnius_archon_statue',5,{ilniusStatuesCleared:true}],
+  ['ilnius_inner_temple','IlniusFountain','ilnius_sylvestra',1,{ilniusPaladinSlain:true}]
+ ];
+ const unique=new Set();
+ for(const [map,chapter,id,count,flags] of encounters){
+  app.evaluate("scene='"+map+"';Object.assign(quest,"+JSON.stringify(flags)+");reduce.matches=false");
+  const before=app.evaluate('JSON.stringify(quest)');
+  const figures=chapter+".npcs().filter(u=>u.id==='"+id+"'&&u.pose==='prone')";
+  const draw=order=>selected(app,"for(const u of "+figures+order+")drawChapterNPC(u)");
+  const poses=draw('');
+  assert.equal(poses.length,count,id);
+  for(const crop of poses){
+   assert.match(crop.src,/^fallen-(wilds|sanctuary|glade)-v1\.png$/);
+   assert.equal(crop.centered,true);
+   unique.add([crop.src,crop.x,crop.y].join('/'));
+  }
+  app.evaluate('reduce.matches=true');
+  assert.deepEqual(draw('.reverse()'),poses.slice().reverse());
+  assert.equal(app.evaluate('JSON.stringify(quest)'),before);
+  if(id==='whisper_unicorn'){
+   app.evaluate('quest.whisperwoodThreeHorns=true');
+   const collected=draw('');
+   assert.equal(collected.length,3);
+   for(const [i,crop]of collected.entries()){
+    assert.equal(crop.src,'fallen-glade-v1.png');
+    assert(crop.height<poses[i].height,'hornless crops retain body size');
+    unique.add([crop.src,crop.x,crop.y].join('/'));
+   }
+  }
+ }
+ assert.equal(unique.size,20);
+ assert.equal(app.evaluate('errors.length'),0);
+});
+test('packed encounter rows have intact margins with no upright pixels in the next row',()=>{
+ const app=session();
+ let rows=0;
+ for(const atlas of manifest.extraAtlases){
+  const size=atlas.cellHeight;
+  const packed=atlas.entries.filter(e=>/^fallen-(wilds|sanctuary|glade)-v1\.png$/.test(e.src));
+  for(const dy of new Set(packed.map(e=>e.dy))){
+   const entries=packed.filter(e=>e.dy===dy);
+   const label=atlas.name+' row '+dy/size;
+   const box=app.context.Native.spriteBounds(atlas.name,dy/size,size,atlas.w/size);
+   assert(box.left>0&&box.right<size&&box.top>0&&box.bottom<size,label+' margins');
+   const width=Math.max(...entries.map(e=>e.height)),height=Math.max(...entries.map(e=>Math.round(e.h*e.height/e.w)));
+   assert(Math.abs(box.right-box.left-width)<=3,label+' width');
+   assert(Math.abs(box.bottom-box.top-height)<=3,label+' height');
+   rows++;
+  }
+ }
+ assert.equal(rows,21); // 14 world rows, 7 combat rows including the retreat.
 });

@@ -90,7 +90,12 @@ function drawCombatActor(u) {
   if(window.SouthRoad?.lance(u.id,battle.kind)){const m=NATIVE_ART.enemies.south_road_freya,a=battle.animation,charging=a?.actor===u&&['attack','special'].includes(a.type),f=charging?(reduce.matches?1:Math.min(2,Math.floor(actionPhase(a)*3))):reduce.matches?0:[0,2][Math.floor((clock+(u.idleOffset||0))/.72)%2],pose=actionPose(u),cell=m.cell;Native.blit(m.atlas,Math.round(v.x+pose.dx-cell/2),Math.round(v.y+pose.dy-cell),f*cell,m.row*cell,cell,cell,down?170:!reduce.matches&&u.flash>0?145:255);return;}
   if(u.id==='freya'&&window.EgorianExecution?.freyaCombat()&&NATIVE_ART.plateCombat){const m=NATIVE_ART.plateCombat,a=battle.animation,acting=a?.actor===u&&['attack','special','mend'].includes(a.type),f=acting?(combatPresentationPhase(a)<.25?0:combatPresentationPhase(a)<.62?1:2):0,row=inventory.equipped.freya==='naginata'?1:0,pose=actionPose(u);Native.blit(m.atlas,Math.round(v.x+pose.dx-m.cell/2),Math.round(v.y+pose.dy-m.cell),f*m.cell,row*m.cell,m.cell,m.cell,!reduce.matches&&u.flash>0?145:255);return;}
   if(down&&extra?.downIdleAlpha!==undefined){const cell=extra.cell;Native.blit(extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell),0,extra.row*cell,cell,cell,extra.downIdleAlpha);return;}
-  if(down&&extra?.proneRow!==undefined){const cell=extra.cell;Native.blit(extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell/2),0,extra.proneRow*cell,cell,cell,170);return;}
+  if(down&&extra?.proneRow!==undefined){
+    const cell=extra.cell,scripted=u.id==='whisper_unicorn'&&battle.scripted;
+    const col=scripted?(battle.gladeStage>=2?1:0):extra.proneCount?fallenCombatSlot(u,extra.proneCount):0;
+    Native.blit(extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell/2),col*cell,extra.proneRow*cell,cell,cell,extra.proneCount&&!scripted?64:170);
+    return;
+  }
   if(NativeArtParity.fallen(u,extra))return;
   if (down) {
     box(v.x - 24, v.y - 6, 48, 4, "#71505a");
@@ -855,9 +860,12 @@ function drawChapterNPC(u){
  }
  if(m.tiltAtlas&&(u.tilt!==undefined||u.wounded)){const col=u.wounded?0:1+Math.max(0,Math.min(10,Math.round(u.tilt/.07)));Native.blit(m.tiltAtlas,Math.round(u.x-64),Math.round(u.y+40-128),col*128,0,128,128,Math.round((u.opacity??1)*255));return;}
  if((u.pose==='prone'||u.hp===0)&&m.proneRow!==undefined){
-  const size=m.proneCell||m.cell||64,col=m.proneMirror&&u.x>320?1:0;
-  const left=u.x-size/2+(m.proneShiftX||0),top=u.y+40-(m.proneAtFeet?size-1-(m.proneInset||0):size/2);
-  Native.blit(m.proneAtlas||m.atlas,Math.round(left),Math.round(top),col*size,m.proneRow*size,size,size,Math.round((u.opacity??1)*255));return;
+  const size=m.proneCell||m.cell||64;
+  const slot=(u.fallenSlot||0)+(u.id==='whisper_unicorn'&&quest.whisperwoodThreeHorns?m.proneCount:0);
+  const col=m.proneColumns?slot%m.proneColumns:m.proneMirror&&u.x>320?1:0;
+  const row=m.proneRow+(m.proneColumns?Math.floor(slot/m.proneColumns):0);
+  const left=u.x-size/2+(m.proneOffsets?.[slot]||m.proneShiftX||0),top=u.y+40-(m.proneAtFeet?size-1-(m.proneInset||0):size/2);
+  Native.blit(m.proneAtlas||m.atlas,Math.round(left),Math.round(top),col*size,row*size,size,size,Math.round((u.opacity??1)*255));return;
  }
  const f=reduce.matches?0:m.cycle[Math.floor(clock/.52)%m.cycle.length]||0;
  const size=m.cell||64;Native.blit(m.atlas,Math.round(u.x-size/2),Math.round(u.y+40-size),f*size,m.row*size,size,size,Math.round((u.opacity??1)*255));

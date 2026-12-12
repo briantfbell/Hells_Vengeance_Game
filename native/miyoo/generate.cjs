@@ -55,6 +55,7 @@ const functions = [
   "commandSummary",
   "commandCardSummary",
   "combatFooting",
+  "fallenCombatSlot",
   "walkingShadow",
   "impactPixels",
   "potionRefusal",
@@ -321,14 +322,51 @@ for (const [i, f] of diceFrames.entries()) {
 }
 // Bake the same independent poses as the desktop game into existing cells.
 // Combat uses a common foot baseline. Scripted scenes center on the ground.
-for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS"]) {
+for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ENCOUNTERS"]) {
   vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
-sandbox.fallenCell = function(id, dx, dy, size, combat = false) {
+sandbox.fallenCell = function(id, dx, dy, size, combat = false, slot = 0, collected = false, scripted = false) {
   // The packer scales by height / basis. Fit horizontal silhouettes by width.
-  const {src,x,y,w,h,width} = sandbox.fallenPose(id, combat);
+  const {src,x,y,w,h,width} = sandbox.fallenPose(id, combat, slot, collected, scripted);
+  if(width>size)throw Error("Fallen pose too wide for atlas: "+id);
   return {src,x,y,w,h,basis:w,height:width,dx,dy,size,centered:!combat};
+};
+const fallenEncounters = vm.runInContext("FALLEN_ENCOUNTERS",sandbox);
+// Append tightly packed variants to the existing chapter atlas. Combat labels
+// measure one three-cell row. The retreat only needs the fourth horn target.
+sandbox.fallenRows = function(id,model,atlas,combat=false,scripted=false) {
+  const group=fallenEncounters[id];
+  if(!group)return false;
+  const size=atlas.cellHeight,cols=atlas.w/size;
+  const count=scripted?1:combat?Math.min(cols,group.poses.length):group.poses.length;
+  const stages=group.collected&&(!combat||scripted)?2:1;
+  model.proneRow=atlas.h/size;
+  model.proneCount=count;
+  if(!combat){
+    model.proneColumns=cols;
+    if(group.offsets)model.proneOffsets=group.offsets;
+  }
+  for(let i=0;i<count*stages;i++){
+    const dx=i%cols*size,dy=atlas.h+Math.floor(i/cols)*size;
+    const cell=sandbox.fallenCell(id,dx,dy,size,combat,scripted?2:i%count,i>=count,scripted);
+    cell.centered=true;
+    if(!combat&&i===group.mirror)cell.flip=true;
+    atlas.entries.push(cell);
+  }
+  atlas.h+=Math.ceil(count*stages/cols)*size;
+  return true;
+};
+// A static FUTURE frame and its world poses need just one column.
+sandbox.fallenNpc = function(id,name,height) {
+  const n=sandbox.FUTURE_NPCS[id],f=n.frame,targetWidth=Math.round(height*f.w/f.h);
+  const cell=16*Math.ceil((Math.max(height,targetWidth,fallenEncounters[id].world)+2)/16);
+  const standing={src:n.source,...f,anchorX:f.x+f.w/2,basis:f.h,dx:0,dy:0,size:cell,height,targetWidth};
+  const atlas={name,w:cell,h:cell,cellHeight:cell,entries:[standing]};
+  const model={atlas:name,row:0,cell,cycle:[0],frames:1,sourceHeight:height};
+  sandbox.fallenRows(id,model,atlas);
+  assets.extraAtlases.push(atlas);
+  return model;
 };
 for (const [i,id] of sandbox.data.roster.entries()) {
   assets.combat.push(sandbox.fallenCell(id,(i%3)*128,(7+Math.floor(i/3))*128,128,true));

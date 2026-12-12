@@ -122,7 +122,7 @@ window.TathlumHunt=(()=>{
   if(scene===attackSite)return [{id:'citizen-nidal-thrall',x:200,y:226,dir:'up',variant:6}];
   if(scene!==cave)return null;
   const giants=[[270,168],[328,151],[385,173]].map(([x,y],i)=>({
-   id:giant,x,y,height:75,pose:i<duels()?'prone':null
+   id:giant,x,y,height:75,fallenSlot:i,pose:i<duels()?'prone':null
   }));
   if(quest.tathlumBaitSet)return giants;
   const progress=baitRun?.token===epoch?Math.min(1,(performance.now()-baitRun.at)/baitDuration):0;

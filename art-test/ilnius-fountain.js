@@ -80,7 +80,7 @@ window.IlniusFountain=(()=>{
    return [{id:paladin,...paladinPosition,height:60,pose:fallen?'prone':null}];
   }
   if(scene!==shrine)return null;
-  const figures=sentries.map(([x,y])=>({id:statue,x,y,height:53,pose:quest.ilniusStatuesCleared?'prone':null}));
+  const figures=sentries.map(([x,y],fallenSlot)=>({id:statue,x,y,height:53,fallenSlot,pose:quest.ilniusStatuesCleared?'prone':null}));
   return figures.concat({id:'bruce',x:456,y:296,dir:'up'});
  }
  function points(){

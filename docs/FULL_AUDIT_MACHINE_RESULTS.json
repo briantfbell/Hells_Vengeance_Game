@@ -2,8 +2,8 @@
   "scripts": 101,
   "scenes": 175,
   "replays": 496,
-  "framesInspected": 690,
-  "framesChecked": 690,
+  "framesInspected": 710,
+  "framesChecked": 710,
   "uncheckedFrames": [],
   "frameErrors": [],
   "missingLiteralAssets": [],
@@ -14,7 +14,7 @@
     "accepted": false,
     "error": "Premature campaign location: church_sanctuary"
   },
-  "assetBytes": 802057092,
+  "assetBytes": 808028854,
   "largestAssets": [
     {
       "name": "menador-pass-v1.png",
@@ -111,8 +111,8 @@
       "bytes": 114948531
     },
     "arego": {
-      "files": 64,
-      "bytes": 138837758
+      "files": 66,
+      "bytes": 142663549
     },
     "cheliax": {
       "files": 49,
@@ -123,8 +123,8 @@
       "bytes": 22164166
     },
     "darkRain": {
-      "files": 11,
-      "bytes": 30513818
+      "files": 12,
+      "bytes": 32644699
     },
     "molthune": {
       "files": 11,
@@ -152,8 +152,8 @@
       "bytes": 108117060
     },
     "darkRain": {
-      "files": 53,
-      "bytes": 107545287
+      "files": 54,
+      "bytes": 109676168
     },
     "molthune": {
       "files": 53,
@@ -172,6 +172,6 @@
       "bytes": 76720521
     }
   },
-  "campaignAssets": 298,
-  "campaignCompressedBytes": 675247827
+  "campaignAssets": 301,
+  "campaignCompressedBytes": 681204499
 }

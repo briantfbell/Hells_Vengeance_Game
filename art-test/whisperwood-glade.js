@@ -68,8 +68,8 @@ window.WhisperwoodGlade=(()=>{
  function npcs(){
   if(scene!==glade)return null;
   if(quest.whisperwoodGladeCamped)return creekDefenders;
-  return [[240,160],[320,144],[376,176]].map(([x,y])=>({
-   id:'whisper_unicorn',x,y,height:50,pose:quest.whisperwoodUnicornsDefeated?'prone':null
+  return [[240,160],[320,144],[376,176]].map(([x,y],fallenSlot)=>({
+   id:'whisper_unicorn',x,y,height:50,fallenSlot,pose:quest.whisperwoodUnicornsDefeated?'prone':null
   }));
  }
  function enemy(id,number){

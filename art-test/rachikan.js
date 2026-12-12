@@ -55,7 +55,7 @@ window.Rachikan=(()=>{
  function npcs(){
   if(scene!==ruins)return null;
   return piratePositions.map(([x,y],i)=>({
-   id:pirate,x,y:quest.rachikanRaidWon?y+i%2*16:y,height:54,
+   id:pirate,x,fallenSlot:i,y:quest.rachikanRaidWon?y+i%2*16:y,height:54,
    pose:quest.rachikanRaidWon?'prone':null
   }));
  }

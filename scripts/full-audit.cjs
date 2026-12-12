@@ -13,7 +13,7 @@ const sourceAliases={movementCast:'political-cast-v1.png',ovinnik:'ovinnik-idle-
 let frames=0,boundsChecked=0;const uncheckedFrames=[];function inspect(o,label,src){if(!o||typeof o!=='object')return;if(o.src||o.source)src=o.src||o.source;src=sourceAliases[src]||src;if(src&&['x','y','w','h'].every(k=>Number.isFinite(o[k]))){frames++;const dim=imageSizes[src];if(dim)boundsChecked++;else uncheckedFrames.push({label,src});if(dim&&(o.x<0||o.y<0||o.w<=0||o.h<=0||o.x+o.w>dim[0]||o.y+o.h>dim[1]))errors.push({type:'frameBounds',label,src,rect:[o.x,o.y,o.w,o.h],dim});}if(o.frames&&o.cycle)for(const index of o.cycle)if(!o.frames[index])errors.push({type:'idleCycle',label,index});for(const[k,v]of Object.entries(o))if(v&&typeof v==='object')inspect(v,label+'.'+k,/\.(png|webp)$/.test(k)?k:src);}
 // These atlas declarations precede the loader slice used by auditLoading.
 const fallenSheets=vm.runInContext(engine.slice(engine.indexOf('const FALLEN_COMPANY='),engine.indexOf('function fallenPose('))+
- '\n[FALLEN_COMPANY,FALLEN_DEFENDERS]',w);
+ '\n[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE]',w);
 for(const sheet of fallenSheets)for(const [id,[x,y,w,h]] of Object.entries(sheet.frames)){
  inspect({x,y,w,h},'fallen.'+id,sheet.src);
 }

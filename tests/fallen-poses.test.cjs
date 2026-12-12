@@ -78,3 +78,69 @@ test('defender art is available in Longacre and when resuming directly in Dinyar
  }
  assert.equal(poses.size,10);
 });
+
+test('all encounter poses load in their chapter and retain distinct identities at world scale',async()=>{
+ const {world,calls}=harness();
+ world.quest={};world.imageLoad=async src=>src;
+ vm.runInContext(fragment('async function loadFallenSheet(','async function loadLongacreArt(')+
+  'this.sheets=[FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE]',world);
+ const stages=[
+  ['loadAregoArt','loadCheliaxArt','WILDS','GLADE'],
+  ['loadDarkRainArt','loadMolthuneArt','WILDS','SANCTUARY'],
+  ['loadIlniusArt','const ART_STAGES','SANCTUARY','GLADE']
+ ];
+ for(const [start,end,...sheets]of stages){
+  const loader=fragment('async function '+start+'(',end);
+  for(const sheet of sheets)assert(loader.includes('loadFallenSheet(FALLEN_'+sheet+')'),start+' loads '+sheet);
+ }
+ const poses=new Set(),rects=[];
+ for(const sheet of world.sheets){
+  const file=fs.readFileSync('art-test/'+sheet.src),w=file.readUInt32BE(16),h=file.readUInt32BE(20);
+  assert.equal(file[25],6);
+  for(const [x,y,width,height]of Object.values(sheet.frames)){
+   assert(x>=0&&y>=0&&x+width<=w&&y+height<=h);
+   assert(rects.every(r=>sheet.src!==r.src||x+width<=r.x||y+height<=r.y||x>=r.x+r.width||y>=r.y+r.height));
+   rects.push({src:sheet.src,x,y,width,height});
+  }
+  await world.loadFallenSheet(sheet);
+ }
+ for(const [id,count,collected]of [
+  ['whisper_unicorn',3,false],['whisper_unicorn',3,true],['rachikan_pirate',4],
+  ['tathlum_cave_giant',3],['darkrain_bear',1],['ilnius_archon_statue',5],['ilnius_sylvestra',1]
+ ]){
+  world.quest.whisperwoodThreeHorns=collected;
+  for(let i=0;i<count;i++){
+   world.drawNPC(Object.freeze({id,fallenSlot:i,x:328,y:176,pose:'prone'}));
+   const {image,bounds,alpha,smooth}=calls.at(-1),[x,y,w,h,left,top,dw,dh]=bounds;
+   poses.add([image,x,y,w,h].join('/'));
+   assert.equal(alpha,1);assert.equal(smooth,false);
+   assert(dw>=56&&dw<=92&&dh>=18&&dh<=40,id);
+   assert(Math.abs(top+dh/2-176)<=.5);
+   if(id==='whisper_unicorn')assert.equal(image,collected?'fallen-glade-v1.png':'fallen-wilds-v1.png');
+  }
+ }
+ assert.equal(rects.length,20);assert.equal(poses.size,20);
+});
+test('downed unicorns switch after the fourth horn is taken and each duel uses its giant',()=>{
+ const {world,calls,ctx}=harness();
+ vm.runInContext(fragment('function drawCombatIdle(','// Pixel rows instead'),world);
+ world.quest={whisperwoodThreeHorns:true};
+ for(const id of ['glade','wilds','sanctuary'])world.art['fallen-'+id+'-v1.png']=id;
+ const unicorn={id:'whisper_unicorn',hp:0},giant={id:'tathlum_cave_giant',hp:0},v={x:240,y:165};
+ world.battle={enemies:[{}, {},unicorn],scripted:true,gladeStage:1};
+ assert.equal(world.drawCombatIdle(ctx,unicorn,v,0),true);
+ assert.equal(calls.at(-1).image,'wilds');assert.equal(calls.at(-1).alpha,2/3);
+ world.battle.gladeStage=2;
+ world.drawCombatFallen(ctx,unicorn,v);
+ assert.equal(calls.at(-1).image,'glade');assert.equal(calls.at(-1).alpha,2/3);
+ world.battle={enemies:[giant]};
+ const variants=new Set();
+ for(let i=0;i<3;i++){
+  world.quest.tathlumDuels=i;
+  world.drawCombatFallen(ctx,giant,v);
+  const {image,bounds,alpha}=calls.at(-1);
+  assert.equal(image,'sanctuary');assert.equal(alpha,.25);
+  variants.add(bounds.slice(0,4).join('/'));
+ }
+ assert.equal(variants.size,3);assert.equal(ctx.globalAlpha,1);
+});

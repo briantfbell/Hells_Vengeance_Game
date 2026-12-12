@@ -269,7 +269,7 @@ function renderAction(){const a=battle?.animation;if(!a)return;if(window.DinyarR
  ctx.restore();
 }
 function drawCombatIdle(g,u,v,t){
- if(u.id==='viggo'&&u.hp===0){drawCombatFallen(g,u,v);return true;}
+ if(u.hp===0&&(u.id==='viggo'||FALLEN_ENCOUNTERS[u.id])){drawCombatFallen(g,u,v);return true;}
  if(unarmedWeapon(u.id)){const {dx,dy}=actionPose(u);drawActor(g,{...u,x:v.x+dx,y:v.y+dy,dir:'up',step:null},v.height);return true;}if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);if(m.flipX)g.scale(-1,1);if(hp[u.id]===0||u.hp===0)g.globalAlpha=.25;else if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;(window.PresentationPolish?.draw||function(g,im,f,...d){g.drawImage(im,f.x,f.y,f.w,f.h,...d)})(g,im,f,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));g.restore();return true;}
 // Pixel rows instead of blurred ellipses keep the floor crisp on the 4:3 panel.
 // The native generator extracts these functions alongside the combat rules.
@@ -335,7 +335,7 @@ function drawCombatBackdrop(t){
  ctx.globalAlpha=.11;ctx.fillStyle='#bba783';for(let i=0;i<13;i++){const drift=reduce.matches?0:t*2;const x=(i*97+33)%640,y=(i*43+drift)%battlefieldHeight();ctx.fillRect(x,y,1,i%4===0?2:1);}ctx.restore();
 }
 // Shared with the native atlas compiler. Each crop is its own grounded pose.
-// World scenes stage a body to the left of its authored foot position.
+// Companions and defenders lie left of their authored feet. Groups center on their marks.
 const FALLEN_COMPANY={
  src:'fallen-company-v1.png',
  frames:{
@@ -355,21 +355,73 @@ const FALLEN_DEFENDERS={
   cimri:[49,1089,492,168],bob:[624,1070,533,184]
  }
 };
-function fallenPose(id,combat){
- const sheet=FALLEN_COMPANY.frames[id]?FALLEN_COMPANY:FALLEN_DEFENDERS;
- const frame=sheet.frames[id];
- if(!frame)return null;
- const [x,y,w,h]=frame,width=combat?80:id==='bob'?46:54;
+const FALLEN_WILDS={
+ src:'fallen-wilds-v1.png',
+ frames:{
+  unicornFolded:[15,52,589,233],unicornExtended:[635,64,603,225],
+  unicornCurled:[27,339,573,266],direBear:[635,353,603,254],
+  pirateProne:[18,687,591,219],pirateSupine:[641,671,597,246],
+  pirateSide:[32,980,556,227],pirateReach:[642,998,584,222]
+ }
+};
+const FALLEN_SANCTUARY={
+ src:'fallen-sanctuary-v1.png',
+ frames:{
+  archonSide:[48,35,546,251],archonReach:[649,69,583,212],
+  archonSupine:[23,368,583,244],archonWing:[652,354,568,246],
+  giantProne:[9,692,606,227],giantSide:[672,659,569,284],
+  giantSupine:[24,981,586,261],sylvestra:[651,1001,581,219]
+ }
+};
+const FALLEN_GLADE={
+ src:'fallen-glade-v1.png',
+ frames:{
+  gladeFolded:[35,36,813,345],gladeExtended:[897,45,791,336],
+  gladeCurled:[61,469,775,377],archonRest:[930,467,811,372]
+ }
+};
+// Keep each pose tied to its place in the encounter, independent of depth sorting.
+// The first three variants also fit the three-column combat atlas.
+const FALLEN_ENCOUNTERS={
+ whisper_unicorn:{poses:['unicornFolded','unicornExtended','unicornCurled'],
+  collected:['gladeFolded','gladeExtended','gladeCurled'],world:76,combat:126,scripted:108,
+  // Compensate for the shorter crop after each horn is recovered.
+  recoveredWidths:[70,68,72],offsets:[0,0,0,3,-5,2]},
+ rachikan_pirate:{poses:['pirateProne','pirateSupine','pirateSide','pirateReach'],world:56,combat:90},
+ tathlum_cave_giant:{poses:['giantProne','giantSide','giantSupine'],world:80,combat:116,offsets:[-14,0,14]},
+ darkrain_bear:{poses:['direBear'],world:92,combat:122},
+ ilnius_archon_statue:{poses:['archonSide','archonReach','archonSupine','archonWing','archonRest'],world:60,combat:84,mirror:4},
+ ilnius_sylvestra:{poses:['sylvestra'],world:64,combat:104}
+};
+function fallenPose(id,combat,slot=0,collected=false,scripted=false){
+ const group=FALLEN_ENCOUNTERS[id];
+ const key=group?(collected?group.collected:group.poses)[slot]:id;
+ const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE].find(s=>s.frames[key]);
+ if(!sheet)return null;
+ const [x,y,w,h]=sheet.frames[key];
+ let width=combat?80:id==='bob'?46:54;
+ if(group){
+  width=scripted?group.scripted:combat?group.combat:group.world;
+  if(collected)width=Math.round(width*group.recoveredWidths[slot]/group.world);
+ }
  return {src:sheet.src,x,y,w,h,width,height:Math.round(h*width/w)};
 }
-function drawFallenPose(g,id,x,y,combat){
+function drawFallenPose(g,id,x,y,combat,slot=0){
  const plate=id==='freya'&&window.EgorianExecution?.freyaCombat();
- const f=fallenPose(plate?'freyaPlate':id,combat),im=art[f.src];
+ const scripted=combat&&id==='whisper_unicorn'&&battle.scripted;
+ const collected=id==='whisper_unicorn'&&(combat?scripted&&battle.gladeStage>=2:quest.whisperwoodThreeHorns);
+ const f=fallenPose(plate?'freyaPlate':id,combat,slot,collected,scripted),im=art[f.src];
  if(!im)return;
- let left=combat?x-f.width/2:x-f.width;
- const top=combat?y-1-f.height:y-f.height/2;
+ const group=FALLEN_ENCOUNTERS[id];
+ if(!combat&&group?.offsets)x+=group.offsets[slot+(collected?group.poses.length:0)];
+ let left=combat||group?x-f.width/2:x-f.width;
+ const top=combat&&!group?y-1-f.height:y-f.height/2;
  g.save();g.imageSmoothingEnabled=false;
- if(combat&&id!=='viggo')g.globalAlpha*=.95;
+ if(combat&&group)g.globalAlpha=scripted?2/3:.25;
+ else if(combat&&id!=='viggo')g.globalAlpha*=.95;
+ if(!combat&&group?.mirror===slot){
+  g.translate(Math.round(x),0);g.scale(-1,1);left=-f.width/2;
+ }
  // Give paired defenders opposing silhouettes on either side of the hall.
  if((id==='kantaria_guard'||id==='fastness_paladin')&&x>320&&scene.startsWith('fastness_')){
   g.translate(Math.round(x),0);g.scale(-1,1);left=0;
@@ -377,8 +429,14 @@ function drawFallenPose(g,id,x,y,combat){
  g.drawImage(im,f.x,f.y,f.w,f.h,Math.round(left),Math.round(top),f.width,f.height);
  g.restore();
 }
+function fallenCombatSlot(u,count){
+ const index=u.id==='tathlum_cave_giant'?quest.tathlumDuels||0:battle.enemies.indexOf(u);
+ return Math.max(0,index)%count;
+}
 function drawCombatFallen(g,u,v){
- drawFallenPose(g,u.id,v.x,v.y,true);
+ const group=FALLEN_ENCOUNTERS[u.id];
+ const slot=group?fallenCombatSlot(u,Math.min(3,group.poses.length)):0;
+ drawFallenPose(g,u.id,v.x,v.y,true,slot);
 }
 function drawTargetBrackets(t=0){
  if(battle.busy||battle.scripted)return;const mode=battle.control?.mode==='ally'?'ally':'enemy';
@@ -1005,7 +1063,7 @@ function drawNPC(u){
  if(window.TathlumHunt?.drawPatrol(ctx,u))return;
  if(u.pose==='prone'||u.hp!==undefined&&u.hp<=0){
   ctx.save();ctx.globalAlpha*=u.opacity??(u.pose==='prone'?1:.65);
-  if(FALLEN_COMPANY.frames[u.id]||FALLEN_DEFENDERS.frames[u.id])drawFallenPose(ctx,u.id,u.x,u.y,false);
+  if(FALLEN_COMPANY.frames[u.id]||FALLEN_DEFENDERS.frames[u.id]||FALLEN_ENCOUNTERS[u.id])drawFallenPose(ctx,u.id,u.x,u.y,false,u.fallenSlot);
   else{
    ctx.translate(u.x,u.y);ctx.rotate(-Math.PI/2);
    drawNPC({...u,x:0,y:0,hp:undefined,pose:null});
@@ -1717,7 +1775,9 @@ async function loadVoyageArt(){
 }
 // Dinyar can be loaded directly from a late save with no Longacre art resident.
 async function loadFallenDefenders(){
- const src=FALLEN_DEFENDERS.src;
+ return loadFallenSheet(FALLEN_DEFENDERS);
+}
+async function loadFallenSheet({src}){
  if(!art[src])art[src]=await imageLoad(src);
 }
 async function loadLongacreArt(){
@@ -1756,7 +1816,7 @@ async function loadAregoArt(){
   await SenaraDaggers.load(imageLoad);
   await SenaraCitadel.load(imageLoad);
   await WhisperwoodCamp.load(imageLoad);
-  await WhisperwoodGlade.load(imageLoad);
+  await Promise.all([WhisperwoodGlade.load(imageLoad),loadFallenSheet(FALLEN_WILDS),loadFallenSheet(FALLEN_GLADE)]);
   await SenaraWagon.load(imageLoad);
   await SenaraGraveyard.load(imageLoad);
   await FortArego.load(imageLoad);
@@ -1811,6 +1871,7 @@ async function loadBarrowoodArt(){
 async function loadDarkRainArt(){
  await Promise.all([
   TathlumHunt.load(imageLoad),DarkRain.load(imageLoad),
+  loadFallenSheet(FALLEN_WILDS),loadFallenSheet(FALLEN_SANCTUARY),
   loadLateSharedArt([],{egorian_court:scenes.egorian_court.image})
  ]);
 }
@@ -1825,7 +1886,8 @@ async function loadDinyarArt(){
  ]);
 }
 async function loadIlniusArt(){
- await Promise.all([IlniusFountain.load(imageLoad),loadLateSharedArt(['bruce'],{'bruce-portrait':'bruce-foundry-portrait.webp'})]);
+ await Promise.all([IlniusFountain.load(imageLoad),loadFallenSheet(FALLEN_SANCTUARY),loadFallenSheet(FALLEN_GLADE),
+  loadLateSharedArt(['bruce'],{'bruce-portrait':'bruce-foundry-portrait.webp'})]);
 }
 const ART_STAGES=[
  null,
