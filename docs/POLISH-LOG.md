@@ -372,3 +372,19 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 1. The [v90 ARM audit](../native/miyoo/audits/ui-v90.md) covers 1,205 captures and upgrades from 13 published packages. Verify and publish v91 and v92 separately when their ARM runs pass.
 2. v92 passed 351 desktop and 579 native tests, 771 art frames, 596 declared assets, 3,789 controller checks, ten ranges, 10,267 combat label checks, 1,775 guide cases, 2,304 inventory layouts and 12,606 browser HUD checks. Keyboard, gamepad and touch reached combat. Windows SDL reached the party boat, Continue and Exit. Both saves and 642 of 649 captures matched v91. Six Arego frames and one sanctuary frame changed. Peak tracked assets were 10,599,686 bytes. The physical display, buttons, speaker, SD, suspend and power behavior remain open.
 3. Next, distinguish four desktop campaigns at Falco Residence, smooth the click when Music wraps to Off, and replace Freya’s sliding walk in the dress outside the Egorian keep. Retest redirection by tapping a speaker’s face during a walk. Check the spell caption that lingers from a previous action at the Inferno Gate. Listen to Guapo’s Wish and watch the Gray Men at Nicolo’s rescue.
+
+## 12 December 2026 • v93
+
+### The keep gates and the return journey
+
+* `eb29616` shows [the saved chapter](return-v93/README.md) in desktop Continue and the slot list. Across 496 replay points and 73 historical saves, eleven groups of identical descriptions from different chapters fell to zero. All 266 entries fit across 38 viewport and input combinations. Two saves within a chapter can still look alike.
+* `e59a4f7` [eases native music volume](music-v93/README.md) over 128 samples. Median discontinuity across 72 off and on transitions fell from 2,910 to 48. Outside the transition, 3,330,048 samples from 24 SDL pairs matched.
+* `7975309` and `137ea8a` give [Freya a four-direction dress walk](egorian-v93/freya.mp4) and move three quest markers off her route. Desktop shows the civilian contact shadows. Two SDL runs matched across 21 steps and five stops. The street uses 144 KiB less sprite memory and the stored sheets save 132 KiB. Checked 6,020 taps from 1,204 starting points and 18 map states.
+* `673d3d1` lets a [tap on a speaker](speakers-v93/README.md) redirect an ongoing desktop walk when the speaker’s face is above blocked ground. Across 113 actors and five display heights the unambiguous misses fell from 256 to 22. All 507 objective routes still match.
+* `084c30e` and `8e5df78` show the chapter and location on the [optional Onion launcher](launcher-v93/README.md) and confirm backup recovery only after loading. Checked 24 sessions, 148 previews and 175 locations. The ARM workflow now exercises a corrupt primary with a valid v44 backup and checks the music ramp.
+
+### Verification and priorities
+
+1. v93 passed 357 desktop and 583 native tests, 771 registered art frames, 596 declared assets, 3,789 controller checks, ten chapter ranges and 10,267 combat label checks. Browser keyboard, gamepad and touch reached combat. Checked 12,606 HUD cases, 1,775 guide cases and 2,304 inventory layouts. Windows SDL reached the party boat, Continue and Exit. Both save files and 643 of 649 images matched v92. Two optional launcher panels and four keep views changed. Peak tracked assets were 10,599,686 bytes.
+2. Finish the independent ARM and public package checks for v91 through v93. Physical display, sound, controls, SD performance, suspend and power still need a handheld.
+3. Prioritize the desktop gamepad overwrite when Right and Confirm arrive together. Retest simultaneous Back and Confirm. Clear the previous action from the Inferno Gate spell captions, separate the pair after Pezzack, distinguish retreat from defeat during Nicolo’s rescue, and let followers settle during dialogue. Listen to Guapo’s Wish and the Silver Star alarm.

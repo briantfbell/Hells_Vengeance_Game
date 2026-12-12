@@ -1,5 +1,12 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 93 • At the keep gates
+
+* At the Egorian keep Freya turns and walks in her dress. Three quest diamonds clear the central lane, and her civilian clothes and Jason’s disguise have their field shadows on desktop.
+* The optional Onion launcher shows the chapter and place Play will open. When a backup is available the recovery message waits for a successful load. The regular title path and startup configuration are unchanged.
+* Music eases into each new volume over 128 samples to avoid clicks in Pause and Settings. The score keeps its place.
+* Desktop Continue and Load show the earned chapter. Tapping a visible speaker over blocked floor can redirect the party from an earlier destination.
+
 ## Build 92 • At the Inferno Gate
 
 * Fex sends a rolling cloud low over the party. Two distinct crackles follow the lightning from his clasp to Jason and Draymus. The arc stays with both as they fall.

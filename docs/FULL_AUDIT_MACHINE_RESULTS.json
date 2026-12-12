@@ -14,7 +14,7 @@
     "accepted": false,
     "error": "Premature campaign location: church_sanctuary"
   },
-  "assetBytes": 826471826,
+  "assetBytes": 828572234,
   "largestAssets": [
     {
       "name": "menador-pass-v1.png",
@@ -115,8 +115,8 @@
       "bytes": 140731038
     },
     "cheliax": {
-      "files": 50,
-      "bytes": 121171212
+      "files": 51,
+      "bytes": 123267326
     },
     "barrowood": {
       "files": 9,
@@ -172,6 +172,6 @@
       "bytes": 39002762
     }
   },
-  "campaignAssets": 311,
-  "campaignCompressedBytes": 699451738
+  "campaignAssets": 312,
+  "campaignCompressedBytes": 701547852
 }
