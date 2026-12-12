@@ -1,0 +1,6 @@
+{
+  "label": "Hell's Vengeance Test",
+  "icon": "icon.png",
+  "launch": "launch.sh",
+  "description": "Title, controls, music and SD save/load hardware test"
+}

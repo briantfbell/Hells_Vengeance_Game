@@ -1,0 +1,2 @@
+'use strict';
+exports.extend=(...args)=>require('./story-assets.cjs').extend(...args,{chapter:41,module:'EfisioArc',source:'efisio-arc.js',actors:['efisio'],worldHeights:{efisio:54},prone:['efisio'],register:true,title:'EFISIO PERA',previous:'westcrownComplete',started:'efisioApartmentReached',complete:'efisioDefeated',completeRequires:['efisioWindowFollowed'],requires:{efisioContractInvoked:['efisioApartmentReached'],efisioReeseRestrained:['efisioContractInvoked'],efisioGuardsDefeated:['efisioReeseRestrained'],efisioWindowFollowed:['efisioGuardsDefeated']}});

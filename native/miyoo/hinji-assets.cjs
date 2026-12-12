@@ -1,0 +1,2 @@
+'use strict';
+exports.extend=(...args)=>require('./story-assets.cjs').extend(...args,{chapter:39,module:'Hinji',source:'hinji.js',actors:['barksdale','lebeau'],worldHeights:{barksdale:55,lebeau:56},worldOnly:['barksdale','lebeau'],register:true,title:'HINJI SHIPYARD',previous:'remesianaFlorioReported',started:'hinjiReached',complete:'hinjiComplete',completeRequires:['hinjiPapersSent'],requires:{hinjiDeclined:['hinjiReached'],hinjiPapersSent:['hinjiDeclined']}});

@@ -1,0 +1,13 @@
+# Chapter Fifteen audit - passed, build 17
+
+Scope: original FastnessArc and its own installed cast, through Oppian's capture. Only a read-only animation-state getter is added. Original travel summaries and JOURNEY_ART are extracted from chapter-engine.js; source hashes include scene-layers.js.
+
+Button-driven ARM progression: royal-pursuit interlude, undead muster/charge, original gate injuries and four defenders, hall, cleric/paladin chapel, mage, warpriest, Lencia's final battle, summit, separate fall/catch, Oppian's capture and Kantaria report. Seven original encounters run using carried campaign health/resources; the driver selects the cleric and Archon through the normal target controls and uses the available smoke bomb. All six companions survive this audited path. Oppian begins with 58/66 resolve and receives +2 AC from the living Archon.
+
+Visual review: fastness-undead-charge.bmp, fastness-journey-art.bmp, oppian-fall.bmp, fastness-summit-combat.bmp and fastness-oppian-rescued.bmp. Undead use the original combined grayscale/sepia/hue/brightness treatment baked from source art. Dead defenders are prone. Oppian's fall opacity/tilt and wounded pose use bottom-pivot source frames. Summit/gallery use the source sky gradient. RES distinguishes resolve in the header, with the full word in details. Available original journey illustrations are now restored for earlier chapters as well.
+
+Validation: 63 Node checks passed, including full previous input regressions, cleric +6 mending, warpriest +8 one-time prayer, Archon cover, corpse rendering, resolve labels and journey artwork. ARM warnings-as-errors compilation, audio/boot shell tests, native color/rotation/gradient/audio foundations, all music cues, targeted seven-encounter input/render audit and fresh-process save/backup/corruption checks passed. The test timeout is thirty minutes for long chapter audits; normal gameplay timing is unchanged. Evidence: build/package-v17.log and build/checks/*.bmp.
+
+Memory: final JavaScript 2,314,508 bytes; peak assets 6,613,500 plus framebuffers 3,686,400 bytes. JS cap remains 16 MiB. ARM fixture: tests/fixtures/checkpoint-chapter15-v17.json.
+
+Release: dist/Hells-Vengeance-Miyoo-Chapter-15-v17.zip, 70,799,727 bytes, SHA-256 A0BF2292338BAB12FE9CE6A3CA9719201B44EA5A9031922ABA43420F94FEF76A. Optional Boot-v17.zip. Archives exclude saves. This is not the end of the original campaign. Physical Miyoo frame timing, audible output and power-cycle behavior need confirmation. No SD writes, pushes, paid services or credit/reset use. Latest included usage: 4% consumed / 96% remaining.

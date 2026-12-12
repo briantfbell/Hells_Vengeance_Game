@@ -1,0 +1,562 @@
+"use strict";
+const fs = require("node:fs"),
+  path = require("node:path"),
+  vm = require("node:vm"),
+  crypto = require("node:crypto"),
+  acorn = require("acorn");
+const root = path.resolve(__dirname, "../.."),
+  out = path.join(__dirname, "build");
+fs.mkdirSync(out, { recursive: true });
+const source = fs.readFileSync(
+  path.join(root, "art-test/chapter-engine.js"),
+  "utf8",
+);
+const ast = acorn.parse(source, { ecmaVersion: "latest" }),
+  slice = (n) => source.slice(n.start, n.end);
+const vars = new Map(),
+  funcs = new Map();
+for (const n of ast.body) {
+  if (n.type === "VariableDeclaration")
+    for (const d of n.declarations)
+      if (d.id.type === "Identifier") vars.set(d.id.name, d);
+  if (n.type === "FunctionDeclaration") funcs.set(n.id.name, n);
+}
+const constants = [
+  "SCREEN",
+  "OPENING_ROSTER",
+  "CORE",
+  "NAMES",
+  "STATS",
+  "SPECIAL",
+  "WEAPONS",
+  "ATTACKS",
+  "SKILL_TEXT",
+  "scenes",
+  "lines",
+  "BIOS",
+  "JOURNEYS",
+  "JOURNEY_ART",
+  "CITIZEN_FRAMES",
+  "signed",
+  "rollSummary",
+];
+const functions = [
+  "deliverOpeningMission",
+  "finishTempleEscape",
+  "templeStoryStrike",
+  "encounter",
+  "startBattle",
+  "battlefieldHeight",
+  "planEnemyRound",
+  "activeUnit",
+  "livingEnemy",
+  "hitTarget",
+  "combatAC",
+  "commandSummary",
+  "potionRefusal",
+  "unarmedWeapon",
+  "combatOutcome",
+  "performActionImpl",
+  "finishBellflowerBoarding",
+  "advanceInitiative",
+  "enemyStrike",
+  "initiativeDefeat",
+  "damage",
+  "storyRoll",
+  "animateAction",
+  "actionPose",
+  "advance",
+  "townsfolk", "citizenLine", "storyPointAvailable",
+];
+const modules = ["inventory.js", "initiative.js", "enemy-tactics.js", "progression.js", "quest-guide.js"];
+let code = "// GENERATED from browser sources. Rebuild with generate.cjs.\n";
+code += "\n"+fs.readFileSync(path.join(root,"art-test/questgiver-models.js"),"utf8")+"\n";
+code += modules
+  .map((f) => fs.readFileSync(path.join(root, "art-test", f), "utf8"))
+  .join("\n");
+code +=
+  "\n" +
+  constants
+    .map((name) => {
+      if (!vars.has(name)) throw Error("Missing " + name);
+      return "const " + slice(vars.get(name)) + ";";
+    })
+    .join("\n");
+code +=
+  "\n" +
+  functions
+    .map((name) => {
+      if (!funcs.has(name)) throw Error("Missing " + name);
+      return slice(funcs.get(name));
+    })
+    .join("\n");
+// Select the original opening interaction statements by their literal p.id guard.
+const interact = funcs.get("interact"),
+  runCall = interact.body.body.find(
+    (n) =>
+      n.type === "ExpressionStatement" && n.expression.callee?.name === "run",
+  );
+const allowed = [
+  "silver",
+  "outside",
+  "upstairs",
+  "guard",
+  "ship",
+  "barkeep",
+  "rope",
+  "stairs",
+  "altar",
+  "aftermath",
+];
+const branches = runCall.expression.arguments[0].body.body.filter(
+  (n) =>
+    n.type === "IfStatement" &&
+    n.test.type === "BinaryExpression" &&
+    n.test.left.type === "MemberExpression" &&
+    n.test.left.object.name === "p" &&
+    n.test.left.property.name === "id" &&
+    allowed.includes(n.test.right.value),
+);
+if (branches.length !== allowed.length)
+  throw Error("Opening interaction layout changed; review the native bridge.");
+code +=
+  "\nasync function openingInteraction(p){\n" +
+  branches.map(slice).join("\n") +
+  "\n}\n";
+// Keep the prior complete campaign intact until extraction has finished.
+const sandbox = { window: {}, structuredClone };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+for (const f of [
+  "sprite-frames.js",
+  "combat-art-frames.js",
+  "combat-idles.js",
+  // Apply the current character sheet after the base idle catalogue, as the browser does.
+  "jamal-frames-v3.js",
+  "chapter-npcs.js",
+  "questgiver-models.js",
+])
+  vm.runInContext(
+    fs.readFileSync(path.join(root, "art-test", f), "utf8"),
+    sandbox,
+  );
+vm.runInContext(
+  constants.map((name) => "const " + slice(vars.get(name)) + ";").join("\n") +
+    ";globalThis.data={scenes,roster:OPENING_ROSTER};",
+  sandbox,
+);
+const assets = {
+  maps: {
+    title: "title-card.png",
+    briefing: "kintargo-briefing-v1.png",
+    safehouse: "transition-kintargo-safehouse-v1.png",
+    combat: "combat-void-v2.png",
+    ...Object.fromEntries(
+      Object.entries(sandbox.data.scenes).map(([id, s]) => [id, s.image]),
+    ),
+  },
+  walking: [],
+  portraits: [],
+  combat: [],
+  briefing: [],
+  actions: [],
+  effects: [],
+  dice: [],
+};
+for (const [row, id] of sandbox.data.roster.entries()) {
+  const m = sandbox.PARTY_FRAMES[id];
+  for (let dir = 0; dir < 4; dir++)
+    for (let col = 0; col < 4; col++) {
+      const facing = dir === 0 ? 2 : dir === 1 ? 0 : 1;
+      const f =
+        col === 3 ? m.oppositeStep.frames[facing] : m.frames[facing * 3 + col];
+      assets.walking.push({
+        src: col === 3 ? m.oppositeStep.src : m.src || id + "-sheet.png",
+        ...f,
+        basis: f.scaleBasis || m.maxHeight,
+        dx: (dir * 4 + col) * 64,
+        dy: row * 64,
+        size: 64,
+        height: 55,
+        flip: dir === 2,
+      });
+    }
+  assets.portraits.push({
+    src: m.src || id + "-sheet.png",
+    ...m.frames[0],
+    basis: m.maxHeight,
+    dx: row * 128,
+    dy: 0,
+    size: 128,
+    height: 170,
+  });
+}
+for (const [row, id] of [
+  ...sandbox.data.roster,
+  "viggo",
+  "cultist",
+].entries()) {
+  const m =
+    id === "corrine" ? sandbox.QUESTGIVER_MODELS[id] : sandbox.COMBAT_IDLES[id];
+  for (let col = 0; col < 3; col++)
+    assets.combat.push({
+      src: m.src,
+      ...m.frames[col],
+      basis: m.maxHeight || m.frames[col].h,
+      dx: col * 128,
+      dy: row * 128,
+      size: 128,
+      height: 110,
+    });
+}
+// Briefing facings are poses, not animation frames. Match the browser staging.
+const corrine = sandbox.QUESTGIVER_MODELS.corrine;
+assets.briefing.push({
+  src: corrine.src,
+  ...corrine.frames[1],
+  basis: corrine.frames[1].h,
+  dx: 0,
+  dy: 0,
+  size: 128,
+  height: 155,
+});
+for (const [i, id] of ["freya", "jason"].entries()) {
+  const m = sandbox.PARTY_FRAMES[id];
+  assets.briefing.push({
+    src: m.src || id + "-sheet.png",
+    ...m.frames[3],
+    basis: m.maxHeight,
+    dx: (i + 1) * 128,
+    dy: 0,
+    size: 128,
+    height: 150,
+    flip: true,
+  });
+}
+const actionSources = [
+  ["attack-freya-v1.png", 0],
+  ["jamal-lore-v3.png", 4],
+  ["attack-party-v1.png", 1],
+  ["attack-party-v1.png", 2],
+  ["attack-party-v1.png", 3],
+  ["attack-freya-v1.png", 1],
+  ["cast-party-v1.png", 0],
+  ["cast-party-v1.png", 1],
+];
+for (const [row, [src, index]] of actionSources.entries()) {
+  const m = sandbox.COMBAT_ART_FRAMES[src][index];
+  for (const [col, f] of m.frames.entries())
+    assets.actions.push({
+      src,
+      ...f,
+      basis: m.maxHeight,
+      anchorBottom: true,
+      dx: col * 128,
+      dy: row * 128,
+      size: 128,
+      height: 110,
+    });
+}
+for (const [row, m] of sandbox.COMBAT_ART_FRAMES[
+  "spell-effects-v1.png"
+].entries())
+  for (const [col, f] of m.frames.entries())
+    assets.effects.push({
+      src: "spell-effects-v1.png",
+      ...f,
+      basis: 256,
+      centered: true,
+      dx: col * 128,
+      dy: row * 128,
+      size: 128,
+      height: 120,
+    });
+// Parse the browser's approved dice crops rather than maintaining a second set.
+const polishSource = fs.readFileSync(
+    path.join(root, "art-test/presentation-polish.js"),
+    "utf8",
+  ),
+  polishAst = acorn.parse(polishSource, { ecmaVersion: "latest" });
+let diceNode;
+function walk(n) {
+  if (!n || typeof n !== "object") return;
+  if (n.type === "VariableDeclarator" && n.id.name === "diceFrames")
+    diceNode = n.init;
+  for (const v of Object.values(n))
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") walk(v);
+}
+walk(polishAst);
+if (!diceNode) throw Error("Missing browser dice frame metadata");
+const diceFrames = vm.runInNewContext(
+  polishSource.slice(diceNode.start, diceNode.end),
+);
+for (const [i, f] of diceFrames.entries()) {
+  const basis = Math.max(f.w, f.h);
+  assets.dice.push({
+    src: "dice-atlas-v1.png",
+    ...f,
+    basis,
+    centered: true,
+    dx: i * 64,
+    dy: 0,
+    size: 64,
+    height: 60,
+  });
+  assets.dice.push({
+    src: "dice-atlas-v1.png",
+    ...f,
+    basis,
+    centered: true,
+    dx: i * 64,
+    dy: 64,
+    size: 32,
+    height: 30,
+    cellHeight: 32,
+  });
+}
+for (const [i, id] of sandbox.data.roster.entries()) {
+  const m = sandbox.COMBAT_IDLES[id];
+  assets.combat.push({
+    src: m.src,
+    ...m.frames[0],
+    basis: m.maxHeight,
+    rotate: -90,
+    dx: (i % 3) * 128,
+    dy: (7 + Math.floor(i / 3)) * 128,
+    size: 128,
+    height: 74,
+  });
+}
+const nativeArt = {
+  walkCycles: Object.fromEntries(
+    sandbox.data.roster.map((id) => [id, sandbox.PARTY_FRAMES[id].walkCycle]),
+  ),
+  idleCycles: Object.fromEntries(
+    [...sandbox.data.roster, "viggo", "cultist"].map((id) => [
+      id,
+      sandbox.COMBAT_IDLES[id].cycle,
+    ]),
+  ),
+  diceSides: [4, 6, 8, 10, 20],
+};
+code += require("./chapter-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./later-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./last-stand-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./political-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./church-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./armory-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./fort-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./court-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./kantaria-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./disruption-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./covert-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./supply-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./fastness-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./aftermath-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./south-road-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./egorian-arrival-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./egorian-night-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./egorian-trial-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./egorian-mort-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./egorian-execution-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./senara-arrival-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./senara-cover-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./senara-daggers-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./senara-citadel-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./whisperwood-camp-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./whisperwood-glade-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./senara-wagon-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./senara-graveyard-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./fort-arego-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./inferno-gate-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./arego-ambush-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./arego-return-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./arego-exit-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./egorian-discharge-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./egorian-fountain-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./remesiana-market-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./hinji-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./westcrown-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./efisio-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./egorian-sting-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./egorian-feud-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./sethic-farm-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./sethic-ledgers-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./nicolo-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./pale-ball-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./belde-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./hinji-tavern-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./ballerina-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./rachikan-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./pezzack-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./bellflower-barge-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./bellflower-barn-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./sethic-mansion-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./vyre-wish-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./barrow-trail-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./barrow-covenant-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./menador-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./tathlum-hunt-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./darkrain-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./skadi-parley-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./molthune-coffin-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./dinyar-recon-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./ilnius-fountain-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./barleybridge-scout-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./execution-pikes-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./dialogue-parity.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./parity-assets.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./dialogue-portraits.cjs").extend(root,sandbox,assets,nativeArt);
+code += require("./native-water.cjs").extend(root,sandbox,assets,nativeArt);
+code += "\n"+slice(funcs.get("travel")).replace("function travel(","function sourceTravel(")+"\n";
+const journeyArt=vm.runInContext("JOURNEY_ART",sandbox);for(const [sceneId,src]of Object.entries(journeyArt)){if(!assets.maps[sceneId])continue;const key="journey-"+sceneId;assets.maps[key]=src;nativeArt.journeyMaps[src]=key;}
+
+nativeArt.musicCues=["title","selection","briefing","street","tavern","temple","silver-star-battle",...require("./generate-score.cjs").generate(root,path.join(__dirname,"dist/App/HellsVengeance/assets"),out)];
+code += "\nconst NATIVE_ART=" + JSON.stringify(nativeArt) + ";\n";
+const campaignTemp=path.join(out,"campaign.js.tmp");
+fs.writeFileSync(campaignTemp,code);
+fs.renameSync(campaignTemp,path.join(out,"campaign.js"));
+const guard = fs.readFileSync(path.join(root, "art-test/dottari.png"));
+assets.walking.push({
+  src: "dottari.png",
+  x: 0,
+  y: 0,
+  w: guard.readUInt32BE(16),
+  h: guard.readUInt32BE(20),
+  basis: guard.readUInt32BE(20),
+  dx: 0,
+  dy: 320,
+  size: 64,
+  height: 55,
+});
+for (const [col, id] of ["cultist", "viggo"].entries())
+  assets.walking.push({
+    src: "chapter-npcs.png",
+    ...sandbox.CHAPTER_NPCS[id],
+    basis: sandbox.CHAPTER_NPCS[id].h,
+    dx: (col + 1) * 64,
+    dy: 320,
+    size: 64,
+    height: 55,
+  });
+fs.writeFileSync(
+  path.join(out, "assets.json"),
+  JSON.stringify(assets, null, 2),
+);
+fs.writeFileSync(path.join(out,"asset-manifest.h"),
+  "enum { ATLAS_COUNT="+(7+assets.extraAtlases.length)+", SCENE_COUNT="+Object.keys(assets.maps).length+" };\n"+
+  "static const char *atlas_names[]={"+["walking","portraits","combatants","briefing-cast","actions","effects","dice",...assets.extraAtlases.map(a=>a.name)].map(JSON.stringify).join(",")+"};\n"+
+  "static const char *scene_names[]={"+Object.keys(assets.maps).map(JSON.stringify).join(",")+"};\n");
+const inputs = [
+  "chapter-engine.js",
+  "chapter-npcs.js",
+  "sprite-clean-rects.js",
+  ...modules,
+  "sprite-frames.js",
+  "jamal-frames-v3.js",
+  "combat-idles.js",
+  "combat-art-frames.js",
+  "questgiver-models.js",
+  "presentation-polish.js",
+  "game-audio.js",
+  "barleybridge-scout.js",
+  "chapter-map-preview.js",
+  "handheld-ui.js",
+  "ilnius-fountain.js",
+  "dinyar-recon.js",
+  "molthune-coffin.js",
+  "skadi-parley.js",
+  "darkrain.js",
+  "tathlum-hunt.js",
+  "menador.js",
+  "barrow-covenant.js",
+  "barrow-trail.js",
+  "vyre-wish.js",
+  "sethic-mansion.js",
+  "bellflower-barn.js",
+  "bellflower-barge.js",
+  "pezzack.js",
+  "ballerina.js",
+  "hinji-tavern.js",
+  "belde.js",
+  "pale-ball.js",
+  "nicolo-arc.js",
+  "sethic-ledgers.js",
+  "sethic-farm.js",
+  "egorian-feud.js",
+  "egorian-sting.js",
+  "efisio-arc.js",
+  "westcrown.js",
+  "hinji.js",
+  "remesiana-market.js",
+  "egorian-fountain.js",
+  "egorian-discharge.js",
+  "arego-exit.js",
+  "arego-return.js",
+  "arego-ambush.js",
+  "inferno-gate.js",
+  "fort-arego.js",
+  "senara-graveyard.js",
+  "senara-wagon.js",
+  "scene-layers.js",
+  "whisperwood-glade.js",
+  "whisperwood-camp.js",
+  "senara-citadel.js",
+  "senara-daggers.js",
+  "senara-cover.js",
+  "senara-arrival.js",
+  "egorian-excruciation.js",
+  "egorian-mort.js",
+  "egorian-trial.js",
+  "egorian-night.js",
+  "egorian-arrival.js",
+  "south-road.js",
+  "kantaria-aftermath.js",
+  "valor-fastness.js", "scene-layers.js",
+  "kantaria-supply.js", "kantaria-supply-cast.js",
+  "kantaria-covert.js", "kantaria-covert-cast.js",
+  "kantaria-disruption.js", "kantaria-ops-cast.js",
+  "kantaria-opening.js", "kantaria-cast.js",
+  "court-of-spears.js", "court-cast.js",
+  "fort-estazano.js", "fort-cast.js",
+  "armory-jail-chapter.js", "armory-cast.js",
+  "church-assault.js", "church-cast.js",
+  "political-movement.js",
+  "last-stand-chapter.js", "debts-rumors-chapter.js", "movement-frames.js",
+  "next-arc.js", "extra-citizen-frames.js",
+  "next-chapter.js", "rachikan.js", "next-npcs.js", "future-npcs.js", "lore-cast.js", "map-layers.js",
+];
+fs.writeFileSync(
+  path.join(out, "provenance.json"),
+  JSON.stringify(
+    {
+      generator: 2,
+      desktopCoverage: require("./desktop-coverage.cjs").create(root),
+      inputs: Object.fromEntries(
+        inputs.map((f) => [
+          "art-test/" + f,
+          crypto
+            .createHash("sha256")
+            .update(fs.readFileSync(path.join(root, "art-test", f)))
+            .digest("hex"),
+        ]),
+      ),
+      functions,
+      constants,
+      interactions: allowed,
+    },
+    null,
+    2,
+  ),
+);
+require("./generate-audio.cjs").generateAudio(
+  root,
+  path.join(__dirname, "dist/App/HellsVengeance/assets/sfx"),
+  path.join(out, "audio-plans.json"),
+);
+console.log(
+  "Extracted original opening and combat:",
+  code.length,
+  "bytes; baked browser sound effects",
+);

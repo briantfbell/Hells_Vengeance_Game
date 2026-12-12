@@ -1,0 +1,17 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const {createSession}=require('../test-node.cjs');
+const fixture=fs.readFileSync(path.join(__dirname,'fixtures/checkpoint-chapter3-v6.json'),'utf8');function start(){const a=createSession({primary:fixture});a.evaluate('resume()');return a;}
+test('complete Last Stand and hospice sources are embedded; Chapters Four and Five audit independently',async()=>{
+ const compiled=fs.readFileSync(path.join(__dirname,'../build/campaign.js'),'utf8');
+ for(const [file,from,to] of [['last-stand-chapter.js','return {tavernPose,jailPose','return {nativeStage:()=>({tavernBeat,jailBeat,panDuration,captureDuration,breakoutDuration,rideDuration,stocks}),tavernPose,jailPose'],['debts-rumors-chapter.js','return {install,load,goal','return {nativeStage:()=>({breach,breachDuration,door}),install,load,goal']])assert.ok(compiled.includes(fs.readFileSync(path.join(__dirname,'../../../art-test',file),'utf8').replace(from,to)));
+ const a=start();await a.run('runChapterFourChecks()');assert.equal(a.evaluate('quest.chapter4Complete'),true);assert.equal(a.evaluate('quest.chapter5'),undefined);
+ await a.run('runChapterFiveChecks()');assert.equal(a.evaluate('quest.chapter5Complete'),true);assert.equal(a.evaluate('errors.length'),0);
+});
+test('Riley alternate questioning and both hill search orders preserve the original gate',async()=>{
+ const a=start();await a.run(`(async()=>{quest.chapter4=true;quest.bolgartSubdued=true;quest.rileyCaptured=true;quest.prisonersJailed=true;setScene('longacre_cells',328,248);await chapterInteract('rileyQuestion',()=>1);check(quest.rileyQuestioned,'alternate Riley topic order completes');quest.churchEntered=true;quest.churchDoorsRepaired=true;setScene('angel_hill',328,248);await chapterInteract('hillSearch');await chapterInteract('hillRidge');check(!quest.hillSearched,'ridge alone insufficient');await chapterInteract('hillTree');check(quest.hillSearched,'both areas complete in reverse order');})()`);
+ assert.equal(a.evaluate('errors.length'),0);
+});
+test('original decree pages and intercepted hospice letter are readable native dialogue',async()=>{
+ const a=start();await a.run(`(async()=>{run(()=>PresentationPolish.hospiceLetter());await until(()=>!!dialog,'letter');check(dialog.speaker==='Intercepted Letter · Remesiana','original letter title');check(dialog.lines.join(' ').includes('three hundred gold'),'original tax debt preserved');await chapterDismiss();run(()=>PresentationPolish.decree());await until(()=>!!dialog,'decree');check(dialog.speaker.startsWith('Longacre Decree'),'source decree pages open');await chapterDismiss();})()`);
+ assert.equal(a.evaluate('errors.length'),0);
+});

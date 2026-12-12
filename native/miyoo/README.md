@@ -1,0 +1,62 @@
+# Hell's Vengeance - Miyoo Mini Plus
+
+Build 76 places enemy names and health/status beside their artwork in encounters of up to three enemies. Four or more enemies keep the existing top row. Gold names and cyan health/status remain distinct, selected targets remain highlighted, and wide formations use bounded short names while retaining numbered identities. Combat outcomes and existing saves remain unchanged. The complete recorded campaign runs from Corrine's briefing to El Guapo's Barleybridge banquet and the original final cards. The future Tathlum operations remain plans, as in the desktop source. The desktop/browser build and HVTest diagnostic remain separate.
+
+## Install or update
+
+1. Shut down the Miyoo and put its SD card in the PC.
+2. Extract Hells-Vengeance-Miyoo-UI-v76.zip.
+3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
+4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
+
+The archive contains no saves folder. Existing native checkpoints migrate automatically. Existing Onion startup and theme setup remain valid; no Onion settings change is needed for this update. Optional first-time startup files and instructions are in Hells-Vengeance-Miyoo-Boot-v76.zip. Nothing in the build scripts modifies or formats an SD card.
+
+## Controls
+
+- D-pad: movement and menu navigation.
+- A: confirm or interact.
+- Dialogue: A advances the three-line reading pages; B returns to the previous page. After the question, D-pad selects a response, A reads/confirms it and B returns to the question. Long responses have their own reading pages.
+- B: back; hold B with a direction to run.
+- X: inventory. Y: party. Select an inventory item with A to inspect, equip or use it. In Party, left/right selects a companion, A chooses an available free-roam leader, and X opens campaign history. History groups entries by source chapter and opens at the recent chapters: Up/Down changes pages, Left jumps to the beginning, Right to the latest page, and B/X returns to Party.
+- Start: pause, save, load, main menu or Exit to Root Menu. Pause Y opens Settings & Saves. Music remains available on the ordinary pause menu.
+- Select: current objective or combat details. After the final plan review, A opens Planning maps and the Tathlum journal.
+- Planning maps: D-pad moves the reference marker, A inspects notes or follows a passage, X toggles paths, B returns to the map list. Reference exploration does not change campaign progress.
+
+The optional startup selector reads A: Play Hell's Vengeance and B: Exit to Root Menu. Play starts character selection or continues a valid checkpoint. The native main menu is a short, wide two-column grid; up/down chooses a row and left/right changes columns. Exit to Root Menu returns to Onion. The startup installation is removable; see boot/README.md.
+
+## Campaign and artwork
+
+Original story modules, encounters, enemy tactics, dice, progression, equipment and artwork are reused. J'Mal consistently uses the current red-skinned, black-haired armored design, including combat idle, attacks and fallen poses. The final banquet saves before returning to the native main menu; Continue restores the completed six-person party without a placeholder quest. The original ten Barleybridge/Warlock Island planning maps, interactive passages, reference cast and three journal entries are available.
+
+Dialogue, illustrated reading screens, dice and combat use a consistent 116-pixel bottom panel. Dialogue paginates in three-line pages without dropping text; choices occupy separate pages. Speaker portraits reuse existing character artwork, including J'Mal's current design. Concealed identities remain concealed. Gold labels and borders, ivory prose and cyan changing values distinguish the interface from its content. Dice decelerate and settle with outlined numbers instead of solid number backing. NPC foot positions determine interaction reach, and NPC footprints block walking; Viggo can be approached and addressed from below without walking into him.
+
+Townsfolk conversations retain the actual citizen identity, portrait variant and friendly name, including variants that change with the crowd's story state. Generic speaking roles have distinct existing headshots. Razelago's opaque placeholder is replaced by the original faint concealed silhouette. Future Ash House routes stay hidden until their source story handlers unlock them. The Compact office's stone, curtains and ember layer draw beneath the party; sermon props and intentional foreground layers retain their original order.
+
+The gameplay map keeps its 40-pixel title bar through dialogue, ordinary travel summaries and inventory. Travel-summary titles appear in that bar; illustrated transitions such as Kintargo's burning Safehouse retain their full image and existing reading panel. Quest markers use the desktop's complete gold diamond with maroon inlay and follow the actual active quest targets. Characters are drawn by their visible foot position so the lower character appears in front, while original foreground props and staged occlusion remain supported.
+
+Dice numbers are five percent larger with a slightly heavier stroke, centered six pixels lower on regular dice and three pixels lower on compact dice. Ocean water scrolls using the original texture parameters, with source foreground transparency preserving fixed decks and shorelines. Lamp flicker, street particles, the briefing glow and burned-shop embers are restored. Channel currents and scripted character, combat, weather and spell effects use original source behavior. Rotating or mirrored source poses use bounded pre-baked atlases. These adaptations fit the 640x480 display.
+
+The execution stage reuses the original Riley Kels and Bo head artwork, appearing only after the execution resolves and disappearing after the original missing-remains report. The two churchyard coffins draw beneath actors without adding collision. Grease spreads into irregular shaded pools with moving highlights; ignition and Burning Hands add layered flames, light and embers around the original fire atlas. Smoke bombs arc toward the enemy formation and disperse into soft translucent wisps. Original action timing, resource costs, dice, pause behavior and reduced-motion support remain intact.
+
+The original optional citizen conversations and captive Riley banter are available at their source story gates. Inventory supports item inspection, weapon comparisons/equipping and outside-combat 2D4+2 healing from the shared potion supply. Full-health/away companions and active scenes/battles retain the source restrictions. Party leadership can change when the source allows it, including Reese after he joins; forced viewpoints remain assigned. Party X opens all existing campaign-history entries.
+
+Combat navigation follows the displayed two-column grid and skips unavailable actions without stranding charged abilities. SELECT begins with the selected command's source damage/cost/rules, followed by recent action history, enemy intentions and initiative. Target corners, compact HP bars and a Next readout improve decision feedback. Spent actions have muted labels and remaining counts. SELECT places the selected command, current enemy plans and initiative ahead of recent actions, with gold section labels and cyan changing values. Long initiative names use a fitting source short name while details retain the full name. Modal views suppress underlying control/header fragments. Source weapon banks, unarmed Guapo, all three enlarged Freya fights, Reese/Kuribu arrows, faded defeated enemies and the post-victory Viggo body are restored. The Longacre open-gate scenes use the original polygon composite; source sprite-clean masks, bell details and night shading are preserved. Illustrated journeys gain their authored light/water overlays while retaining the existing image/text layout.
+
+Reduced Motion holds dice, initiative and healing/armored attack poses steady and uses the source short dice waits. Normal motion keeps the established animation pacing.
+
+## Checkpoints and audio
+
+Native saves are versioned and validated up to 64 KiB, with atomic temporary-file writes, fsync and backup recovery. Older native saves remain supported. Four independent manual slots are available through Start, Y, then Save slots. Choose a slot with D-pad, X to save, A to preview a load. Slot cards include chapter and leader health; the preview shows the saved chapter milestone and party condition. Loading and replacing an occupied slot both require confirmation, with Cancel selected by default. Manual saves preserve the active checkpoint; loading keeps its previous valid generation as recovery backup. Slots can also recover progress from the title/main-menu pause when the active checkpoint is unavailable. Starting New Game with a valid current checkpoint requires confirmation and preserves a separate previous campaign before replacing it. Start, Y, Previous campaign previews and restores that recovery copy; it remains independent of ordinary autosaves and the four manual slots until another confirmed New Game replaces it. If the previous campaign cannot be preserved, New Game stops. Persistent checkpoint errors remain visible through menus until an actual checkpoint write succeeds. Retain the whole saves folder, including previous-campaign, slot and preferences files. Browser save import and section replay are not supported. Save outside active dialogue, journeys and battles; incomplete combat/cutscenes restart from a safe checkpoint.
+
+Music defaults to 50%. In Start's pause menu, select Music and use left/right or A to choose Off, 25%, 50%, 75% or 100%. Music, effects volume and reduced-motion preferences are saved separately from campaign progress and survive restarts. Pause Y offers independent effects Off/25/50/75/100 and a reduced-motion toggle. Defaults remain music 50%, effects 100%, reduced motion Off. X plays the test chime in pause. The pause header shows Onion's battery percentage and charging state when available; missing readings display BAT --. The app reads the existing battery cache and does not control the power hardware. On Onion the launcher uses the existing libpadsp bridge and records diagnostics in launch.log. Use the Miyoo's physical volume controls as usual.
+
+## Validation and local build
+
+Each native section has an audit under audits/, with source fidelity, meaningful Node input/render regressions, actual ARM QEMU progression/screenshots, memory limits and fresh-process primary/backup/corruption recovery. Campaign completion evidence is audits/chapter-66.md; presentation update evidence is audits/ui-v76.md and build/package-v76.log. QEMU dummy audio verifies mixing, not physical audibility. Physical Miyoo frame timing, audible output and power-cycle behavior remain device checks.
+
+Build with the existing local Node/Acorn, PowerShell 7, FFmpeg, WSL Ubuntu, pinned QuickJS 2025-09-13, Miyoo ARM toolchain and QEMU caches:
+
+    npm ci --ignore-scripts
+    ./package.ps1 -AuditFrom 66
+
+The targeted audit starts from tests/fixtures/checkpoint-chapter65-v67.json; all Node campaign regressions still run. No paid services or generated assets are required. The ARM host retains the verified 32-bit SDL presentation and 180-degree final rotation with unrotated controls. Detailed prior build notes are in BUILD-HISTORY.md.

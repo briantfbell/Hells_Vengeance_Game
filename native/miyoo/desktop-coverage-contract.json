@@ -1,0 +1,2251 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "source": "art-test/sprite-frames.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/chapter-npcs.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "parity-assets.cjs",
+        "prepare-assets.ps1"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/questgiver-models.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/map-layers.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/scene-layers.js",
+      "kind": "adapted",
+      "modules": [
+        {
+          "name": "SceneLayers",
+          "exports": [
+            "background",
+            "draw",
+            "foreground",
+            "occluders"
+          ]
+        }
+      ],
+      "native": [
+        "native-water.cjs",
+        "native-water.h",
+        "prepare-assets.ps1"
+      ],
+      "note": "Browser interface/renderer is adapted by the named native implementations; source-defined rules/artwork are reused."
+    },
+    {
+      "source": "art-test/next-npcs.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/next-chapter.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "NextChapter",
+          "exports": [
+            "afterBoarding",
+            "afterPezzackAmbush",
+            "drawBathScout",
+            "drawNPC",
+            "drawPursuit",
+            "drawTanneryEffects",
+            "drawTanneryScout",
+            "install",
+            "interact",
+            "isAmbush",
+            "load",
+            "npcs",
+            "objective",
+            "refresh",
+            "rosterOverride",
+            "surrenderReady",
+            "syncRoster",
+            "target",
+            "unarmed"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/future-npcs.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/next-arc.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "NextArc",
+          "exports": [
+            "afterBattle",
+            "compactPose",
+            "drawCompactOffice",
+            "drawNPC",
+            "drawSermonHelm",
+            "drawTornDecree",
+            "install",
+            "interact",
+            "load",
+            "npcs",
+            "objective",
+            "sermonPose",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/progression.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "Progression",
+          "exports": [
+            "fresh",
+            "history",
+            "hpGain",
+            "members",
+            "migrate",
+            "milestone",
+            "skill",
+            "stats",
+            "validate"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/inventory.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "Inventory",
+          "exports": [
+            "equip",
+            "fresh",
+            "giftCharges",
+            "hasFreyaPlate",
+            "items",
+            "skill",
+            "stats",
+            "validate",
+            "weapon"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/save-files.js",
+      "kind": "adapted",
+      "modules": [
+        {
+          "name": "SaveFiles",
+          "exports": [
+            "confirm",
+            "decode",
+            "encode",
+            "install",
+            "preview",
+            "restore",
+            "validate"
+          ]
+        }
+      ],
+      "native": [
+        "runtime.js",
+        "main.c",
+        "profile-storage.h"
+      ],
+      "note": "Native checkpoint format, atomic recovery and four manual slots; browser cross-format import and section replay remain explicit separate capabilities."
+    },
+    {
+      "source": "art-test/combat-art-frames.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/combat-art.js",
+      "kind": "adapted",
+      "modules": [
+        {
+          "name": "CombatArt",
+          "exports": [
+            "actor",
+            "effect",
+            "impact",
+            "load",
+            "phase"
+          ]
+        }
+      ],
+      "native": [
+        "render.js",
+        "art-parity.js",
+        "parity-assets.cjs"
+      ],
+      "note": "Browser interface/renderer is adapted by the named native implementations; source-defined rules/artwork are reused."
+    },
+    {
+      "source": "art-test/combat-idles.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/quest-guide.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/last-stand-chapter.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "LastStand",
+          "exports": [
+            "afterBattle",
+            "begin",
+            "drawCellBars",
+            "drawJailAction",
+            "drawMountedFinish",
+            "drawPan",
+            "goal",
+            "install",
+            "interact",
+            "jailPose",
+            "load",
+            "mountedFinish",
+            "npcs",
+            "points",
+            "target",
+            "tavernPose"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/debts-rumors-chapter.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "DebtsRumors",
+          "exports": [
+            "doorPose",
+            "drawChurchBreach",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/movement-frames.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/political-movement.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "PoliticalMovement",
+          "exports": [
+            "afterBattle",
+            "crowd",
+            "drawArrest",
+            "drawNPC",
+            "drawWatch",
+            "executionPose",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mountedVisible",
+            "npcs",
+            "points",
+            "soloWatch",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/game-audio.js",
+      "kind": "adapted",
+      "modules": [
+        {
+          "name": "GameAudio",
+          "exports": [
+            "change",
+            "effect",
+            "install",
+            "settings",
+            "status",
+            "tick"
+          ]
+        }
+      ],
+      "native": [
+        "audio.c",
+        "generate-audio.cjs",
+        "generate-score.cjs"
+      ],
+      "note": "Browser interface/renderer is adapted by the named native implementations; source-defined rules/artwork are reused."
+    },
+    {
+      "source": "art-test/game-input.js",
+      "kind": "adapted",
+      "modules": [
+        {
+          "name": "GameInput",
+          "exports": [
+            "backLabel",
+            "confirmLabel",
+            "controls",
+            "create",
+            "hint",
+            "install",
+            "movementLabel",
+            "sample",
+            "status"
+          ]
+        }
+      ],
+      "native": [
+        "runtime.js",
+        "main.c"
+      ],
+      "note": "Browser interface/renderer is adapted by the named native implementations; source-defined rules/artwork are reused."
+    },
+    {
+      "source": "art-test/chapter-map-preview.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "ChapterMapPreview",
+          "exports": [
+            "cast",
+            "castSources",
+            "draw",
+            "key",
+            "layouts",
+            "nearbyStop",
+            "passable",
+            "select",
+            "togglePaths"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/handheld-ui.js",
+      "kind": "adapted",
+      "modules": [
+        {
+          "name": "Handheld",
+          "exports": [
+            "close",
+            "dialogKey",
+            "importKey",
+            "install",
+            "isOpen",
+            "key",
+            "navigate",
+            "show",
+            "time"
+          ]
+        }
+      ],
+      "native": [
+        "player-interface.js",
+        "combat-interface.js",
+        "storage-interface.js",
+        "planning-ui.js"
+      ],
+      "note": "Browser interface/renderer is adapted by the named native implementations; source-defined rules/artwork are reused."
+    },
+    {
+      "source": "art-test/lore-cast.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/jamal-frames-v3.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/title-screen.js",
+      "kind": "adapted",
+      "modules": [
+        {
+          "name": "TitleScreen",
+          "exports": [
+            "backFromSelection",
+            "draw",
+            "hide",
+            "install",
+            "key",
+            "load",
+            "show",
+            "state"
+          ]
+        }
+      ],
+      "native": [
+        "render.js",
+        "runtime.js",
+        "boot/hells-vengeance.sh"
+      ],
+      "note": "Browser interface/renderer is adapted by the named native implementations; source-defined rules/artwork are reused."
+    },
+    {
+      "source": "art-test/enemy-tactics.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "EnemyTactics",
+          "exports": [
+            "damage",
+            "defense",
+            "plan",
+            "preview"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/initiative.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "Initiative",
+          "exports": [
+            "actor",
+            "eligible",
+            "next",
+            "partyModifiers",
+            "roll"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/church-cast.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/church-assault.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "ChurchArc",
+          "exports": [
+            "afterBattle",
+            "chain",
+            "dismissSummons",
+            "drawAssassinStrike",
+            "drawSupport",
+            "effect",
+            "effects",
+            "enemyPreparation",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "ritualPose",
+            "soloFlank",
+            "support",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/armory-cast.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/armory-jail-chapter.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "ArmoryArc",
+          "exports": [
+            "afterBattle",
+            "chain",
+            "effect",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "resolvePorchFlight",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/fort-cast.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/fort-estazano.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "FortArc",
+          "exports": [
+            "afterBattle",
+            "chain",
+            "effect",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "scoutPose",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/court-cast.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/kantaria-cast.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/court-of-spears.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "CourtArc",
+          "exports": [
+            "afterBattle",
+            "chain",
+            "effects",
+            "escapePose",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/kantaria-opening.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "KantariaArc",
+          "exports": [
+            "afterBattle",
+            "chain",
+            "drawCell",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/kantaria-ops-cast.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/kantaria-disruption.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "DisruptionArc",
+          "exports": [
+            "afterBattle",
+            "chain",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/kantaria-covert-cast.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/kantaria-covert.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "CovertArc",
+          "exports": [
+            "afterBattle",
+            "chain",
+            "drawNPC",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/kantaria-supply-cast.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/kantaria-supply.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SupplyArc",
+          "exports": [
+            "afterBattle",
+            "chain",
+            "drawNPC",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/valor-fastness.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "FastnessArc",
+          "exports": [
+            "afterBattle",
+            "combatStats",
+            "drawNPC",
+            "encounter",
+            "enemySupport",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/kantaria-aftermath.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "KantariaAftermath",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/south-road.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SouthRoad",
+          "exports": [
+            "afterBattle",
+            "combatStats",
+            "damageDice",
+            "drawCombat",
+            "effects",
+            "encounter",
+            "goal",
+            "install",
+            "interact",
+            "lance",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "recover",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/egorian-arrival.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "EgorianArrival",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/egorian-night.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "EgorianNight",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/egorian-trial.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "EgorianTrial",
+          "exports": [
+            "armored",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "movement",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/egorian-mort.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "EgorianMort",
+          "exports": [
+            "disguise",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "movement",
+            "npcs",
+            "points",
+            "roster",
+            "spellAtlas",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/egorian-excruciation.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "EgorianExecution",
+          "exports": [
+            "afterBattle",
+            "armorModels",
+            "combatStats",
+            "crowd",
+            "effects",
+            "encounter",
+            "freyaCombat",
+            "fxAtlas",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/senara-arrival.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SenaraArrival",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/senara-cover.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SenaraCover",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/senara-daggers.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SenaraDaggers",
+          "exports": [
+            "castSpell",
+            "command",
+            "effect",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/senara-citadel.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SenaraCitadel",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/whisperwood-camp.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "WhisperwoodCamp",
+          "exports": [
+            "afterBattle",
+            "combatHeight",
+            "drawCombat",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/whisperwood-glade.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "WhisperwoodGlade",
+          "exports": [
+            "afterBattle",
+            "combatHeight",
+            "drawCombat",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/senara-wagon.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SenaraWagon",
+          "exports": [
+            "afterBattle",
+            "effect",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/senara-graveyard.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SenaraGraveyard",
+          "exports": [
+            "afterBattle",
+            "drawCombat",
+            "effect",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/fort-arego.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "FortArego",
+          "exports": [
+            "afterBattle",
+            "drawCombat",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/inferno-gate.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "InfernoGate",
+          "exports": [
+            "afterBattle",
+            "drawCombat",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/arego-ambush.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "AregoAmbush",
+          "exports": [
+            "effect",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/arego-return.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "AregoReturn",
+          "exports": [
+            "afterBattle",
+            "drawSupport",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "npcs",
+            "points",
+            "roster",
+            "support",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/arego-exit.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "AregoExit",
+          "exports": [
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/egorian-discharge.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "EgorianDischarge",
+          "exports": [
+            "drawActor",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/egorian-fountain.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "EgorianFountain",
+          "exports": [
+            "drawWater",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/remesiana-market.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "RemesianaMarket",
+          "exports": [
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/hinji.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "Hinji",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/westcrown.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "Westcrown",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/efisio-arc.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "EfisioArc",
+          "exports": [
+            "afterBattle",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/egorian-sting.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "EgorianSting",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/egorian-feud.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "EgorianFeud",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/sethic-farm.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SethicFarm",
+          "exports": [
+            "afterBattle",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/sethic-ledgers.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SethicLedgers",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/nicolo-arc.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "NicoloArc",
+          "exports": [
+            "afterBattle",
+            "drawSupport",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "support",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/pale-ball.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "PaleBall",
+          "exports": [
+            "afterBattle",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/belde.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "Belde",
+          "exports": [
+            "afterBattle",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/hinji-tavern.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "HinjiTavern",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/ballerina.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "Ballerina",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/rachikan.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "Rachikan",
+          "exports": [
+            "afterBattle",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "pirateModel",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/pezzack.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "Pezzack",
+          "exports": [
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/bellflower-barge.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "BellflowerBarge",
+          "exports": [
+            "afterBattle",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "retreatReady",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/bellflower-barn.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "BellflowerBarn",
+          "exports": [
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/sethic-mansion.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SethicMansion",
+          "exports": [
+            "afterBattle",
+            "goal",
+            "install",
+            "interact",
+            "isMansionBattle",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/vyre-wish.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "VyreWish",
+          "exports": [
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/barrow-trail.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "BarrowTrail",
+          "exports": [
+            "afterBattle",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "isTrailBattle",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/barrow-covenant.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "BarrowCovenant",
+          "exports": [
+            "afterBattle",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "isCovenantBattle",
+            "load",
+            "mapImage",
+            "npcs",
+            "openingStrike",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/menador.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "Menador",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/tathlum-hunt.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "TathlumHunt",
+          "exports": [
+            "afterBattle",
+            "drawPatrol",
+            "goal",
+            "install",
+            "interact",
+            "isHuntBattle",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/darkrain.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "DarkRain",
+          "exports": [
+            "afterBattle",
+            "effects",
+            "goal",
+            "install",
+            "interact",
+            "isBearBattle",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/skadi-parley.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "SkadiParley",
+          "exports": [
+            "drawDiversion",
+            "feastPose",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/molthune-coffin.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "MolthuneCoffin",
+          "exports": [
+            "effects",
+            "flightPose",
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "points",
+            "roster",
+            "scoutPose",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/dinyar-recon.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "DinyarRecon",
+          "exports": [
+            "afterBattle",
+            "canSensePostern",
+            "departurePose",
+            "drawCellVision",
+            "drawDeparture",
+            "drawPostern",
+            "effect",
+            "goal",
+            "install",
+            "interact",
+            "isDinyarBattle",
+            "load",
+            "mapImage",
+            "npcs",
+            "parallelObjective",
+            "points",
+            "roster",
+            "sensePostern",
+            "target",
+            "visibleCellDoors"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/ilnius-fountain.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "IlniusFountain",
+          "exports": [
+            "afterBattle",
+            "drawRite",
+            "drawStrike",
+            "drawSupport",
+            "drawWater",
+            "goal",
+            "install",
+            "interact",
+            "isBattle",
+            "load",
+            "mapImage",
+            "npcs",
+            "openingPose",
+            "openingStrike",
+            "points",
+            "roster",
+            "stagePose",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/barleybridge-scout.js",
+      "kind": "embedded",
+      "modules": [
+        {
+          "name": "BarleybridgeScout",
+          "exports": [
+            "goal",
+            "install",
+            "interact",
+            "load",
+            "mapImage",
+            "npcs",
+            "planNotes",
+            "points",
+            "roster",
+            "target"
+          ]
+        }
+      ],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+    },
+    {
+      "source": "art-test/presentation-polish.js",
+      "kind": "adapted",
+      "modules": [
+        {
+          "name": "PresentationPolish",
+          "exports": [
+            "banter",
+            "captive",
+            "captivePoints",
+            "citizenMeta",
+            "citizenPortrait",
+            "decree",
+            "draw",
+            "hospiceLetter",
+            "install",
+            "load",
+            "paintDice",
+            "phase",
+            "setJourneyEffects",
+            "smoke",
+            "world",
+            "worldFire"
+          ]
+        }
+      ],
+      "native": [
+        "dialogue-parity.cjs",
+        "journey-presentation.js",
+        "spell-effects.js",
+        "smoke-effects.js",
+        "prepare-assets.ps1"
+      ],
+      "note": "Browser interface/renderer is adapted by the named native implementations; source-defined rules/artwork are reused."
+    },
+    {
+      "source": "art-test/sprite-clean-rects.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "parity-assets.cjs",
+        "prepare-assets.ps1"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/extra-citizen-frames.js",
+      "kind": "data",
+      "modules": [],
+      "native": [
+        "generate.cjs"
+      ],
+      "note": "Original source metadata reused by extraction/baking; source hash and crop/geometry checks cover its native products."
+    },
+    {
+      "source": "art-test/chapter-engine.js",
+      "kind": "adapted",
+      "modules": [],
+      "native": [
+        "runtime.js",
+        "render.js",
+        "generate.cjs"
+      ],
+      "note": "Browser interface/renderer is adapted by the named native implementations; source-defined rules/artwork are reused."
+    }
+  ]
+}

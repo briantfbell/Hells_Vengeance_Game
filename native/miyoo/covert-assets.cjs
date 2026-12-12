@@ -1,0 +1,2 @@
+'use strict';
+exports.extend=(...args)=>require('./story-assets.cjs').extend(...args,{chapter:13,module:'CovertArc',source:'kantaria-covert.js',casts:['kantaria-covert-cast.js'],actors:['market_trader','guild_clerk','corrine'],worldHeights:{corrine:62},stage:'{crowdMovesAt}',register:true,title:'QUIET KNIVES',completeRequires:['corrineAssigned','caveRested'],requires:{marketRiot:['marketSurveyed'],falseBlame:['patrolAmbushed'],escapeOpened:['uskwoodBurned'],cavesReached:['escapeOpened']}});

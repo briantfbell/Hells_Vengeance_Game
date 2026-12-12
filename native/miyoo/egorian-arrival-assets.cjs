@@ -1,0 +1,2 @@
+'use strict';
+exports.extend=(...args)=>require('./story-assets.cjs').extend(...args,{chapter:18,module:'EgorianArrival',source:'egorian-arrival.js',actors:['tria'],worldHeights:{tria:58},stage:'{custodyWalkStarted,custodyWalkDuration}',register:true,title:'EGORIAN ARRIVAL',previous:'southRoadComplete',started:'egorianBridgeMet',complete:'egorianArrivalComplete',completeRequires:['triaWelcomed','egorianTempleSupplied','oppianDelivered'],requires:{oppianDelivered:['egorianBridgeMet'],egorianTempleSupplied:['oppianDelivered'],triaWelcomed:['egorianTempleSupplied']}});

@@ -1,0 +1,2 @@
+'use strict';
+exports.extend=(...args)=>require('./story-assets.cjs').extend(...args,{chapter:23,module:'SenaraArrival',source:'senara-arrival.js',actors:[],register:true,title:'SENARA ARRIVAL',previous:'egorianExcruciated',started:'egorianInquiryVisited',complete:'senaraTalismanMissing',completeRequires:['senaraGarrisonSeen','senaraOrders'],requires:{egorianChargesDropped:['egorianInquiryVisited'],senaraOrders:['egorianChargesDropped']}});

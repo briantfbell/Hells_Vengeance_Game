@@ -1,0 +1,13 @@
+# Chapter Six audit - passed, build 8
+
+Scope: the complete original PoliticalMovement module from El Guapo's return through the close of the dusk confrontation. It is embedded unchanged except for a read-only native presentation-state export. Existing source models, story flags, stats, combat, initiative, equipment and progression are reused.
+
+ARM input progression: six-person company restored; open-gate ambush knocks J'Mal down; living ovinnik captured; creature reported; wounded party faces Allamar without a fight; party rests while only J'Mal watches the church; hours pass and the injured deputy arrives; full party gathers at the broken jail; Cimri's account and both escape routes are inspected; Bolgart is released; Fex's execution orders are heard; Bo is arrested; original dusk-square illustration appears; Freya waits mounted while the remaining party defends the stage; Jason's Shield of Faith adds its source +2 AC; the failed Cause Fear save is shown exactly once; Freya's mounted charge reveals Riley; the original final report completes.
+
+Branches/persistence: tests restore a real intermediate solo-watch checkpoint and verify that the full company returns at the alarm. Both orders of checking the escape routes work and one route alone cannot complete the search. Initiative lists above nine participants can be paged without losing any real rolls. The completed checkpoint round trips exactly; fresh ARM processes restore it, recover a corrupt primary from its backup and reject two corrupt files. Reload correctly clears transient dice/animation effects.
+
+Validation: 35 native Node scenarios passed, plus ARM compilation with warnings as errors, Onion audio/startup shell tests and the complete opening/Chapters Two through Six ARM input/render/audio/save audit. Evidence: build/package-v8.log and build/checks/*.bmp. Examined guardian-rush.bmp, broken-jail.bmp and freya-execution-charge.bmp at 640 x 480. All five timed Chapter Six events were captured.
+
+Memory at completion: JavaScript 1,079,264 bytes; live assets 6,465,032 bytes; framebuffers 3,686,400 bytes. Overall peak assets 7,305,456 bytes. The 16 MiB JS cap/watchdog and final display rotation remain intact.
+
+Release: dist/Hells-Vengeance-Miyoo-Chapter-06-v8.zip, 37,107,759 bytes, SHA-256 BB0AB2B3435DF8E35F9A4F07B542B6ABB6703DF97CA649E0AEDF6DF1BD4050AF. Optional Boot-v8.zip. Neither archive includes saves. Physical Miyoo frame timing, audio and power-cycle behavior still require confirmation. No SD card writes, GitHub pushes, paid services, or credit/reset purchases occurred. Latest usage check: ordinary included usage available, 2% consumed / 98% remaining.

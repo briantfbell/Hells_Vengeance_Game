@@ -1,0 +1,63 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),acorn=require('acorn');
+const {createSession}=require('../test-node.cjs');
+const helper=fs.readFileSync(path.join(__dirname,'../quest-marker.js'),'utf8');
+const engine=fs.readFileSync(path.join(__dirname,'../../../art-test/chapter-engine.js'),'utf8');
+let sourceLoop;
+function walk(n){if(!n||typeof n!=='object')return;if(n.type==='ForOfStatement'&&n.left.declarations?.[0]?.id.name==='rawTarget')sourceLoop=n;for(const value of Object.values(n))if(Array.isArray(value))value.forEach(walk);else if(value&&typeof value==='object')walk(value);}
+walk(acorn.parse(engine,{ecmaVersion:'latest'}));assert.ok(sourceLoop,'original desktop quest diamond loop');
+const ids=a=>Array.from(a.evaluate('NativeQuestMarker.current().targets.map(p=>p.id)'));
+function session(primary){const a=createSession(primary?{primary}:{});if(primary)a.evaluate('resume()');if(!a.evaluate('typeof NativeQuestMarker!==\'undefined\''))vm.runInContext(helper,a.context,{filename:'quest-marker.js'});return a;}
+function saved(name){return session(fs.readFileSync(path.join(__dirname,'fixtures',name),'utf8'));}
+async function opening(){const a=session();await a.run("(async()=>{initialize('freya');await dismiss();})()");return a;}
+function record(){
+ let state={alpha:1,fill:null,stroke:null,width:1},stack=[],shape=[];const commands=[];
+ const g={save(){stack.push({...state});},restore(){state=stack.pop();},beginPath(){shape=[];},moveTo(x,y){shape.push(['move',x,y]);},lineTo(x,y){shape.push(['line',x,y]);},closePath(){shape.push(['close']);},fill(){commands.push({paint:'fill',color:state.fill,alpha:state.alpha,shape:shape.map(p=>[...p])});},stroke(){commands.push({paint:'stroke',color:state.stroke,alpha:state.alpha,width:state.width,shape:shape.map(p=>[...p])});}};
+ for(const [key,field]of [['globalAlpha','alpha'],['fillStyle','fill'],['strokeStyle','stroke'],['lineWidth','width']])Object.defineProperty(g,key,{get:()=>state[field],set:v=>{state[field]=v;}});
+ return {g,commands};
+}
+function sourceParity(a,time=0){
+ const before=a.evaluate('JSON.stringify(capture())'),actual=record(),expected=record(),guide=a.evaluate('QuestGuide.current()');
+ const sourceActors=a.evaluate("quest.chapter2?[...(campaignNPCs()||[]),...townsfolk()]:scene==='temple'?[{id:'viggo',x:312,y:136}]:scene==='tavern'?[{id:'cultist',x:264,y:120}]:[{id:'guard',x:472,y:184}]");
+ const reference=a.evaluate('(function(ctx,guide,npcs,t){'+engine.slice(sourceLoop.start,sourceLoop.end)+'})');reference(expected.g,guide,sourceActors,time);
+ a.context.questMarkerTestCanvas=actual.g;a.evaluate('NativeQuestMarker.draw(questMarkerTestCanvas,'+time+')');
+ assert.deepEqual(actual.commands,expected.commands,'native diamond paint/shape/position exactly follows original desktop loop');
+ assert.equal(a.evaluate('JSON.stringify(capture())'),before,'marker selection and drawing do not alter campaign/save state');
+ return actual.commands;
+}
+
+test('opening marker follows the actual Silver Star objective even beside the locked docks',async()=>{
+ const a=await opening();assert.deepEqual(ids(a),['silver']);assert.equal(a.evaluate('NativeQuestMarker.current().text'),'Find the Silver Star.');
+ assert.equal(a.evaluate("visiblePoints().some(p=>p.id==='ship')&&visiblePoints().some(p=>p.id==='guard')"),true,'other nearby actions remain separate from quest guidance');
+ await a.run("walkNear('ship')");assert.equal(a.evaluate('nearPoint().id'),'ship');assert.deepEqual(ids(a),['silver'],'nearest optional/locked action cannot replace current quest');
+ const paint=sourceParity(a,.6);assert.equal(paint.length,3);assert.deepEqual(paint.map(p=>[p.paint,p.color,p.alpha]),[['fill','#f2cf7e',.8],['stroke','#31202a',.8],['fill','#492a2a',1]]);assert.equal(paint[1].width,2);
+ assert.deepEqual(paint[0].shape,[['move',142,72],['line',151,81],['line',142,91],['line',133,81],['close']]);assert.deepEqual(paint[2].shape,[['move',142,76],['line',146,81],['line',142,86],['line',138,81],['close']]);
+});
+
+test('controller progress moves the marker from shop rope to stairs and Viggo rather than every map point',async()=>{
+ const a=await opening();await a.run("(async()=>{await walkNear('silver');await key(4);await dismiss();})()");assert.deepEqual(ids(a),['rope']);sourceParity(a);
+ await a.run("(async()=>{await walkNear('rope');await key(4);await chapterDismiss();})()");assert.equal(a.evaluate('quest.ropeCut'),true);assert.deepEqual(ids(a),['stairs']);sourceParity(a);
+ await a.run("(async()=>{await walkNear('stairs');await key(4);await chapterDismiss();})()");assert.deepEqual(ids(a),['altar']);const paint=sourceParity(a);
+ assert.deepEqual(paint[0].shape[0],['move',312,60],'Viggo diamond is above his actual feet/body, not on the altar floor');
+ a.evaluate("Native.scope('world');NativeQuestMarker.draw(nativeCanvas(),0)");const lines=a.drawing().filter(d=>d.op==='line');assert.ok(lines.some(d=>d.args[4]==='#f2cf7e'&&d.args[6]===204));assert.ok(lines.some(d=>d.args[4]==='#31202a'&&d.args[5]===2&&d.args[6]===204));assert.ok(lines.some(d=>d.args[4]==='#492a2a'&&d.args[6]===255));assert.equal(a.evaluate('errors.length'),0);
+ a.evaluate('reduce.matches=true');assert.deepEqual(sourceParity(a,0),sourceParity(a,1.2),'reduced motion keeps original diamond still');
+});
+
+test('Westcrown marks Brado, then only unfinished parallel favors, then his report',async()=>{
+ const a=saved('checkpoint-chapter39-v41.json');await a.run("chapterInteract('westcrownDepart')");assert.deepEqual(ids(a),['westcrownMeetBrado']);sourceParity(a,.3);
+ await a.run("chapterInteract('westcrownMeetBrado')");assert.deepEqual(ids(a),['westcrownCheckManifest','westcrownDeliverNote','westcrownCheckBerth']);sourceParity(a);
+ await a.run("chapterInteract('westcrownDeliverNote')");assert.deepEqual(ids(a),['westcrownCheckManifest','westcrownCheckBerth']);
+ await a.run("(async()=>{await chapterInteract('westcrownCheckBerth');await chapterInteract('westcrownCheckManifest');})()");assert.deepEqual(ids(a),['westcrownReport']);sourceParity(a);assert.equal(a.evaluate('errors.length'),0);
+});
+
+test('evidence gates mark both remaining records without revealing the locked submission or loan route',async()=>{
+ const a=saved('checkpoint-chapter44-v46.json');await a.run("chapterInteract('ledgersLeaveSalon')");assert.deepEqual(ids(a),['ledgersFindPayments','ledgersMatchRegister']);sourceParity(a);
+ await a.run("chapterInteract('ledgersFindPayments')");assert.deepEqual(ids(a),['ledgersMatchRegister']);sourceParity(a);
+ await a.run("chapterInteract('ledgersMatchRegister')");assert.deepEqual(ids(a),['ledgersFileEvidence']);assert.equal(a.evaluate('errors.length'),0);
+});
+
+test('original explicit marker coordinates and completed campaign suppression survive fresh saves',()=>{
+ const pending=saved('checkpoint-chapter65-v67.json');assert.deepEqual(ids(pending),['barleybridgeCutaway']);const paint=sourceParity(pending);assert.deepEqual(paint[0].shape[0],['move',328,368],'source marker override is not shifted a second time');
+ const completed=saved('checkpoint-chapter66-v68.json'),before=completed.evaluate('JSON.stringify(capture())'),g=record();assert.deepEqual(ids(completed),[]);completed.context.questMarkerTestCanvas=g.g;assert.equal(completed.evaluate('NativeQuestMarker.draw(questMarkerTestCanvas,0)'),0);assert.deepEqual(g.commands,[]);assert.equal(completed.evaluate('JSON.stringify(capture())'),before);assert.equal(completed.evaluate('errors.length'),0);
+ const guide=fs.readFileSync(path.join(__dirname,'../../../art-test/quest-guide.js'),'utf8');assert.ok(fs.readFileSync(path.join(__dirname,'../build/campaign.js'),'utf8').includes(guide),'original quest priority logic remains embedded unchanged');
+});

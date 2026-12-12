@@ -1,0 +1,2 @@
+'use strict';
+exports.extend=(...args)=>require('./story-assets.cjs').extend(...args,{chapter:16,module:'KantariaAftermath',source:'kantaria-aftermath.js',actors:['linton'],register:true,title:'KANTARIA COUNCIL',started:'kantariaMayorMet',complete:'kantariaDepartureReady',completeRequires:['kantariaGiftsReceived'],requires:{uskwoodDeedSigned:['kantariaMayorMet'],kantariaGiftsReceived:['uskwoodDeedSigned']},fields:{mosswaterSpent:{type:'integer',min:0,max:5,requires:'kantariaGiftsReceived'},dragonHelmSpent:{type:'integer',min:0,max:3,requires:'kantariaGiftsReceived'}}});

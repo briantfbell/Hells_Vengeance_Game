@@ -1,0 +1,2 @@
+'use strict';
+exports.extend=(...args)=>require('./story-assets.cjs').extend(...args,{chapter:42,module:'EgorianSting',source:'egorian-sting.js',actors:[],register:true,title:'CROWN DEBRIEF',previous:'efisioDefeated',started:'egorianStingReached',complete:'egorianStingDebriefed',completeRequires:['egorianStandingRestored'],requires:{egorianStingBriefed:['egorianStingReached'],egorianStingComplete:['egorianStingBriefed'],egorianStandingRestored:['egorianStingComplete']}});

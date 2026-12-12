@@ -1,0 +1,2 @@
+'use strict';
+exports.extend=(...args)=>require('./story-assets.cjs').extend(...args,{chapter:19,module:'EgorianNight',source:'egorian-night.js',actors:['svetlana','jaquen'],stage:'{leadStarted,leadDuration}',register:true,title:'EGORIAN NIGHT',previous:'egorianArrivalComplete',started:'egorianNightStarted',complete:'egorianNightReturned',completeRequires:['egorianContractAccepted'],requires:{egorianSvetlanaMet:['egorianNightStarted'],egorianGuardLeadChecked:['egorianSvetlanaMet'],egorianContractAccepted:['egorianGuardLeadChecked']}});

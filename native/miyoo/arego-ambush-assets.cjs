@@ -1,0 +1,2 @@
+'use strict';
+exports.extend=(...args)=>require('./story-assets.cjs').extend(...args,{chapter:33,module:'AregoAmbush',source:'arego-ambush.js',actors:['fex','razelago_revealed'],worldHeights:{fex:63,razelago_revealed:52},register:true,title:'FEX AMBUSH',previous:'aregoFirstPact',started:'aregoFexArrived',complete:'aregoReeseSheltered',completeRequires:['aregoReeseCrossed'],requires:{aregoReeseCrossed:['aregoFexArrived']}});
