@@ -1002,7 +1002,68 @@ async function runChecks() {
  if(globalThis.NativeStoryUIAudit){await runNativeStoryUIChecks();TestDone=true;return;}
   if(globalThis.NativeUIAudit){await runNativeUIPresentationChecks();TestDone=true;return;}
   runJamalArtChecks();
-  if(globalThis.NativeAuditStart>1){let seed=48271+NativeAuditStart;Math.random=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};resume();const chapters={2:runChapterTwoChecks,3:runChapterThreeChecks,4:runChapterFourChecks,5:runChapterFiveChecks,6:runChapterSixChecks,7:runChapterSevenChecks,8:runChapterEightChecks,9:runChapterNineChecks,10:runChapterTenChecks,11:runChapterElevenChecks,12:runChapterTwelveChecks,13:runChapterThirteenChecks,14:runChapterFourteenChecks,15:runChapterFifteenChecks,16:runChapterSixteenChecks,17:runChapterSeventeenChecks,18:runChapterEighteenChecks,19:runChapterNineteenChecks,20:runChapterTwentyChecks,21:runChapterTwentyOneChecks,22:runChapterTwentyTwoChecks,23:runChapterTwentyThreeChecks,24:runChapterTwentyFourChecks,25:runChapterTwentyFiveChecks,26:runChapterTwentySixChecks,27:runChapterTwentySevenChecks,28:runChapterTwentyEightChecks,29:runChapterTwentyNineChecks,30:runChapterThirtyChecks,31:runChapterThirtyOneChecks,32:runChapterThirtyTwoChecks,33:runChapterThirtyThreeChecks,34:runChapterThirtyFourChecks,35:runChapterThirtyFiveChecks,36:runChapterThirtySixChecks,37:runChapterThirtySevenChecks,38:runChapterThirtyEightChecks,39:runChapterThirtyNineChecks,40:runChapterFortyChecks,41:runChapterFortyOneChecks,42:runChapterFortyTwoChecks,43:runChapterFortyThreeChecks,44:runChapterFortyFourChecks,45:runChapterFortyFiveChecks,46:runChapterFortySixChecks,47:runChapterFortySevenChecks,48:runChapterFortyEightChecks,49:runChapterFortyNineChecks,50:runChapterFiftyChecks,51:runChapterFiftyOneChecks,52:runChapterFiftyTwoChecks,53:runChapterFiftyThreeChecks,54:runChapterFiftyFourChecks,55:runChapterFiftyFiveChecks,56:runChapterFiftySixChecks,57:runChapterFiftySevenChecks,58:runChapterFiftyEightChecks,59:runChapterFiftyNineChecks,60:runChapterSixtyChecks,61:runChapterSixtyOneChecks,62:runChapterSixtyTwoChecks,63:runChapterSixtyThreeChecks,64:runChapterSixtyFourChecks,65:runChapterSixtyFiveChecks,66:runChapterSixtySixChecks};if(!Object.hasOwn(chapters,NativeAuditStart))throw Error("Unsupported native audit chapter");for(let i=NativeAuditStart;i<=Math.max(...Object.keys(chapters).map(Number));i++)await chapters[i]();TestDone=true;return;}
+  // The default remains one uninterrupted campaign. ARM release checks can
+  // also resume a previous chapter fixture and stop at a specific boundary.
+  const chapters = [
+    null, runOpeningChecks,
+    runChapterTwoChecks, runChapterThreeChecks, runChapterFourChecks,
+    runChapterFiveChecks, runChapterSixChecks, runChapterSevenChecks,
+    runChapterEightChecks, runChapterNineChecks, runChapterTenChecks,
+    runChapterElevenChecks, runChapterTwelveChecks, runChapterThirteenChecks,
+    runChapterFourteenChecks, runChapterFifteenChecks, runChapterSixteenChecks,
+    runChapterSeventeenChecks, runChapterEighteenChecks, runChapterNineteenChecks,
+    runChapterTwentyChecks, runChapterTwentyOneChecks, runChapterTwentyTwoChecks,
+    runChapterTwentyThreeChecks, runChapterTwentyFourChecks, runChapterTwentyFiveChecks,
+    runChapterTwentySixChecks, runChapterTwentySevenChecks, runChapterTwentyEightChecks,
+    runChapterTwentyNineChecks, runChapterThirtyChecks, runChapterThirtyOneChecks,
+    runChapterThirtyTwoChecks, runChapterThirtyThreeChecks, runChapterThirtyFourChecks,
+    runChapterThirtyFiveChecks, runChapterThirtySixChecks, runChapterThirtySevenChecks,
+    runChapterThirtyEightChecks, runChapterThirtyNineChecks, runChapterFortyChecks,
+    runChapterFortyOneChecks, runChapterFortyTwoChecks, runChapterFortyThreeChecks,
+    runChapterFortyFourChecks, runChapterFortyFiveChecks, runChapterFortySixChecks,
+    runChapterFortySevenChecks, runChapterFortyEightChecks, runChapterFortyNineChecks,
+    runChapterFiftyChecks, runChapterFiftyOneChecks, runChapterFiftyTwoChecks,
+    runChapterFiftyThreeChecks, runChapterFiftyFourChecks, runChapterFiftyFiveChecks,
+    runChapterFiftySixChecks, runChapterFiftySevenChecks, runChapterFiftyEightChecks,
+    runChapterFiftyNineChecks, runChapterSixtyChecks, runChapterSixtyOneChecks,
+    runChapterSixtyTwoChecks, runChapterSixtyThreeChecks, runChapterSixtyFourChecks,
+    runChapterSixtyFiveChecks, runChapterSixtySixChecks,
+  ];
+  const start = globalThis.NativeAuditStart ?? 1;
+  const end = globalThis.NativeAuditEnd ?? chapters.length - 1;
+  if (!Number.isInteger(start) || !Number.isInteger(end) ||
+      start < 1 || end < start || end >= chapters.length)
+    throw Error("Unsupported native audit chapter");
+  if (start > 1) {
+    let seed = 48271 + start;
+    Math.random = () => {
+      seed = seed * 16807 % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    resume();
+  }
+  for (let i = start; i <= end; i++) await chapters[i]();
+  if (globalThis.NativeAuditEnd != null)
+    Native.log("PASS ROUTE " + start + "-" + end);
+  if (start > 1 || end < chapters.length - 1) {
+    TestDone = true;
+    return;
+  }
+  Port.startBoot();
+  snapshot("boot-continue");
+  await key(4);
+  check(
+    mode === "game" && quest.done,
+    "boot A continues saved progress directly",
+  );
+  Port.startBoot();
+  Port.press(5);
+  Port.release(5);
+  check(Native.metrics().quitRequests === 1, "boot B exits to Onion caller");
+  Native.log("PASS NATIVE BOOT SELECTOR");
+  TestDone = true;
+}
+async function runOpeningChecks() {
   Port.startBoot();
   snapshot("boot-new-game");
   await key(4);
@@ -1219,84 +1280,6 @@ async function runChecks() {
     "compact panel leaves transition artwork visible",
   );
   Native.log("PASS COMPLETE NATIVE OPENING");
-  await runChapterTwoChecks();
-  await runChapterThreeChecks();
-  await runChapterFourChecks();
-  await runChapterFiveChecks();
-  await runChapterSixChecks();
-  await runChapterSevenChecks();
-  await runChapterEightChecks();
-  await runChapterNineChecks();
-  await runChapterTenChecks();
-  await runChapterElevenChecks();
-  await runChapterTwelveChecks();
-  await runChapterThirteenChecks();
-  await runChapterFourteenChecks();
-  await runChapterFifteenChecks();
-  await runChapterSixteenChecks();
-  await runChapterSeventeenChecks();
-  await runChapterEighteenChecks();
-  await runChapterNineteenChecks();
-  await runChapterTwentyChecks();
-  await runChapterTwentyOneChecks();
-  await runChapterTwentyTwoChecks();
-  await runChapterTwentyThreeChecks();
-  await runChapterTwentyFourChecks();
-  await runChapterTwentyFiveChecks();
-  await runChapterTwentySixChecks();
-  await runChapterTwentySevenChecks();
-  await runChapterTwentyEightChecks();
-  await runChapterTwentyNineChecks();
-  await runChapterThirtyChecks();
-  await runChapterThirtyOneChecks();
-  await runChapterThirtyTwoChecks();
-  await runChapterThirtyThreeChecks();
-  await runChapterThirtyFourChecks();
-  await runChapterThirtyFiveChecks();
-  await runChapterThirtySixChecks();
-  await runChapterThirtySevenChecks();
-  await runChapterThirtyEightChecks();
-  await runChapterThirtyNineChecks();
-  await runChapterFortyChecks();
-  await runChapterFortyOneChecks();
-  await runChapterFortyTwoChecks();
-  await runChapterFortyThreeChecks();
-  await runChapterFortyFourChecks();
-  await runChapterFortyFiveChecks();
-  await runChapterFortySixChecks();
-  await runChapterFortySevenChecks();
-  await runChapterFortyEightChecks();
-  await runChapterFortyNineChecks();
-  await runChapterFiftyChecks();
-  await runChapterFiftyOneChecks();
-  await runChapterFiftyTwoChecks();
-  await runChapterFiftyThreeChecks();
-  await runChapterFiftyFourChecks();
-  await runChapterFiftyFiveChecks();
-  await runChapterFiftySixChecks();
-  await runChapterFiftySevenChecks();
-  await runChapterFiftyEightChecks();
-  await runChapterFiftyNineChecks();
-  await runChapterSixtyChecks();
-  await runChapterSixtyOneChecks();
-  await runChapterSixtyTwoChecks();
-  await runChapterSixtyThreeChecks();
-  await runChapterSixtyFourChecks();
-  await runChapterSixtyFiveChecks();
-  await runChapterSixtySixChecks();
-  Port.startBoot();
-  snapshot("boot-continue");
-  await key(4);
-  check(
-    mode === "game" && quest.done,
-    "boot A continues saved progress directly",
-  );
-  Port.startBoot();
-  Port.press(5);
-  Port.release(5);
-  check(Native.metrics().quitRequests === 1, "boot B exits to Onion caller");
-  Native.log("PASS NATIVE BOOT SELECTOR");
-  TestDone = true;
 }
 runChecks().catch((e) => {
   Native.log(String(e)+(e.stack?'\n'+e.stack:''));
