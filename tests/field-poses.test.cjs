@@ -1,0 +1,75 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const source=fs.readFileSync('art-test/chapter-engine.js','utf8');
+const crossings='fallen-crossings-v1.png',patrol='fallen-patrol-v1.png';
+function fragment(a,b){
+ const i=source.indexOf(a),j=source.indexOf(b,i+1);
+ assert(i>=0&&j>i,a);
+ return source.slice(i,j);
+}
+function harness(){
+ const draws=[],stack=[],loads=[];
+ const ctx={
+  globalAlpha:1,imageSmoothingEnabled:true,mirror:false,tx:0,
+  save(){stack.push([this.globalAlpha,this.imageSmoothingEnabled,this.mirror,this.tx]);},
+  restore(){[this.globalAlpha,this.imageSmoothingEnabled,this.mirror,this.tx]=stack.pop();},
+  scale(x){this.mirror=x===-1;},translate(x){this.tx=x;},
+  drawImage(src,x,y,w,h,left,top,width,height){
+   if(this.mirror)left=this.tx-left-width;
+   draws.push({src,crop:[x,y,w,h],left,top,width,height,alpha:this.globalAlpha,mirror:this.mirror});
+  }
+ };
+ const w={ctx,art:{},scene:'street',loadCastArt:async()=>{},loadLateSharedArt:async()=>{},
+  imageLoad:async name=>{loads.push(name);return name;}};
+ for(const id of ['NextChapter','NextArc','LastStand','DebtsRumors','PoliticalMovement','ChurchArc','ArmoryArc','BarrowTrail','BarrowCovenant','Menador'])w[id]={load:async()=>{}};
+ w.window=w;
+ vm.runInNewContext(fragment('const FALLEN_COMPANY=','function drawTargetBrackets(')+
+  fragment('function drawNPC(u)','const reduce=matchMedia(')+
+  fragment('async function loadVoyageArt(','async function loadKantariaArt(')+
+  fragment('async function loadBarrowoodArt(','async function loadDarkRainArt(')+
+  fragment('function requiredArtStages(','let cancelCampaignLoad='),w);
+ const draw=(id,props={})=>{
+  w.drawNPC(Object.freeze({id,x:320,y:180,pose:'prone',...props}));
+  assert.equal(draws.length,1,id);
+  return draws.pop();
+ };
+ return {w,draw,loads};
+}
+test('first voyage, Longacre and direct Barrowood entry load only their required pose sheets',async()=>{
+ const {w,draw,loads}=harness();
+ await w.loadVoyageArt();
+ assert.deepEqual(loads,[crossings]);
+ assert.equal(draw('western_star_captain').src,crossings);
+ await w.loadLongacreArt();
+ assert.equal(draw('ovinnik').src,patrol);
+ assert.equal(draw('bolgart').src,crossings);
+ for(const stage of [3,4,5])assert.deepEqual(Array.from(w.requiredArtStages(stage)).slice(0,2),[1,2]);
+ const late=harness();
+ assert.deepEqual(Array.from(late.w.requiredArtStages(6)),[6]);
+ late.w.scene='barrow_covenant';
+ await late.w.loadBarrowoodArt();
+ assert.deepEqual(late.loads,[patrol]);
+ const mansion=draw('sethic'),altar=late.draw('sethic');
+ assert.deepEqual(mansion.crop,altar.crop);
+ assert.deepEqual([mansion.width,altar.width],[59,54]);
+ for(const f of [mansion,altar])assert.equal(f.left+f.width,320);
+});
+test('field variants preserve the river fade and use clear, distinct placements on the bridge and at the dais',async()=>{
+ const {w,draw}=harness();await w.loadVoyageArt();await w.loadLongacreArt();
+ const ids=['western_star_captain','bolgart','ovinnik','riley','accuser','court_rhona','egorian_assailant','egorian_noble','citizen-discharge-thrower','efisio','sethic'];
+ const fields=ids.map(id=>draw(id)),rangers=[0,1].map(fallenSlot=>draw('heist_ranger',{fallenSlot}));
+ const guards=[0,1,2,3].map(fallenSlot=>draw('egorian_bodyguard',{pose:null,hp:0,fallenSlot}));
+ const poses=[...fields,...rangers,...guards];
+ assert.equal(new Set(poses.map(p=>p.src+p.crop)).size,16);
+ assert.equal(new Set(guards.map(p=>p.crop+':'+p.mirror)).size,4);
+ assert(poses.every(p=>p.alpha===1&&p.height<p.width&&p.width<=62));
+ const river=draw('accuser',{opacity:.35});
+ assert.equal(river.alpha,.35);assert.equal(w.ctx.globalAlpha,1);
+ assert.deepEqual(river.crop,draw('accuser').crop);
+ const riley=draw('riley');
+ assert(riley.mirror);assert.equal(riley.left+riley.width,320);
+ const rhona=draw('court_rhona',{x:312,y:168});
+ assert(rhona.left+rhona.width<288);
+ const noble=draw('egorian_noble',{x:480,y:208,pose:null,hp:0});
+ assert(noble.top+noble.height<208);
+});

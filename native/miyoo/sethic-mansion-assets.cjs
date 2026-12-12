@@ -10,8 +10,8 @@ exports.extend=function(root,sandbox,assets,nativeArt){
    entries.push(sandbox.fallenCell(id,0,4*cell,cell));
    Object.assign(models[id],{proneRow:4,proneShiftX:-sandbox.fallenPose(id,false).width/2});
   }else if(id==='sethic'){
-   entries.push({...entry,dy:3*cell,rotate:-90,rotateBottom:true,rotateInset:cell/2-1});
-   Object.assign(models[id],{proneRow:3,proneAtFeet:true,proneInset:cell/2-1});
+   entries.push(sandbox.fallenCell(id,0,3*cell,cell));
+   Object.assign(models[id],{proneRow:3,proneShiftX:-sandbox.fallenPose(id,false).width/2});
   }
  }
  assets.extraAtlases.push({name,w:cell,h:cell*5,cellHeight:cell,entries});

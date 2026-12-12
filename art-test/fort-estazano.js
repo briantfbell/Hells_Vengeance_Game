@@ -48,7 +48,7 @@ window.FortArc=(()=>{
    if(quest.fortArcherStopped||quest.archerAmbushed)return [{id:'manticore',x:504,y:147,height:92}];
    return [{id:'fort_archer',x:600,y:134,height:44}];
   }if(scene==='fort_patrol'&&!quest.patrolQuestioned){
-   if(quest.fortPatrolNamed)return [{id:'heist_ranger',x:312,y:132,pose:'prone'},{id:'heist_ranger',x:344,y:146,pose:'prone'}];
+   if(quest.fortPatrolNamed)return [{id:'heist_ranger',x:312,y:132,pose:'prone'},{id:'heist_ranger',x:344,y:146,pose:'prone',fallenSlot:1}];
    return [{id:'heist_ranger',x:296,y:216},{id:'heist_ranger',x:360,y:216}];
   }return [];}
  function scoutPose(unit){

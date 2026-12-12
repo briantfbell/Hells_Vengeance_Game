@@ -916,7 +916,7 @@ function drawChapterNPC(u){
   const slot=(u.fallenSlot||0)+(u.id==='whisper_unicorn'&&quest.whisperwoodThreeHorns?m.proneCount:0);
   const col=m.proneColumns?slot%m.proneColumns:m.proneMirror&&u.x>320?1:0;
   const row=m.proneRow+(m.proneColumns?Math.floor(slot/m.proneColumns):0);
-  const left=u.x-size/2+(m.proneOffsets?.[slot]||m.proneShiftX||0),top=u.y+40-(m.proneAtFeet?size-1-(m.proneInset||0):size/2);
+  const left=u.x-size/2+(m.proneOffsets?.[slot]||m.proneShiftX||0),top=u.y+40+(m.proneShiftY||0)-(m.proneAtFeet?size-1-(m.proneInset||0):size/2);
   Native.blit(m.proneAtlas||m.atlas,Math.round(left),Math.round(top),col*size,row*size,size,size,Math.round((u.opacity??1)*255));return;
  }
  const f=reduce.matches?0:m.cycle[Math.floor(clock/.52)%m.cycle.length]||0;
@@ -992,7 +992,7 @@ function drawCitizen(u){
   if(row<0)throw Error('Unknown Bellflower captive variant');
   Native.blit(model.atlas,Math.round(u.x-32),Math.round(u.y+40-64),frame*64,row*64,64,64,Math.round((u.sermonOpacity??1)*255));return;
  }
- if(u.pose==='prone'&&NATIVE_ART.citizenProne){Native.blit(NATIVE_ART.citizenProne,Math.round(u.x-32),Math.round(u.y+40-32),(u.variant%8)*64,0,64,64);return;}
+ if(u.pose==='prone'&&u.id==='citizen-discharge-thrower'){Native.blit(NATIVE_ART.citizenProne,Math.round(u.x-32),Math.round(u.y+40-32),0,0,64,64);return;}
  const row=u.variant%8,frame=u.dir==='up'?3:['left','right'].includes(u.dir)?4:u.step?1+Math.floor((u.anim||0)*2)%2:0;
  const lift=citizenFooting(u,nativeScenePixel,40);
  const left=u.dir==='left'&&NATIVE_ART.citizenLeft;Native.blit(left||'citizen-world',Math.round(u.x-32),Math.round(u.y+40-64)-lift,left?0:frame*64,row*64,64,64,Math.round((u.sermonOpacity??1)*255));

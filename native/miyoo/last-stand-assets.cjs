@@ -11,7 +11,7 @@ exports.extend=function(root,sandbox,assets,nativeArt){
   const m=sandbox.COMBAT_IDLES[id],n=sandbox.LORE_CAST[id]||sandbox.FUTURE_NPCS[id],src=m?.src||n?.src||n?.source,frames=m?.frames||[n?.frame];if(!src||!frames[0])throw Error('Missing chapter4 actor '+id);
   nativeArt.npcs[id]={atlas:'chapter-4-world',row,cycle:m?.cycle||[0],frames:frames.length};
   for(let col=0;col<3;col++){const f=frames[col%frames.length];world.push({src,...f,basis:m?.maxHeight||f.h,dx:col*64,dy:row*64,size:64,height:id==='bolgart_wereboar'?62:55});}
-  if(id==='bolgart'){nativeArt.npcs[id].proneRow=ids.length;world.push({src,...frames[0],basis:m?.maxHeight||frames[0].h,rotate:-90,dx:0,dy:ids.length*64,size:64,height:45});}
+  if(id==='bolgart'){nativeArt.npcs[id].proneRow=ids.length;world.push(sandbox.fallenCell(id,0,ids.length*64,64));}
   if(id.startsWith('bolgart')){const r=id==='bolgart'?0:1;nativeArt.enemies[id]={atlas:'chapter-4-combat',row:r};nativeArt.idleCycles[id]=m?.cycle||[0];for(let col=0;col<3;col++){const f=frames[col%frames.length];combat.push({src,...f,basis:m?.maxHeight||f.h,dx:col*128,dy:r*128,size:128,height:id.endsWith('wereboar')?120:110});}}
  });
  props.push({src:'bolgart-stocks-v1.png',x:104,y:137,w:1046,h:1100,basis:1100,dx:0,dy:0,size:128,height:74});

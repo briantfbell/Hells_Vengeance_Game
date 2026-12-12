@@ -71,7 +71,7 @@ test('the human altar pose precedes the upright ghast without changing Riley in 
  app.evaluate("Native.scope();drawChapterNPC(ChurchArc.npcs().find(u=>u.id==='riley'))");
  const [atlas,x,y,,sy,size]=app.drawing().find(d=>d.op==='blit').args;
  const pose=manifest.extraAtlases.find(a=>a.name===atlas).entries.find(e=>e.dx===0&&e.dy===sy);
- assert.equal(pose.src,app.evaluate('FUTURE_NPCS.riley.source'));
+ assert.equal(pose.src,'fallen-patrol-v1.png');
  assert.equal(pose.height,altar.height);
  const b=app.context.Native.spriteBounds(atlas,sy/size,size,1);
  assert.equal(b.right-b.left,altar.height);
@@ -80,7 +80,7 @@ test('the human altar pose precedes the upright ghast without changing Riley in 
  const ghast=app.drawing().find(d=>d.op==='blit');
  assert.equal(ghast.args[4],app.evaluate('NATIVE_ART.npcs.ghast_riley.row')*size);
  assert.notEqual(ghast.args[4],sy);
- assert.equal(selected(app,"drawChapterNPC({id:'riley',x:328,y:180})")[0].src,pose.src);
+ assert.equal(selected(app,"drawChapterNPC({id:'riley',x:328,y:180})")[0].src,app.evaluate('FUTURE_NPCS.riley.source'));
 });
 test('fallen bodies stay inside their atlas rows and do not bleed into Bob’s bed',()=>{
  const app=session();

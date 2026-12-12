@@ -619,6 +619,36 @@ const FALLEN_DEFENDERS={
   cimri:[49,1089,492,168],bob:[624,1070,533,184]
  }
 };
+const FALLEN_PATROL={
+ src:'fallen-patrol-v1.png',
+ frames:{
+  sethic:[37,62,745,278],ovinnik:[879,29,599,308],
+  accuser:[22,439,698,216],riley:[785,388,734,266],
+  rangerCloak:[16,766,722,215],rangerBelt:[778,738,732,261]
+ }
+};
+const FALLEN_CROSSINGS={
+ src:'fallen-crossings-v1.png',
+ frames:{
+  western_star_captain:[9,112,489,184],bolgart:[523,83,491,208],
+  court_rhona:[11,389,485,203],egorian_assailant:[520,434,494,142],
+  egorian_noble:[11,712,486,177],'citizen-discharge-thrower':[520,705,503,176],
+  efisio:[7,978,489,204],guardReach:[519,1016,499,151],
+  guardBack:[15,1316,482,155],guardFold:[526,1295,481,183]
+ }
+};
+// These belong to a particular story beat. No change to combat or other
+// states such as the stocks, the ghast, or Joe on his feet again.
+const FALLEN_FIELD={
+ western_star_captain:{world:58},bolgart:{world:48},ovinnik:{world:38},
+ riley:{world:41,anchorRight:true,mirror:0},accuser:{world:46},
+ heist_ranger:{world:48,poses:['rangerCloak','rangerBelt']},
+ // Clear the party at the bridge and the spectators below the dais.
+ court_rhona:{world:52,offsets:[-52]},egorian_assailant:{world:50},egorian_noble:{world:46,dy:-11},
+ egorian_bodyguard:{world:48,poses:['guardBack','guardFold','guardReach','guardBack'],mirror:3,offsets:[-23,23,12,37]},
+ 'citizen-discharge-thrower':{world:43},efisio:{world:54},
+ sethic:{world:59,anchorRight:true},sethicAltar:{world:54,poses:['sethic'],anchorRight:true}
+};
 const FALLEN_ADVERSARIES={
  src:'fallen-adversaries-v1.png',
  frames:{
@@ -672,9 +702,9 @@ const FALLEN_ENCOUNTERS={
  ilnius_sylvestra:{poses:['sylvestra'],world:64,combat:104}
 };
 function fallenPose(id,combat,slot=0,collected=false,scripted=false){
- const group=FALLEN_ENCOUNTERS[id];
- const key=group?(collected?group.collected:group.poses)[slot]:id;
- const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES].find(s=>s.frames[key]);
+ const group=FALLEN_ENCOUNTERS[id]||(!combat&&FALLEN_FIELD[id]);
+ const key=group?.poses?(collected?group.collected:group.poses)[slot]:id;
+ const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS].find(s=>s.frames[key]);
  if(!sheet)return null;
  const [x,y,w,h]=sheet.frames[key];
  let width=combat?80:id==='bob'?46:54;
@@ -691,15 +721,16 @@ function drawFallenPose(g,id,x,y,combat,slot=0){
  const collected=id==='whisper_unicorn'&&(combat?scripted&&battle.gladeStage>=2:quest.whisperwoodThreeHorns);
  const f=fallenPose(plate?'freyaPlate':id,combat,slot,collected,scripted),im=art[f.src];
  if(!im)return;
- const group=FALLEN_ENCOUNTERS[id];
+ const group=FALLEN_ENCOUNTERS[id]||(!combat&&FALLEN_FIELD[id]);
+ if(!combat&&group?.dy)y+=group.dy;
  if(!combat&&group?.offsets)x+=group.offsets[slot+(collected?group.poses.length:0)];
- let left=combat||group?x-f.width/2:x-f.width;
+ let left=combat||(group&&!group.anchorRight)?x-f.width/2:x-f.width;
  const top=combat&&!group?y-1-f.height:y-f.height/2;
  g.save();g.imageSmoothingEnabled=false;
  if(combat&&group)g.globalAlpha=(scripted||FALLEN_ADVERSARIES.frames[id])?2/3:.25;
  else if(combat&&id!=='viggo')g.globalAlpha*=.95;
  if(!combat&&group?.mirror===slot){
-  g.translate(Math.round(x),0);g.scale(-1,1);left=-f.width/2;
+  g.translate(Math.round(x),0);g.scale(-1,1);left=group.anchorRight?0:-f.width/2;
  }
  // Give paired defenders opposing silhouettes on either side of the hall.
  if((id==='kantaria_guard'||id==='fastness_paladin')&&x>320&&scene.startsWith('fastness_')){
@@ -1487,8 +1518,9 @@ function drawActor(g,u,height=55){
 function drawNPC(u){
  if(window.TathlumHunt?.drawPatrol(ctx,u))return;
  if(u.pose==='prone'||u.hp!==undefined&&u.hp<=0){
-  ctx.save();ctx.globalAlpha*=u.opacity??(u.pose==='prone'?1:.65);
-  if(FALLEN_COMPANY.frames[u.id]||FALLEN_DEFENDERS.frames[u.id]||FALLEN_ENCOUNTERS[u.id])drawFallenPose(ctx,u.id,u.x,u.y,false,u.fallenSlot);
+  ctx.save();ctx.globalAlpha*=u.opacity??(u.pose==='prone'||FALLEN_FIELD[u.id]?1:.65);
+  const key=u.id==='sethic'&&scene==='barrow_covenant'?'sethicAltar':u.id;
+  if(FALLEN_COMPANY.frames[key]||FALLEN_DEFENDERS.frames[key]||FALLEN_ENCOUNTERS[key]||FALLEN_FIELD[key])drawFallenPose(ctx,key,u.x,u.y,false,u.fallenSlot);
   else{
    ctx.translate(u.x,u.y);ctx.rotate(-Math.PI/2);
    drawNPC({...u,x:0,y:0,hp:undefined,pose:null});
@@ -2339,7 +2371,7 @@ async function loadPrologueArt(){
 }
 async function loadVoyageArt(){
  const cast=['farmer','cimri','owner','dog','razelago','krenshar','spirit','western_star_captain','western_star_boarder'];
- await Promise.all([window.NextChapter.load(imageLoad),loadCastArt(cast)]);
+ await Promise.all([window.NextChapter.load(imageLoad),loadCastArt(cast),loadFallenSheet(FALLEN_CROSSINGS)]);
 }
 // Dinyar can be loaded directly from a late save with no Longacre art resident.
 async function loadFallenDefenders(){
@@ -2354,7 +2386,7 @@ async function loadLongacreArt(){
   'ghast_riley','mantis_master','celestial_wolf','accuser','armory_bo','armory_dent','heist_ranger'];
  const chapters=[window.NextArc,LastStand,DebtsRumors,PoliticalMovement,ChurchArc,ArmoryArc];
  await Promise.all([
-  loadFallenDefenders(),
+  loadFallenDefenders(),loadFallenSheet(FALLEN_PATROL),
   ...chapters.map(chapter=>chapter.load(imageLoad)),
   loadCastArt(cast),
   (async()=>{art['reese-portrait']=await imageLoad('reese-early-portrait.png');})()
@@ -2437,6 +2469,7 @@ async function loadLateSharedArt(cast=[],images={}){
 }
 async function loadBarrowoodArt(){
  await Promise.all([
+  loadFallenSheet(FALLEN_PATROL),
   ...[BarrowTrail,BarrowCovenant,Menador].map(chapter=>chapter.load(imageLoad)),
   loadLateSharedArt(['kantaria_guard','fastness_paladin','fastness_cleric','sethic','bob','abrogail','contessa'])
  ]);

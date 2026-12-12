@@ -30,7 +30,7 @@ window.EgorianDischarge=(()=>{
   await Promise.all([civilian,disguise.src].map(async src=>{art[src]=await loader(src);}));
  }
  const zaraInLane={id:zara,x:356,y:254,height:63};
- const throwerInLane={id:thrower,x:384,y:258,dir:'left',variant:3};
+ const throwerInLane={id:thrower,x:384,y:258,dir:'left',variant:2};
  let strike=null,throwsAt=null,helmetEpoch=-1;
  function install(){
   scenes[hotel].points.push(

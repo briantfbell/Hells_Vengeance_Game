@@ -12,7 +12,7 @@ exports.extend=function(root,sandbox,assets,nativeArt){
   nativeArt.npcs[id]={atlas:'chapter-6-world',row,cycle:m?.cycle||[0],frames:frames.length};
   for(let col=0;col<3;col++){const f=frames[col%frames.length];world.push({src,...f,basis:m?.maxHeight||f.h,dx:col*64,dy:row*64,size:64,height:id==='ovinnik'?32:55});}
   if(['ovinnik','false_knight','rioter1','rioter2'].includes(id)){const r=Object.keys(nativeArt.enemies).filter(k=>['ovinnik','false_knight','rioter1','rioter2'].includes(k)).length;nativeArt.enemies[id]={atlas:'chapter-6-combat',row:r,attackFrames:!!m?.attackFrames};nativeArt.idleCycles[id]=m?.cycle||[0];for(let col=0;col<3;col++){const f=frames[col%frames.length];combat.push({src,...f,basis:m?.maxHeight||f.h,dx:col*128,dy:r*128,size:128,height:110});}}
-  if(id==='ovinnik'){nativeArt.npcs[id].proneRow=ids.length;world.push({src,...frames[0],basis:m?.maxHeight||frames[0].h,rotate:-90,dx:0,dy:ids.length*64,size:64,height:32});}
+  if(id==='ovinnik'){nativeArt.npcs[id].proneRow=ids.length;world.push(sandbox.fallenCell(id,0,ids.length*64,64));}
  });
  world.push(sandbox.fallenCell('cimri',0,(ids.length+1)*64,64));
  Object.assign(nativeArt.npcs.cimri,{proneAtlas:'chapter-6-world',proneRow:ids.length+1,proneShiftX:-sandbox.fallenPose('cimri',false).width/2});

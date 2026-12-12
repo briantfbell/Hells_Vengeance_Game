@@ -39,7 +39,7 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  nativeArt.pursuer={atlas:'chapter-2-scene',frames:12};
  const barrow=fs.readFileSync(path.join(root,'art-test/tannery-wheelbarrow-v1.png'));
  world.push({src:'tannery-wheelbarrow-v1.png',x:0,y:0,w:barrow.readUInt32BE(16),h:barrow.readUInt32BE(20),basis:barrow.readUInt32BE(20),dx:192,dy:192,size:64,height:24,centered:true});
- const captainPose=sandbox.COMBAT_IDLES.western_star_captain;world.push({src:captainPose.src,...captainPose.frames[0],basis:captainPose.maxHeight,dx:0,dy:npcIds.length*64,size:64,height:45,rotate:-90});nativeArt.npcs.western_star_captain.proneRow=npcIds.length;
+ world.push(sandbox.fallenCell('western_star_captain',0,npcIds.length*64,64));nativeArt.npcs.western_star_captain.proneRow=npcIds.length;
  assets.extraAtlases.push({name:'chapter-2-world',w:448,h:(npcIds.length+1)*64,cellHeight:64,entries:world},{name:'chapter-2-combat',w:384,h:256,cellHeight:128,entries:combat});
  return '\nconst COMBAT_IDLES='+JSON.stringify(sandbox.COMBAT_IDLES)+',FUTURE_NPCS='+JSON.stringify(sandbox.FUTURE_NPCS)+',DIALOGUE_FACE_CROPS={},MAP_LAYERS={western_star:{}},art={};\n'+read('rachikan.js')+'\n'+chapter+'\nObject.assign(window,{COMBAT_IDLES,FUTURE_NPCS,DIALOGUE_FACE_CROPS,MAP_LAYERS});NextChapter.install();\n';
 };

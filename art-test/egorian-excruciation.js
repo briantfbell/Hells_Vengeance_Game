@@ -86,7 +86,7 @@ window.EgorianExecution=(()=>{
    spots.forEach(([x,y],i)=>{
     const fallen=i===0?(quest.egorianAssassination||staged?.firstGuardDown):
      i===3?quest.egorianLastGuardDown:quest.egorianDuelWon;
-    actors.push({id:bodyguard,x,y,height:48,...(fallen?{hp:0}:{})});
+    actors.push({id:bodyguard,x,y,height:48,...(fallen?{hp:0,fallenSlot:i}:{})});
    });
   }
   if(revealed&&!quest.egorianJmalEscaped){

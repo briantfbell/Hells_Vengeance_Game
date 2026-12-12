@@ -341,7 +341,7 @@ for (const [i, f] of diceFrames.entries()) {
 }
 // Bake the same independent poses as the desktop game into existing cells.
 // Combat uses a common foot baseline. Scripted scenes center on the ground.
-for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_ENCOUNTERS"]) {
+for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
   vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
@@ -352,6 +352,7 @@ sandbox.fallenCell = function(id, dx, dy, size, combat = false, slot = 0, collec
   return {src,x,y,w,h,basis:w,height:width,dx,dy,size,centered:!combat};
 };
 const fallenEncounters = vm.runInContext("FALLEN_ENCOUNTERS",sandbox);
+sandbox.fieldOnly = vm.runInContext("FALLEN_FIELD",sandbox);
 // Share two three-column combat rows across chapters. The field sprites
 // still occupy each chapter's original packed world cells.
 const adversaries = Object.keys(vm.runInContext("FALLEN_ADVERSARIES.frames",sandbox));
@@ -372,26 +373,31 @@ sandbox.fallenAdversary = function(id,model) {
 // Append tightly packed variants to the existing chapter atlas. Combat labels
 // measure one three-cell row. The retreat only needs the fourth horn target.
 sandbox.fallenRows = function(id,model,atlas,combat=false,scripted=false) {
-  const group=fallenEncounters[id];
+  const group=fallenEncounters[id]||(!combat&&sandbox.fieldOnly[id]);
   if(!group)return false;
   if(combat&&sandbox.fallenAdversary(id,model))return true;
-  const size=atlas.cellHeight,cols=atlas.w/size;
-  const count=scripted?1:combat?Math.min(cols,group.poses.length):group.poses.length;
+  // The four bodyguards share the same row as three standing frames.
+  // Smaller subcells let all four fit without growing the sheet.
+  const size=id==='egorian_bodyguard'?64:atlas.cellHeight,cols=atlas.w/size;
+  if(size!==atlas.cellHeight)model.proneCell=size;
+  const count=scripted?1:combat?Math.min(cols,group.poses.length):group.poses?.length||1;
   const stages=group.collected&&(!combat||scripted)?2:1;
   model.proneRow=atlas.h/size;
   model.proneCount=count;
   if(!combat){
     model.proneColumns=cols;
     if(group.offsets)model.proneOffsets=group.offsets;
+    if(group.dy)model.proneShiftY=group.dy;
   }
   for(let i=0;i<count*stages;i++){
     const dx=i%cols*size,dy=atlas.h+Math.floor(i/cols)*size;
     const cell=sandbox.fallenCell(id,dx,dy,size,combat,scripted?2:i%count,i>=count,scripted);
     cell.centered=true;
+    if(size!==atlas.cellHeight)cell.cellHeight=size;
     if(!combat&&i===group.mirror)cell.flip=true;
     atlas.entries.push(cell);
   }
-  atlas.h+=Math.ceil(count*stages/cols)*size;
+  atlas.h+=Math.ceil(count*stages/cols)*atlas.cellHeight;
   return true;
 };
 // A static FUTURE frame and its world poses need just one column.

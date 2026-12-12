@@ -12,7 +12,11 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  for(const [row,id,height]of [[0,'luthon_malix',61],[1,'fastness_cleric',54],[2,'sethic',54],[3,'bob',46],[4,'abrogail',58],[5,'contessa',58]]){
   const npc=sandbox.FUTURE_NPCS[id]||sandbox.QUESTGIVER_MODELS?.[id],frame=npc?.frame||npc?.frames?.[0],src=npc?.source||npc?.src;if(!src?.endsWith('.png')||!frame)throw Error('Missing original covenant world model '+id);
   const entry={src,...frame,anchorX:frame.x+frame.w/2,basis:frame.h,dx:0,dy:row*cell,size:cell,height,targetWidth:Math.round(height*frame.w/frame.h)};entries.push(entry);models[id]={atlas,row,cell,cycle:[0],frames:1,sourceHeight:height};
-  if(id==='sethic'){const proneRow=6;entries.push({...entry,dy:proneRow*cell,rotate:-90,rotateBottom:true,rotateInset:cell/2-1});Object.assign(models[id],{proneRow,proneAtFeet:true,proneInset:cell/2-1});}
+  if(id==='sethic'){
+   const proneRow=6;
+   entries.push(sandbox.fallenCell('sethicAltar',0,proneRow*cell,cell));
+   Object.assign(models[id],{proneRow,proneShiftX:-sandbox.fallenPose('sethicAltar',false).width/2});
+  }
  }
  assets.extraAtlases.push({name:atlas,w:cell,h:cell*7,cellHeight:cell,entries});nativeArt.npcScenes={...nativeArt.npcScenes,barrow_covenant:{...nativeArt.npcScenes?.barrow_covenant,...models}};
  nativeArt.enemies.luthon_malix.downIdleAlpha=64;

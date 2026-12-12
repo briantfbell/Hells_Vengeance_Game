@@ -39,4 +39,7 @@ exports.extend=function(root,sandbox,assets,nativeArt){let runtime=require('./st
  assets.combat.push({src:disguise.src,x,y,w,h,basis:h,dx:128,dy:1280,size:128,height,targetWidth:width,centered:true});
  frames.push({x,y,w,h,nativeWidth:width,nativeHeight:height,nativeAtlas:'combatants',nativeCell:128,nativeIndex:31,nativeColumns:3});
  register(disguise.src,frames);
- const citizens=assets.extraAtlases.find(a=>a.name==='citizen-world').entries.filter(e=>e.dx===0).map((e,i)=>({...e,dx:i*64,dy:0,rotate:-90}));assets.extraAtlases.push({name:'citizen-prone-world',w:512,h:64,cellHeight:64,entries:citizens});nativeArt.citizenProne='citizen-prone-world';const left=assets.extraAtlases.find(a=>a.name==='citizen-world').entries.filter(e=>e.dx===256).map(e=>({...e,dx:0,flip:true}));assets.extraAtlases.push({name:'citizen-left-world',w:64,h:512,cellHeight:64,entries:left});nativeArt.citizenLeft='citizen-left-world';return runtime;};
+ const witness=sandbox.fallenCell('citizen-discharge-thrower',0,0,64);
+ assets.extraAtlases.push({name:'citizen-prone-world',w:64,h:64,cellHeight:64,entries:[witness]});
+ nativeArt.citizenProne='citizen-prone-world';
+ const left=assets.extraAtlases.find(a=>a.name==='citizen-world').entries.filter(e=>e.dx===256).map(e=>({...e,dx:0,flip:true}));assets.extraAtlases.push({name:'citizen-left-world',w:64,h:512,cellHeight:64,entries:left});nativeArt.citizenLeft='citizen-left-world';return runtime;};

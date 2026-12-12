@@ -13,7 +13,7 @@ function resolvePortrait(data,speaker,context={}){
  if(typeof speaker!=='string'||!speaker||data.none.includes(speaker))return null;
  let id=data.aliases[speaker]||speaker;
  if(id==='razelago'){if(!context.quest?.compactSworn)return null;id='razelago_revealed';}
- if(id==='citizen-discharge-thrower')return data.citizens[3]||null;
+ if(id==='citizen-discharge-thrower')return data.citizens[2]||null;
  if(id.startsWith('citizen-')||id.startsWith('execution-citizen-')){
   let variant=context.variant??context.citizens?.find(u=>u.id===id)?.variant;
   if(variant===undefined&&id.startsWith('execution-citizen-'))variant=(Number(id.split('-').at(-1))||0)%8;
