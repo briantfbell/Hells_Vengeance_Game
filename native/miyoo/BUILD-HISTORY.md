@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 94 • Save confirmations and the Wish in Vyre
+
+* Keyboard and controller users see the selected replacement before a fresh Confirm can write. Desktop focus stays distinct from hover. On native, Back or loss of focus can cancel a confirmation in the same input batch.
+* Both panels at the Inferno Gate name the acting character and spell. Results and HP changes appear together. The combat log, encounter and ending are unchanged.
+* El Guapo and J’Mal stay on separate tiles at Pezzack. Followers caught mid-step during dialogue plant their feet and then finish the step.
+* Three distinct retreat poses show which Gray Men have been beaten back during Nicolo’s rescue.
+* Sanctuary bells enter as El Guapo casts the Wish in Vyre. The field music returns on the road. Existing checkpoints select the correct theme.
+
 ## Build 93 • At the keep gates
 
 * At the Egorian keep Freya turns and walks in her dress. Three quest diamonds clear the central lane, and her civilian clothes and Jason’s disguise have their field shadows on desktop.
