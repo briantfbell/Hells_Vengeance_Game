@@ -106,3 +106,15 @@ test('shared watch cues keep the original phrases while Remesiana gets three sec
   assert.ok(port.notes.some(n=>n.type==='reed'&&n.when>=2*section));
   assert.ok(port.notes.some(n=>n.type==='surf'));
 });
+
+test('third battle theme develops the original bass in four bars at the same tempo',()=>{
+  const {notes,step,periodSamples}=score('combat-3');
+  assert.equal(step,.32);
+  assert.equal(periodSamples,Math.round(rate*10.24));
+  const bars=Array.from({length:4},(_,i)=>notes.filter(n=>n.type==='pluck'&&Math.floor(n.when/(8*step))===i).map(n=>n.midi));
+  assert.deepEqual(bars[0],[40,47,43,50,42,49,45,52]);
+  assert.equal(new Set(bars.map(bar=>bar.join())).size,4);
+  assert.ok(notes.some(n=>n.type==='pipe'&&n.when<16*step));
+  assert.equal(notes.find(n=>n.type==='reed').when,16*step);
+  assert.ok(notes.some(n=>n.type==='reed'&&n.when===31*step),'pickup into the next loop');
+});

@@ -125,6 +125,41 @@
   function play(type,midi,beat,length,gain,slide=0){
    notes.push({type,midi,when:beat*step,duration:length*step,gain,slide});
   }
+  if(name==='combat-3'){
+   // Keep the original E Dorian bass for the first bar. The next three
+   // turn through G, A and D to a B dominant with space for the pickup.
+   const bass=[...motif,43,50,47,50,47,54,45,47,40,47,40,43,45,52,42,45,38,45,50,45,47,42,47];
+   for(const [i,p] of bass.entries()){
+    const pickup=i===11||i===19||i===23||i===27;
+    const length=pickup ? .95 : i%4 ? 1.74 : 2.43;
+    play('pluck',p,pickup ? i+.5 : i,length,i%4 ? .15 : .179);
+    if(i%4===0){
+     play('drum',p+7,i,.76,.159,-18);
+     play('pad',p+7,i+.04,4.15,.066);
+    }
+   }
+   for(let i=2;i<beats;i+=4){
+    play('body',57,i,.52,.095,-8);
+    play('wood',63,i,.25,.029,-3);
+    play('air',0,i,.39,.051);
+    play('grain',0,i,.4,.041);
+   }
+   for(const i of [3.5,7.5,13,15,19.5,23.5,29,30.5])play('body',51,i,.57,.085,-8);
+   for(const i of [1.5,5.5,9.5,11.5,15,17.5,21.5,25.5,27.5,29.5])play('air',0,i,.25,.041);
+   // A pipe call, then the reed answers over a lower pipe harmony.
+   for(const [p,i,d] of [[64,0,2.43],[67,2.5,.64],[66,3,.94],[59,4,1.66],[61,5.5,.65],[62,6,1.43],
+                         [64,8,2],[67,10.25,.81],[69,11,.91],[71,12,1.63],[69,13.75,.8],[66,14.5,.92],[63,15.5,.66]])
+    play('pipe',p,i,d,.088);
+   for(const [p,i,d] of [[64,16,1.87],[66,17.75,.8],[67,18.5,1.41],[64,20,1.74],[69,21.75,1.01],[64,22.7,.78],[61,23.46,.68],
+                         [62,24,1.64],[66,25.75,.74],[64,26.5,1.08],[63,27.75,2.9],[59,31,.82]])
+    play('reed',p,i,d,.126);
+   for(const [p,i] of [[59,.04],[55,1.5],[57,4.5],[54,6.5],[59,8.03],[62,9.5],[59,12.03],[54,13.5],
+                       [59,16.04],[55,17.5],[57,20.04],[54,22.5],[57,24.04],[54,26.5],[59,28.04],[54,29.5]])
+    play('spinet',p,i,1.55,.054);
+   for(const [p,i] of [[59,18.5],[57,20],[61,21.75],[57,24],[62,25.75],[54,27.75]])
+    play('pipe',p,i,1.51,.057);
+   return {step,periodSamples:Math.round(beats*step*rate),notes};
+  }
   if(name==='lantern'){
    // The city spinet continues quietly under the leads and threats in Egorian.
    motif.forEach((p,bar)=>{

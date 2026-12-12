@@ -249,3 +249,23 @@ test('one Remesiana loop follows the inland detour and the two watch melodies ke
     advance(.25);
   }
 });
+
+test('battle music rotates by encounter and runs through each loop without restarting',()=>{
+  const {c,sources,unlock,advance}=browser();
+  c.scene='court_upper';
+  unlock();
+  for(const cue of ['combat-2','combat-3','combat-1']){
+    c.battle={kind:'court_lencia'};
+    advance(.1);
+    const voice=sources.at(-1),{notes,periodSamples}=score(cue);
+    assert.equal(voice.loop,true);
+    assert.deepEqual(voice.buffer.getChannelData(0),synth(notes,periodSamples));
+    advance(2*periodSamples/rate);
+    assert.equal(sources.at(-1),voice);
+    assert.equal(voice.bus.gain.value,.5);
+    c.battle=null;
+    advance(.1);
+    advance(.25);
+    assert.ok(voice.stopped);
+  }
+});
