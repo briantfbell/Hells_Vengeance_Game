@@ -1276,20 +1276,23 @@
             "drawCombat",
             "effect",
             "goal",
+            "hush",
             "install",
             "interact",
             "load",
             "mapImage",
             "npcs",
             "points",
-            "target"
+            "target",
+            "wind"
           ]
         }
       ],
       "native": [
-        "generate.cjs"
+        "generate.cjs",
+        "render.js"
       ],
-      "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
+      "note": "The native renderer uses the shared graveyard wind layer. The quiet interval belongs to the original Chronicle line."
     },
     {
       "source": "art-test/fort-arego.js",

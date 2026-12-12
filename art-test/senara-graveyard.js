@@ -71,13 +71,65 @@ window.SenaraGraveyard=(()=>{
   save();
   startBattle(0,false,{kind,returnPosition:[x,y,dir],enemies:[{id:angel,name:NAMES[angel],shortName:'Balisse',hp:max,max}]});
  }
+ // One gust sweeps the flagstones when the Chronicle opens. The resting
+ // feathers are part of the cleared field, including on a later Continue.
+ let gustEpoch=-1,gustStart=0,quiet=false;
+ function hush(){return quiet&&gustEpoch===epoch&&scene===grave;}
+ function wind(paint,top=0){
+  if(scene!==grave||!quest.senaraBalisseDefeated)return;
+  const t=gustEpoch===epoch&&!reduce.matches?(performance.now()-gustStart)/1000:4;
+  if(t<2.5)for(let i=0;i<21;i++){
+   const p=(t-.023*(i*8%21))/(1.05+(i%5)*.16);
+   if(p<=0||p>=1)continue;
+   const sway=Math.sin(p*10+i*3),lift=Math.sin(p*Math.PI);
+   const x=Math.round(141+(i*31%83)+(188+i*17%97)*(1-(1-p)**1.6)+5*sway);
+   const y=top+Math.round(109+i*29%79+14*p-19*lift+sway*6);
+   const a=Math.min(1,p*8,(1-p)*4),flip=Math.cos(15*p+i);
+   paint(x-2,y+2,5,1,'#241f25',a*.8);
+   paint(x-2,y,4,2,i%3?'#986336':'#708544',a);
+   paint(x+(flip>0?1:-3),y-1,3,2,i%3?'#dfa761':'#b7c171',a);
+  }
+  for(let i=0;i<3;i++){
+   const p=Math.min(1,Math.max(0,(t-.18-.15*i)/(1.5+.33*i)));
+   if(!p)continue;
+   const arc=Math.sin(Math.PI*p),turn=Math.sin(p*11+i)*arc;
+   const x=Math.round(336+i*6+(36+i*15)*(1-(1-p)**1.8)+turn*7);
+   const floor=top+[172,157,174][i],y=Math.round(floor-(1-p)*[15,4,25][i]-arc*(23+i*7)+turn*6);
+   const a=Math.min(1,p*8,1.75-p),d=turn>.25?-1:1;
+   paint(x-4,floor,9,2,'#201c2a',a*(.53-.34*arc));
+   // A dark lower edge keeps the two split vanes readable on light stone.
+   const dx=i===1?-1:1,dy=i===2?-d:d;
+   const tip=(u,v,w,c)=>paint(x+dx*u-(dx<0?w:0),y+dy*v,w,1,c,a);
+   tip(-6,1,5,'#997563');
+   tip(-5,0,5,'#d2b191');
+   tip(-2,1,4,'#937671');
+   tip(-3,0,7,'#fff4ce');
+   tip(-2,-1,8,'#f6e0c9');
+   if(Math.abs(turn)<.65){
+    tip(-2,-2,2,'#d4b491');
+    tip(1,-2,6,'#fff7de');
+    tip(3,-3,4,'#ead4bd');
+    if(i!==2)tip(5,-4,2,'#fff7de');
+    tip(2,1,2,'#d2b5b5');
+   }
+   tip(4,0,1,'#c09d81');
+  }
+ }
  async function afterBattle(position){
   quest.senaraBalisseDefeated=true;
   seedParty(...position);
   save();
   paintParty();
   updateObjective();
-  await say('Chronicle','The angel falls by the graves. For a moment the only sound is the wind through the trees.');
+  gustEpoch=epoch;
+  gustStart=performance.now();
+  quiet=true;
+  const token=epoch;
+  try{
+    await say('Chronicle','The angel falls by the graves. For a moment the only sound is the wind through the trees.');
+  }finally{
+   if(token===gustEpoch)quiet=false;
+  }
  }
  async function interact(id){
   if(!points()?.some(p=>p.id===id))return false;
@@ -157,5 +209,5 @@ window.SenaraGraveyard=(()=>{
   g.restore();
   return true;
  }
- return {install,load,mapImage,points,target,goal,npcs,interact,afterBattle,drawCombat,effect};
+ return {install,load,mapImage,points,target,goal,npcs,interact,afterBattle,drawCombat,effect,wind,hush};
 })();

@@ -339,6 +339,7 @@ function drawWorld() {
   }
   drawWorldBackdrop();
   winterField(nativeScenePixel,clock,40);
+  if(scene==='senara_graveyard')SenaraGraveyard.wind(nativeScenePixel,40);
   drawNativeWorldAmbientBeforeActors(clock);
   if(quest.chapter2)drawChapterWorld();
   else for(const u of openingWorldActors()){
