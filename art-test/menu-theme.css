@@ -39,8 +39,24 @@
 #title-screen[data-view=load] #title-options button{font-size:1.9cqw;white-space:normal;overflow-wrap:anywhere}
 .battle-dispatch{background:linear-gradient(110deg,#261c27,#17111c);color:#ead6b0;border-color:#9c7548}
 #combat-log{color:#baa98e;border-color:#9c754888}
-#save-import-dialog{background:linear-gradient(#261b23,#140f18);color:#eddbb8;border-color:#aa8050}
-#save-import-dialog button{background:#5a202a;color:#f0d5a4;border-color:#9c7548}
+/* The file confirmation is a native dialog outside the stage container. */
+#save-import-dialog{
+ width:min(548px,94vw);max-width:94vw;max-height:94dvh;box-sizing:border-box;
+ background:linear-gradient(#261b23,#140f18);color:#f4e5c6;border:2px solid #aa8050;
+ box-shadow:inset 0 0 0 3px #19121a,inset 0 0 0 4px #593d37,0 4px 0 #08060b;
+ padding:clamp(14px,3vw,23px);font:clamp(12px,2.2vw,15px)/1.45 FolkenPixel,monospace
+}
+#save-import-dialog h2{
+ margin:0 0 .75em;padding-bottom:.5em;border-bottom:1px solid #875f3c;
+ color:#ffe096;font:1.3em/1.2 FolkenPixel,monospace
+}
+#save-import-dialog p{color:#f4e5d1;margin:0 0 1.2em;white-space:pre-line;line-height:1.55;overflow-wrap:anywhere}
+#save-import-dialog p::first-line{color:#b2dfdf}
+#save-import-dialog button{
+ margin:3px 6px 3px 0;padding:.6em .75em;min-height:36px;
+ background:linear-gradient(#672020,#3c131b);color:#f0d5a4;border:1px solid #9c7548;
+ border-radius:2px;font:inherit
+}
 #save-import-dialog button:focus{background:#782b2f;outline:2px solid #ffd28a;outline-offset:2px}
 
 #journey{background:#050406}

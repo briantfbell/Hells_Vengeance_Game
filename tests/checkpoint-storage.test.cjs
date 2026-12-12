@@ -278,3 +278,38 @@ test('pause sounds a manual save only after the selected slot is written',()=>{
  assert.match($('pause-help').textContent,/Could not write slot 2/);
  assert.equal(sounds.length,2);
 });
+
+test('an import cannot replace a checkpoint or recovery copy changed after preview',async()=>{
+ for(const changed of ['current','current-before-import','cancel']){
+  const {files,data,nodes,values,resumed}=game();
+  const modal=nodes['save-import-dialog'];
+  modal.showModal=()=>{modal.open=true;};
+  modal.close=()=>{modal.open=false;};
+  files.checkpoint(data);
+  await files.preview({text:async()=>files.encode({...data,potions:0})});
+  assert.equal(modal.open,true);
+  if(changed==='cancel')modal.oncancel();
+  else values.set(changed,JSON.stringify({...data,potions:1}));
+  const before=new Map(values);
+  await files.confirm();
+  assert.equal(resumed(),0);
+  assert.deepEqual(values,before);
+  if(changed!=='cancel')assert.match(nodes['save-file-status'].textContent,/Save changed/);
+ }
+});
+
+test('importing over an unreadable checkpoint preserves the last usable recovery copy',async()=>{
+ const {files,values,data,nodes}=game(),backup='current-before-import';
+ nodes['save-import-dialog'].showModal=()=>{};
+ nodes['save-import-dialog'].close=()=>{};
+ values.set('current','{"version":');
+ const old=files.encode({...data,potions:1});
+ values.set(backup,old);
+ await files.preview({text:async()=>files.encode({...data,potions:0})});
+ await files.confirm();
+ assert.equal(files.latest().potions,0);
+ assert.equal(values.get(backup),old);
+ await files.restore();
+ assert.equal(files.latest().potions,1);
+ assert.equal(files.decode(values.get(backup)).potions,0);
+});
