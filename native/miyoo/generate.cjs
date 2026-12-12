@@ -520,9 +520,20 @@ fs.writeFileSync(
   path.join(out, "assets.json"),
   JSON.stringify(assets, null, 2),
 );
+const atlasNames=["walking","portraits","combatants","briefing-cast","actions","effects","dice",...assets.extraAtlases.map(a=>a.name)];
+// Package exactly the generated assets. Development builds may still have
+// unrelated BMPs from older atlas recipes in their working directory.
+const installAssets=[
+  ...[...atlasNames,...Object.keys(assets.maps),"font"].map(name=>name+".bmp"),
+  ...[...Object.keys(assets.nativeWaterMasks),...Object.keys(assets.nativeLightMasks)].map(name=>name+".bin"),
+  ...nativeArt.musicCues.map(name=>name+".wav"),
+  ...require("./generate-audio.cjs").kinds.map(name=>"sfx/"+name+".wav")
+].sort();
+if(new Set(installAssets.map(name=>name.toLowerCase())).size!==installAssets.length)
+  throw Error("Duplicate case-insensitive asset names");
 fs.writeFileSync(path.join(out,"asset-manifest.h"),
-  "enum { ATLAS_COUNT="+(7+assets.extraAtlases.length)+", SCENE_COUNT="+Object.keys(assets.maps).length+" };\n"+
-  "static const char *atlas_names[]={"+["walking","portraits","combatants","briefing-cast","actions","effects","dice",...assets.extraAtlases.map(a=>a.name)].map(JSON.stringify).join(",")+"};\n"+
+  "enum { ATLAS_COUNT="+atlasNames.length+", SCENE_COUNT="+Object.keys(assets.maps).length+" };\n"+
+  "static const char *atlas_names[]={"+atlasNames.map(JSON.stringify).join(",")+"};\n"+
   "static const unsigned char ocean_rows[][5]={"+assets.oceanRows.map(row=>"{"+row.join(",")+"}").join(",")+"};\n"+
   "static const char *scene_names[]={"+Object.keys(assets.maps).map(JSON.stringify).join(",")+"};\n");
 const inputs = [
@@ -609,6 +620,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       generator: 2,
+      installAssets,
       desktopCoverage: require("./desktop-coverage.cjs").create(root),
       inputs: Object.fromEntries(
         inputs.map((f) => [
