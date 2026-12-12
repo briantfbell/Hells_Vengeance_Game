@@ -15,7 +15,7 @@ window.IlniusFountain=(()=>{
  const paladinPosition={x:328,y:216};
  let staging=null;
  const party=['jamal','jason','reese','draymus'];
- const blink={x:466,safeX:532,impact:.62,duration:1650};
+ const blink={x:472,safeX:520,impact:.62,duration:1650};
  const sentries=[[168,201],[240,185],[328,174],[416,185],[488,201]];
  const frames=[
   {x:106,y:6,w:464,h:679,anchorX:337,anchorY:685},
@@ -217,18 +217,29 @@ window.IlniusFountain=(()=>{
   const opening=battle?.blink;
   if(!opening||opening.at===null)return 0;
   if(opening.escaped)return 1;
-  return reduce.matches?blink.impact:clamp((performance.now()-opening.at)/opening.duration);
+  const phase=clamp((performance.now()-opening.at)/opening.duration);
+  // Hold three stills in reduced motion. Bruce clears the blow before the
+  // stone flashes, and the impact stays tied to its original sound cue.
+  if(reduce.matches)return phase<.55 ? .22 : phase<blink.impact ? .55 : blink.impact;
+  return phase;
  }
  function openingPose(unit){
   if(unit!==battle?.blink?.attacker)return null;
-  const phase=blinkPhase();
+  return swingPose(battlePosition(unit),blinkPhase());
+ }
+ function swingPose(origin,phase){
   if(phase<.22||phase>.88)return null;
+  if(reduce.matches)return {frame:1,dx:0,dy:0,tilt:0};
+  // The fourth statue starts left of Bruce on handheld and right of him on desktop.
+  const left=origin.x<blink.x;
   const swing=clamp((phase-.22)/.40)*(1-clamp((phase-blink.impact)/.26));
-  return {frame:1,dx:reduce.matches?0:-24*swing,dy:reduce.matches?0:46*swing,tilt:0};
+  return {frame:1,dx:(left?52:-24)*swing,dy:(left?42:46)*swing,tilt:0};
  }
  function drawSupport(g){
   if(!battle?.blink)return;
-  const phase=blinkPhase(),y=battlefieldHeight()-101;
+  const attacker=battle.blink.attacker,origin=battlePosition(attacker);
+  // Keep both landings between Reese and Draymus, below the archon’s feet.
+  const phase=blinkPhase(),y=origin.y+107;
   const moving=phase>=.39&&phase<.55;
   const escaped=phase>=.55;
   const x=escaped?blink.safeX:blink.x;
@@ -251,10 +262,39 @@ window.IlniusFountain=(()=>{
    g.strokeStyle='#e6bd82';
    g.lineWidth=2;
    if(!reduce.matches&&strike<.55){
+    // Start at the hammer head in the 82px raised pose. Let the trail
+    // die away toward the empty paving as the statue draws back.
+    const pose=swingPose(origin,blink.impact);
+    const length=1-clamp((strike-.10)/.45),floor=y-4;
+    const dx=origin.x+pose.dx-34-blink.x,dy=origin.y+pose.dy-60-floor;
+    // Keep a fine arc under the glints. A short spray marks the paving.
+    g.save();
+    g.globalAlpha=(1-strike)*.52;
+    g.lineWidth=1;
     g.beginPath();
-    g.moveTo(blink.x+23,y-65);
-    g.quadraticCurveTo(blink.x-25,y-39,blink.x,y-4);
+    g.moveTo(blink.x+dx*length,floor+dy*length);
+    g.quadraticCurveTo(blink.x+27*length,floor-58*length,blink.x,floor);
     g.stroke();
+    for(let n=0;n<12;n++){
+     const u=(n+.5)/12,v=1-u;
+     const px=blink.x+Math.round((dx*v*v+54*u*v)*length);
+     const py=floor+Math.round((dy*v*v-116*u*v)*length);
+     g.globalAlpha=(.25+.7*u)*length;
+     g.fillStyle=n%3?'#ffe297':'#fff8ce';
+     g.fillRect(px-1,py-2,2,2+n%4);
+     if(n%3===0)g.fillRect(px+4,py-7,2,2);
+    }
+    const surge=1-strike/.55;
+    g.globalAlpha=surge;
+    g.fillStyle='#fff7bf';
+    g.fillRect(blink.x-Math.round(12*surge),floor-1,1+2*Math.round(12*surge),2);
+    g.fillRect(blink.x-1,floor-Math.round(16*surge),3,1+Math.round(16*surge));
+    for(let n=-2;n<=2;n+=4){
+     const x=blink.x+Math.round(n*(4+strike*11));
+     g.fillRect(x-1,floor-8-Math.round(12*strike),3,3);
+     g.fillRect(x+n,floor-11-Math.round(14*strike),2,2);
+    }
+    g.restore();
    }
    g.beginPath();
    g.ellipse(blink.x,y-2,7+22*strike,3+8*strike,0,0,2*Math.PI);

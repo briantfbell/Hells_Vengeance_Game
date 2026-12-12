@@ -10,7 +10,7 @@ function censusLabelSample(){
  battle.enemies.forEach(drawCombatActor);
  Native.censusSupportStart();
  try{
-  for(const s of nativeStories){const g=nativeCanvas(0);if(s.api===window.IlniusFountain&&battle.blink){const enemy=battle.blink.attacker,v=battlePosition(enemy),index=battle.enemies.indexOf(enemy);g.translate(v.x-(275+index*80),v.y-180);}s.api.drawSupport?.(g,clock);}
+  for(const s of nativeStories)s.api.drawSupport?.(nativeCanvas(0),clock);
   for(const [x,y,label]of NATIVE_ART.supportLabels?.[battle.kind]||[])text(x,y,label);
   drawChurchSupport();
  }finally{Native.censusSupportEnd();}

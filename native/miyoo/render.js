@@ -445,7 +445,7 @@ function enemyLabelSupports(){
  Native.text=(x,y,value)=>{if(String(value).length)rects.push({x,y,w:String(value).length*11+5,h:20});};
  Native.box=Native.line=Native.radial=()=>{};
  try{
-  for(const s of nativeStories){if(!s.api.drawSupport)continue;const g=nativeCanvas(0);if(s.api===window.IlniusFountain&&battle.blink){const enemy=battle.blink.attacker,v=battlePosition(enemy),index=battle.enemies.indexOf(enemy);g.translate(v.x-(275+index*80),v.y-180);}s.api.drawSupport(g,clock);}
+  for(const s of nativeStories)s.api.drawSupport?.(nativeCanvas(0),clock);
   for(const [x,y,label]of NATIVE_ART.supportLabels?.[battle.kind]||[])text(x,y,label);
   drawChurchSupport();
  }finally{Object.assign(Native,saved);}
@@ -607,7 +607,7 @@ function drawBattle() {
   for(const member of units)combatFooting(member,battlePosition(member),actor,nativeScenePixel,focus);
   const enemyLabels=battle.reveal?null:enemyLabelLayouts();
   battle.enemies.forEach((e,i)=>{drawCombatActor(e);if(enemyLabels&&!enemyLabels[i].side)drawEnemyLabel(e,enemyLabels[i],focus===e);});
-  for(const s of nativeStories){if(!s.api.drawSupport)continue;const g=nativeCanvas(0);if(s.api===window.IlniusFountain&&battle.blink){const enemy=battle.blink.attacker,v=battlePosition(enemy),index=battle.enemies.indexOf(enemy);g.translate(v.x-(275+index*80),v.y-180);}s.api.drawSupport(g,clock);}
+  for(const s of nativeStories)s.api.drawSupport?.(nativeCanvas(0),clock);
   for(const [x,y,label]of NATIVE_ART.supportLabels?.[battle.kind]||[])text(x,y,label);
   units.forEach((u) => {
     const v = battlePosition(u);

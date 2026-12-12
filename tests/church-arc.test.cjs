@@ -2521,6 +2521,40 @@ test('Dinyar’s fights gate the search, crossing, and gold dragon trophy',async
  assert.throws(()=>w.SaveFiles.validate(deployment),/Invalid Westcrown orders sequence/);
 });
 
+test('Bruce leaves the impact ring empty in the desktop opening, including reduced motion',()=>{
+ const attacker={},blink={at:0,duration:1000,attacker},w=world();
+ w.battle={blink};
+ w.battlePosition=unit=>{assert.equal(unit,attacker);return {x:515,y:180};};
+ vm.runInContext(read('ilnius-fountain.js'),w);
+ function sample(t,reduced=false){
+  w.performance.now=()=>t;
+  w.reduce.matches=reduced;
+  const result={};
+  w.drawActor=(g,actor,height)=>{
+   assert.equal(actor.id,'bruce');assert.equal(height,65);
+   result.figure=[actor.x,actor.y,g.globalAlpha];
+  };
+  const g={save(){},restore(){},fillRect(){},beginPath(){},stroke(){},
+   moveTo(x,y){result.from=[x,y];},
+   quadraticCurveTo(cx,cy,x,y){result.to=[x,y];},
+   ellipse(x,y){result.ring=[x,y];}};
+  w.IlniusFountain.drawSupport(g);
+  result.pose=w.IlniusFountain.openingPose(attacker);
+  return result;
+ }
+ for(const reduced of [false,true]){
+  const fading=sample(480,reduced),clear=sample(580,reduced),hit=sample(620,reduced);
+  assert.deepEqual(fading.figure,[472,287,reduced?1:.35]);
+  assert.deepEqual(clear.figure,[520,287,1]);
+  assert.deepEqual(hit.figure,clear.figure);
+  assert.equal(fading.ring,undefined);assert.equal(clear.ring,undefined);
+  assert.deepEqual(hit.ring,[fading.figure[0],285]);
+  assert.deepEqual([hit.pose.dx,hit.pose.dy],reduced?[0,0]:[-24,46]);
+  assert.deepEqual(hit.from,reduced?undefined:[457,166]);
+  assert.deepEqual(hit.to,reduced?undefined:[472,283]);
+ }
+});
+
 test('St. Ilnius stages Bruce’s Blink and gates the inner entrance on all five statues',async()=>{
  const w=world(),replay=id=>w.replaySections().find(section=>section.id===id);
  const start=replay('ilnius-cutaway');
@@ -2548,6 +2582,7 @@ test('St. Ilnius stages Bruce’s Blink and gates the inner entrance on all five
  assert(w.battle.enemies.every(enemy=>enemy.id==='ilnius_archon_statue'));
  assert.deepEqual(Array.from(w.battle.enemies,enemy=>enemy.shortName),['Statue 1','Statue 2','Statue 3','Statue 4','Statue 5']);
  const opening=w.battle,originalHp={...w.hp};
+ w.battlePosition=()=>({x:515,y:180});
  const openingSounds=[];
  w.GameAudio={effect:sound=>openingSounds.push(sound)};
  let beat=0;
