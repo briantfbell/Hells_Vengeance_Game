@@ -78,7 +78,7 @@ test('combat history is bounded and source messages/cues do not consume dice or 
 // applies the one-line header fix and authorizes active-test edits.
 test('actual Church heading, Cimri support label and round counter have separate glyph bounds',async()=>{
  const a=await church(),before=a.evaluate('JSON.stringify(capture())'),turn=a.evaluate('battle.turn');a.evaluate('Port.render()');
- const calls=a.drawing().filter(call=>call.op==='text'&&call.args[1]===7).map(call=>call.args),heading=calls.find(args=>args[0]===12),flank=calls.find(args=>args[2]==='CIMRI FLANK'),round=calls.find(args=>/^ROUND /.test(args[2]));
+ const calls=a.drawing().filter(call=>call.op==='text'&&call.args[1]===3).map(call=>call.args),heading=calls.find(args=>args[0]===12),flank=calls.find(args=>args[2]==='CIMRI FLANK'),round=calls.find(args=>/^ROUND /.test(args[2]));
  assert.ok(heading&&flank&&round,'all three labels come from the actual church battle');
  const right=args=>args[0]+Math.max(0,args[2].length-1)*11+16;
  assert.ok(right(heading)<flank[0]&&right(flank)<round[0]&&right(round)<=640,'conservative glyph cells do not collide');

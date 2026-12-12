@@ -22,5 +22,5 @@ test('ruined sanctuary precedes conversion, and all original synthesized scene c
 
 test('enlarged Freya leaves all four enemy HP readouts visible in the header',async()=>{
  const a=start();await a.run(`(async()=>{quest.chapter7=true;setScene('church_hall',328,312);run(()=>ChurchArc.interact('hallFight'));await chapterDismiss();battle.reveal=false;Port.render();})()`);
- const tags=a.drawing().filter(d=>d.op==='text'&&d.args[1]===36&&d.args[2].includes('/'));assert.equal(tags.length,4);for(const tag of tags){assert.ok(tag.args[0]>=8);assert.ok(tag.args[0]+tag.args[2].length*11<=632);}assert.ok(a.drawing().some(d=>d.op==='blit'&&d.args[0]==='chapter-7-combat-giant'));
+ const tags=a.drawing().filter(d=>d.op==='text'&&d.args[1]===24&&d.args[2].includes('/'));assert.equal(tags.length,4);for(const tag of tags){assert.ok(tag.args[0]>=8);assert.ok(tag.args[0]+tag.args[2].length*11<=632);}assert.ok(a.drawing().some(d=>d.op==='blit'&&d.args[0]==='chapter-7-combat-giant'));
 });

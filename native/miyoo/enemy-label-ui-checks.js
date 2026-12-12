@@ -50,7 +50,7 @@ async function runNativeParityUIChecks() {
         const details = NativeCombatUI.inspectionRows().map(row => row.text).join(' ');
         check(!!battle.scripted || battle.enemies.every(enemy => details.includes(ascii(enemy.name))), 'enemy inspection retains complete original names where the source offers enemy details');
       }
-      check(layouts.every(row => row.x >= 8 && row.y >= 28 && row.x + row.w <= 632 && row.y + row.h <= 270),
+      check(layouts.every(row => row.x >= 8 && row.y >= (row.side ? 28 : 24) && row.x + row.w <= 632 && row.y + row.h <= 270),
         'enemy label bounds fit the enemy portion of the display');
     }
     frames[name] = {scene, kind: battle.kind, reveal: !!battle.reveal, target: battle.target,
@@ -150,6 +150,7 @@ async function runNativeParityUIChecks() {
     startBattle(0, false, FastnessArc.encounter('fastness_gate'));
     check(battle.enemies.length === 4, 'enemy label dense control is the original four-defender Fastness gate');
     settle(); sample('dense-four');
+    check(enemyLabelLayouts().every(row => row.y === 24 && row.bar.y + 4 <= 45 && row.name.startsWith('Guard ')), 'dense guards retain their numbers and HP above the helmets');
     battle.enemies[3].hp = 0; sample('dense-four-one-defeated');
     check(enemyLabelLayouts().every(row => !row.side), 'enemy label dense encounter remains dense after one foe falls');
 

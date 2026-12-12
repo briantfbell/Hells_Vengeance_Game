@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {createSession}=require('../test-node.cjs');const fixture=fs.readFileSync(path.join(__dirname,'fixtures/checkpoint-chapter50-v52.json'),'utf8');
 function start(primary=fixture){const a=createSession({primary});a.evaluate('resume()');return a;}
 function assertEnemyHeaders(a, expected){
- const spans=a.drawing().filter(d=>d.op==='text'&&d.args[1]===36).sort((a,b)=>a.args[0]-b.args[0]);
+ const spans=a.drawing().filter(d=>d.op==='text'&&d.args[1]===24).sort((a,b)=>a.args[0]-b.args[0]);
  const colors=Array.from(a.evaluate('[UI.label,UI.value]'));assert.deepEqual(colors,['#f2dba9','#8fd8e3']);assert.notEqual(...colors);
  assert.equal(spans.length,expected.length*2,'one name and one fraction span per enemy');let previousRight=-Infinity;
  return expected.map((label,index)=>{
@@ -24,7 +24,7 @@ test('single unchanged Rachikan source preserves the early boarder and passes th
 test('real survey and fallen checkpoints preserve four readable defenders, original return position and solo Draymus',async()=>{
  let a=start();await a.run("chapterInteract('rachikanLand')");assert.equal(a.evaluate("units.length===5&&!units.some(u=>u.id==='guapo')"),true);assert.equal(await a.run("Rachikan.interact('rachikanRaid')"),false);assert.equal(await a.run("Rachikan.interact('rachikanCount')"),false);await a.run("chapterInteract('rachikanSurvey')");assert.equal(a.evaluate('save(true)'),true);const surveyed=a.evaluate('JSON.stringify(capture())');a=start(a.files().primary);assert.equal(a.evaluate('JSON.stringify(capture())'),surveyed);assert.equal(a.evaluate('Rachikan.target().id'),'rachikanRaid');
  await a.run("chapterInteract('rachikanRaid')");assert.equal(a.evaluate('battle.enemies.length'),4);assert.equal(a.evaluate('NATIVE_ART.enemies.rachikan_pirate.attackFrames'),true);assert.deepEqual(Array.from(a.evaluate('NATIVE_ART.idleCycles.rachikan_pirate')),[0,2]);const returned=Array.from(a.evaluate('battle.returnPosition'));
- a.evaluate('Port.render()');assert.equal(a.evaluate('battle.reveal'),true);assert.equal(a.drawing().filter(d=>d.op==='text'&&d.args[1]===36).length,0,'initiative masks enemy labels');await a.run("(async()=>{await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'first real party turn');})()");a.evaluate('Port.render()');assertEnemyHeaders(a,['Pira.1 21/21','Pira.2 21/21','Pira.3 21/21','Pira.4 21/21']);
+ a.evaluate('Port.render()');assert.equal(a.evaluate('battle.reveal'),true);assert.equal(a.drawing().filter(d=>d.op==='text'&&d.args[1]===24).length,0,'initiative masks enemy labels');await a.run("(async()=>{await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'first real party turn');})()");a.evaluate('Port.render()');assertEnemyHeaders(a,['Pirate1 21/21','Pirate2 21/21','Pirate3 21/21','Pirate4 21/21']);
  await a.run("chapterFight('rachikan_raid')");assert.equal(a.evaluate('quest.rachikanRaidWon&&!quest.rachikanComplete&&units.length===5'),true);assert.deepEqual(Array.from(a.evaluate('[units[0].x,units[0].y]')),returned.slice(0,2));a.evaluate('Port.render()');const m=a.evaluate('NATIVE_ART.npcs.rachikan_pirate');
  const poses=a.drawing().filter(d=>d.op==='blit'&&d.args[0]===m.atlas).map(d=>[d.args[3]/m.cell,d.args[4]/m.cell]);
  assert.deepEqual(poses.sort(),[[0,m.proneRow],[0,m.proneRow+1],[1,m.proneRow],[2,m.proneRow]]);

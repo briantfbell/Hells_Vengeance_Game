@@ -4,7 +4,7 @@ const {createSession}=require('../test-node.cjs');const fixture=fs.readFileSync(
 function start(primary=fixture){const a=createSession({primary});a.evaluate('Math.random=(()=>{let seed=48324;return()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};})();resume()');return a;}
 function valid(a,s){return a.evaluate('validateSave('+JSON.stringify(JSON.stringify(s))+')');}
 function assertEnemyHeaders(a, expected){
- const spans=a.drawing().filter(d=>d.op==='text'&&d.args[1]===36).sort((a,b)=>a.args[0]-b.args[0]);
+ const spans=a.drawing().filter(d=>d.op==='text'&&d.args[1]===24).sort((a,b)=>a.args[0]-b.args[0]);
  const colors=Array.from(a.evaluate('[UI.label,UI.value]'));assert.deepEqual(colors,['#f2dba9','#8fd8e3']);assert.notEqual(...colors);
  assert.equal(spans.length,expected.length*2,'one name and one fraction span per enemy');let previousRight=-Infinity;
  return expected.map((label,index)=>{
@@ -33,10 +33,10 @@ test('real pre-boarding checkpoint restores the host roster and all four enemy l
  assert.equal(await a.run("BellflowerBarge.interact('bellflowerRecall')"),false);await a.run("chapterInteract('bellflowerBrief')");assert.equal(await a.run("BellflowerBarge.interact('bellflowerBoarders')"),false);await a.run("chapterInteract('bellflowerPrepare')");assert.equal(await a.run("BellflowerBarge.interact('bellflowerRecall')"),false);await a.run("chapterInteract('bellflowerHost')");
  assert.equal(a.evaluate('save(true)'),true);const partial=a.evaluate('JSON.stringify(capture())');a=start(a.files().primary);assert.equal(a.evaluate('JSON.stringify(capture())'),partial);assert.equal(a.evaluate("units.length===5&&units.some(u=>u.id==='draymus')&&!units.some(u=>u.id==='guapo')&&BellflowerBarge.target().id==='bellflowerBoarders'"),true);
  await a.run("chapterInteract('bellflowerBoarders')");assert.equal(a.evaluate('save(true)'),false);assert.equal(a.evaluate('battle.order.length'),9);a.evaluate('Port.render()');
- assert.equal(a.evaluate('battle.reveal'),true);assert.equal(a.drawing().filter(d=>d.op==='text'&&d.args[1]===36).length,0,'initiative masks enemy labels');
+ assert.equal(a.evaluate('battle.reveal'),true);assert.equal(a.drawing().filter(d=>d.op==='text'&&d.args[1]===24).length,0,'initiative masks enemy labels');
  const heading=a.drawing().filter(d=>d.op==='text'&&d.args[1]===7).sort((a,b)=>a.args[0]-b.args[0]);assert.equal(heading.length,2);
  assert.equal(heading[0].args[2],'BELLFLOWER BARGE');assert.equal(heading[1].args[2],'ROUND 1 INITIATIVE');assert.equal(heading[0].args[3],a.evaluate('UI.label'));assert.equal(heading[1].args[3],a.evaluate('UI.value'));assert.notEqual(heading[0].args[3],heading[1].args[3]);assert.ok(heading[0].args[0]+heading[0].args[2].length*11<heading[1].args[0]);assert.ok(heading[1].args[0]+heading[1].args[2].length*11<=632);
- await a.run("(async()=>{await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'first real boarding party turn');})()");a.evaluate('Port.render()');assertEnemyHeaders(a,['Resc.1 19/19','Resc.2 19/19','Resc.3 19/19','Resc.4 19/19']);
+ await a.run("(async()=>{await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'first real boarding party turn');})()");a.evaluate('Port.render()');assertEnemyHeaders(a,['Resc. 1 19/19','Resc. 2 19/19','Resc. 3 19/19','Resc. 4 19/19']);
  await a.run('holdBellflowerRound()');assert.equal(a.evaluate('quest.bellflowerHeld&&!battle&&BellflowerBarge.npcs().length===0'),true);assert.equal(a.evaluate('errors.length'),0);
 });
 

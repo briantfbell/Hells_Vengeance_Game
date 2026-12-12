@@ -83,7 +83,7 @@ function sideReadouts(app,expectedNames,allowAbbreviation=false){
  }
  const selections=calls.filter(call=>call.op==='box'&&call.args[4]==='#633b42'&&call.args[1]<250);
  for(const call of selections){const [x,y,w,h]=call.args,rect={x,y,w,h};for(const actor of pixels)assert.ok(!actor.some(([px,py])=>contains(rect,px,py)),'enemy target backing also leaves opaque enemy and party art visible');}
- assert.ok(!calls.some(call=>call.op==='text'&&call.args[1]===36),'sparse labels leave the old overlapping top band clear');
+ assert.ok(!calls.some(call=>call.op==='text'&&call.args[1]===24),'sparse labels leave the old overlapping top band clear');
  return {rows,calls};
 }
 
@@ -113,16 +113,36 @@ test('a real solo giant duel puts its complete health readout beside the104-pixe
  assert.equal(app.evaluate("units.length===1&&units[0].id==='freya'"),true);
 });
 
-test('four-enemy encounters retain the existing top-band names and HP layout even after two enemies fall',()=>{
- const app=fastness('fastness_gate');frame(app);
- const before=value(app,'enemyLabelLayouts()'),positions=value(app,'battle.enemies.map(e=>battlePosition(e))');
- assert.equal(before.length,4);assert.ok(before.every(row=>row.side===false&&row.y===36));
- const old=app.drawing().filter(call=>call.op==='text'&&call.args[1]===36&&call.args[3]===app.evaluate('UI.label')).map(call=>call.args.slice(0,4));
- app.evaluate('battle.enemies[0].hp=0;battle.enemies[1].hp=0;');frame(app);
- const after=value(app,'enemyLabelLayouts()');
- assert.ok(after.every(row=>row.side===false&&row.y===36),'original total encounter size determines the layout');
- assert.deepEqual(app.drawing().filter(call=>call.op==='text'&&call.args[1]===36&&call.args[3]===app.evaluate('UI.label')).map(call=>call.args.slice(0,4)),old);
- assert.deepEqual(value(app,'battle.enemies.map(e=>battlePosition(e))'),positions,'presentation does not move the larger formation');
+function denseReadouts(app,expectedNames){
+ const pixels=spritePixels(app),calls=frame(app),rows=value(app,'enemyLabelLayouts()');
+ assert.deepEqual(rows.map(row=>row.name),expectedNames);
+ for(const [i,row] of rows.entries()){
+  assert.equal(row.side,false);
+  assert.ok(row.y>=23&&row.bar.y+4<=45,'readout clears the heading and recoiling sprites');
+  assert.ok(calls.some(c=>c.op==='text'&&c.args[0]===row.x&&c.args[1]===row.y&&c.args[2]===row.name));
+  assert.ok(calls.some(c=>c.op==='text'&&c.args[0]===row.x+row.name.length*11&&c.args[1]===row.y&&c.args[2]===row.values[0]));
+  assert.ok(calls.some(c=>c.op==='box'&&c.args[0]===row.bar.x&&c.args[1]===row.bar.y&&c.args[2]===row.bar.w&&c.args[4]==='#453643'));
+  const reserved={x:row.x-3,y:row.y-1,w:row.w+6,h:row.bar.y+5-row.y};
+  assert.ok(pixels.every(actor=>!actor.some(([x,y])=>contains(reserved,x,y))),'labels clear actual atlas pixels');
+  if(i)assert.ok(rows[i-1].x+rows[i-1].w+6<=row.x,'each selection backing fits');
+ }
+ return rows.map(({x,y,name,bar})=>({x,y,name,bar}));
+}
+test('four defenders keep their numbered top row after two fall',()=>{
+ const app=fastness('fastness_gate'),names=['Guard 1','Guard 2','Guard 3','Guard 4'];
+ const positions=value(app,'battle.enemies.map(e=>battlePosition(e))'),before=denseReadouts(app,names);
+ app.evaluate('battle.enemies[0].hp=0;battle.enemies[1].hp=0;');
+ assert.deepEqual(denseReadouts(app,names),before);
+ assert.deepEqual(value(app,'battle.enemies.map(e=>battlePosition(e))'),positions,'presentation preserves the formation');
+});
+test('the Armory keeps Dent, Bo and the three Rangers legible at full and critical HP',async()=>{
+ const app=session('checkpoint-chapter7-v9.json');
+ await app.run("(async()=>{for(const id of ['armoryArcRoad','smearReport','accuserRoad','visitAccuser','riverRoad','disposeBody','heistChurchRoad','heistWarning','armoryRoad','prepareAmbush','takeCover','hearIntruders','armoryFight'])await chapterInteract(id);})()");
+ app.evaluate('battle.reveal=null');
+ const names=['Dent','Bo','Rgr1','Rgr2','Rgr3'],before=denseReadouts(app,names);
+ app.evaluate('battle.target=4;battle.enemies[4].hp=1');
+ assert.deepEqual(denseReadouts(app,names),before);
+ assert.ok(app.drawing().some(c=>c.op==='box'&&c.args[0]===before[4].bar.x&&c.args[1]===before[4].bar.y-1&&c.args[3]===5));
 });
 
 test('the actual three-member scripted Daggers fight preserves numeric-free side statuses and hides all enemy HP gauges',async()=>{

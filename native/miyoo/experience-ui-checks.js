@@ -194,7 +194,7 @@ async function runNativeParityUIChecks() {
     await delay(2300, true);
     const calls = sample('initiative-name'), rows = textCalls(calls), name = rows.find(row => row[2] === 'Vokadus'), dice = rows.find(row => row[1] === name?.[1] && /^D20 /.test(row[2]));
     check(!!name && !!dice && name[0] + (name[2].length - 1) * 11 + 16 < dice[0], 'experience the source short name and settled D20 occupy separate glyph columns');
-    check(!rows.some(row => row[1] === 36), 'experience initiative omits underlying enemy HP labels');
+    check(!rows.some(row => row[1] === 24), 'experience initiative omits underlying enemy HP labels');
     await key(9); check(overlay?.kind === 'details', 'experience SELECT exposes actual initiative details');
     check(NativeCombatUI.inspectionRows().some(row => row.text.includes('Hellknight Vokadus Fex')), 'experience details retain the full original enemy name'); sample('full-name-details');
     observations.visual = {worldFooterSuppressed: true, sourceShortName: name[2], fullNameInDetails: true, enemyHPBandHidden: true,
@@ -205,7 +205,7 @@ async function runNativeParityUIChecks() {
     await church(); await partyTurn();
     check(activeUnit().id === 'jamal', 'experience actual JMal turn owns the source smoke charge');
     const ready = sample('ready'), bars = ready.filter(call => call.op === 'box' && call.args[3] === 3 && call.args[4] === '#453643');
-    check(bars.filter(call => call.args[1] === 329).length === units.length && bars.filter(call => call.args[1] === 58).length === battle.enemies.length, 'experience normal combat shows compact source-accurate party and enemy health tracks');
+    check(bars.filter(call => call.args[1] === 329).length === units.length && bars.filter(call => call.args[1] === 41).length === battle.enemies.length, 'experience normal combat shows compact source-accurate party and enemy health tracks');
     await chooseAction('smoke');
     for (let n = 0; n < 25; n++) {
       await until(() => !battle.busy && !taskBusy && !!activeUnit(), 'experience next JMal smoke turn');
@@ -225,7 +225,7 @@ async function runNativeParityUIChecks() {
     const historyPage = Math.floor(index('RECENT COMBAT') / 14);
     for (let n = 0; n < historyPage; n++) await key(3);
     sample('history', calls => check(textCalls(calls).some(row => row[2] === 'RECENT COMBAT' && row[3] === UI.label), 'experience paged history retains its gold section heading'));
-    observations.combat = {partyTracks: bars.filter(call => call.args[1] === 329).length, enemyTracks: bars.filter(call => call.args[1] === 58).length, smokeSpent: true, smokeMuted: true, smokeCount: 0, spentNeverFocused: true,
+    observations.combat = {partyTracks: bars.filter(call => call.args[1] === 329).length, enemyTracks: bars.filter(call => call.args[1] === 41).length, smokeSpent: true, smokeMuted: true, smokeCount: 0, spentNeverFocused: true,
       ordering: {selected: index('SELECTED COMMAND'), plans: index('CURRENT ENEMY PLANS'), initiative: index('INITIATIVE ORDER'), history: index('RECENT COMBAT')}, semanticRows: semantic, historyPage, latestLogDuplicated: !!lastLog && semantic.some(row => row.text === lastLog)};
     check(!observations.combat.latestLogDuplicated, 'experience the latest action is not duplicated before the current tactical information');
   }

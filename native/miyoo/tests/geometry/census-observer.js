@@ -2,7 +2,7 @@ const censusSourceBattle=startBattle;startBattle=function(...args){const result=
 const censusSourceActor=drawCombatActor;drawCombatActor=function(u){if(battle?.enemies.includes(u))Native.censusActor(u.id);try{return censusSourceActor(u);}finally{Native.censusActorEnd();}};
 function censusGameState(){return JSON.stringify({save:capture(),units:units.map(u=>({id:u.id,x:u.x,y:u.y,dir:u.dir,anim:u.anim,step:u.step})),enemies:battle.enemies.map(e=>({id:e.id,hp:e.hp,max:e.max,opacity:e.opacity})),round:battle.round,order:battle.order,animation:battle.animation&&{type:battle.animation.type,start:battle.animation.start,duration:battle.animation.duration,actor:battle.animation.actor?.id,target:battle.animation.target?.id}});}
 function censusLabelSample(){
- if(!battle||battle.reveal||battle.enemies.length>3)return;
+ if(!battle||battle.reveal)return;
  const a=battle.animation,phase=a?Math.min(3,Math.max(0,Math.floor(actionPhase(a)*4))):0,key=a?[a.type,a.actor?.id,a.target?.id,phase].join(':'):'idle:'+battle.enemies.map(e=>e.hp>0?'up':'down').join(','),kind=battle.kind;
  if(!Native.censusShouldSample(kind,key))return;
  const before=censusGameState();let layouts=null,error=null;

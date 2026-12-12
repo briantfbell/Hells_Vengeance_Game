@@ -66,7 +66,7 @@ test('long real Vokadus initiative names fit separate columns and keep full name
   if(wait)await app.run('delay('+wait+',true)');
   const calls=textRows(frame(app));
   for(const row of calls.filter(row=>row[0]>=104&&row[0]<=124&&row[1]>=85&&row[1]<430))assert.ok(row[0]+(row[2].length-1)*11+16<333,JSON.stringify(row));
-  assert.ok(!calls.some(row=>row[1]===36),'initiative suppresses underlying enemy HP tags');
+  assert.ok(!calls.some(row=>row[1]===24),'initiative suppresses underlying enemy HP tags');
  }
  assert.ok(textRows(app.drawing()).some(row=>row[2]==='Vokadus'));
  assert.ok(value(app,'NativeCombatUI.inspectionRows()').some(row=>row.text.includes('Hellknight Vokadus Fex')));

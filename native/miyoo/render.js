@@ -449,16 +449,40 @@ function enemyLabelSupports(){
  }finally{Object.assign(Native,saved);}
  return {sprites,rects};
 }
+// Four or five readouts share a single row. Spread the text across the
+// available width while keeping each gauge close to its actor. The highest
+// observed recoiling sprite begins at y=47, below the low-health ticks.
+function battleHeadingY(){return !battle.reveal&&battle.enemies.length>3?3:7;}
+function denseEnemyLabel(e,index,enemies){
+ const pitch=enemies.length===4?154:600/enemies.length,center=Math.round(320+(index-(enemies.length-1)/2)*pitch);
+ const status=battle.script?.enemyStatus;
+ const value=status?ascii(status(e)):String(e.hp).padStart(String(e.max).length,' ')+'/'+e.max+(e.resolve?' RES':'');
+ const suffix=value?' '+value:'',limit=Math.floor((pitch-10)/11)-suffix.length;
+ const fullName=ascii(e.shortName||e.name);
+ let name=fullName;
+ if(name.length>limit){
+  const numbered=name.match(/^(.+) (\d+)$/);
+  if(numbered){
+   const digits=numbered[2],base=numbered[1];
+   name=base+digits;
+   if(name.length>limit){
+    const short=base==='Ranger'?'Rgr':base==='Statue'?'St.':base.slice(0,limit-digits.length-2)+'.';
+    name=short+(short.length+digits.length<limit?' ':'')+digits;
+   }
+  }else{
+   name=fullName==='Archbaron Fex'?'Fex':fullName==='Bearded Devil'?'Devil':fullName.split(' ')[0];
+   if(name.length>limit)name=name.slice(0,limit-1)+'.';
+  }
+ }
+ const w=(name.length+suffix.length)*11,x=Math.round(center-w/2);
+ const bar=status?null:{x:center-42,y:41,w:84};
+ return {side:false,x,y:24,w,h:20,name,fullName,values:[suffix],bar};
+}
 function enemyLabelLayouts(){
  syncEnemyLabels();
  if(!battle)return [];
  const count=battle.enemies.length;
- if(count>3)return battle.enemies.map(e=>{
-  const v=battlePosition(e),gap=440/(count-1),capacity=Math.max(9,Math.floor(Math.min(210,gap-8)/11)),suffix=battle.script?.enemyStatus?' '+battle.script.enemyStatus(e):' '+String(e.hp).padStart(String(e.max).length,' ')+'/'+e.max+(e.resolve?' RES':''),limit=Math.max(3,capacity-suffix.length);
-  let name=ascii(e.shortName||e.name);if(name.length>limit){const digits=name.match(/\d+$/)?.[0]||'';name=name.slice(0,Math.max(1,limit-digits.length-1))+'.'+digits;}
-  const tag=name+suffix,x=clamp(v.x-tag.length*5.5,8,632-tag.length*11),w=tag.length*11;
-  return {side:false,x,y:36,w,h:25,name,values:[suffix],bar:battle.script?.enemyStatus?null:{x:Math.round(clamp(v.x-Math.min(84,gap-18)/2,8,632-Math.min(84,gap-18))),y:58,w:Math.floor(Math.min(84,gap-18))}};
- });
+ if(count>3)return battle.enemies.map(denseEnemyLabel);
  const sprites=enemyLabelSprites(),support=enemyLabelSupports(),overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
  sprites.push(...support.sprites);
  const specs=battle.enemies.map(e=>{const name=ascii(e.shortName||e.name),status=battle.script?.enemyStatus,values=[status?ascii(status(e)):String(e.hp).padStart(String(e.max).length,' ')+'/'+e.max+(e.resolve?' RES':'')],w=Math.max(60,...[name,...values].map(t=>t.length*11+5));return {e,name,fullName:name,values,w,h:40,bar:!status};});
@@ -550,7 +574,12 @@ function enemyLabelLayouts(){
 }
 function drawEnemyLabel(e,row,selected){
  if(row.side){if(selected)box(row.x-3,row.y-3,row.w+6,row.h+6,'#633b42');text(row.x,row.y,row.name,UI.label,'#140c14');row.values.forEach((value,n)=>text(row.x,row.y+20+n*20,value,UI.value,'#140c14'));if(row.bar)drawCombatHPBar(row.bar.x+row.bar.w/2,row.bar.y,row.bar.w,e.hp,e.max,false,!!e.resolve);}
- else {const suffix=row.values[0];if(selected)box(row.x-3,32,row.w+6,25,'#633b42');text(row.x,36,row.name,UI.label,'#140c14');text(row.x+row.name.length*11,36,suffix,UI.value,'#140c14');if(row.bar)drawCombatHPBar(battlePosition(e).x,58,row.bar.w,e.hp,e.max,false,!!e.resolve);}
+ else {
+  if(selected)box(row.x-3,row.y-1,row.w+6,17,'#633b42');
+  text(row.x,row.y,row.name,UI.label,'#140c14');
+  text(row.x+row.name.length*11,row.y,row.values[0],UI.value,'#140c14');
+  if(row.bar)drawCombatHPBar(row.bar.x+row.bar.w/2,row.bar.y,row.bar.w,e.hp,e.max,false,!!e.resolve);
+ }
 }
 function drawBattle() {
   Native.background("combat", 0);
@@ -566,7 +595,8 @@ function drawBattle() {
   const prefixTitles=[['disruption_','DOCKS / TOWERS'],['kantaria_','KANTARIA'],['court_','COURT'],['fort_','FORT'],['armory_','ARMORY'],['church_','CHURCH']];
   const heading=scripted?.title||nativeStoryBattleLabel()||prefixTitles.find(([prefix])=>battle.kind.startsWith(prefix))?.[1]||({ovinnik:'OPEN GATE',execution:'DUSK SQUARE',bolgart:'LAST STAND',wereboar:'JAIL COURTYARD',deputies:'DEPUTIES',western_star_pezzack_ambush:'PEZZACK',western_star_boarding:'BOARDING'})[battle.kind]||'TEMPLE';
   const turn='ROUND '+battle.round+(battle.reveal?' INITIATIVE':actor?' '+ascii(NAMES[actor.id]):'');
-  text(12,7,uiTitle(heading,34),UI.label);text(628-turn.length*11,7,turn,UI.value);
+  const headerY=battleHeadingY();
+  text(12,headerY,uiTitle(heading,34),UI.label);text(628-turn.length*11,headerY,turn,UI.value);
   NativeSpellEffects.combatGround(nativeCanvas(0),clock);
   const c=battle.control, rows=actor&&!battle.reveal&&!battle.busy&&!taskBusy?commands():[];
   const command=rows[c?.index]?.[0];
@@ -1189,7 +1219,7 @@ function drawChurchEffectsBeforeActors(){if(!quest.chapter7)return;if(!NativeSpe
 function drawChurchProps(){if(!quest.chapter7)return;ChurchArc.drawAssassinStrike(nativeCanvas());}
 function drawChurchSupport(){
  if(!battle?.kind.startsWith('church_'))return;
- text(110,7,'CIMRI FLANK',UI.label);const a=battle.animation;
+ text(110,battleHeadingY(),'CIMRI FLANK',UI.label);const a=battle.animation;
  if(a?.actor.id==='cimri')drawCombatActor(a.actor);
  if(a?.actor.id==='kuribu')Native.blit('chapter-7-combat-support',426,90-128,128,0,128,128);
  if(battle.kind==='church_sanctuary'&&battle.paralyzed&&battle.round===1){const u=units.find(u=>u.id==='jamal');if(u){const p=battlePosition(u);for(let i=0;i<3;i++){const x=p.x-16-i*3,y=p.y-78+i*9,w=32+i*6;line(x,y,x+w,y,'#92b9d9');line(x,y+10,x+w,y+10,'#92b9d9');}}}
