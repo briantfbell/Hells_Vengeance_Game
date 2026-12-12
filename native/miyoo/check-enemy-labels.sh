@@ -36,7 +36,7 @@ if (cd "$app"; SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "$emulator" -L "$tool
  tail -n 40 "$output/run.log"
  exit 1
 fi
-if ! grep -F 'PASS NATIVE ENEMY LABELS V76' "$output/run.log" >/dev/null; then
+if ! grep -F 'PASS NATIVE ENEMY LABELS V77' "$output/run.log" >/dev/null; then
  echo 'Incomplete ARM enemy-label audit.'
  tail -n 40 "$output/run.log"
  exit 1

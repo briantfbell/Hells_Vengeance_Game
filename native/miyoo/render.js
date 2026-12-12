@@ -26,6 +26,18 @@ function linesAt(x, y, rows, spacing = 20, color=UI.text) {
 function panel(x, y, w, h) {
   box(x - 2, y - 2, w + 4, h + 4, UI.border);
   box(x, y, w, h, UI.surface);
+  if (w<80 || h<34) return;
+  // A recessed inner keyline and brass corner caps use the existing safe inset.
+  box(x,y,w,1,'#4b3741');
+  box(x,y+h-1,w,1,'#0c0912');
+  for (const sx of [-1,1]) for (const sy of [-1,1]) {
+    const cx=sx===1 ? x : x+w-1, cy=sy===1 ? y : y+h-1;
+    box(cx-(sx===1?2:4),cy-(sy===1?2:4),7,7,'#6c452d');
+    box(cx-1,cy-1,3,3,'#f1cc87');
+    box(cx,cy,1,1,'#fff2ba');
+    box(cx+(sx===1?5:-17),cy-sy,13,1,'#d4a55c');
+    box(cx-sx,cy+(sy===1?5:-11),1,7,'#d4a55c');
+  }
 }
 function list(rows, index, x, y, width = 560, height = 34) {
   rows.forEach((row, i) => {
@@ -204,7 +216,7 @@ function drawAction() {
       }
     }
     if (!healing && !handledSpell && !unarmed && !['guard','smoke','channel'].includes(a.type))
-      impactPixels(a,p,from,to,nativeCombatPixel);
+      impactPixels(a,p,from,to,nativeScenePixel);
   }
   for (const f of floatingTexts) {
     // Numbers float inside the target silhouette, clear of both label rows.
@@ -216,7 +228,7 @@ function drawAction() {
     text(clamp(v.x-w/2,10,625-w),y,label,color,'#100913',1.13,2);
   }
 }
-function nativeCombatPixel(x,y,w,h,color,alpha) {
+function nativeScenePixel(x,y,w,h,color,alpha) {
   Native.box(x,y,w,h,color,Math.round(alpha*255));
 }
 function objective() {
@@ -261,6 +273,11 @@ function nativeWorldImage(){
 function drawMapHeader(title=scenes[scene].name){
  box(0,0,640,40,UI.surface);
  text(14,9,uiTitle(title,55),UI.label);
+ box(0,37,640,2,'#654836');
+ box(0,37,640,1,'#b78a51');
+ box(311,36,18,3,'#8f613c');
+ box(317,35,6,5,'#e5ba79');
+ box(319,36,2,3,'#6a2b3b');
 }
 function drawWorldBackdrop(){
  Native.background(nativeWorldImage(),40);
@@ -285,7 +302,10 @@ function drawWorld() {
   drawNativeWorldAmbientBeforeActors(clock);
   if(quest.chapter2)drawChapterWorld();
   else for(const u of openingWorldActors()){
-    if(u.party)sprite(u.id,u.x,u.y+40,u.dir,u.step?u.anim:null);
+    if(u.party){
+      walkingShadow(u,scenes[scene]?.lights,nativeScenePixel,40);
+      sprite(u.id,u.x,u.y+40,u.dir,u.step?u.anim:null);
+    }
     else if(!NativeArtParity.world(u))Native.blit('walking',u.x-32,u.y+40-64,u.frame*64,320,64,64);
   }
   nativeDrawBellRope();
@@ -468,8 +488,8 @@ function drawBattle() {
   const turn='ROUND '+battle.round+(battle.reveal?' INITIATIVE':actor?' '+ascii(NAMES[actor.id]):'');
   text(12,7,uiTitle(heading,34),UI.label);text(628-turn.length*11,7,turn,UI.value);
   NativeSpellEffects.combatGround(nativeCanvas(0),clock);
-  for(const enemy of battle.enemies)combatFooting(enemy,battlePosition(enemy),actor,nativeCombatPixel);
-  for(const member of units)combatFooting(member,battlePosition(member),actor,nativeCombatPixel);
+  for(const enemy of battle.enemies)combatFooting(enemy,battlePosition(enemy),actor,nativeScenePixel);
+  for(const member of units)combatFooting(member,battlePosition(member),actor,nativeScenePixel);
   const enemyLabels=battle.reveal?null:enemyLabelLayouts();
   battle.enemies.forEach((e,i)=>{drawCombatActor(e);if(enemyLabels&&!enemyLabels[i].side)drawEnemyLabel(e,i,enemyLabels[i]);});
   for(const s of nativeStories){const g=nativeCanvas(0);if(s.api===window.IlniusFountain&&battle.blink){const enemy=battle.blink.attacker,v=battlePosition(enemy),index=battle.enemies.indexOf(enemy);g.translate(v.x-(275+index*80),v.y-180);}s.api.drawSupport?.(g,clock);}
@@ -814,7 +834,7 @@ function drawActor(g,u,height=55){
  const facing=u.dir==='up'?2:u.dir==='down'?0:1,col=u.step?bank.cycle[Math.floor(u.anim*10)%4]:0,r=bank.frames[facing*4+col];if(!r)throw Error('Unsupported native source actor frame');const x=Math.round(u.x),y=Math.round(u.y),f=r.f;
  g.imageSmoothingEnabled=false;g.fillStyle='#02060c66';g.fillRect(x-8,y-2,16,4);g.save();g.translate(x,y+2-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));if(u.dir==='left')g.scale(-1,1);g.globalAlpha*=u.opacity??(hp[u.id]===0?.38:1);g.drawImage(r.image,f.x,f.y,f.w,f.h,Math.round((f.x-f.anchorX)*r.scale),-r.h,r.w,r.h);g.restore();
 }
-function chapterActor(u,stage){
+function chapterActor(u,stage,airborne=false){
  const feast=window.SkadiParley?.feastPose(u,clock);if(feast){const m=NATIVE_ART.skadiFeastJamal;if(!m||u.id!=='jamal'||!Number.isFinite(feast.tilt)||Math.abs(feast.tilt)>.070001)throw Error('Unsupported native feast pose');const g=nativeCanvas();g.translate(u.x,u.y);g.rotate(feast.tilt);g.fillStyle='#02060c66';g.fillRect(-8,-2,16,4);const facing=Math.max(0,['up','down','left','right'].indexOf(u.dir||'down')),frame=clamp(Math.round((feast.tilt-m.angles[0])/(m.angles[1]-m.angles[0])),0,m.angles.length-1);Native.blit(m.atlas,Math.round(u.x-m.cell/2),Math.round(u.y+40-(m.cell-1-m.inset)),frame*m.cell,facing*m.cell,m.cell,m.cell,Math.round((u.opacity??(hp[u.id]===0?.38:1))*255));return;}
  let pose={...u},clip=null;
  const beat=stage.tanneryBeat,active=scene==='tannery'&&beat?.epoch===epoch&&!quest.scouted;
@@ -832,6 +852,8 @@ function chapterActor(u,stage){
  if(scene==='bathroom'&&u.id==='jamal'&&!quest.jamalRescued&&(quest.bathStarted||stage.bathAmbush?.epoch===epoch)){
   pose.x=328;pose.y=171;pose.dir='down';pose.step=null;clip={x:306,y:139,w:44,h:36};
  }
+ if(!clip && !airborne)
+  walkingShadow(pose,scenes[scene]?.lights,nativeScenePixel,40);
  sprite(pose.id,pose.x,pose.y+40-(pose.lunge?Math.sin(pose.lunge/.22*Math.PI)*5:0),pose.dir,pose.step?pose.anim:null,clip,pose.opacity??1);
 }
 function drawChapterWorld(){
@@ -854,7 +876,7 @@ function drawChapterWorld(){
   u=DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(u)));
   return fortPresentationPose(FortArc.scoutPose(ChurchArc.ritualPose(PoliticalMovement.executionPose(u))));
  });
- for(let u of sortWorldActors(actors)){if(u.id==="freya"&&(LastStand.mountedFinish()||PoliticalMovement.mountedVisible()))continue;u=courtPresentationPose(u);const air=window.MolthuneCoffin?.flightPose(u.party?units.find(original=>original.id===u.id):u)||window.DinyarRecon?.departurePose(u);if(air)u={...u,x:u.x+air.x,y:u.y+air.y,opacity:(u.opacity??1)*air.opacity};if(typeof u.variant==="number")drawCitizen(u);else if(u.party)chapterActor(u,stage);else drawChapterNPC(u);}
+ for(let u of sortWorldActors(actors)){if(u.id==="freya"&&(LastStand.mountedFinish()||PoliticalMovement.mountedVisible()))continue;u=courtPresentationPose(u);const air=window.MolthuneCoffin?.flightPose(u.party?units.find(original=>original.id===u.id):u)||window.DinyarRecon?.departurePose(u);if(air)u={...u,x:u.x+air.x,y:u.y+air.y,opacity:(u.opacity??1)*air.opacity};if(typeof u.variant==="number")drawCitizen(u);else if(u.party)chapterActor(u,stage,!!air);else drawChapterNPC(u);}
  window.IlniusFountain?.drawStrike(nativeCanvas());
  if(quest.chapter3)drawChapterThreeProps();
  KantariaArc.drawCell(nativeCanvas(),true);

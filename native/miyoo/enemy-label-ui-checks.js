@@ -120,6 +120,23 @@ async function runNativeParityUIChecks() {
     settle(); sample('oppian-target');
     battle.target = 1; sample('archon-target');
     animationSamples('oppian');
+    // Isolated views exercise the new artwork, assist targeting and the
+    // contact phase independently of combat rolls and the live profile.
+    const victim = units.find(u=>u.id==='jamal');
+    const originalHP = hp[victim.id];
+    const savedAlly = battle.ally;
+    hp[victim.id]=0; battle.ally=victim.id;
+    battle.control={mode:'ally',action:'potion',index:3};
+    sample('fallen-companion');
+    hp[victim.id]=originalHP; battle.ally=savedAlly;
+    settle();
+    battle.animation={type:'attack',actor:battle.enemies[0],target:victim,hit:true,
+      start:performance.now()-407,duration:600};
+    sample('impact-sparks');
+    battle.animation=null;
+    battle.control={mode:'commands',index:0};
+    sample('command-preview');
+    settle(); battle.target=1;
     const stable = enemyLabelLayouts().map(row => ({x: row.x, y: row.y, w: row.w, h: row.h}));
     const archon = battle.enemies.find(enemy => enemy.id === 'fastness_archon');
     archon.hp = Math.max(1, Math.floor(archon.max / 5));
@@ -161,10 +178,10 @@ async function runNativeParityUIChecks() {
     const metrics = Native.metrics();
     check(!metrics.jsBytes || metrics.jsBytes < 16 * 1024 * 1024 && metrics.assetBytes + metrics.frameBytes < 16 * 1024 * 1024,
       'enemy label presentation remains inside existing native allocation limits');
-    Native.log('ENEMY LABELS V76 OBSERVATIONS ' + JSON.stringify(observations));
-    Native.log('ENEMY LABELS V76 METRICS ' + JSON.stringify(metrics));
-    Native.log('ENEMY LABELS V76 CAPTURES ' + JSON.stringify(captures));
-    Native.log('PASS NATIVE ENEMY LABELS V76');
+    Native.log('ENEMY LABELS V77 OBSERVATIONS ' + JSON.stringify(observations));
+    Native.log('ENEMY LABELS V77 METRICS ' + JSON.stringify(metrics));
+    Native.log('ENEMY LABELS V77 CAPTURES ' + JSON.stringify(captures));
+    Native.log('PASS NATIVE ENEMY LABELS V77');
   } finally {
     recording = false;
     for (const name of Object.keys(original)) Native[name] = original[name];

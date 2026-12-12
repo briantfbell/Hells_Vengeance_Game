@@ -146,6 +146,12 @@ window.NativeCombatUI = (() => {
   function commandHint(action, actor) {
     const [name, rules] = commandCardSummary(action, actor.id).split('\n');
     // Use the same equipment, costs and dice as the desktop command card.
+    if (action==='attack') {
+      const [hit,damage]=rules.split(' ');
+      return uiTitle(name+'  /  Hit '+hit+'    Damage '+damage,53);
+    }
+    if (action==='potion' || action==='mend')
+      return (action==='potion'?'Potion':'Mending')+'  /  '+rules;
     return uiTitle(name + '  /  ' + rules, 53);
   }
 
@@ -171,7 +177,7 @@ window.NativeCombatUI = (() => {
     if (target && target.opacity !== 0 && (units.includes(target) || target.hp > 0)) {
       const down = units.includes(target) && hp[target.id] === 0;
       const v = battlePosition(target), radius = down ? 43 : Math.min(45, Math.max(26, v.height * .3));
-      const left = Math.max(8, v.x - radius), right = Math.min(632, v.x + radius), top = Math.max(64, v.y - (down ? 51 : v.height)), bottom = Math.min(274, v.y + 2);
+      const left = Math.max(8, v.x - radius), right = Math.min(632, v.x + radius), top = Math.max(64, v.y - (down ? 36 : v.height)), bottom = Math.min(274, v.y + 2);
       for (const [x, y, dx, dy] of [[left, top, 1, 1], [right, top, -1, 1], [left, bottom, 1, -1], [right, bottom, -1, -1]]) {
         const color = c?.mode === 'ally' ? '#92e3c0' : UI.value;
         line(x, y, x + dx * 8, y, '#1c1220', 4); line(x, y, x, y + dy * 8, '#1c1220', 4);

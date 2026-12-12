@@ -55,6 +55,7 @@ const functions = [
   "commandSummary",
   "commandCardSummary",
   "combatFooting",
+  "walkingShadow",
   "impactPixels",
   "potionRefusal",
   "unarmedWeapon",

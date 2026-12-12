@@ -281,7 +281,7 @@ function combatFooting(actor, pos, current, paint) {
   (battle.control?.mode === 'ally' ? ally && battle.ally === actor.id :
     !ally && battle.enemies[battle.target] === actor && !down);
  const acting = ally && actor === current && !down && !battle.reveal;
- const x = Math.round(pos.x), y = Math.round(pos.y) - (ally && down ? 20 : 2);
+ const x = Math.round(pos.x), y = Math.round(pos.y) - (ally ? 4 : 2);
  const radius = down ? 38 : Math.min(39, Math.max(23, Math.round(pos.height * .31)));
  paint(x-radius, y-2, radius*2, 4, '#06030b', .64);
  paint(x-radius+7, y-4, radius*2-14, 8, '#050309', .44);
@@ -322,7 +322,7 @@ function impactPixels(action, phase, from, to, paint) {
   paint(sx,sy,q<.65?3:2,2,'#fff3bc',1-q*q);
  }
 }
-function paintCombatPixel(x,y,w,h,color,alpha) {
+function paintScenePixel(x,y,w,h,color,alpha) {
  ctx.fillStyle=color;
  ctx.globalAlpha=alpha;
  ctx.fillRect(x,y,w,h);
@@ -393,8 +393,8 @@ function renderBattle(t){
  const field=battlefieldHeight();drawCombatBackdrop(t);
  ctx.save();
  const current = activeUnit();
- for (const u of battle.enemies) combatFooting(u,battlePosition(u),current,paintCombatPixel);
- for (const u of units) combatFooting(u,battlePosition(u),current,paintCombatPixel);
+ for (const u of battle.enemies) combatFooting(u,battlePosition(u),current,paintScenePixel);
+ for (const u of units) combatFooting(u,battlePosition(u),current,paintScenePixel);
  ctx.restore();
  ChurchArc.drawSupport(t);window.AregoReturn?.drawSupport(ctx,t);window.NicoloArc?.drawSupport(ctx);for(const enemy of battle.enemies){const v=battlePosition(enemy),m=window.FUTURE_NPCS?.[enemy.id],f=m?.frame||window.CHAPTER_NPCS[enemy.id],scale=v.height/f.h;ctx.save();ctx.globalAlpha=enemy.hp>0?(enemy.opacity??1):.22;if(enemy.id==='celestial_wolf'){ctx.shadowColor='#dce4ff';ctx.shadowBlur=9;}if(!drawCombatIdle(ctx,enemy,v,t))ctx.drawImage(m?art[m.source]:art.npcs,f.x,f.y,f.w,f.h,v.x-f.w*scale/2,v.y-v.height+(enemy.lunge?-5:0),f.w*scale,v.height);ctx.restore();if(enemy.hp>0)healthBadge(v.x,v.y-v.height-35,battle.enemies.length>=5?72:88,((enemy.shortName||enemy.name)+(enemy.resolve?' (R)':'')),enemy.hp,enemy.max,!battle.scripted&&battle.enemies[battle.target]===enemy&&battle.control?.mode!=='ally',true,battle.script?.enemyStatus?.(enemy)||'');}
 
@@ -968,13 +968,38 @@ function update(dt){if(campaignLoading||Handheld.isOpen()||$('save-import-dialog
  }
  const p=nearPoint();$('prompt').hidden=!p;if(p)$('prompt').textContent=GameInput.hint('A','E')+' · '+p.label;
 }
+// A low contact shadow and a short cast shadow follow a walking companion.
+// Use the nearest authored lamp and leave airborne, hidden and staged poses alone.
+function walkingShadow(u, lights, paint, top=0) {
+ if (u.opacity===0 || u.pose || !Number.isFinite(u.x) || !Number.isFinite(u.y)) return;
+ const x=Math.round(u.x),y=Math.round(u.y)+top;
+ const opacity=u.opacity??1;
+ let offset=2, reach=0, best=128*128;
+ if (lights) for(const light of lights){
+  const dx=x-light[0],dy=y-24-top-light[1],distance=dx*dx+dy*dy;
+  if(distance>=best)continue;
+  best=distance;
+  reach=1-distance/(128*128);
+  offset=Math.round(dx*reach*.22);
+ }
+ paint(x+offset-10,y-3,20,4,'#0c0716',(.21+.12*reach)*opacity);
+ paint(x+Math.round(offset*.5)-12,y-2,24,4,'#0b0814',.26*opacity);
+ paint(x-8,y-3,16,6,'#080715',.43*opacity);
+ if(reach>.2)paint(x-offset-4,y,8,1,'#ffc87b',.4*reach*opacity);
+}
 function drawActor(g,u,height=55){
  if(window.EgorianDischarge?.drawActor(g,u,height))return;
  g.imageSmoothingEnabled=false;
  const variant=u.id==='freya'?window.EgorianTrial?.movement():u.id==='draymus'?window.EgorianMort?.movement():null;
  const meta=variant?.meta||window.PARTY_FRAMES[u.id];let im=variant?.image||sheets[u.id];if(!im)return;
  const row=u.dir==='up'?2:u.dir==='down'?0:1,col=u.step?meta.walkCycle[Math.floor(u.anim*10)%4]:0,f=col===3?meta.oppositeStep.frames[row]:meta.frames[row*3+col],scale=height/(f.scaleBasis||meta.maxHeight);if(col===3)im=sheets[u.id+'-opposite'];
- const x=Math.round(u.x),y=Math.round(u.y);g.fillStyle='#02060c66';g.fillRect(x-8,y-2,16,4);g.save();g.translate(x,y+2-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));if(u.dir==='left')g.scale(-1,1);g.globalAlpha*=u.opacity??(hp[u.id]===0?.38:1);
+ const x=Math.round(u.x),y=Math.round(u.y);
+ if(!battle && g===ctx && height===55){
+  g.save();
+  walkingShadow(u,scenes[scene]?.lights,paintScenePixel);
+  g.restore();
+ }else{g.fillStyle='#02060c66';g.fillRect(x-8,y-2,16,4);}
+ g.save();g.translate(x,y+2-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));if(u.dir==='left')g.scale(-1,1);g.globalAlpha*=u.opacity??(hp[u.id]===0?.38:1);
  g.drawImage(im,f.x,f.y,f.w,f.h,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));g.restore();
 }
 function drawNPC(u){
