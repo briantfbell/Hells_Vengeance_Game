@@ -10,8 +10,8 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  // rotated about its feet. Combat retains the three source idle/attack frames.
  const npc=sandbox.FUTURE_NPCS.darkrain_bear,frame=npc?.frame;if(!npc?.source||!frame)throw Error('Missing original dire bear world frame');
  const atlas='chapter-61-bear-world',cell=128,height=63,entry={src:npc.source,...frame,anchorX:frame.x+frame.w/2,basis:frame.h,dx:0,dy:0,size:cell,height,targetWidth:Math.round(height*frame.w/frame.h)};
- assets.extraAtlases.push({name:atlas,w:cell,h:cell*2,cellHeight:cell,entries:[entry,{...entry,dy:cell,rotate:-90,rotateBottom:true}]});
- nativeArt.npcScenes={...nativeArt.npcScenes,darkrain_skull_slope:{...nativeArt.npcScenes?.darkrain_skull_slope,darkrain_bear:{atlas,row:0,cell,cycle:[0],frames:1,proneRow:1,proneAtFeet:true,sourceHeight:63}}};
+ assets.extraAtlases.push({name:atlas,w:cell,h:cell*2,cellHeight:cell,entries:[entry,{...entry,dy:cell,rotate:-90,rotateBottom:true,rotateInset:cell/2-1}]});
+ nativeArt.npcScenes={...nativeArt.npcScenes,darkrain_skull_slope:{...nativeArt.npcScenes?.darkrain_skull_slope,darkrain_bear:{atlas,row:0,cell,cycle:[0],frames:1,proneRow:1,proneAtFeet:true,proneInset:cell/2-1,sourceHeight:63}}};
  nativeArt.enemies.darkrain_bear.displayHeight=104;
  return runtime;
 };

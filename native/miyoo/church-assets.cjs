@@ -10,8 +10,11 @@ exports.extend=function(root,sandbox,assets,nativeArt){
   const m=sandbox.COMBAT_IDLES[id],n=sandbox.FUTURE_NPCS[id],src=m?.src||n?.src||n?.source,frames=m?.frames||[n?.frame];if(!src||!frames[0])throw Error('Missing church model '+id);
   nativeArt.npcs[id]={...nativeArt.npcs[id],atlas:'chapter-7-world',row,cycle:m?.cycle||[0],frames:frames.length};nativeArt.enemies[id]={atlas:'chapter-7-combat',row,attackFrames:!!m?.attackFrames};nativeArt.idleCycles[id]=m?.cycle||[0];
   for(let col=0;col<3;col++){const f=frames[col%frames.length];world.push({src,...f,basis:m?.maxHeight||f.h,dx:col*64,dy:row*64,size:64,height:id==='celestial_wolf'?45:55});combat.push({src,...f,basis:m?.maxHeight||f.h,dx:col*128,dy:row*128,size:128,height:id==="cimri"?56:110});}
-  if(id==='ghast_riley'){nativeArt.npcs[id].proneRow=ids.length;world.push({src,...frames[0],basis:m?.maxHeight||frames[0].h,rotate:-90,dx:0,dy:ids.length*64,size:64,height:45});}
  });
+ // The altar holds human Riley. The ghast only appears upright after the ritual.
+ const riley=sandbox.FUTURE_NPCS.riley,altarHeight=41;
+ Object.assign(nativeArt.npcs.riley,{proneAtlas:'chapter-7-world',proneRow:ids.length,proneShiftX:-altarHeight/2});
+ world.push({src:riley.source,...riley.frame,basis:riley.frame.h,rotate:-90,dx:0,dy:ids.length*64,size:64,height:altarHeight});
  const coffin=fs.readFileSync(path.join(root,'art-test/longacre-empty-coffin-v1.png'));props.push({src:'longacre-empty-coffin-v1.png',x:0,y:0,w:coffin.readUInt32BE(16),h:coffin.readUInt32BE(20),basis:coffin.readUInt32BE(20),dx:0,dy:0,size:64,height:30,targetWidth:43,centered:true,cellHeight:64});
  const idle=sandbox.COMBAT_IDLES.freya;for(let col=0;col<3;col++)giant.push({src:idle.src,...idle.frames[col],basis:idle.maxHeight,dx:col*192,dy:0,size:192,height:145});
  const attack=sandbox.COMBAT_ART_FRAMES['attack-freya-v1.png'][0];attack.frames.forEach((f,col)=>giant.push({src:'attack-freya-v1.png',...f,basis:attack.maxHeight,anchorBottom:true,dx:col*192,dy:192,size:192,height:145}));

@@ -63,3 +63,38 @@ test('Fastness formations mirror matching defenders while retaining the scene po
  assert.deepEqual(bodies.map(b=>!!b.flip),[false,false,true,true]);
  assert(bodies.every(b=>b.src==='fallen-defenders-v1.png'));
 });
+test('the human altar pose precedes the upright ghast without changing Riley in Longacre',()=>{
+ const app=session();
+ app.evaluate("quest.chapter7=true;setScene('church_sanctuary',328,312)");
+ const altar=app.evaluate("ChurchArc.npcs().find(u=>u.id==='riley')");
+ assert.equal(altar.pose,'prone');
+ app.evaluate("Native.scope();drawChapterNPC(ChurchArc.npcs().find(u=>u.id==='riley'))");
+ const [atlas,x,y,,sy,size]=app.drawing().find(d=>d.op==='blit').args;
+ const pose=manifest.extraAtlases.find(a=>a.name===atlas).entries.find(e=>e.dx===0&&e.dy===sy);
+ assert.equal(pose.src,app.evaluate('FUTURE_NPCS.riley.source'));
+ assert.equal(pose.height,altar.height);
+ const b=app.context.Native.spriteBounds(atlas,sy/size,size,1);
+ assert.equal(b.right-b.left,altar.height);
+ assert(Math.abs(x+b.right-altar.x)<=1&&Math.abs(y+(b.top+b.bottom)/2-altar.y-40)<=1);
+ app.evaluate("quest.resurrectionBroken=true;Native.scope();drawChapterNPC(ChurchArc.npcs().find(u=>u.id==='ghast_riley'))");
+ const ghast=app.drawing().find(d=>d.op==='blit');
+ assert.equal(ghast.args[4],app.evaluate('NATIVE_ART.npcs.ghast_riley.row')*size);
+ assert.notEqual(ghast.args[4],sy);
+ assert.equal(selected(app,"drawChapterNPC({id:'riley',x:328,y:180})")[0].src,pose.src);
+});
+test('foot-pivoted bodies stay inside their atlas rows and do not bleed into Bob’s bed',()=>{
+ const app=session();
+ for(const [map,id,minHeight]of [
+  ['egorian_sethic_mansion','sethic',20],['barrow_covenant','sethic',19],
+  ['nidal_giant_lair','tathlum_cave_giant',64],['darkrain_skull_slope','darkrain_bear',66],
+  ['egorian_sethic_cellar','bob',14]
+ ]){
+  app.evaluate("scene='"+map+"';Native.scope();drawChapterNPC({id:'"+id+"',x:328,y:200,pose:'prone'})");
+  const [atlas,,y,,sy,size]=app.drawing().find(d=>d.op==='blit').args;
+  const b=app.context.Native.spriteBounds(atlas,sy/size,size,1);
+  assert(b.top>0&&b.bottom<size&&b.left>0&&b.right<size,map+' clear margins');
+  assert(b.bottom-b.top>=minHeight,map+' whole silhouette');
+  assert(Math.abs(y+(b.top+b.bottom)/2-240)<=2,map+' world ground line preserved');
+  if(id==='bob')assert(b.top>size/3&&b.bottom<2*size/3,'no stray pixels from Sethic in the preceding row');
+ }
+});
