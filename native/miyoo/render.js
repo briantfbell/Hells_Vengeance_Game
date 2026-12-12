@@ -701,7 +701,10 @@ function drawOverlay() {
   text(24,top+11,o.kind === "pause" ? "PAUSED" : o.kind.toUpperCase());
   if (o.kind === "pause") {
     drawPauseBattery(top);
-    list(pauseRows(),o.index,26,top+61,586,47);
+    box(24, top + 39, 592, 1, UI.border);
+    const roster = NativePlayerMenu.pauseParty(top);
+    list(pauseRows(),o.index,26,top+53,roster ? 244 : 586,45);
+    box(24, 374, 592, 1, '#63483a');
     const audio = Native.audioStatus();
     text(
       26,
@@ -839,7 +842,8 @@ function render() {
             : briefingOpen
               ? "briefing"
               : "world",
-    dialog?dialoguePortrait(dialog.speakerId)?.atlas:null,
+    // Retain the selected face across paused frames just like a dialogue portrait.
+    NativePlayerMenu.partyFace()?.atlas || (dialog ? dialoguePortrait(dialog.speakerId)?.atlas : null),
   );
   Native.music(nativeMusicCue());
   box(0, 0, 640, 480, "#0b1018");

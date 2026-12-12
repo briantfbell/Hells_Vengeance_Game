@@ -368,3 +368,71 @@ test('eight visible bag rows use the same icons and readable tags across the cam
  assert.equal(tiles.size,16);
  assert.ok(['Spare','EQ','Record','Shared','Story'].every(s=>states.has(s)));
 });
+
+function assertClearMenu(frame, context) {
+ const lines=frame.filter(d=>d.op==='text'&&d.args[2]).map(d=>d.args);
+ for(const [i,[x,y,s]] of lines.entries()){
+  assert.ok(x>=20 && x+11*s.length<=620 && y>=24 && y+20<=468, context+' bounds '+s);
+  for(const [left,top,t] of lines.slice(i+1)){
+   if(Math.abs(top-y)>=20)continue;
+   assert.ok(left+11*t.length<=x||x+11*s.length<=left,context+' collision '+s+' / '+t);
+  }
+ }
+ return lines.map(r=>r[2]);
+}
+
+test('every historical checkpoint shows its actual party, equipment and costume without changing the save',()=>{
+ const files=fs.readdirSync(path.join(__dirname,'fixtures')).filter(n=>/^checkpoint-.*\.json$/.test(n));
+ const seen=new Set();let members=0;
+ for(const file of files){
+  const a=start(file),before=a.evaluate('JSON.stringify(capture())');
+  const all=value(a,"quest.reeseJoined ? CORE : OPENING_ROSTER");
+  key(a,8);assert.equal(a.evaluate('overlay.kind'),'pause');
+  a.evaluate('Native.scope();drawOverlay()');
+  const menu=assertClearMenu(a.drawing(),file+' pause');
+  assert.ok(menu.includes('Potions')&&menu.includes('PARTY'));
+  for(const [name,health] of value(a,"units.filter(u=>CORE.includes(u.id)).map(({id})=>[ascii(NAMES[id]),hp[id]+'/'+STATS[id].hp])")){
+   assert.ok(menu.includes(name)&&menu.includes(health),file+' '+name);
+  }
+  key(a,5);key(a,7);
+  const scope=a.context.Native.scope;
+  let retained;
+  a.context.Native.scope=(type,face)=>{retained=face;scope(type,face);};
+  for(let i=0;i<all.length;i++){
+   a.evaluate('Port.render()');
+   const id=all[a.evaluate('overlay.index')], tag=file+' '+id;
+   const face=value(a,'dialoguePortrait('+JSON.stringify(id)+')');
+   assert.equal(retained,face.atlas,tag);
+   const frame=drawOnly(a);
+   const lines=assertClearMenu(frame,tag);
+   assert.ok(lines.some(s=>s.startsWith('PARTY - ')),tag);
+   assert.ok(lines.includes(a.evaluate('ascii(Inventory.weapon(inventory,"'+id+'").name)')),tag);
+   const expected=[face.atlas,28,104,face.x,face.y,80,80];
+   assert.ok(frame.some(d=>d.op==='blit'&&d.args.join()===expected.join()),tag);
+   assert.equal(lines.includes('AWAY'),!a.evaluate('partyRoster().includes("'+id+'")'),tag);
+   assert.ok(!lines.some(s=>s.includes('Up/Down: Details')),tag+' should fit on one screen');
+   seen.add(id);members++;key(a,3);
+  }
+  key(a,7);
+  assert.equal(a.evaluate('JSON.stringify(capture())'),before,file);
+ }
+ assert.ok(members>400 && seen.size===6);
+});
+
+test('pause and Party spell out low and zero HP and retain controls and diagnostics',()=>{
+ const a=start('checkpoint-chapter65-v67.json');
+ a.evaluate('hp[units[0].id]=1;hp[units[1].id]=0;potions=1;');
+ key(a,8);
+ for(let i=0;i<6;i++){
+  a.evaluate('Native.scope();drawOverlay()');
+  const menu=assertClearMenu(a.drawing(),'hurt '+i);
+  for(const s of ['LOW','DOWN','BAT','1/2'])assert.ok(menu.includes(s),s);
+  assert.ok(menu.some(s=>s.includes('Settings / saves')));
+  assert.ok(menu.some(s=>s.startsWith('Audio:')));
+  key(a,1);
+ }
+ key(a,5);key(a,7);
+ assert.ok(assertClearMenu(drawOnly(a),'hurt lead').includes('LOW'));
+ a.evaluate('overlay.index=CORE.indexOf(units[1].id)');
+ assert.ok(assertClearMenu(drawOnly(a),'fallen').includes('DOWN'));
+});

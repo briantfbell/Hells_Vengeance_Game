@@ -224,14 +224,90 @@ window.NativePlayerMenu = (() => {
     else rows.push('', 'Story item - inspect only.');
     return rowsFor(rows);
   }
-  function partyRows(id) {
-    const stats = STATS[id], skill = SPECIAL[id], away = !currentParty().includes(id);
+  function partyFace() {
+    if (overlay?.kind !== 'party') return null;
+    const all = members(), selected = normalize(overlay);
+    return dialoguePortrait(all[clamp(selected.index, 0, all.length - 1)]);
+  }
+
+  function vitals(id) {
+    const now = hp[id], max = STATS[id].hp;
+    const ratio = clamp(now / max, 0, 1);
+    const flag = now === 0 ? 'DOWN' : ratio <= .25 ? 'LOW' : '';
+    return {ratio, flag, amount: now + '/' + max, color: flag ? '#f3a180' : UI.value};
+  }
+
+  function meter(x, y, width, health) {
+    box(x, y, width, 5, '#49323a');
+    if (!health.ratio) return;
+    const fill = Math.max(1, Math.round(width * health.ratio));
+    box(x, y, fill, 5, health.flag ? '#a64e3e' : '#34777d');
+    box(x, y, fill, 3, health.color);
+  }
+
+  function pauseParty(top) {
+    const present = mode === 'game' && units.filter(u => CORE.includes(u.id));
+    if (!present?.length || present.length > 6) return false;
+    const x = 306, y = top + 49;
+    box(284, y, 1, 364 - y, '#63483a');
+    text(x, y, 'PARTY', UI.label);
+    text(461, y, 'Potions', UI.label);
+    text(573, y, potions + '/2', UI.value);
+    present.forEach(({id}, i) => {
+      const row = y + 34 + 39 * i, h = vitals(id);
+      text(x, row, NAMES[id], UI.text);
+      if (h.flag) text(423, row, h.flag, h.color);
+      text(509, row, 'HP', UI.muted);
+      text(608 - h.amount.length * 11, row, h.amount, h.color);
+      meter(x, row + 23, 302, h);
+    });
+    return true;
+  }
+
+  function drawParty(o, top) {
+    const all = members();
+    o.index = clamp(o.index, 0, all.length - 1);
+    const id = all[o.index], h = vitals(id), stats = STATS[id], face = partyFace();
+    const away = !currentParty().includes(id), canLead = !away && leadAllowed(id);
+    const role = away ? 'AWAY' : units[0]?.id === id ? 'LEADER' : '';
+    frame('PARTY - ' + ascii(NAMES[id]) + '   Lv ' + progression.levels[id], top);
+    if (role) text(324, top + 12, role, away ? UI.muted : UI.label);
+    text(534, top + 12, '< ' + (o.index + 1) + '/' + all.length + ' >', UI.value);
+
+    box(26, top + 54, 84, 84, UI.border);
+    box(28, top + 56, 80, 80, '#100e17');
+    if (face?.atlas) Native.blit(face.atlas, 28, top + 56, face.x, face.y, 80, 80);
+    text(130, top + 54, BIOS[id].role, UI.text);
+    const y = top + 85;
+    text(130, y, 'HP');
+    text(167, y, h.amount, h.color);
+    if (h.flag) text(240, y, h.flag, h.color);
+    text(328, y, 'AC');
+    text(364, y, String(stats.ac), UI.value);
+    text(446, y, 'Attack');
+    text(534, y, 'D20' + sign(stats.atk), UI.value);
+    meter(130, top + 115, 480, h);
+
+    const rows = partyRows(id, !away && !canLead), count = 8, pages = Math.ceil(rows.length / count);
+    o.page = clamp(o.page, 0, pages - 1);
+    rows.slice(o.page * count, (o.page + 1) * count).forEach((row, i) => {
+      const yy = top + 154 + i * 24 + (row.field ? 0 : 8);
+      if (!row.field && i && rows[i-1].field) box(26, yy - 9, 584, 1, '#63483a');
+      if (row.label) text(26, yy, row.label, UI.label);
+      text(row.field ? 136 : 26, yy, row.value, row.field ? UI.value : UI.text);
+    });
+    const paging = pages > 1 ? '   Up/Down: Details ' + (o.page + 1) + '/' + pages : '';
+    text(24, 424, 'Left/Right: Member' + paging, UI.muted);
+    const action = canLead && id !== lead ? 'A: Lead   ' : '';
+    text(24, 446, action + 'X: History   B/Y: Close', UI.muted);
+  }
+  function partyRows(id, fixedLeader) {
+    const stats = STATS[id], skill = SPECIAL[id];
     const revoked = id === 'jason' && quest.egorianJasonBack;
-    const rows = [BIOS[id].role, field('Level', progression.levels[id]), field('HP', hp[id] + '/' + stats.hp),
-      field('AC', stats.ac), field('Attack', 'D20' + sign(stats.atk)), field('Weapon', Inventory.weapon(inventory, id).name),
+    const rows = [field('Weapon', Inventory.weapon(inventory, id).name),
       field('Damage', diceText(stats.dmg) + (stats.frostDice ? ' + 1D6 frost' : '')),
-      field('Skill', revoked ? 'Clerical powers revoked' : skill.name + ' [' + Math.max(0, skill.uses - uses[id]) + '/' + skill.uses + ']'),
-      field('Shared potions', potions + '/2')];
+      field('Skill', revoked ? 'Clerical powers revoked' : skill.name + ' [' + Math.max(0, skill.uses - uses[id]) + '/' + skill.uses + ']  ' + diceText(skill.dmg) + (stats.frostDice ? ' + 1D6 frost' : '')),
+      field('Potions', potions + '/2  shared')];
     for (const item of items()) if (item.owner === id && item.bonus) rows.push(item.bonus);
     rows.push({
       jamal: 'Sneak Attack: +1D6 if already hit this round.',
@@ -241,8 +317,7 @@ window.NativePlayerMenu = (() => {
       reese: 'Aimed Shot adds +2 to hit.',
       guapo: 'Panache Thrust adds +2 to hit.'
     }[id]);
-    if (away) rows.push('This companion is away.');
-    else rows.push(id === lead ? 'Preferred free-roam leader.' : leadAllowed(id) ? 'A: Make this companion the free-roam leader.' : 'The current scene keeps its assigned leader.');
+    if (fixedLeader) rows.push('The current scene keeps its assigned leader.');
     return rowsFor(rows);
   }
   function draw() {
@@ -290,10 +365,7 @@ window.NativePlayerMenu = (() => {
       text(24, 424, 'D-pad: Companion   A: Use potion', UI.muted);
       text(24, 446, 'B: Item details   X: Close', UI.muted);
     } else if (o.kind === 'party') {
-      const all = members(); o.index = clamp(o.index, 0, all.length - 1);
-      frame('PARTY - ' + ascii(NAMES[all[o.index]]), top); pageRows(partyRows(all[o.index]), o, top);
-      text(24, 424, 'Left/Right: Member   Up/Down: Details', UI.muted);
-      text(24, 446, 'A: Lead   X: History   B/Y: Close', UI.muted);
+      drawParty(o, top);
     } else {
       frame('CAMPAIGN HISTORY', top);
       const pages = pageRows(o.rows || (o.rows = rowsFor(historyEntries())), o, top);
@@ -302,5 +374,5 @@ window.NativePlayerMenu = (() => {
     }
     return true;
   }
-  return Object.freeze({key, draw, busy: () => !!activeJob(), leadAllowed, historyRecords, historyEntries});
+  return Object.freeze({key, draw, partyFace, pauseParty, busy: () => !!activeJob(), leadAllowed, historyRecords, historyEntries});
 })();
