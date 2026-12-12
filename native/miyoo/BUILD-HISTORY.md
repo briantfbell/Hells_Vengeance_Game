@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 89 • The last stair
+
+* Rally and retry is available after defeat in the linked Supply and Fastness battles if the whole party had less than 25% of its combined health at the checkpoint. It brings each companion up to at least a quarter. Ordinary Retry still loads the same wounds. Spent abilities and supplies stay spent.
+* Initiative shows all ten rolls at once, with a gold shield for your party and a red pennant for the enemy. See both fighters above the order in duels.
+* The map guides you out of dead ends, including the pocket in the Tailor’s Quarter.
+* Listen for a sweep, a bright strike and a deep knock on consecutive turns at the docks.
+* At zero HP the West Tower angel sits back, the Archon takes a knee and the Barrowood druid bows over his fallen staff.
+
 ## Build 88 • The empty stone
 
 * Watch Bruce blink clear before the statue strikes the spot where he stood. Reduced motion uses three still poses.

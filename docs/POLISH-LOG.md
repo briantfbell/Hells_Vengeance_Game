@@ -305,3 +305,23 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 3. Fit all ten ranked entries on the handheld initiative screen. The last actor falls on a separate page in four recorded encounters. Check opening skips, duplicate labels, long names, both dice modes and reduced motion. Give short duels a look at the fighters.
 4. Fix the detour loop in Egorian and check single-destination hints against walkable ground. Review the archon, tower defender and druid who stand long after defeat. Compare distinctive party impacts in the full mix and on a small speaker model.
 5. Physical buttons, frame pacing, screen contrast, speaker balance, SD writes, suspend and power remain open hardware checks. No installed game data, startup settings, Onion configuration, theme, main branch or Pages settings changed.
+
+## 12 December 2026 • v89
+
+### A difficult checkpoint and a misleading guide
+
+* `93210fe` offers [Rally and retry](rally-v89/README.md) after a defeat in the ten linked Supply and Fastness fights when the checkpoint has less than a quarter of combined party HP. A real controller route left Freya alone with 1 HP and no resources. Ordinary Retry won none of 4,000 sampled attempts at the summit. It remains the default. Rally raises each low party member to a quarter of maximum without restoring supplies. Edge and the native simulation won after the same 24 attacks and reloaded at Oppian’s rescue. The release probe now plays the one-HP save twice before winning the rematch.
+* `517b208` fixes [dead ends](guide-v89/README.md) on both maps. The tailor exit could direct the player in a loop. On 128,441 reachable positions per edition, the fix corrected all 36 misleading bearings and preserved the prior 3,961 detours.
+
+### Combat
+
+* `772194e` shows the [full order](order-v89/README.md) in all 71 recorded initiative reveals, including four with ten actors. Short lineups leave both sides visible. `8fd439a` gives [the angel, Archon and druid](wardens-v89/README.md) grounded poses while the rest of the encounter continues.
+* `5fdc165` gives three groups of [melee hits](contact-v89/README.md) distinct sounds. All 10,785 effect times matched. The 474 substitutions added 24,920 bytes of loaded PCM. The full replay had no clipping.
+
+### Verification and priorities
+
+1. [v87](../native/miyoo/audits/ui-v87.md) passed all ten ARM ranges and isolated upgrades from ten versions. Verify the v88 and v89 packages and anonymous downloads in order. Keep the earlier versions available.
+2. v89 passed 342 desktop and 559 native tests, 768 art frames, 590 declared assets, 3,789 controller checks, all ten chapter ranges, 10,267 label associations, 1,775 guide cases and 12,606 browser HUD checks. Windows SDL reached the party boat, Continue and Exit. Both final saves and 581 of 649 frames matched v88. The differences were 65 initiative captures and three Barrowood combat frames. Peak tracked assets were 10,332,934 bytes.
+3. Check fresh desktop loads, especially old checkpoints. On a cold local server the Remesiana save requested more than 500 MiB of images, many from previous regions. Require story and replay access before deferring any of them.
+4. Follow the wind described in the Chronicle in Senara. Compare the sound of the basin at St. Ilnius. Review Jason’s equipment at the end of a spell, Draymus’s casting direction and the reduced-motion replay assertions.
+5. Actual Miyoo controls, screen, speaker, clock, SD timings, suspend and power events remain unverified. The original campaign ending, main branch, Pages, saves, theme and Onion startup remain untouched.
