@@ -317,3 +317,49 @@ body.is-combat #dialog{z-index:14}
 #intro #intro-roster button:is(:focus-visible,:hover){border-color:#ffdf99;outline:1px solid #ecc084;outline-offset:-.625cqw}
 #intro .intro-actions button:is(:focus-visible,:hover):enabled{background:#782b2f}
 #intro .intro-help{text-align:center;font-size:1.875cqw;color:#deb985;line-height:2.8125cqw;margin:0}
+
+/* Ordinary travel reveals the destination as soon as the story moves there. */
+#journey.location-card{background:transparent;align-items:flex-end;padding:0 2.5% 1.875cqw}
+#journey.location-card .journey-card{
+ width:100%;
+ height:auto;
+ padding:1.875cqw 2.1875cqw;
+ position:static;
+ background:linear-gradient(120deg,#261c27fa,#17111cfa);
+ border:.3125cqw solid #ac8049;
+ box-shadow:inset 0 0 0 2px #100d12,0 2px 5px #000a;
+ align-items:stretch;
+}
+#journey.location-card .eyebrow{display:none}
+#journey.location-card #journey-title{
+ position:absolute;
+ left:0;
+ top:0;
+ width:100%;
+ color:#ffda92;
+ font-size:2.34375cqw;
+ line-height:5.9375cqw;
+ white-space:nowrap;
+ padding:0 2cqw;
+ margin:0;
+ text-align:left;
+ background:#17131e;
+ border-bottom:.3125cqw solid #91643b;
+}
+#journey.location-card #journey-summary{
+ width:100%;
+ max-width:none;
+ font-size:2.1875cqw;
+ line-height:3.125cqw;
+ margin:0;
+ color:#f4e8cd;
+}
+#journey.location-card #journey-continue{
+ align-self:flex-end;
+ font-size:2.03125cqw;
+ margin-top:1.25cqw;
+ border-radius:0;
+ border:1px solid #cd9b51;
+ padding:1.09375cqw 2.1875cqw;
+ color:#ffe197;
+}

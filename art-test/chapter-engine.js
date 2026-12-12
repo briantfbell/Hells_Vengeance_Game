@@ -216,9 +216,10 @@ const JOURNEYS={
  scarlet_manor:'The household servant brings the party to Fex’s office. The Archbaron is waiting inside.'
 };
 function cancelJourney(){const resolve=journeyResolve;journeyResolve=null;journeyOpen=false;$('journey').hidden=true;$('journey').classList.remove('visible');$('journey-continue').disabled=true;if(resolve)resolve();}
-async function journeyCard(title,summary,commit=()=>{},illustration=null,{outro=false}={}){
+async function journeyCard(title,summary,commit=()=>{},illustration=null,{outro=false,locationCard=false}={}){
  const token=epoch,panel=$('journey'),button=$('journey-continue');journeyOpen=true;keys.clear();path=[];$('prompt').hidden=true;$('dice-panel').hidden=true;
  panel.classList.toggle('illustrated',!!illustration);
+ panel.classList.toggle('location-card',locationCard&&!illustration&&!outro);
  panel.classList.toggle('campaign-outro',outro);
  panel.querySelector('.eyebrow').textContent=outro?'Folken Games presents':'HELL’S VENGEANCE · THE JOURNEY';
  button.textContent=(outro?'Return to main menu':'Continue')+' · '+GameInput.confirmLabel();
@@ -263,7 +264,7 @@ async function travel(next,x,y,dir='up'){
  if(next==='longacre_jail')summary=quest.chapter4?(quest.hillSearched?'Return with Riley after the unsuccessful hill search. Check on Bolgart in custody.':'Escort and question the prisoners at the jail.'):quest.rhonaDismissed?'Return to the jail, now staffed by retained deputies and replacement guards.':quest.decreesIssued?'Post the jail’s copy of the notices and deliver the party’s separate dismissal of Rhona.':'Visit the western gate and jail.';
  if(next==='longacre_square')summary=!quest.sermonDispersed?'The church square is gathering for Allamar’s sermon. Listen to her claims and counter the talk of rebellion.':quest.deputiesReported&&!quest.tavernNoticeTorn&&!quest.compactSworn?'After a quiet night at Ash House, the party crosses Longacre on its way to Scarlet Manor. Check the public notices along the way.':'Return to the square. '+QuestGuide.current().text;
  const illustration=next==='arego_inferno_gate'&&quest.aregoGateSurveyed?null:JOURNEY_ART[next];
- await journeyCard(scenes[next].name,summary,()=>setScene(next,x,y,dir),illustration);
+ await journeyCard(scenes[next].name,summary,()=>setScene(next,x,y,dir),illustration,{locationCard:true});
 }
 function storySectionLabel(q,location){
  if(location==='guapo_party_boat')return 'Epilogue';
@@ -785,16 +786,29 @@ $('intro-start').onclick=()=>{const id=ROSTER[introIndex];if(OPENING_ROSTER.incl
 $('intro-back').onclick=()=>{if(!TitleScreen.backFromSelection())TitleScreen.show(true);};
 function drawQuestgiver(id,x,y,height=150,dir='front'){const model=window.QUESTGIVER_MODELS[id],f=model.frames[dir==='back'?2:dir==='right'||dir==='left'?1:0],scale=height/f.h;ctx.save();ctx.translate(x,y);if(dir==='left')ctx.scale(-1,1);ctx.drawImage(art[id],f.x,f.y,f.w,f.h,-f.w*scale/2,-height,f.w*scale,height);ctx.restore();}
 function renderBriefing(t){
- // An interpreted clergy chamber; the exact briefing room is not recorded.
+ // An interpreted clergy chamber. The exact briefing room is not recorded.
  ctx.drawImage(art.briefingRoom,0,-SCREEN.mapTop,SCREEN.width,SCREEN.height);
- rect(0,-SCREEN.mapTop,640,112,'#0b0c1699');
+ rect(0,-SCREEN.mapTop,640,78,'#0e0a14df');
+ rect(0,36,640,2,'#91643b');
  if(!reduce.matches){ctx.save();ctx.globalAlpha=.02+.012*Math.sin(t*2.3);ctx.fillStyle='#db9c58';ctx.fillRect(0,80,640,220);ctx.restore();}
- ctx.textAlign='center';ctx.font='bold 14px monospace';ctx.fillStyle='#d9ba79';ctx.fillText('KINTARGO · THE MISSION ORDERS',320,35);
- ctx.font='11px monospace';ctx.fillStyle='#aaa08e';ctx.fillText('ASMODEAN CLERGY · CAPTAIN FREYA’S COMPANY',320,58);
- drawQuestgiver('corrine',174,260,155,'right');
- drawActor(ctx,{id:'freya',x:382,y:260,dir:'left',step:null},150);
- drawActor(ctx,{id:'jason',x:478,y:260,dir:'left',step:null},150);
- ctx.font='bold 11px monospace';ctx.fillStyle='#d9ba79';ctx.fillText('CORRINE',174,278);ctx.fillText('FREYA',382,278);ctx.fillText('JASON',478,278);$('prompt').hidden=true;
+ ctx.textAlign='center';ctx.font='17px FolkenPixel';ctx.fillStyle='#ffda92';
+ ctx.fillText('KINTARGO · THE MISSION ORDERS',320,-7);
+ ctx.font='12px FolkenPixel';ctx.fillStyle='#e2d4be';
+ ctx.fillText('ASMODEAN CLERGY · CAPTAIN FREYA’S COMPANY',320,18);
+ const cast=[['corrine',174],['freya',382],['jason',478]];
+ for(const [id,x] of cast){
+  rect(x-33,211,66,5,'#0d0810aa');
+  rect(x-22,216,44,2,'#0d0810aa');
+  if(id==='corrine')drawQuestgiver(id,x,214,155,'right');
+  else drawActor(ctx,{id,x,y:214,dir:'left',step:null},150);
+  const active=dialogOpen&&$('speaker').textContent===NAMES[id];
+  const label=id.toUpperCase(),width=label.length*9+12,left=x-Math.floor(width/2);
+  rect(left,221,width,21,active?'#e0bc74':'#795639');
+  rect(left+1,222,width-2,19,active?'#50212b':'#13101bed');
+  ctx.font='12px FolkenPixel';ctx.fillStyle=active?'#ffe394':'#f3e6d4';
+  ctx.fillText(label,x,236);
+ }
+ $('prompt').hidden=true;
 }
 function drawBellRope(){
  if(scene!=='tavern')return;
@@ -816,7 +830,7 @@ async function deliverOpeningMission(){briefingOpen=true;keys.clear();path=[];
  await say('freya','We leave misleading evidence behind. Take Viggo’s scimitar and put a rapier in its place.');
  await say('jason','Then we dismantle the sacred protections. Nothing below the shop is to remain.');
  await say('Chronicle','Their strike coincides with other operations across Kintargo on what becomes known as the Night of Ashes. Beyond Kintargo, Freya’s next assignment is to work against the rebellion in Longacre, under Archbaron Darellus Fex.');
- briefingOpen=false;quest.briefed=true;await journeyCard('Kintargo · Night of Ashes','Corrine’s mission: dismantle the hidden temple of Sarenrae beneath the Silver Star. Enter the shop, find the cellar, and carry out the covert operation.');save();}
+ briefingOpen=false;quest.briefed=true;await journeyCard('Kintargo · Night of Ashes','Corrine’s mission: dismantle the hidden temple of Sarenrae beneath the Silver Star. Enter the shop, find the cellar, and carry out the covert operation.',undefined,null,{locationCard:true});save();}
 
 function applyProgression(){for(const id of CORE){STATS[id]=Inventory.stats(Progression.stats(BASE_STATS[id],id,progression.levels[id]),inventory,id,quest);SPECIAL[id]=Inventory.skill(Progression.skill(BASE_SPECIAL[id],progression.levels[id],id),id,quest);if(['freya','jamal','reese'].includes(id))SPECIAL[id].dmg[1]=STATS[id].dmg[1];WEAPONS[id]=Inventory.weapon(inventory,id).name;ATTACKS[id]=Inventory.weapon(inventory,id).verb;}}
 function cancelLevel(){const resolve=levelResolve;levelResolve=null;levelOpen=false;document.body.classList.remove('is-level');$('level-up').hidden=true;if(resolve)resolve();}
@@ -1486,6 +1500,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  drawBellRope();window.PresentationPolish?.world(ctx,t);ChurchArc.effects?.(ctx,t);
  drawMapLights(t);
  if(scene==='street'&&!reduce.matches){for(let i=0;i<30;i++){const p=(t*.05+i*.177)%1,x=(i*71+t*(2+i%3))%640,y=30+p*90;rect(x,y,2,1,'#b8aa9044');}}
+ if(!$('journey').hidden&&$('journey').classList.contains('location-card'))return;
  if(showPaths){ctx.fillStyle='#83bdb23b';for(let y=0;y<25;y++)for(let x=0;x<40;x++)if(passable(x,y))ctx.fillRect(x*T+1,y*T+1,14,14);}
  if(path.length){ctx.fillStyle='#d9b86a77';path.forEach(([x,y])=>ctx.fillRect(x*T+7,y*T+7,2,2));}
  let npcs=window.BarleybridgeScout?.npcs()||window.IlniusFountain?.npcs()||window.DinyarRecon?.npcs()||window.MolthuneCoffin?.npcs()||window.SkadiParley?.npcs()||window.DarkRain?.npcs()||window.TathlumHunt?.npcs()||window.Menador?.npcs()||window.BarrowCovenant?.npcs()||window.BarrowTrail?.npcs()||window.VyreWish?.npcs()||window.SethicMansion?.npcs()||window.BellflowerBarn?.npcs()||window.BellflowerBarge?.npcs()||window.Pezzack?.npcs()||window.Rachikan?.npcs()||window.Ballerina?.npcs()||window.HinjiTavern?.npcs()||window.Belde?.npcs()||window.PaleBall?.npcs()||window.NicoloArc?.npcs()||window.SethicLedgers?.npcs()||window.SethicFarm?.npcs()||window.EgorianFeud?.npcs()||window.EgorianSting?.npcs()||window.EfisioArc?.npcs()||window.Hinji?.npcs()||window.Westcrown?.npcs()||window.RemesianaMarket?.npcs()||window.EgorianFountain?.npcs()||window.EgorianDischarge?.npcs()||window.AregoExit?.npcs(t)||window.AregoReturn?.npcs(t)||window.AregoAmbush?.npcs()||window.InfernoGate?.npcs(t)||window.FortArego?.npcs()||window.SenaraGraveyard?.npcs()||window.SenaraWagon?.npcs()||window.WhisperwoodGlade?.npcs()||window.WhisperwoodCamp?.npcs()||window.SenaraCitadel?.npcs()||window.SenaraDaggers?.npcs()||window.SenaraCover?.npcs()||window.SenaraArrival?.npcs()||window.EgorianExecution?.npcs()||window.EgorianMort?.npcs()||window.EgorianTrial?.npcs()||window.EgorianNight?.npcs()||window.EgorianArrival?.npcs()||window.SouthRoad?.npcs()||window.KantariaAftermath?.npcs()||window.FastnessArc?.npcs()||window.SupplyArc?.npcs()||window.CovertArc?.npcs()||DisruptionArc.npcs()||KantariaArc.npcs()||CourtArc.npcs()||FortArc.npcs()||ArmoryArc.npcs()||ChurchArc.npcs()||PoliticalMovement.npcs()||DebtsRumors.npcs()||LastStand.npcs()||(quest.chapter3?window.NextArc.npcs():quest.chapter2?window.NextChapter.npcs():scene==='street'?[{id:'guard',x:472,y:184}]:scene==='tavern'?[{id:'cultist',x:264,y:120}]:battle?battle.enemies:quest.victory?[{id:'viggo',x:312,y:136,hp:0}]:[{id:'viggo',x:312,y:136}]);

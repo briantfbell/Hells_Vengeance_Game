@@ -261,18 +261,24 @@ function drawBriefing() {
   Native.background("briefing", 0);
   drawNativeBriefingGlow(clock);
   box(0, 0, 640, 78, "#13121c");
-  text(24, 17, "KINTARGO - THE MISSION ORDERS");
-  text(24, 43, "ASMODEAN CLERGY - CAPTAIN FREYA'S COMPANY");
+  box(0, 76, 640, 2, UI.border);
+  const title="KINTARGO - THE MISSION ORDERS",company="ASMODEAN CLERGY - CAPTAIN FREYA'S COMPANY";
+  text(320-title.length*5.5, 15, title, "#ffda92");
+  text(320-company.length*5.5, 43, company, UI.text);
   for (const [i, [id, x]] of [
     ["corrine", 174],
     ["freya", 382],
     ["jason", 478],
   ].entries()) {
+    box(x-31,279,62,4,"#140b10");
+    box(x-22,283,44,2,"#140b10");
     Native.blit("briefing-cast", x - 64, 102, i * 128, 0, 128, 180);
     const label = id === "corrine" ? "CORRINE" : id.toUpperCase(),
       lx = x - label.length * 5.5;
-    text(lx, 300, label);
-    if (dialog?.speakerId === id) box(lx, 322, label.length * 11, 2, "#e0bc74");
+    const speaking=dialog?.speakerId===id;
+    box(lx-6,294,label.length*11+12,29,speaking?"#edc77f":"#795639");
+    box(lx-5,295,label.length*11+10,27,speaking?"#50212b":UI.surface);
+    text(lx,300,label,speaking?"#ffe394":UI.text);
   }
 }
 function nativeWorldImage(){
