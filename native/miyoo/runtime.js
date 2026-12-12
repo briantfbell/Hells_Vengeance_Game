@@ -1561,6 +1561,8 @@ function registerNativeStory(story){
  // must cover the old floor without erasing the company standing on it.
  // Classify once so each field effect still runs once per frame.
  const behindActors=api===window.SenaraWagon||api===window.FortArego||api===window.RemesianaMarket||
+  api===window.SupplyArc||api===window.SouthRoad||api===window.SethicFarm||
+  api===window.PaleBall||api===window.Pezzack||api===window.BellflowerBarn||
   api===window.InfernoGate||api===window.AregoAmbush||api===window.AregoExit||
   api===window.BarrowTrail||api===window.MolthuneCoffin;
  (behindActors?nativeStoryScenery:nativeStoryOverlays).push(api);

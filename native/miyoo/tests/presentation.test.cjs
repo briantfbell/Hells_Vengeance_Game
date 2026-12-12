@@ -8,6 +8,33 @@ async function start(app) {
 const blits = (app, atlas) =>
   app.drawing().filter((c) => c.op === "blit" && c.args[0] === atlas);
 
+// Check the rendered story frames, including staged NPCs outside the party.
+for (const [chapter, fixture, frame, effect, actor] of [
+  ["Fourteen", "13-v15", "cult-altar-broken", d => d.op === "crop" && d.args[0] === "lamashtu_grotto", "walking"],
+  ["Seventeen", "16-v18", "south-road-cavalry-opening", d => d.op === "box" && d.args[4] === "#812c24", "walking"],
+  ["FortyFour", "43-v45", "sethic-farm-burning", d => d.op === "crop" && d.args[0] === "sethic-farm-ruins", "walking"],
+  ["FortySeven", "46-v48", "pale-mysterio-cabin", d => d.op === "blit" && d.args[0] === "chapter-47-illusory-cabin", "walking"],
+  ["FiftyTwo", "51-v53", "pezzack-prisoner-bridge", d => d.op === "line" && d.args[4] === "#17161a", "citizen-left-world"],
+  ["FiftyFour", "53-v55", "bellflower-barn-collapse", d => d.op === "crop" && d.args[0] === "bellflower-barn-ruined", "chapter-54-agents-world"],
+]) {
+  test("scenery stays behind the cast at " + frame, async () => {
+    const path = require.resolve("./fixtures/checkpoint-chapter" + fixture + ".json");
+    const app = createSession({primary: require("node:fs").readFileSync(path, "utf8")});
+    let painted;
+    const snapshot = app.context.Native.snapshot;
+    app.context.Native.snapshot = name => {
+      if (name === frame) painted = app.drawing().slice();
+      snapshot(name);
+    };
+    await app.run("(async()=>{resume();await runChapter" + chapter + "Checks();})()");
+    assert.ok(painted, "the scripted frame was reached");
+    const backdrop = painted.findLastIndex(effect);
+    const cast = painted.findIndex(d => d.op === "blit" && d.args[0] === actor);
+    assert.ok(backdrop >= 0 && cast >= 0, "both scenery and actors are drawn");
+    assert.ok(backdrop < cast, "scenery cannot paint over actors");
+  });
+}
+
 test("briefing draws Corrine, Freya and Jason above the compact panel with stable facings", async () => {
   const app = createSession();
   await app.run(
