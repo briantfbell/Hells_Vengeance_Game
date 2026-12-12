@@ -206,3 +206,27 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 3. Inspect the coffin procession, the rescue and the escape in chapter 63. Check field access, launch positions, reduced motion and actor visibility. Review scripted spell sounds against contact frames.
 4. Play through the browser controls on a phone-sized screen and a laptop. Check control reach, keyboard and controller handoffs, and the cost of added scrolling.
 5. Test the physical display, speaker, controls, SD latency, battery, shutdown, focus and resume when hardware becomes accessible. Real saves, startup, theme and Onion configuration remain untouched.
+
+## 12 December 2026 • v84
+
+### Exploration and the browser interface
+
+* `8bf3095` restores [four missed prompts](north-v84/README.md). Approaching from the north could stop one pixel short of speaking to Bruce, the Wight Mother, Violetta or Skadi. The revised points preserve all 15,364 prior prompts and 130,219 walkable tile instances per edition. The original marker positions and footprints remain intact.
+* `72d42ac` stages [the Molthune escape](molthune-v84/README.md) so the coffin stays visible and Violetta has a clear route. Two departures used to leave floating shadow bars after the party faded. The new flight keeps the original launch tiles. The group can still overlap briefly at takeoff.
+* `4d8bc55` moves [touch controls](field-controls-v84/README.md) directly under the field in portrait. Forty layouts, both keyboard and touch flows and six frozen field comparisons passed. Larger controls require more scrolling to reach some secondary tools.
+* `436ef3e` stops [held directions](input-v84/README.md) from changing a new selection. Two Down repeats could cause J’Mal to spend Freya’s potion on Jason. The new action also waits for its own visible target. Tests include switching targets, reopening a command, returning from inspection, losing focus and pressing twice before a frame.
+
+### Battle presentation
+
+* `d1bfbef` raises [the crowded readout row](enemy-row-v84/README.md). Previously, 602 of 734 newly sampled crowded frames had at least one reserved label area intersecting artwork. The expanded test now checks all 74 starts and the change from four to three enemies at Senara. All 10,267 associations passed.
+* `5ea9b31` uses [six fallen defender poses](defenders-v84/README.md) in 25 encounter types. Lencia’s earlier escape is unchanged. The new sheet costs 243 KiB when loaded. A field survey found no sideways fallback among 101 sampled figures across 51 aftermaths. Some other enemies still stand and fade in battle.
+* `aff3baf` adds [18 missing contacts](impact-v84/README.md) and distinguishes a spell charge and Bo’s crossbow. The two new WAVs cost 30,784 bytes. The Windows mixer neither clipped nor dropped a non-chime voice at the four tested offsets.
+* `f412e7f` shows [current combat messages](action-v84/README.md) as a move begins and its effect lands. In the old gallery shot Jason’s hit and Draymus’s earlier miss appeared at the same time. The visible result now agrees with the numbers. Battle history still receives one completed entry.
+
+### Checks and priorities
+
+1. Verify the separate v82, v83 and v84 ARM packages and anonymous downloads. The original v82 workflow at `0bd4f1d` passed its existing checks but remains withheld because the added focus-loss test exposed a save hazard. Use the replacement commit `e0a722a` for v82.
+2. The integrated v84 checks passed 319 desktop tests, 511 native Node tests, 3,789 continuous controller checks, ten chapter ranges, 747 art checks and 578 declared package assets. A separate Windows SDL replay reached the party boat, checked Continue and returned to the boot selector. Of 649 scenes, 592 were byte-identical to v83. Both checkpoints matched exactly.
+3. Audit music returning to the field after each fight. Repeated short openings may keep a player from hearing the rest of the score. Check buffer usage, mute, reset, defeat and late returns before changing playback.
+4. Compare recurring acolytes, rangers, sentries and the Armory opponents with their aftermaths. Preserve escapes, prisoners and story-driven departures. Review dialogue readability and speaker identity across both editions.
+5. Check physical Miyoo controls, display, SD latency, speaker, frame pacing, battery and suspend when accessible. No real player save, Onion setting, startup selection or theme changed.
