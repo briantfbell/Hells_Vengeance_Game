@@ -2001,7 +2001,7 @@ function drawActor(g,u,height=55){
   walkingShadow(u,scenes[scene]?.lights,paintScenePixel);
   g.restore();
  }else{g.fillStyle='#02060c66';g.fillRect(x-8,y-2,16,4);}
- g.save();g.translate(x,y+2-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));if(u.dir==='left')g.scale(-1,1);g.globalAlpha*=u.opacity??(hp[u.id]===0?.38:1);
+ g.save();g.translate(x,y+2-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));if((u.dir==='left')!==!!f.flipX)g.scale(-1,1);g.globalAlpha*=u.opacity??(hp[u.id]===0?.38:1);
  g.drawImage(im,f.x,f.y,f.w,f.h,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));g.restore();
 }
 function drawNPC(u){

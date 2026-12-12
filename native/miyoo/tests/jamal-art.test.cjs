@@ -69,7 +69,7 @@ test('generated movement, portrait and native cycles retain all authoritative JM
   const frame=column===3?movement.oppositeStep.frames[facing.sourceRow]:movement.frames[facing.sourceRow*3+column];
   const entry=walking.find(item=>item.dx===(facing.bank*4+column)*64);
   assertPose(entry,movement,frame,facing.name+' frame '+column);
-  assert.equal(entry.flip,facing.flip);
+  assert.equal(entry.flip,facing.flip||(facing.bank<2&&column>=2));
   assert.equal(entry.height,55);
  }
  const portrait=assets.portraits.find(entry=>entry.dx===row*128&&entry.dy===0);
@@ -77,6 +77,57 @@ test('generated movement, portrait and native cycles retain all authoritative JM
  assert.equal(portrait.height,170);
  const provenance=JSON.parse(fs.readFileSync(path.join(native,'build/provenance.json'),'utf8'));
  assert.equal(provenance.inputs['art-test/jamal-frames-v3.js'],crypto.createHash('sha256').update(source).digest('hex'));
+});
+
+test('JMal keeps his head over the same shadow through a full stride on desktop and handheld',()=>{
+ const engine=fs.readFileSync(path.resolve(__dirname,'../../../art-test/chapter-engine.js'),'utf8');
+ const w={PARTY_FRAMES:{jamal:movement},sheets:{jamal:movement.src},hp:{jamal:1},battle:null,ctx:null};
+ w.window=w;
+ vm.runInNewContext(engine.slice(engine.indexOf('function drawActor(g,u,'),engine.indexOf('function drawNPC(u)')),w);
+ const app=start(),row=app.evaluate('NATIVE_ART.partyRows.jamal');
+ const bmp=fs.readFileSync(path.join(native,'dist/App/HellsVengeance/assets/walking.bmp'));
+ const offset=bmp.readUInt32LE(10),width=bmp.readInt32LE(18),height=bmp.readInt32LE(22);
+ assert.equal(bmp.readUInt16LE(28),24);
+ function center(column){
+  let first=64,last=-1,total=0,sum=0,foot=0;
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+   const p=offset+((height-1-(row*64+y))*width+column*64+x)*3;
+   if(bmp[p]===255&&bmp[p+1]===0&&bmp[p+2]===255)continue;
+   first=Math.min(first,y);last=y;
+   if(y-first<8){sum+=x+.5-32;total++;}
+   if(y>=59)foot+=x+.5-32;
+  }
+  assert(first>0&&last===62,'whole figure and planted feet');
+  if(column<8&&column%4===1)assert(foot<0,'first contact on the left');
+  if(column<8&&column%4===2)assert(foot>0,'second contact on the right');
+  return sum/total;
+ }
+ // X centroids of the first 48 source rows of each head (alpha >= 128).
+ const heads=[[180,482,792],[183,497,820],[182,491,801]];
+ for(const [bank,dir] of ['up','down','left','right'].entries()){
+  const facing=bank===0?2:bank===1?0:1,desktop=[],handheld=[];
+  for(const [anim,col]of [[null,0],[.05,1],[.15,0],[.25,2],[.35,0]]){
+   const f=movement.frames[3*facing+col];
+   let sign=1;
+   const g={globalAlpha:1,save(){},restore(){},fillRect(){},translate(){},scale(s){sign=s;},
+    drawImage(src,x,y,sw,sh,dx,dy,width,height){
+     assert.equal(src,movement.src);assert.equal(x,f.x);assert.equal(dy+height,0);
+     assert.equal(sign,dir==='left'||(bank<2&&col===2)?-1:1);
+     desktop.push(sign*(dx+(heads[facing][col]-x)*width/sw));
+    }};
+   w.drawActor(g,{id:'jamal',x:320,y:240,dir,step:anim!==null,anim});
+   handheld.push(center(bank*4+col));
+   // The smaller source actor bridge used for Skadi's illusion stores
+   // mirrored poses in the second row instead of pre-flipping a cell.
+   const command='drawActor(nativeCanvas(),{id:"jamal",x:320,y:240,dir:"'+dir+'",step:'+(anim!==null)+',anim:'+anim+'},50)';
+   const illusion=drawnPose(app,command,'chapter-62-jamal-illusion-world');
+   assert.equal(illusion.entry.flip,dir==='left'||(bank<2&&col===2));
+  }
+  for(const sequence of [desktop,handheld]){
+   assert.equal(sequence.length,5);
+   assert(Math.max(...sequence)-Math.min(...sequence)<=1.5,dir+' head drift '+sequence);
+  }
+ }
 });
 
 test('combat idle and attack preserve v3 while the down pose has its own artwork',()=>{

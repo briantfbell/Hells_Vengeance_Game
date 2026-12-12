@@ -210,7 +210,7 @@ for (const [row, id] of sandbox.data.roster.entries()) {
         dy: row * 64,
         size: 64,
         height: 55,
-        flip: dir === 2,
+        flip: (dir === 2) !== !!f.flipX,
       });
     }
   assets.portraits.push({
