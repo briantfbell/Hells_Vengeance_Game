@@ -275,14 +275,14 @@ window.Handheld=(()=>{
  if(view==='plan-notes'){
   $('pause-title').textContent='Tathlum journal';
   entries([...BarleybridgeScout.planNotes.map(([title],index)=>[title,()=>{planNoteIndex=index;view='plan-note';paint();}]),
-   ['Back',()=>{view='quest';paint();}]]);
+   ['Back',leavePlan]]);
   details(['Briefings on the remaining components and the company’s plan for Westcrown.']);
   return;
  }
  if(view==='plan-note'){
   const [title,summary]=BarleybridgeScout.planNotes[planNoteIndex];
   $('pause-title').textContent=title;
-  entries([['Back',()=>{view='plan-notes';paint();}]]);
+  entries([['Back',leavePlan]]);
   details(summary.split('\n\n'));
   return;
  }
@@ -374,9 +374,18 @@ window.Handheld=(()=>{
   }
   GameAudio.effect('saved');
  }
+ // Keep the point the player was reading, including any passage taken on a map.
+ function leavePlan(){
+  let focus;
+  if(view==='plan-map'){focus=Object.keys(planningMaps).indexOf(planId);view='planning-maps';}
+  else if(view==='plan-note'){focus=planNoteIndex;view='plan-notes';}
+  else{focus=view==='plan-notes'?1:0;view='quest';}
+  paint();
+  $('pause-options').children[focus]?.focus({preventScroll:true});
+ }
  function paintPlanningMaps(){
   $('pause-title').textContent='Tathlum planning maps';
-  entries([...Object.entries(planningMaps).map(([id,label])=>[label,()=>openPlanMap(id)]),['Back',()=>{view='quest';paint();}]]);
+  entries([...Object.entries(planningMaps).map(([id,label])=>[label,()=>openPlanMap(id)]),['Back',leavePlan]]);
   details(['Reference layouts for the Barleybridge and Warlock Island plans.']);
  }
  async function openPlanMap(id,arrival){
@@ -404,6 +413,14 @@ window.Handheld=(()=>{
  function hasPlanStops(){
   return ChapterMapPreview.layouts[planId]?.points.some(p=>p.note||p.destination);
  }
+ // Confirm inspects the nearest stop. Paths has its own shortcut on these maps.
+ function focusPlanAction(){
+  const button=$('plan-inspect');
+  if(!button)return;
+  const target=button.disabled?$('pause-plan-map'):button;
+  if(button.disabled)target.tabIndex=-1;
+  target.focus({preventScroll:true});
+ }
  function refreshPlanPrompt(){
   if(!hasPlanStops()){
    message(()=>GameInput.movementLabel()+' · Move marker   '+GameInput.confirmLabel()+' · Paths   '+GameInput.backLabel()+' · Back');
@@ -412,6 +429,7 @@ window.Handheld=(()=>{
   const stop=ChapterMapPreview.nearbyStop(),button=$('plan-inspect');
   button.disabled=!stop;
   button.textContent=stop?.destination?'Use passage':'Inspect';
+  focusPlanAction();
   message(()=>(stop?GameInput.confirmLabel()+' · '+stop.label:GameInput.movementLabel()+' · Move   '+GameInput.confirmLabel()+' · Inspect')+'   '+GameInput.hint('X','I')+' · Paths   '+GameInput.backLabel()+' · Back');
  }
  function inspectPlanStop(){
@@ -424,17 +442,18 @@ window.Handheld=(()=>{
   planPaths=ChapterMapPreview.togglePaths();
   $('pause-options').querySelector('button').textContent=planPaths?'Hide paths':'Show paths';
   drawPlanMap();
+  if(hasPlanStops())focusPlanAction();
  }
  function paintPlanMap(){
   const map=$('pause-plan-map'),title=planningMaps[planId];
   $('pause-title').textContent=title;
   map.setAttribute('aria-label',title+'. Move the planning marker with the direction controls.');
   map.hidden=false;
-  const options=[[planPaths?'Hide paths':'Show paths',togglePlanPaths],['Back',()=>{view='planning-maps';paint();}]];
+  const options=[[planPaths?'Hide paths':'Show paths',togglePlanPaths],['Back',leavePlan]];
   const interactive=hasPlanStops();
   if(interactive)options.splice(1,0,['Inspect',inspectPlanStop,true]);
   entries(options);
-  if(interactive)$('pause-options').children[1].id='plan-inspect';
+  if(interactive){$('pause-options').children[1].id='plan-inspect';focusPlanAction();}
   drawPlanMap();
  }
  function handlePlanKey(e,d){
@@ -452,7 +471,7 @@ window.Handheld=(()=>{
   const button=$('pause-options').children[forward?1:0];
   if(!button.disabled)button.focus({preventScroll:true});
  }
- function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||(view==='combat-command'||view==='quest')&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&(back(e.key)||view==='slot-confirm'&&KEY[e.key]))return true;if(back(e.key)){if(view==='slot-confirm')showSlots(slotReview.n);else if(view==='home'||view==='combat-command')close();else{view=({item:'inventory','plan-map':'planning-maps','planning-maps':'quest','plan-notes':'quest','plan-note':'plan-notes'})[view]||'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){turnMember(d==='left'?-1:1);}else if(confirm(e.key)){view='home';paint();}return true;}if(view==='inventory'&&DIR[d]){moveInventory(d);return true;}if(view==='progression'&&DIR[d]){
+ function key(e){if(!open)return false;e.preventDefault();if(itemBusy)return true;if(e.key.toLowerCase()==='p'||(view==='combat-command'||view==='quest')&&e.key==='F1'){if(!e.repeat)close();return true;}if(e.repeat&&(back(e.key)||view==='slot-confirm'&&KEY[e.key]))return true;if(back(e.key)){if(view==='slot-confirm')showSlots(slotReview.n);else if(view==='home'||view==='combat-command')close();else if(['plan-map','planning-maps','plan-note','plan-notes'].includes(view))leavePlan();else{view=view==='item'?'inventory':'home';paint();}return true;}if(e.repeat&&confirm(e.key))return true;const d=KEY[e.key];if(view==='plan-map'){handlePlanKey(e,d);return true;}if(view==='character'){if(['left','right'].includes(d)){turnMember(d==='left'?-1:1);}else if(confirm(e.key)){view='home';paint();}return true;}if(view==='inventory'&&DIR[d]){moveInventory(d);return true;}if(view==='progression'&&DIR[d]){
    turnHistory(({left:0,right:Infinity,up:historyPage-1,down:historyPage+1})[d]);
   }else if(DIR[d])navigate([...$('pause-options').querySelectorAll('button')],view==='slot-confirm'?(d==='left'||d==='up'?'up':'down'):d,view==='slot-confirm'?1:2);else if(confirm(e.key))document.activeElement?.click();return true;}
  function dialogKey(e){

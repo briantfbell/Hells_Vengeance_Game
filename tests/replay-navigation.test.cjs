@@ -572,6 +572,29 @@ function desktopMenu(listeners){
  return {w,doc,$,options,key,text,choose};
 }
 
+test('Museum passage focus follows the action, including after using the Paths button',async()=>{
+ const {w,doc,$,options,key,choose}=desktopMenu();
+ const map=$('pause-plan-map'),get=doc.getElementById;
+ map.getContext=()=>({clearRect(){}});
+ map.focus=()=>{doc.activeElement=map;};
+ doc.getElementById=id=>id==='plan-inspect'?options.children.find(b=>b.id===id):get(id);
+ w.imageLoad=async()=>({});
+ w.SceneLayers.foreground=()=>{};
+ w.ChapterMapPreview.draw=()=>{};
+ w.Handheld.show('quest');
+ choose('Planning maps');
+ await options.children.find(b=>b.textContent.endsWith('Museum archive')).onclick();
+ assert.equal(doc.activeElement.textContent,'Use passage');
+ key('Enter');await new Promise(resolve=>setImmediate(resolve));
+ assert.match($('pause-title').textContent,/Circular library/);
+ assert.equal(doc.activeElement,map);
+ for(const d of ['ArrowUp','ArrowUp','ArrowUp','ArrowLeft','ArrowLeft','ArrowLeft'])key(d);
+ assert.equal(doc.activeElement.textContent,'Use passage');
+ options.children[0].focus();options.children[0].click();
+ assert.equal(options.children[0].textContent,'Hide paths');
+ assert.equal(doc.activeElement.textContent,'Use passage');
+});
+
 test('Pause keeps Cancel selected on held directions and returns to the reviewed slot',()=>{
  const {w,doc,$,key,choose}=desktopMenu();
  const data=w.replayCheckpoint(w.replaySections()[1]);
@@ -1775,6 +1798,33 @@ test('Kantaria traders occupy their feet until the crowd leaves, and old saves c
  assert.deepEqual([...result],[true,true,true,true,'marketSurvey',true]);
 });
 
+test('Back keeps the selected Tathlum briefing or map and its section of the guide',async()=>{
+ const {w,doc,$,options,key,text,choose}=desktopMenu();
+ const focus=()=>doc.activeElement.textContent;
+ w.Handheld.show('quest');
+ choose('Tathlum journal');
+ for(const [i,[title,summary]] of w.BarleybridgeScout.planNotes.entries()){
+  choose(title);
+  assert.equal(text(),summary.replaceAll('\n\n',' '));
+  if(i===1)key('Escape');else choose('Back');
+  assert.equal(focus(),title);
+ }
+ key('Escape');assert.equal(focus(),'Tathlum journal');
+ choose('Planning maps');
+ const names=options.children.slice(0,-1).map(b=>b.textContent);
+ assert.equal(names.length,10);
+ $('pause-plan-map').getContext=()=>({clearRect(){}});
+ // A denied map must also leave a way back to the selected row.
+ w.imageLoad=async()=>{throw Error('unavailable');};
+ for(const [i,name] of names.entries()){
+  await options.children[i].onclick();
+  assert.equal($('pause-panel').dataset.view,'plan-map');
+  if(i%2)key('Escape');else choose('Back');
+  assert.equal(focus(),name);
+ }
+ choose('Back');assert.equal(focus(),'Planning maps');
+});
+
 test('Current quest labels the visible stops and preserves planning and resume routes',()=>{
  const w=campaign(),$=w.document.getElementById,run=source=>vm.runInContext(source,w);
  const map=$('pause-plan-map'),details=$('pause-details'),options=$('pause-options');
@@ -1786,7 +1836,7 @@ test('Current quest labels the visible stops and preserves planning and resume r
  details.append=key=>{details.key=key;};
  options.replaceChildren=()=>{options.children=[];};
  options.append=button=>options.children.push(button);
- w.document.createElement=()=>({dataset:{},children:[],append(row){this.children.push(row);}});
+ w.document.createElement=()=>({dataset:{},children:[],append(row){this.children.push(row);},focus(){w.document.activeElement=this;}});
  w.SceneLayers.draw=(context,layer,image,t,settings)=>floors.push([context===g,settings.area,image.id,settings.reduced]);
  const open=vm.runInContext(`id=>{
   const s=replayCheckpoint(replaySections().find(r=>r.id===id));
