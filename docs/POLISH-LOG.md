@@ -512,3 +512,20 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. Windows SDL reached both original cards, Continue and Exit with both saves byte-identical to v99. Of 649 captures, 97 changed. Only Pezzack and three Rachikan courtyard views had a changed pixel below row 174. Checked the new positions against Nicolo, Fex’s allies and the church support. Peak tracked assets remained 10,723,878 bytes.
 3. [v98](../native/miyoo/audits/ui-v98.md) and [v99](../native/miyoo/audits/ui-v99.md) passed public ZIP and protected upgrade checks. Verify the v100 ARM and offline PC packages from their public downloads. On a real handheld, check motion, label spacing, SD latency, audio, suspend and button feel.
 4. Next, check the transition into Guapo’s invitation, revisit memory after a long local replay session, review urban lighting and test keyboard and controller focus through nested panels. Preserve the full party-boat scene and both closing cards.
+
+## 12 December 2026 • v101
+
+### By lantern light
+
+* `482a766` fits the [Tathlum journal and map list](journal-v101/README.md) on two complete screens. On PC, `bde5ee4` makes all three [notes and the passage prompt](planning-pc-v100/README.md) readable. `75b94cd` returns the player to Load game after Back.
+* `16f032d` carries the [Covenant music](invitation-v101/README.md) from the first plan through Guapo’s invitation. A comparison of 914 events found no timing changes. The original party-boat recording and both closing cards remain.
+* `35c35da` and `d8dee67` align [Kintargo and the interiors](lamps-v101/README.md) with their painted light sources. Inspected 144 interior frames and 4,000 shadow placements. The three shelter visits now share one light mask and save 25,900 bytes.
+* `9fc109e` requires a visible [potion recipient](potion-v101/README.md). `fa1d3ed` protects [unseen pages](pages-v101/README.md) between frames. On eight paired Windows SDL routes through Chapter 33 all 51 encounters and 16 primary and backup files matched with ordinary inputs.
+* `d58604f` and `cc7863c` release old [local PC maps](replays-v101/README.md). A paired Edge sweep drew the same images across 496 replay states with 116 fewer loader references at the boat. Memory at the title fell by 142 MiB in that run. Peak usage varied.
+
+### Verification and priorities
+
+1. Passed 407 desktop and 665 native tests, 778 sprite frame checks, 3,789 controller checks, ten campaign ranges and 10,267 label checks across 74 encounters. Passed 12,606 browser HUD, 1,775 guide and 2,304 bag cases. Strict ARM compilation and all 602 declared asset checks passed.
+2. Full Windows SDL replay reached both closing cards, Continue and Exit. Both checkpoint files matched v100. Twelve of the 649 captures changed. Checked the journal, armory, cold refuge and Kintargo in context. Peak tracked assets remained 10,723,878 bytes.
+3. Verified all 515 files of the [public PC v100 download](pc-v100/README.md). In a separate offline Edge lighting audit, local canvas read restrictions silently removed field flicker, title highlights and regional battle colors. Restore these without asking players to change browser security. Keep hosted play and Reduced motion intact.
+4. Finish public ARM and protected upgrade checks. Test the lamps, reading pace, SD latency, audio, suspend and rapid presses on physical hardware when available. Next, revisit Cimri at the church and Rhona at the jail, the Fort Estazano creature sounds and the early chapters’ remaining light placements.

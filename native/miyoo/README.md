@@ -1,11 +1,11 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 100 gives El Guapo a gloved strike at Pezzack, steadies enemy names and protects a potion at Fort Estazano. The first battle march has a new horn part. Failed settings writes stay visible.
+Build 101 keeps all three Tathlum notes on one screen. Kintargo’s lanterns shimmer on the glass, the Covenant melody runs through Guapo’s invitation, and quick taps can no longer skip an unseen page or spend a potion on a companion whose name has yet to appear.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v100.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v101.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 

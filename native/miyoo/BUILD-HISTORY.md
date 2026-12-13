@@ -1,5 +1,12 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 101 • By lantern light
+
+* The Tathlum journal shows all three notes and their headings on one screen. Its map list shows the journal and all ten destinations. Up from the journal reaches the archive. Leaving a map returns to its row.
+* The Covenant melody begins with the first plan and continues through El Guapo’s invitation. The party boat, toast and closing cards keep the original music, timing and words.
+* Kintargo’s lamps and arched windows flicker on the painted glass. The Silver Star, the temple, Longacre’s armory and the fungus shelter use the actual candles, braziers and lantern. Reduced motion keeps the light still.
+* A quick direction and A cannot spend a potion on an unseen companion. The next A works once the selected row is visible. Repeated A or B taps between frames no longer skip pages of dialogue or travel cards.
+
 ## Build 100 • The Pezzack ambush
 
 * At Pezzack, El Guapo raises a gloved hand, strikes unarmed and recovers. His action uses the original timing. Pezzack’s brigands and Rachikan’s pirates keep individual kerchiefs through attacks and falls.
