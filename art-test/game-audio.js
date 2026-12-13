@@ -808,6 +808,23 @@
     play('pad',51,.086,.49,.067,-1);
     break;
 
+   case 'coffin':
+    // A muffled wooden box in snow, followed by the small metal fitting.
+    play('gust',0,.002,.381,.297);
+    play('surf',0,0,.31,.149);
+    play('air',0,.009,.171,.053);
+    play('air',0,.072,.244,.053);
+    play('body',54,0,.196,.123,-6);
+    play('drum',45,.006,.23,.124,-7);
+    play('wood',53,.006,.121,.052);
+    play('body',63,.015,.104,.061,-3);
+    play('body',56,.05,.122,.056,-5);
+    play('wood',60,.06,.084,.037);
+    play('wood',75,.138,.052,.034);
+    play('bell',93.2,.138,.144,.029,-.5);
+    play('bell',102,.142,.13,.018,-.4);
+    play('bell',89.1,.148,.1,.017,-.6);
+    break;
    case 'embers':
     // The flaring wood dies away before the smaller fire starts at 180 ms.
     play('gust',0,0,.176,.18);

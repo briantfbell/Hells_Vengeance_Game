@@ -216,7 +216,14 @@ window.MolthuneCoffin=(()=>{
     await storyRoll('Reese · Stealth',2,0,'The remorhaz nearly catches Reese');
     const token=epoch;
     scout={epoch:token,at:performance.now()};
-    await delay(reduce.matches?220:scoutDuration);
+    // Keep the full retreat on its original timer. The growl peaks mid-lunge.
+    const reduced=reduce.matches,retreat=delay(reduced?220:scoutDuration);
+    if(!reduced){
+     await delay(230);
+     if(token!==epoch)return false;
+    }
+    if(reduced||scoutProgress()<.7)GameAudio.effect('growl');
+    await retreat;
     if(token!==epoch)return false;
     seedParty(...scoutCover,'up');
     scout=null;
@@ -245,7 +252,15 @@ window.MolthuneCoffin=(()=>{
     await say('draymus','We’re out from under the dragon’s ward. She can see us now.');
     const token=epoch;
     breach={epoch:token,at:performance.now()};
-    await delay(reduce.matches?350:breachDuration);
+    const reduced=reduce.matches,settle=delay(reduced?350:breachDuration);
+    if(!reduced){
+     GameAudio.effect('gate-draw');
+     // Start 22 ms before the box reaches the snow at .41 to allow for mixing.
+     await delay(breachDuration*.4);
+     if(token!==epoch)return false;
+    }
+    if(reduced||ambushProgress()<.6)GameAudio.effect('coffin');
+    await settle;
     if(token!==epoch)return false;
     quest.molthuneBreach=true;
     save();

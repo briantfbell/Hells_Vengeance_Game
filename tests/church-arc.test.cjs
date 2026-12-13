@@ -2479,6 +2479,8 @@ test('Molthune consumes the bear distraction and gates Violetta’s rescue behin
  w.units=[{id:'reese',x:408,y:248,dir:'up'}];
  const rolls=[];
  w.storyRoll=async(...args)=>rolls.push(args);
+ const sounds=[];
+ w.GameAudio={effect:kind=>sounds.push(kind)};
  vm.runInContext(read('molthune-coffin.js'),w);
  w.MolthuneCoffin.install();
  const step=async id=>assert.equal(await w.MolthuneCoffin.interact(id),true,id);
@@ -2490,6 +2492,8 @@ test('Molthune consumes the bear distraction and gates Violetta’s rescue behin
  w.performance.now=()=>scoutClock;
  w.art['molthune-remorhaz-v1.png']={width:175,height:100};
  w.delay=async duration=>{
+  if(duration===230)return;
+  assert.equal(duration,1050);
   scoutClock+=duration/2;
   const reese=w.units[0];
   const pose=w.MolthuneCoffin.scoutPose(reese);
@@ -2507,6 +2511,7 @@ test('Molthune consumes the bear distraction and gates Violetta’s rescue behin
  const seed=w.seedParty;
  w.seedParty=(...args)=>{formations.push({args,roster:[...w.MolthuneCoffin.roster()]});seed(...args);};
  await step('molthuneScout');
+ assert.deepEqual(sounds,['growl']);
  assert.equal(rolls[0][1],2);
  assert.deepEqual(formations.map(f=>f.args),[[328,312,'up'],[328,312,'up']]);
  assert.deepEqual(formations[0].roster,['reese']);
@@ -2535,6 +2540,12 @@ test('Molthune consumes the bear distraction and gates Violetta’s rescue behin
  let breachClock=0;
  w.performance.now=()=>breachClock;
  w.delay=async duration=>{
+  if(duration===880){
+   w.reduce.matches=false;
+   breachClock=duration;
+   return;
+  }
+  assert.equal(duration,2200);
   breachClock=duration*.25;
   const emerging=w.MolthuneCoffin.npcs();
   assert.equal(emerging.length,1);
@@ -2557,6 +2568,7 @@ test('Molthune consumes the bear distraction and gates Violetta’s rescue behin
   assert.deepEqual(w.units,cast);
  };
  await step('molthuneBreach');
+ assert.deepEqual(sounds,['growl','gate-draw','coffin']);
  w.delay=async()=>{};
  assert(!items().includes('nidal_travel_coffin'));
  const escapedCoffin=w.MolthuneCoffin.npcs().find(n=>n.id==='pavel_unknown');

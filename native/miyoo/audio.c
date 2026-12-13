@@ -6,7 +6,7 @@
 #include <errno.h>
 #include <string.h>
 
-static const char *effect_names[]={"dice","dice-pool","dice-short","dice-result","confirm","page","hit","sweep-hit","point-hit","hammer-hit","miss","heal","fire","spell","shock","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","cloud","chain","crossbow","splinter","glass","ripple","basin","leaves","alarm","pin","heave","breath","timbers","growl","spines","embers","default"};
+static const char *effect_names[]={"dice","dice-pool","dice-short","dice-result","confirm","page","hit","sweep-hit","point-hit","hammer-hit","miss","heal","fire","spell","shock","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","cloud","chain","crossbow","splinter","glass","ripple","basin","leaves","alarm","pin","heave","breath","timbers","growl","spines","embers","coffin","default"};
 enum { EFFECT_COUNT=sizeof(effect_names)/sizeof(effect_names[0]), VOICES=4, FADE_SAMPLES=4096 };
 typedef struct { Uint8 *data; Uint32 length; int failed; } Effect;
 typedef struct { const Effect *effect; Uint32 position; } Voice;
@@ -250,7 +250,7 @@ int hv_audio_effect(const char *kind) {
        Replace only the last page or confirmation sound if it hasn't reached an SDL buffer yet. */
     int story=!strcmp(kind,"dice")||!strcmp(kind,"dice-pool")||!strcmp(kind,"dice-short")||
         !strcmp(kind,"hit")||!strcmp(kind,"spell")||!strcmp(kind,"shock")||!strcmp(kind,"fire")||!strcmp(kind,"splash")||
-        !strcmp(kind,"splinter")||!strcmp(kind,"glass")||!strcmp(kind,"ripple")||!strcmp(kind,"growl")||!strcmp(kind,"leaves")||!strcmp(kind,"basin")||
+        !strcmp(kind,"splinter")||!strcmp(kind,"glass")||!strcmp(kind,"ripple")||!strcmp(kind,"growl")||!strcmp(kind,"coffin")||!strcmp(kind,"leaves")||!strcmp(kind,"basin")||
         !strcmp(kind,"bolt")||!strcmp(kind,"cloud")||!strcmp(kind,"chain")||!strcmp(kind,"gate-draw")||!strcmp(kind,"gate-seal")||!strcmp(kind,"fold")||!strcmp(kind,"recall");
     SDL_LockAudio();
     int last=(next_voice+VOICES-1)%VOICES;
@@ -376,7 +376,7 @@ int hv_audio_self_test(void) {
     const Uint32 block=sizeof(stream)/2;
     const struct { const char *advance, *next; } pairs[]={
         {"confirm","dice"},{"confirm","dice-pool"},{"confirm","dice-short"},
-        {"page","dice"},{"page","splash"}
+        {"page","dice"},{"page","splash"},{"page","coffin"}
     };
     for(unsigned i=0;i<sizeof(pairs)/sizeof(pairs[0])&&okay;i++){
         const Effect *chime=&effects[effect_index(pairs[i].advance)];
