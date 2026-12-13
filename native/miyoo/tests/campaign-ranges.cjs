@@ -29,6 +29,28 @@ async function simulate(start, end) {
   return app.logs;
 }
 
+// Use the SDL log so this covers hand-drawn overlays as well as the
+// registered enemy models. Portrait pages can turn over during dialogue.
+function checkBattleLoads(log,header) {
+  const scenes = new Set(JSON.parse('[' + header.match(/scene_names\[\]\s*=\s*\{([^}]+)\}/)[1] + ']'));
+  assert.ok(scenes.has('combat'));
+  const loaded = new Set();
+  let battle = false, count = 0, reads = 0;
+  for (const [,name] of log.matchAll(/^Loaded assets\/(\S+)\.bmp \(/gm)) {
+    reads++;
+    if (scenes.has(name)) {
+      loaded.clear();
+      battle = name === 'combat';
+      if (battle) count++;
+    } else if (battle && !name.startsWith('dialogue-faces')) {
+      assert.ok(!loaded.has(name), name + ' loaded twice on combat backdrop ' + count);
+      loaded.add(name);
+    }
+  }
+  assert.ok(reads, 'missing SDL bitmap load log');
+  return count;
+}
+
 function replay(start, end, command) {
   const folder = path.join(base, 'build', 'route-checks', start + '-' + end);
   const staged = path.join(base, 'dist', 'App', 'HellsVengeance');
@@ -54,6 +76,8 @@ function replay(start, end, command) {
   const log = run.stdout + '\n' + run.stderr;
   fs.writeFileSync(path.join(folder, 'arm.log'), log);
   assert.equal(run.status, 0, log.slice(-1800));
+  const header = fs.readFileSync(path.join(base, 'build', 'asset-manifest.h'), 'utf8');
+  console.log(checkBattleLoads(log,header) + ' combat backdrops checked for repeated loads');
   const frames = fs.readdirSync(saves).filter(f => f.endsWith('.bmp'));
   assert.ok(frames.length, 'missing native frames');
   assert.ok(fs.statSync(path.join(saves, 'checkpoint.json')).size);
@@ -74,4 +98,5 @@ async function main() {
     console.log(marker, passes.length + ' chapters');
   }
 }
-main().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { checkBattleLoads };
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

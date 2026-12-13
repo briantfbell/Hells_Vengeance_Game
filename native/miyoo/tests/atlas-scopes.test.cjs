@@ -18,7 +18,7 @@ test('every generated combat model keeps its standing and fallen rows resident',
     for(const name of [model.atlas,model.proneAtlas].filter(Boolean))
       assert.equal(scope(name),'ATLAS_COMBAT',name);
   }
-  for(const name of ['reese-left-actions','jason-combat-cast-left','draymus-combat-cast-left','fallen-adversaries','actions','effects','combatants',
+  for(const name of ['patrol-sleeve','reese-left-actions','jason-combat-cast-left','draymus-combat-cast-left','fallen-adversaries','actions','effects','combatants',
                       'parity-combat-church-weapons','parity-combat-unarmed','chapter-65-combat-bruce-blink'])
     assert.equal(scope(name),'ATLAS_COMBAT',name);
 });
@@ -61,4 +61,14 @@ test('each staged atlas fits the 3 MiB reserve for loading sheets over field mus
     assert.equal(bmp.readUInt16LE(28),24,name);
     assert.ok(Math.ceil(width*3/4)*4*height<3*1024*1024,name);
   }
+});
+
+test('a twice-loaded sheet during one battle is caught in the SDL log',()=>{
+  const {checkBattleLoads}=require('./campaign-ranges.cjs');
+  const trace=(...names)=>names.map(name=>'Loaded assets/'+name+'.bmp (40x44)').join('\r\n');
+  const sleeve='patrol-sleeve';
+  assert.throws(()=>checkBattleLoads(trace('combat',sleeve,'actions',sleeve),header),/patrol-sleeve loaded twice/);
+  assert.equal(checkBattleLoads(trace('combat',sleeve,'combat',sleeve,'street','walking','walking'),header),2);
+  assert.equal(checkBattleLoads(trace('combat','dialogue-faces-02','dialogue-faces-02'),header),1);
+  assert.throws(()=>checkBattleLoads('no loader output',header),/missing SDL/);
 });

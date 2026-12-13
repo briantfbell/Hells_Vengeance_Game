@@ -19,3 +19,9 @@ The patrol used to stand so close together that one guard hid the next. After th
 | ![Three overlapping guards](street-before.png) | ![The three guards are now distinct](street-after.png) |
 
 The interaction stays at (424, 280). A sweep of the entire movement grid on PC and Miyoo found no newly blocked tiles. Four became available. Paired Chapter 11 replays finished in both ordinary and reduced motion with identical main and backup saves.
+
+## Keeping the sleeve in memory
+
+An early build marked the new sleeve as field art. The combat renderer released it at each frame boundary, then opened the same file again. In the full Windows SDL replay, the file loaded 24,738 times. Keeping the sheet with the other combat poses cut that to 17. All 649 captured frames and both checkpoint files were byte-identical. The peak for tracked assets stayed at 10,772,302 bytes.
+
+The ARM route runner now checks the SDL log for a second read of a sprite sheet on an unchanged combat backdrop. It allows dialogue portrait pages to turn over. The check caught the original regression, passed all ten ARM logs from v102 and passed 75 combat backdrop loads in the corrected Windows run.
