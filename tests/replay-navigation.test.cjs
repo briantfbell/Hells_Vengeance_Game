@@ -1993,11 +1993,11 @@ test('the offline sheet matches every light position, title mask and battle colo
  const plan=layout(maps),file=fs.readFileSync(path.join(__dirname,'../art-test/local-lighting.png'));
  assert.equal(file.readUInt32BE(16),plan.width);
  assert.equal(file.readUInt32BE(20),plan.height);
- assert.deepEqual([plan.byScene.size,plan.groups.size],[113,92]);
+ assert.deepEqual([plan.byScene.size,plan.groups.size],[115,89]);
  // Pin the source coordinates and tile order. Regenerate the sheet when this changes.
  const signature=JSON.stringify([plan.title,[...plan.battles],[...plan.groups.keys()]]);
  const hash=require('node:crypto').createHash('sha256').update(signature).update(file).digest('hex');
- assert.equal(hash,'4a863adba8ddf834704e481f1d482e9c2a8acd40e2e6d6312ce9d15871a3ab5e','Rebuild local-lighting.png with scripts/bake-local-lighting.cjs and check the new sheet');
+ assert.equal(hash,'11e0e987a08017ec234098e3503494064f15d10052ea715a0cbbd5198db4abbf','Rebuild local-lighting.png with scripts/bake-local-lighting.cjs and check the new sheet');
  for(const [id,lights] of plan.byScene){
   assert.equal(lights.length,maps[id].lights.length,id);
   for(const {index,sx,sy,x,y} of lights){
@@ -2005,7 +2005,19 @@ test('the offline sheet matches every light position, title mask and battle colo
    assert.ok(sx>=0&&sy>=736&&sx+33<=plan.width&&sy+49<=plan.height,id);
   }
  }
- assert.equal(plan.byScene.get('supply_caves'),plan.byScene.get('fungus_shelter'));
+ for(const [room,...visits] of [
+  ['fungus_shelter','supply_caves','supply_report'],
+  ['longacre_church','church_sanctuary','church_ruins'],
+  ['church_asmodeus','heist_church'],
+  ['ash_house','heist_aftermath'],
+  ['accuser_home','fort_rest'],
+  ['uskwood_inn','uskwood_hideout','disruption_briefing','disruption_report','covert_briefing','uskwood_last_night'],
+  ['kantaria_streets','kantaria_market','kantaria_patrol_lane'],
+  ['kantaria_docks','kantaria_supply_wharf']
+ ]){
+  assert.ok(plan.byScene.has(room),room);
+  for(const id of visits)assert.equal(plan.byScene.get(id),plan.byScene.get(room),id);
+ }
 });
 
 test('local effects stay optional and never add a hosted request',()=>{

@@ -98,7 +98,23 @@ window.ChurchArc=(()=>{
  }
  function install(){
   const defs=[['church_night','escape_jail','Longacre Jail · The Missing Dead'],['church_approach','church_watch','Church of Iomedae · Before Dawn'],['church_flank','church_watch','Church of Iomedae · The Kantaria Window'],['church_entry','longacre_church','Church of Iomedae · Entry Vestibule'],['church_hall','longacre_church','Church of Iomedae · The Hallway'],['church_sanctuary','longacre_church','Church of Iomedae · The Sanctuary'],['church_ruins','longacre_church','Church of Iomedae · The Broken Altar'],['mantis_training','escape_jail','Longacre Jail · Twenty-four Hours'],['church_asmodeus','longacre_church','Longacre · The New Pastor']];
-  for(const[id,base,name]of defs){const s=structuredClone(scenes[base]);s.name=name;s.points=[];s.spawn=[328,312];if(id.startsWith('church_')&&!['church_night','church_approach','church_flank'].includes(id)){s.walk=[r(288,112,64,272),r(176,192,288,48),r(256,112,128,64)];s.blocks=[];s.lights=[[248,120],[392,120],[248,264],[392,264]];}if(id==='church_entry'){s.image='church-entry-v2.png';s.walk.push(r(112,192,96,80));}if(id==='church_hall')s.image='church-hall-v2.png';if(id==='church_asmodeus')s.image='church-asmodeus-v2.png';maps[id]=scenes[id]=s;MAP_LAYERS[id]={foreground:s.image,background:{type:'solid',color:'#0c1018'}};}
+  for(const[id,base,name]of defs){const s=structuredClone(scenes[base]);s.name=name;s.points=[];s.spawn=[328,312];if(id.startsWith('church_')&&!['church_night','church_approach','church_flank'].includes(id)){s.walk=[r(288,112,64,272),r(176,192,288,48),r(256,112,128,64)];s.blocks=[];}
+   // The sanctuary and ruins keep the original nave. The other interiors
+   // have separate art, with the sconces and braziers in different places.
+   if(id==='church_entry'){
+    s.image='church-entry-v2.png';
+    s.walk.push(r(112,192,96,80));
+    s.lights=[[145,144],[272,103],[367,102],[495,144],[274,320],[366,321],[189,126],[454,126]];
+   }
+   if(id==='church_hall'){
+    s.image='church-hall-v2.png';
+    s.lights=[[198,115],[275,76],[363,75],[441,116],[250,170],[387,170],[232,287],[407,288],[276,338],[363,337]];
+   }
+   if(id==='church_asmodeus'){
+    s.image='church-asmodeus-v2.png';
+    s.lights=[[206,118],[262,106],[374,107],[432,116],[146,163],[492,163],[274,343],[363,343]];
+   }
+   maps[id]=scenes[id]=s;MAP_LAYERS[id]={foreground:s.image,background:{type:'solid',color:'#0c1018'}};}
   const add=(map,id,x,y,label)=>scenes[map].points.push({id,x,y,label});
   add('execution_square','churchArcRoad',328,352,'Continue: The Missing Dead');add('church_night','missingRemains',328,248,'Hear the deputy’s report');add('church_night','followChurchTracks',200,208,'Follow the tracks');add('church_approach','breachChurch',328,232,'Scout the barred church');add('church_entry','entryFight',328,216,'Clear the entrance');add('church_entry','hallRoad',328,144,'Force the inner double doors');add('church_hall','hallFight',328,216,'Advance through the hallway');add('church_hall','sanctuaryRoad',328,144,'Switch to J’Mal outside');add('church_flank','kantariaWindow',392,176,'Break through the Kantaria window');add('church_sanctuary','interruptRitual',328,200,'Interrupt Allamar’s ritual');add('church_sanctuary','sanctuaryFight',328,216,'Defeat the sanctuary defenders');add('church_sanctuary','allamarFight',328,176,'Face Allamar');add('church_sanctuary','destroyGhast',328,200,'Put Riley’s remains to rest');add('church_sanctuary','altarRoad',328,144,'Examine the consecrated altar');add('church_ruins','breakAltar',328,144,'Break the stone altar');add('church_ruins','assassinBoon',328,160,'Hear the freed assassin’s offer');add('church_ruins','trainingRoad',328,312,'Accept the training');add('mantis_training','mantisLesson',328,248,'Begin the Red Mantis lesson');add('mantis_training','mantisDrill',408,240,'Practice the paired strike');add('mantis_training','mantisFinish',328,248,'Finish the lesson');add('mantis_training','conversionRoad',328,352,'Return to the church');add('church_asmodeus','dedicateChurch',328,232,'Hear Fex’s decree');add('church_asmodeus','rededicateChurch',328,200,'Begin Jason’s rededication');add('church_asmodeus','churchArcComplete',328,312,'Speak to Cimri');
   Object.assign(NAMES,{church_acolyte:'Church Acolyte',kuribu:'Kuribu',ghast_riley:'Riley · Ghast',mantis_master:'Red Mantis Master',celestial_wolf:'Celestial Wolf',twin1:'Loran Allamar',twin2:'Lacall Allamar'});

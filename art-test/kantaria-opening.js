@@ -12,7 +12,9 @@ window.KantariaArc=(()=>{
    else if(id==='hardship_yard')s.walk=[r(304,144,32,240),r(144,160,352,112)];
    else if(id==='hardship_hall')s.walk=[r(288,304,64,80),r(144,144,352,176),r(480,176,64,80)];
    else s.walk=[r(288,144,80,240),r(128,176,384,160),r(400,144,112,128)];
-   if(id.startsWith('uskwood'))s.lights=[[166,112],[264,100],[376,112],[552,184],[280,328],[376,328]];if(id==='hardship_hall')s.lights=[[240,64],[496,64],[552,128],[280,328],[376,328]];
+   if(id.startsWith('uskwood'))s.lights=[[86,194],[258,93],[561,176],[93,243],[556,250],[262,326],[375,326],[174,109]];
+   if(id==='kantaria_streets')s.lights=[[231,59],[255,59],[384,58],[408,59],[270,316],[368,315]];
+   if(id==='hardship_hall')s.lights=[[89,93],[137,67],[242,60],[391,60],[501,66],[563,115],[261,325],[373,323]];
    maps[id]=scenes[id]=s;MAP_LAYERS[id]={foreground:image,background:{type:'solid',color:id==='hardship_yard'?'#252a23':'#11121b'}};
   }
   const add=(map,id,x,y,label)=>scenes[map].points.push({id,x,y,label});

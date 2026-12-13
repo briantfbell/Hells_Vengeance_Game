@@ -9,7 +9,7 @@ window.DisruptionArc=(()=>{
    if(id==='kantaria_docks')s.walk=[r(264,192,112,176),r(96,144,448,48),r(176,112,288,32)];
    else if(id.includes('tower'))s.walk=[r(288,256,64,128),r(112,144,384,144),r(304,128,32,32)];
    else s.walk=[r(288,144,80,240),r(128,176,384,128)];
-   s.lights=id.includes('tower')?[[280,96],[360,96],[160,120],[480,120],[280,336],[360,336]]:id==='kantaria_docks'?[[288,96],[352,96]]:scenes.uskwood_inn.lights;
+   s.lights=id.includes('tower')?[[162,111],[207,111],[285,93],[356,93],[433,111],[478,111],[204,336],[281,322],[355,322],[436,336]]:id==='kantaria_docks'?[[296,81],[342,81]]:scenes.uskwood_inn.lights;
    maps[id]=scenes[id]=s;MAP_LAYERS[id]={foreground:image,background:id==='kantaria_docks'?{type:'ocean',speed:3,palette:['#0b202b','#14323e','#1a4050','#2b5361']}:{type:'solid',color:'#11121b'}};
   }
   const add=(map,id,x,y,label)=>scenes[map].points.push({id,x,y,label});

@@ -10,15 +10,19 @@ window.CovertArc=(()=>{
  const r=(x,y,w,h)=>({x,y,w,h});
  function install(){
   for(const[id,name,image]of [['covert_briefing','The Uskwood · Quiet Knives','uskwood-inn-v1.png'],['kantaria_market','Kantaria · Market Unrest','kantaria-market-v1.png'],['kantaria_patrol_lane','Kantaria · The Patrol Route','kantaria-market-v1.png'],['kantaria_guild','Kantaria · Labor Guild','kantaria-guild-v1.png'],['kantaria_manor','Kantaria · Narikopolus Manor','kantaria-manor-v1.png'],['uskwood_last_night','The Uskwood · No Shelter Left','uskwood-inn-v1.png'],['fungus_shelter','Fungus Caves · A Cold Refuge','kantaria-caves-v1.png']]){
-   const s=structuredClone(scenes.uskwood_inn);s.name=name;s.image=image;s.points=[];s.blocks=[];s.spawn=[328,344];s.walk=[r(144,160,352,144),r(288,304,80,80)];s.lights=id==='fungus_shelter'?[[561,135]]:[[136,112],[504,112],[264,328],[368,328]];
-   if(id==='kantaria_market'||id==='kantaria_patrol_lane')s.walk=[r(288,304,64,80),r(144,128,352,192)];
+   const s=structuredClone(scenes.uskwood_inn);s.name=name;s.image=image;s.points=[];s.blocks=[];s.spawn=[328,344];s.walk=[r(144,160,352,144),r(288,304,80,80)];
+   if(id==='fungus_shelter')s.lights=[[561,135]];
+   if(id==='kantaria_market'||id==='kantaria_patrol_lane'){
+    s.walk=[r(288,304,64,80),r(144,128,352,192)];
+    s.lights=scenes.kantaria_streets.lights;
+   }
    if(id==='kantaria_guild'){
     s.walk=[r(280,288,80,96),r(128,144,384,160),r(208,128,288,32)];
-    s.lights=[[120,88],[232,56],[376,56],[504,64],[252,308],[388,308]];
+    s.lights=[[136,63],[223,63],[273,60],[367,61],[416,61],[503,63],[86,225],[553,227],[267,322],[372,322]];
    }
    if(id==='kantaria_manor'){
     s.walk=[r(280,288,80,96),r(128,144,384,160),r(416,112,80,48)];
-    s.lights=[[124,64],[216,64],[424,64],[504,64],[252,308],[388,308]];
+    s.lights=[[139,69],[216,57],[265,56],[374,56],[422,57],[500,65],[100,239],[539,237],[258,317],[379,317]];
    }
    maps[id]=scenes[id]=s;MAP_LAYERS[id]={foreground:image,background:{type:'solid',color:id==='fungus_shelter'?'#081313':'#11121b'}};
   }

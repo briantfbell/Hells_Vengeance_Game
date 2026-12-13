@@ -22,15 +22,16 @@ window.SupplyArc=(()=>{
   for(const[id,name,image]of defs){const s=structuredClone(scenes.fungus_shelter);Object.assign(s,{name,image,points:[],blocks:[],spawn:[328,344],walk:[{x:144,y:160,w:352,h:144},{x:288,y:304,w:80,h:80}]});maps[id]=scenes[id]=s;MAP_LAYERS[id]={foreground:image,background:{type:'solid',color:id==='lamashtu_grotto'?'#10130d':'#0b1015'}};if(id==='kantaria_supply_wharf')MAP_LAYERS[id].background={type:'ocean',palette:['#13252b','#25434b','#35545b','#1b343d'],speed:3};for(const[p,flag,x,y,label]of steps[id])s.points.push({id:p,x,y,label:'['+label+']'});}
   Object.assign(scenes.kantaria_mines,{
    walk:[{x:288,y:272,w:64,h:128},{x:160,y:240,w:320,h:48},{x:128,y:144,w:384,h:112},{x:160,y:112,w:320,h:48}],
-   lights:[[80,128],[186,82],[328,70],[474,82],[552,136]]
+   lights:[[73,131],[183,81],[326,67],[472,84],[574,135]]
   });
   Object.assign(scenes.lamashtu_grotto,{
    walk:[{x:288,y:272,w:64,h:128},{x:160,y:240,w:320,h:48},{x:112,y:160,w:416,h:96},{x:192,y:128,w:256,h:48}],
-   lights:[[128,96],[302,72],[374,72],[568,136]]
+   // Leave the altar itself dark when it falls. Only these side lamps survive.
+   lights:[[128,96],[571,134],[63,159]]
   });
   Object.assign(scenes.kantaria_supply_wharf,{
    walk:[{x:272,y:176,w:96,h:208},{x:96,y:144,w:448,h:48},{x:192,y:112,w:256,h:48}],
-   lights:[[288,80],[352,80]]
+   lights:scenes.kantaria_docks.lights
   });
   Object.assign(scenes.kantaria_perimeter,{
    walk:[{x:288,y:256,w:64,h:144},{x:144,y:160,w:368,h:112},{x:288,y:112,w:64,h:64}],

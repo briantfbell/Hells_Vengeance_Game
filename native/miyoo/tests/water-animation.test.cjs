@@ -31,7 +31,32 @@ test('the shop, temple and armory sample the flames, and all three shelter visit
  assert.deepEqual(Array.from(b.assets.nativeLightMasks[cave].lights[0]),[561,135]);
 });
 
-function checkLampPixels(mask,lights){
+test('Longacre and Kantaria move the light on the painted flame, including return visits',()=>{
+ const maps=b.nativeArt.mapLamps;
+ for(const id of ['ash_house','last_stand','rohalendi_hospice','longacre_church','church_entry','church_hall',
+   'church_asmodeus','accuser_home','burning_jail','uskwood_inn','hardship_hall','kantaria_north_tower',
+   'kantaria_streets','kantaria_guild','kantaria_manor','kantaria_mines','lamashtu_grotto']){
+  const {mask,count}=maps[id];
+  assert.ok(count<=10,id);
+  checkLampPixels(mask,b.assets.nativeLightMasks[mask].lights);
+ }
+ for(const [visit,room] of [['church_ruins','longacre_church'],['heist_church','church_asmodeus'],['fort_rest','accuser_home'],
+  ['uskwood_last_night','uskwood_inn'],['kantaria_supply_wharf','kantaria_docks'],['kantaria_market','kantaria_streets']]){
+  assert.equal(maps[visit].mask,maps[room].mask,visit);
+ }
+ // None of the 33 by 49 sampling areas may shine back through a changed backdrop.
+ for(const [id,x,y,w,h] of [['lamashtu_grotto',286,54,99,70],['burning_jail',480,25,135,102],['church_asmodeus',100,202,425,60]]){
+  for(const [cx,cy] of b.assets.nativeLightMasks[maps[id].mask].lights){
+   assert.ok(cx+16<x||cx-16>=x+w||cy+24<y||cy-24>=y+h,id+' still lights the replaced artwork');
+  }
+ }
+ // The wharf lanterns have just two and five gold pixels at field scale.
+ const {mask}=maps.kantaria_docks,{lights}=b.assets.nativeLightMasks[mask];
+ assert.deepEqual(Array.from(lights,p=>Array.from(p)),[[296,81],[342,81]]);
+ checkLampPixels(mask,lights,2);
+});
+
+function checkLampPixels(mask,lights,minimum=7){
  const count=lights.length;
  // When the native artwork has been baked, check every mask against its actual source pixels.
  const file=path.join(process.env.HV_PARITY_TEST_ASSET_DIR||path.join(base,'dist/App/HellsVengeance/assets'),mask+'.bin');
@@ -46,7 +71,7 @@ function checkLampPixels(mask,lights){
    const p=pos+4+(33*row+col)*4;
    if(raw[p]>220&&raw[p+1]>130&&raw[p+3]>0)gold++;
   }
-  assert.ok(gold>=7,'lit glass around '+x+','+y);
+  assert.ok(gold>=minimum,'lit glass around '+x+','+y);
  });
 }
 
