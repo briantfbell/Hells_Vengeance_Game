@@ -64,3 +64,39 @@ test('Kintargo reflections follow the painted waterline and freeze with the game
  ctx.reduce.matches=false;ctx.scene='tavern';
  assert.deepEqual(strokes(0),[]);
 });
+
+test('the six Uskwood visits share one small hearth until the rafters catch',()=>{
+ const a=createSession();
+ const scenes=JSON.parse(a.evaluate('JSON.stringify(scenes)'));
+ const rooms=Object.keys(scenes).filter(id=>scenes[id].image==='uskwood-inn-v1.png');
+ assert.deepEqual(rooms.sort(),['covert_briefing','disruption_briefing','disruption_report','uskwood_hideout','uskwood_inn','uskwood_last_night']);
+ const engine=fs.readFileSync(path.join(__dirname,'../../../art-test/chapter-engine.js'),'utf8');
+ const ctx={scene:rooms[0],scenes,quest:{},reduce:{matches:false}};
+ vm.runInNewContext(engine.slice(engine.indexOf('function uskwoodHearth('),engine.indexOf('function harborReflections(')),ctx);
+ const strokes=t=>{
+  const rows=[];
+  ctx.uskwoodHearth((x,y,w,h,c,alpha)=>rows.push([x,y+40,w,h,c,Math.round(255*alpha)]),t);
+  return rows;
+ };
+ // One combined cycle of center, left and right flames.
+ for(let i=0;i<16*13*11;i++){
+  const rows=strokes(i/8);
+  assert.ok(rows.length>0&&rows.length<=24);
+  for(const [x,y,w,h,,alpha]of rows){
+   assert.ok([x,y,w,h].every(Number.isInteger)&&w>0&&h>0&&alpha>=0&&alpha<=255);
+   assert.ok(x>=166&&x+w<=184&&y>=136&&y+h<=181);
+   if(y>=163)assert.equal(h,1,'only reflected light below the grate');
+  }
+ }
+ assert.notDeepEqual(strokes(0),strokes(.5));
+ const backdrop=(id,reduced=false,burned=false)=>{
+  a.evaluate(`scene='${id}';clock=.5;reduce.matches=${reduced};quest.uskwoodBurned=${burned};Native.scope('world');drawWorldBackdrop()`);
+  return a.drawing().filter(c=>c.op==='box').map(c=>c.args);
+ };
+ for(const room of rooms){
+  assert.deepEqual(backdrop(room),strokes(.5));
+  assert.deepEqual(backdrop(room,true),[]);
+ }
+ assert.deepEqual(backdrop('uskwood_last_night',false,true),[]);
+ assert.deepEqual(backdrop('hardship_hall'),[]);
+});

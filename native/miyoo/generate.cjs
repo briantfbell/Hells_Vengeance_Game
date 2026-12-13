@@ -69,6 +69,7 @@ const functions = [
   "snowStep",
   "winterField",
   "harborReflections",
+  "uskwoodHearth",
   "walkingShadow",
   "walkingGlints",
   "showFieldMarker",
