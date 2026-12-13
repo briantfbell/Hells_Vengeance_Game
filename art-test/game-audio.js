@@ -141,6 +141,34 @@
   function play(type,midi,beat,length,gain,slide=0){
    notes.push({type,midi,when:beat*step,duration:length*step,gain,slide});
   }
+  if(name==='church_watch'||name==='gate_watch'){
+   // Both places keep the same eight bass notes as before. A slower
+   // pipe line crosses the church bell. The gate moves in shorter steps.
+   const church=name==='church_watch';
+   const onset=church?[0,1,1.72,2.96,4.01,4.84,6,7.48]:[0,.63,1.88,2.64,4,5.35,6,6.78];
+   motif.forEach((p,i)=>play('pluck',p,onset[i],i%2?1.87:2.39,i%2?.106:.139));
+   if(church){
+    play('pad',40,0,4.93,.094);
+    play('pad',47,.12,4.47,.073);
+    play('pad',48,4.08,3.37,.073);
+    play('pad',43,4.24,3.71,.068);
+    play('bell',71,.09,4.18,.044);
+    play('bell',76,4.16,3.24,.042);
+    for(const [p,t,d] of [[59,.61,1.92],[64,2.2,.91],[66,2.98,.48],[67,3.31,1.54],[64,4.66,1.43],[62,5.9,.93],[59,6.69,1.92]])
+     play('pipe',p,t,d,.089);
+   }else{
+    play('pad',40,.03,4.8,.082);
+    play('pad',47,.23,4.38,.062);
+    play('pad',38,4.11,4.09,.081);
+    play('pad',45,4.33,3.89,.065);
+    for(const [p,t,d] of [[59,.2,1.16],[62,1.28,.69],[64,1.9,.78],[62,2.56,1.69],[59,4.19,1.18],[57,5.3,.83],[55,6.02,1.7],[59,7.58,.49]])
+     play('reed',p,t,d,.089);
+    for(const [p,t,d] of [[52,.31,1.38],[55,1.86,.94],[54,2.64,1.83],[50,5.28,.89],[47,6.3,1.88]])
+     play('horn',p,t,d,.027);
+    for(const [p,t] of [[64,.92],[66,3.47],[62,5.07],[59,7.41]])play('spinet',p,t,1.56,.033);
+   }
+   return {step,periodSamples:Math.round(beats*step*rate),notes};
+  }
   if(['longacre_square','escape_jail','execution_square'].includes(name)){
    // The helm exhibited at the sermon returns at the execution. Sound
    // the same four notes a fifth lower there, now on a low horn. At

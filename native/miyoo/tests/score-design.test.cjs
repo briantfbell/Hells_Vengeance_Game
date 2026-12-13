@@ -107,6 +107,23 @@ test('shared watch cues keep the original phrases while Remesiana gets three sec
   assert.ok(port.notes.some(n=>n.type==='surf'));
 });
 
+test('the two watches keep their length and take different rhythms at the gate and the church',()=>{
+  const church=score('church_watch'),gate=score('gate_watch');
+  const part=(track,type)=>track.notes.filter(n=>n.type===type);
+  const beatTimes=track=>part(track,'pluck').map(n=>n.when);
+  for(const track of [church,gate]){
+    assert.equal(track.periodSamples,Math.round(rate*6.24));
+    assert.ok(beatTimes(track).some((time,i)=>Math.abs(time-i*track.step)>.1));
+  }
+  assert.notDeepEqual(beatTimes(church),beatTimes(gate));
+  assert.ok(part(gate,'reed').length&&part(gate,'horn').length);
+  const pipes=part(church,'pipe'),bells=part(church,'bell');
+  const high=pipes.reduce((a,b)=>a.midi>b.midi?a:b);
+  const answer=bells.find(n=>n.when>high.when&&n.when<high.when+high.duration);
+  assert.ok(answer&&answer.when-high.when>.4,'let the high pipe speak before the bell answers');
+  assert.ok(answer.gain<high.gain);
+});
+
 test('second battle march retains its opening bass and answers with a higher phrase',()=>{
   const {notes,periodSamples,step}=score('combat-2');
   assert.equal(periodSamples,Math.round(rate*10.24));
