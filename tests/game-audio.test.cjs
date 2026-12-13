@@ -289,6 +289,48 @@ test('battle music rotates by encounter and runs through each loop without resta
   }
 });
 
+test('a second giant duel keeps the audible march while remembering the cave position',()=>{
+  const {c,game,sources,unlock,advance}=browser();
+  c.scene='nidal_giant_lair';
+  unlock();
+  advance(.5);
+  c.battle={kind:'tathlum_giant_duel'};
+  advance(.5);
+  const [cave,march]=sources;
+  advance(5);
+  c.battle=null;
+  advance(1);
+  const interlude=sources.at(-1);
+  assert.equal(interlude.buffer,cave.buffer);
+  assert.equal(Math.round(interlude.offset*rate),rate+4096);
+
+  // A rapid confirm at the same spot starts the next duel one frame later.
+  advance(512/rate);
+  c.battle={kind:'tathlum_giant_duel'};
+  advance(223/rate);
+  const next=sources.at(-1);
+  assert.equal(next.offset,0);
+  assert.notEqual(next.buffer,march.buffer);
+  assert.ok(interlude.stopped&&!march.stopped);
+  assert.ok(march.bus.gain.value>.4);
+  advance(2048/rate);
+  assert.ok(march.bus.gain.value+next.bus.gain.value>.45);
+  advance(.25);
+  assert.ok(march.stopped);
+  assert.equal(next.bus.gain.value,.5);
+  for(let i=0;i<50;i++)game.tick();
+  assert.equal(sources.length,4);
+
+  c.battle=null;
+  advance(2);
+  const back=sources.at(-1);
+  assert.equal(back.buffer,cave.buffer);
+  assert.equal(Math.round(back.offset*rate),rate+4096+735+4096);
+  advance(.25);
+  assert.ok(next.stopped);
+  assert.equal(back.bus.gain.value,.5);
+});
+
 test('field music resumes past the fade after battle and forgets a different destination',()=>{
   const {c,game,sources,unlock,advance,hide}=browser();
   c.scene='ilnius_shrine';

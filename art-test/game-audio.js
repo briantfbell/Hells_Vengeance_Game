@@ -857,8 +857,14 @@
   });
  }
  function start(cue,path){
-  stop(outgoing);
-  outgoing=current;
+  // The next duel can start while the field is still fading in. Retire
+  // that quiet voice and let the audible march carry the new transition.
+  const combat=cue.startsWith('combat-');
+  if(combat&&outgoing?.cue.startsWith('combat-')&&current?.source&&outgoing.level>current.level)stop(current);
+  else{
+   stop(outgoing);
+   outgoing=current;
+  }
   if(outgoing)outgoing.from=outgoing.level;
   if(path){
    field=null;
@@ -888,10 +894,11 @@
    // Resume the field after its outgoing 4096-sample fade. Only keep a
    // cue and cursor so an interrupted battle cannot pin a decoded buffer.
    let offset=0;
-   if(cue.startsWith('combat-')){
-    if(outgoing?.source&&!opening.includes(outgoing.cue)&&!outgoing.cue.startsWith('combat-')){
+   if(combat){
+    // The field cursor belongs to the scene we just left, even if its voice was quieter.
+    if(current?.source&&!opening.includes(current.cue)&&!current.cue.startsWith('combat-')){
      const elapsed=Math.round((context.currentTime-started)*rate);
-     field={cue:outgoing.cue,frame:(outgoing.offset+elapsed+4096)%outgoing.source.buffer.length};
+     field={cue:current.cue,frame:(current.offset+elapsed+4096)%current.source.buffer.length};
     }
    }else{
     if(field?.cue===cue)offset=field.frame;
