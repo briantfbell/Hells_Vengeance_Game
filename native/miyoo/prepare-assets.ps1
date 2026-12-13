@@ -8,11 +8,31 @@ Add-Type -ReferencedAssemblies @([Drawing.Bitmap].Assembly.Location,[Drawing.Col
 using System.Drawing;
 using System.Drawing.Imaging;
 public static class AtlasKey {
- public static void Save(Bitmap source,string path) {
-  using(var output=new Bitmap(source.Width,source.Height,PixelFormat.Format24bppRgb)) {
+ public static void Save(Bitmap source,string path,int[] crop) {
+  bool trim=crop!=null && crop.Length>0;
+  int width=source.Width,height=source.Height;
+  if(trim) {
+   if(crop.Length!=4 || width%64!=0 || height%64!=0 || crop[0]<0 || crop[1]<0 ||
+      crop[2]<=0 || crop[3]<=0 || crop[0]+crop[2]>64 || crop[1]+crop[3]>64)
+    throw new System.ArgumentException("Invalid 64 px field crop for "+path);
+   width=width/64*crop[2];
+   height=height/64*crop[3];
+  }
+  using(var output=new Bitmap(width,height,PixelFormat.Format24bppRgb)) {
    for(int y=0;y<source.Height;y++) for(int x=0;x<source.Width;x++) {
     Color c=source.GetPixel(x,y);
-    output.SetPixel(x,y,c.A<128?Color.Magenta:Color.FromArgb(c.R,c.G,c.B));
+    int dx=x,dy=y;
+    if(trim) {
+     int col=x%64-crop[0],row=y%64-crop[1];
+     if(col<0 || row<0 || col>=crop[2] || row>=crop[3]) {
+      if(c.A>=128) throw new System.InvalidOperationException(
+       "Field crop would hide pixel at "+x+","+y+" in "+path);
+      continue;
+     }
+     dx=x/64*crop[2]+col;
+     dy=y/64*crop[3]+row;
+    }
+    output.SetPixel(dx,dy,c.A<128?Color.Magenta:Color.FromArgb(c.R,c.G,c.B));
    }
    output.Save(path,ImageFormat.Bmp);
   }
@@ -62,7 +82,8 @@ foreach($map in $manifest.maps.PSObject.Properties){
 }
 $baseAtlases=@(@{name='walking';w=1024;h=448;entries=$manifest.walking;cellHeight=64},@{name='portraits';w=640;h=180;entries=$manifest.portraits;cellHeight=180},@{name='combatants';w=384;h=1408;entries=$manifest.combat;cellHeight=128},@{name='briefing-cast';w=384;h=180;entries=$manifest.briefing;cellHeight=180},@{name='actions';w=384;h=1152;entries=$manifest.actions;cellHeight=128},@{name='effects';w=1024;h=384;entries=$manifest.effects;cellHeight=128},@{name='dice';w=320;h=96;entries=$manifest.dice;cellHeight=64})
 foreach($atlas in @($baseAtlases)+@($manifest.extraAtlases)){
- if(Test-HVAssetCache $assetCache ($atlas.name+'.bmp') @{atlas=$atlas;cleanup=$manifest.spriteCleanup} @(@($atlas.entries | ForEach-Object {$_.src})+@($manifest.spriteCleanup.source))){continue}
+ $crop=$manifest.fieldCrops.($atlas.name)
+ if(Test-HVAssetCache $assetCache ($atlas.name+'.bmp') @{atlas=$atlas;cleanup=$manifest.spriteCleanup;crop=$crop} @(@($atlas.entries | ForEach-Object {$_.src})+@($manifest.spriteCleanup.source))){continue}
  $bmp=[Drawing.Bitmap]::new($atlas.w,$atlas.h,[Drawing.Imaging.PixelFormat]::Format32bppArgb);$g=[Drawing.Graphics]::FromImage($bmp);$g.Clear([Drawing.Color]::Transparent)
  $g.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::NearestNeighbor;$g.PixelOffsetMode=[Drawing.Drawing2D.PixelOffsetMode]::Half
  foreach($e in $atlas.entries){
@@ -93,7 +114,7 @@ foreach($atlas in @($baseAtlases)+@($manifest.extraAtlases)){
   $shade=[Drawing.ColorTranslator]::FromHtml($run[3])
   for($i=0;$i -lt $run[2];$i++){$bmp.SetPixel(($run[0]+$i),$run[1],$shade)}
  }
- [AtlasKey]::Save($bmp,(Join-Path $dest ($atlas.name+'.bmp')));$bmp.Dispose()
+ [AtlasKey]::Save($bmp,(Join-Path $dest ($atlas.name+'.bmp')),$crop);$bmp.Dispose()
 }
 # Export the existing title art as an optional Onion theme splash.
 $bootImage=[Drawing.Image]::FromFile((Join-Path $dest 'title.bmp'))

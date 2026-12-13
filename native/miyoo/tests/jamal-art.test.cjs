@@ -85,7 +85,7 @@ test('JMal keeps his head over the same shadow through a full stride on desktop 
  w.window=w;
  vm.runInNewContext(engine.slice(engine.indexOf('function drawActor(g,u,'),engine.indexOf('function drawNPC(u)')),w);
  const app=start(),row=app.evaluate('NATIVE_ART.partyRows.jamal');
- const bmp=fs.readFileSync(path.join(native,'dist/App/HellsVengeance/assets/walking.bmp'));
+ const bmp=require('../test-node.cjs').atlasBitmap('walking');
  const offset=bmp.readUInt32LE(10),width=bmp.readInt32LE(18),height=bmp.readInt32LE(22);
  assert.equal(bmp.readUInt16LE(28),24);
  function center(column){

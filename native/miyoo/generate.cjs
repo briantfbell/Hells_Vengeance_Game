@@ -766,6 +766,15 @@ for (const [col, id] of ["cultist", "viggo"].entries())
     size: 64,
     height: 55,
   });
+// Keep the logical 64 px grid used by the story and canvas. Each rectangle
+// is the union of the visible pixels in all cells on one field sheet.
+// The baker rejects any artwork that extends past these margins.
+assets.fieldCrops={
+  walking:[10,8,44,55],
+  "citizen-world":[20,20,24,43],
+  "chapter-20-plate-walking":[14,8,36,55],
+  "chapter-36-jason-world":[6,4,52,55],
+};
 fs.writeFileSync(
   path.join(out, "assets.json"),
   JSON.stringify(assets, null, 2),
@@ -813,6 +822,8 @@ fs.writeFileSync(path.join(out,"asset-manifest.h"),
   "enum { ATLAS_COUNT="+atlasNames.length+", SCENE_COUNT="+Object.keys(assets.maps).length+" };\n"+
   "static const char *atlas_names[]={"+atlasNames.map(JSON.stringify).join(",")+"};\n"+
   "enum { ATLAS_WORLD=1, ATLAS_COMBAT=2, ATLAS_SELECTION=4, ATLAS_BRIEFING=8, ATLAS_DIALOGUE=16, ATLAS_CARD=32, ATLAS_SHARED=64 };\n"+
+  "static const unsigned char field_crops[ATLAS_COUNT][4]={"+
+    atlasNames.map(name=>"{"+(assets.fieldCrops[name]||[0]).join(",")+"}").join(",")+"};\n"+
   "static const unsigned char atlas_scopes[]={"+scopeFlags.join(",")+"};\n"+
   "static const unsigned char ocean_rows[][5]={"+assets.oceanRows.map(row=>"{"+row.join(",")+"}").join(",")+"};\n"+
   "static const char *scene_names[]={"+Object.keys(assets.maps).map(JSON.stringify).join(",")+"};\n");

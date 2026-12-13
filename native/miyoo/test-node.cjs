@@ -2,6 +2,32 @@
 const fs = require("node:fs"),
   vm = require("node:vm"),
   path = require("node:path");
+// Expose logical sprite coordinates to the geometry and lighting checks.
+// Only the host-side inspection tools ever expand a field sheet in memory.
+function atlasBitmap(name) {
+  const bmp=fs.readFileSync(path.join(__dirname,'dist/App/HellsVengeance/assets',name+'.bmp'));
+  const crop=require('./build/assets.json').fieldCrops[name];
+  if(!crop)return bmp;
+  const [left,top,w,h]=crop;
+  const width=bmp.readInt32LE(18),height=bmp.readInt32LE(22);
+  const pitch=Math.ceil(width*3/4)*4,base=bmp.readUInt32LE(10);
+  if(width%w||height%h||height<1||width<1||bmp.readUInt16LE(28)!==24||bmp.readUInt32LE(30)!==0)
+    throw Error('Invalid packed field bitmap '+name);
+  const cols=width/w,rows=height/h;
+  const grid=Buffer.alloc(base+cols*rows*64*64*3);
+  bmp.copy(grid,0,0,base);
+  grid.writeUInt32LE(grid.length,2);
+  grid.writeInt32LE(cols*64,18);
+  grid.writeInt32LE(rows*64,22);
+  grid.writeUInt32LE(grid.length-base,34);
+  grid.fill(Buffer.from([255,0,255]),base);
+  for(let y=0;y<height;y++)for(let col=0;col<cols;col++){
+    const destY=Math.floor(y/h)*64+top+y%h;
+    const start=base+pitch*(height-1-y)+3*col*w;
+    bmp.copy(grid,base+3*((rows*64-1-destY)*cols*64+col*64+left),start,start+3*w);
+  }
+  return grid;
+}
 function createSession(initial = {}) {
   let primary = initial.primary || "",
     backup = initial.backup || "",
@@ -56,8 +82,8 @@ function createSession(initial = {}) {
     spriteBounds(name,row,cell,frames){
       if(arguments.length!==4||typeof name!=='string')throw TypeError('Sprite bounds require atlas,row,cell,frames');
       if(!Number.isInteger(row)||row<0||!Number.isInteger(cell)||cell<1||cell>512||!Number.isInteger(frames)||frames<1||frames>16)throw RangeError('Sprite bounds range');
-      const b=fs.readFileSync(path.join(__dirname,'dist/App/HellsVengeance/assets',name+'.bmp')),offset=b.readUInt32LE(10),width=b.readInt32LE(18),signedHeight=b.readInt32LE(22),height=Math.abs(signedHeight),bits=b.readUInt16LE(28),stride=Math.ceil(width*bits/32)*4;
-      if(row>=Math.floor(height/cell)||frames>Math.floor(width/cell))throw RangeError('Sprite bounds outside atlas');
+      const b=atlasBitmap(name),offset=b.readUInt32LE(10),width=b.readInt32LE(18),signedHeight=b.readInt32LE(22),height=Math.abs(signedHeight),bits=b.readUInt16LE(28),stride=Math.ceil(width*bits/32)*4;
+      if((cell!==64&&require('./build/assets.json').fieldCrops[name])||row>=Math.floor(height/cell)||frames>Math.floor(width/cell))throw RangeError('Sprite bounds outside atlas');
       if(![24,32].includes(bits)||b.readUInt32LE(30)!==0)throw Error('Unsupported sprite BMP');
       const result={left:cell,right:0,top:cell,bottom:0,rows:[]};
       for(let y=0;y<cell;y++){let low=cell,high=-1;const py=row*cell+y,base=offset+(signedHeight<0?py:height-1-py)*stride;
@@ -182,7 +208,7 @@ function createSession(initial = {}) {
     },
   };
 }
-module.exports = { createSession };
+module.exports = { createSession, atlasBitmap };
 if (require.main === module)
   (async () => {
     const app = createSession();

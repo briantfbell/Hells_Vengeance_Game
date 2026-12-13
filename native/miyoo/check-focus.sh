@@ -23,6 +23,10 @@ cd "$work"
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "$emulator" -L "$sysroot" -E LD_LIBRARY_PATH=/usr/lib ./hv-focus --self-test "$work/saves" >"$work/focus.log" 2>&1 || { cat "$work/focus.log"; exit 1; }
 grep -F 'PASS SDL focus, slot overwrite, Menu and held-direction recovery' "$work/focus.log"
 cmp "$base/tests/fixtures/checkpoint-v2.json" "$work/saves/slot-1.json"
+for n in 0 1 2; do
+  cmp "$work/saves/field-full-$n.bmp" "$work/saves/field-split-$n.bmp"
+done
+echo 'PASS SDL full and partial field poses across 181 cells'
 
 # Run a second disposable profile with the same event shim and chapter helpers.
 mkdir -p "$work/commands" "$base/build/field-checks"

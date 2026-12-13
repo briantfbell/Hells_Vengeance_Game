@@ -72,3 +72,31 @@ test('a twice-loaded sheet during one battle is caught in the SDL log',()=>{
   assert.equal(checkBattleLoads(trace('combat','dialogue-faces-02','dialogue-faces-02'),header),1);
   assert.throws(()=>checkBattleLoads('no loader output',header),/missing SDL/);
 });
+
+test('field crops restore all 181 logical cells including empty margins',()=>{
+  const crypto=require('node:crypto');
+  const dir=path.join(__dirname,'..');
+  const crop=JSON.parse(fs.readFileSync(path.join(dir,'build/assets.json'),'utf8')).fieldCrops;
+  const table=JSON.parse('['+header.match(/field_crops\[ATLAS_COUNT\]\[4\]=\{(.+)\};/)[1]
+    .replaceAll('{','[').replaceAll('}',']')+']');
+  assert.equal(table.length,names.length);
+  assert.deepEqual(names.filter((name,i)=>table[i][2]),names.filter(name=>crop[name]));
+  // v105 RGB24 sheets, with rows read top to bottom in BGR byte order.
+  const original={
+    "walking": "e7306289a0bd08916e7ec629fa6677231bc12cf9d55e80bb785da9c356b41d3d",
+    "citizen-world": "24c63eab5f8dea2db12d27e47f82311c60d3275d8fab4efc4eebf403f431a7c4",
+    "chapter-20-plate-walking": "83c1f6a295d723e31e1b2dde077f7fc51c35e8a47fa29ea3bd04836565095f78",
+    "chapter-36-jason-world": "025f6440b1188d165b7701c2855ada6818f384cf719fc4e667738dac5327207f"
+  };
+  assert.deepEqual(Object.keys(crop).sort(),Object.keys(original).sort());
+  const {atlasBitmap}=require('../test-node.cjs');
+  for(const [name,rect] of Object.entries(crop)){
+    assert.equal(scope(name).split('|')[0],'ATLAS_WORLD');
+    assert.deepEqual(table[names.indexOf(name)],rect);
+    const bmp=atlasBitmap(name);
+    const height=bmp.readInt32LE(22),pitch=bmp.readInt32LE(18)*3,base=bmp.readUInt32LE(10);
+    const hash=crypto.createHash('sha256');
+    for(let y=height-1;y>=0;y--)hash.update(bmp.subarray(base+y*pitch,base+(y+1)*pitch));
+    assert.equal(hash.digest('hex'),original[name],name);
+  }
+});

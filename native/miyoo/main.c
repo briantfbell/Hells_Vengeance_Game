@@ -329,17 +329,87 @@ static JSValue native_sprite_bounds(JSContext *c,JSValueConst self,int argc,JSVa
  int row=number(c,argv[1]),cell=number(c,argv[2]),frames=number(c,argv[3]);
  if(index<0)return JS_ThrowTypeError(c,"Unknown atlas");if(row<0||cell<1||cell>512||frames<1||frames>16)return JS_ThrowRangeError(c,"Sprite bounds range");
  if(!atlases[index]){atlases[index]=load_bmp(atlas_names[index],1);if(atlases[index])atlas_loads[index]++;asset_bytes();}SDL_Surface *surface=atlases[index];if(!surface)return JS_EXCEPTION;
- if(row>surface->h/cell-1||frames>surface->w/cell)return JS_ThrowRangeError(c,"Sprite bounds outside atlas");
+ const unsigned char *crop=field_crops[index];
+ const int cw=crop[2]?crop[2]:cell,ch=crop[3]?crop[3]:cell;
+ if((crop[2]&&cell!=64)||row>=surface->h/ch||frames>surface->w/cw)
+  return JS_ThrowRangeError(c,"Sprite bounds outside atlas");
  if(SDL_MUSTLOCK(surface)&&SDL_LockSurface(surface)<0)return JS_ThrowInternalError(c,"Sprite bounds lock");
  JSValue value=JS_NewObject(c),rows=JS_NewArray(c);int left=cell,top=cell,right=-1,bottom=-1,bpp=surface->format->BytesPerPixel;
- for(int y=0;y<cell;y++){int low=cell,high=-1;const Uint8 *pixels=(const Uint8 *)surface->pixels+(row*cell+y)*surface->pitch;
-  for(int frame=0;frame<frames;frame++)for(int x=0;x<cell;x++){const Uint8 *p=pixels+(frame*cell+x)*bpp;Uint32 pixel=0;if(bpp==1)pixel=*p;else if(bpp==2){Uint16 v;memcpy(&v,p,2);pixel=v;}else if(bpp==3){pixel=p[0]|((Uint32)p[1]<<8)|((Uint32)p[2]<<16);}else memcpy(&pixel,p,4);if(pixel==surface->format->colorkey)continue;if(x<low)low=x;if(x>high)high=x;}
+ for(int y=0;y<cell;y++){
+  int low=cell,high=-1,sy=y-crop[1];
+  if(sy>=0&&sy<ch){
+   const Uint8 *pixels=(const Uint8 *)surface->pixels+(row*ch+sy)*surface->pitch;
+   for(int frame=0;frame<frames;frame++)for(int sx=0;sx<cw;sx++){
+    const Uint8 *p=pixels+(frame*cw+sx)*bpp;
+    Uint32 pixel=0;
+    if(bpp==1)pixel=*p;
+    else if(bpp==2){Uint16 v;memcpy(&v,p,2);pixel=v;}
+    else if(bpp==3)pixel=p[0]|((Uint32)p[1]<<8)|((Uint32)p[2]<<16);
+    else memcpy(&pixel,p,4);
+    if(pixel==surface->format->colorkey)continue;
+    int x=sx+crop[0];
+    if(x<low)low=x;
+    if(x>high)high=x;
+   }
+  }
   JS_SetPropertyUint32(c,rows,y*2,JS_NewInt32(c,low));JS_SetPropertyUint32(c,rows,y*2+1,JS_NewInt32(c,high));if(high>=low){if(low<left)left=low;if(high>right)right=high;if(y<top)top=y;if(y>bottom)bottom=y;}
  }
  if(SDL_MUSTLOCK(surface))SDL_UnlockSurface(surface);
  JS_SetPropertyStr(c,value,"left",JS_NewInt32(c,left));JS_SetPropertyStr(c,value,"right",JS_NewInt32(c,right+1));JS_SetPropertyStr(c,value,"top",JS_NewInt32(c,top));JS_SetPropertyStr(c,value,"bottom",JS_NewInt32(c,bottom+1));JS_SetPropertyStr(c,value,"rows",rows);return value;
 }
-static JSValue native_blit(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){(void)self;if(argc<7)return JS_UNDEFINED;const char *name=JS_ToCString(c,argv[0]);int index=-1;for(int i=0;i<ATLAS_COUNT;i++)if(name&&!strcmp(name,atlas_names[i]))index=i;JS_FreeCString(c,name);if(index<0)return JS_ThrowTypeError(c,"Unknown atlas");if(!atlases[index]){atlases[index]=load_bmp(atlas_names[index],1);if(atlases[index])atlas_loads[index]++;asset_bytes();}if(atlases[index]){SDL_Rect from={number(c,argv[3]),number(c,argv[4]),number(c,argv[5]),number(c,argv[6])},to={number(c,argv[1]),number(c,argv[2]),0,0};int alpha=argc>7?number(c,argv[7]):255;if(argc>8&&JS_ToBool(c,argv[8])>0){if(!native_water_underlay_blit(atlases[index],from,to,alpha))return JS_ThrowTypeError(c,"Ocean underlay cache unavailable");return JS_UNDEFINED;}SDL_SetAlpha(atlases[index],alpha<255?SDL_SRCALPHA:0,alpha);SDL_BlitSurface(atlases[index],&from,screen,&to);}return JS_UNDEFINED;}
+/* The story still requests a full or clipped piece of one 64 px cell.
+ * Intersect in that logical cell before moving to the packed BMP. */
+static int field_rect(const unsigned char crop[4], SDL_Rect *from, SDL_Rect *to) {
+    if (from->x < 0 || from->y < 0) return -1;
+    int x = from->x % 64, y = from->y % 64;
+    if (x + from->w > 64 || y + from->h > 64) return -1;
+    int left = x > crop[0] ? x : crop[0];
+    int top = y > crop[1] ? y : crop[1];
+    int right = x + from->w, bottom = y + from->h;
+    if (right > crop[0]+crop[2]) right = crop[0]+crop[2];
+    if (bottom > crop[1]+crop[3]) bottom = crop[1]+crop[3];
+    if (right <= left || bottom <= top) return 0;
+    to->x += left - x;
+    to->y += top - y;
+    from->x = (from->x / 64) * crop[2] + left - crop[0];
+    from->y = (from->y / 64) * crop[3] + top - crop[1];
+    from->w = right - left;
+    from->h = bottom - top;
+    return 1;
+}
+static JSValue native_blit(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
+    (void)self;
+    if (argc < 7) return JS_UNDEFINED;
+    const char *name = JS_ToCString(c,argv[0]);
+    int index = 0;
+    while (index < ATLAS_COUNT && name && strcmp(name,atlas_names[index])) index++;
+    if (!name) return JS_EXCEPTION;
+    JS_FreeCString(c,name);
+    if (index == ATLAS_COUNT) return JS_ThrowTypeError(c,"Unknown atlas");
+    SDL_Rect from = {number(c,argv[3]),number(c,argv[4]),number(c,argv[5]),number(c,argv[6])};
+    SDL_Rect to = {number(c,argv[1]),number(c,argv[2]),0,0};
+    if (field_crops[index][2]) {
+        int visible = field_rect(field_crops[index], &from, &to);
+        if (visible < 0) return JS_ThrowRangeError(c,"Field sprite crosses cell boundary");
+        if (!visible) return JS_UNDEFINED;
+    }
+    if (!atlases[index]) {
+        atlases[index] = load_bmp(atlas_names[index],1);
+        if (atlases[index]) atlas_loads[index]++;
+        asset_bytes();
+    }
+    SDL_Surface *sheet = atlases[index];
+    if (!sheet) return JS_EXCEPTION;
+    int alpha = argc > 7 ? number(c,argv[7]) : 255;
+    if (argc > 8 && JS_ToBool(c,argv[8]) > 0) {
+        if (!native_water_underlay_blit(sheet,from,to,alpha))
+            return JS_ThrowTypeError(c,"Ocean underlay cache unavailable");
+        return JS_UNDEFINED;
+    }
+    SDL_SetAlpha(sheet,alpha<255 ? SDL_SRCALPHA : 0,alpha);
+    SDL_BlitSurface(sheet,&from,screen,&to);
+    return JS_UNDEFINED;
+}
 static Uint32 filtered_rgb(Uint8 r,Uint8 g,Uint8 b,int saturation,int brightness){
  int luma=(213*r+715*g+72*b)/1000,red=((r*saturation+luma*(1000-saturation))/1000)*brightness/1000,green=((g*saturation+luma*(1000-saturation))/1000)*brightness/1000,blue=((b*saturation+luma*(1000-saturation))/1000)*brightness/1000;
  if(red<0)red=0;if(red>255)red=255;if(green<0)green=0;if(green>255)green=255;if(blue<0)blue=0;if(blue>255)blue=255;return SDL_MapRGB(screen->format,red,green,blue);
