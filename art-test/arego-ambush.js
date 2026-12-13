@@ -12,7 +12,7 @@ window.AregoAmbush=(()=>{
   {label:'ESCAPE',name:'Jump through the gate',description:'Reese carries the talisman into Hell.',title:'The Inferno Gate'}
  ];
  function install(){
-  scenes[gate].points.push({id:'aregoFexAmbush',x:472,y:272,label:'Face Fex at the Inferno Gate'});
+  scenes[gate].points.push({id:'aregoFexAmbush',speaker:'fex',x:472,y:272,label:'Face Fex at the Inferno Gate'});
   scenes[hell]={
    name:'Malebolge · The Basalt Ledge',image:artName,spawn:landing,blocks:[],lights:[],
    walk:[{x:272,y:272,w:80,h:64},{x:224,y:224,w:208,h:48},{x:272,y:176,w:224,h:48},{x:352,y:128,w:176,h:48}],
@@ -34,10 +34,13 @@ window.AregoAmbush=(()=>{
  }
  function target(){return points()?.[0]||null;}
  function goal(){return target()?.label||(scene===hell&&quest.aregoReeseSheltered?'Find Visperthul in Malebolge.':null);}
- function npcs(){
+ let withdrawal=null;
+ function npcs(t=0){
   if(scene===hell)return [];
-  if(scene!==gate||!quest.aregoFexArrived)return null;
-  return [{id:'fex',x:320,y:274,height:63},{id:raz,x:376,y:272,height:52}];
+  if(scene!==gate||!quest.aregoFirstPact)return null;
+  // The two devils hold the approach once Fex and Razelago disappear.
+  if(quest.aregoFexArrived||withdrawal===epoch)return [{id:devil,x:320,y:274,height:64},{id:devil,x:376,y:272,height:64}];
+  return [...InfernoGate.npcs(t),{id:'fex',x:424,y:248,height:63},{id:raz,x:363,y:242,height:52}];
  }
  function makeEnemy(id,name,hp,hidden=false){return {id,name,hp,max:hp,opacity:hidden?0:1};}
  function start(){
@@ -139,10 +142,14 @@ window.AregoAmbush=(()=>{
     if(!quest.aregoFexArrived){
      await say('fex','You have done well to bring everything here. I will take the talisman now.');
      await say('freya','We know what you promised Visperthul. The ritual is over.');
-     await say('Chronicle','Visperthul withdraws through the tear. Fex and Razelago vanish from sight as two bearded devils move to cut off the company.');
-     if(['jason','draymus','reese'].some(id=>hp[id]===0)){
-      await say('Chronicle','The company gets its fallen companions back on their feet as Fex closes in.');
-     }
+     const token=epoch;
+     withdrawal=token;
+     try{
+      await say('Chronicle','Visperthul withdraws through the tear. Fex and Razelago vanish from sight as two bearded devils move to cut off the company.');
+      if(['jason','draymus','reese'].some(id=>hp[id]===0)){
+       await say('Chronicle','The company gets its fallen companions back on their feet as Fex closes in.');
+      }
+     }finally{if(withdrawal===token)withdrawal=null;}
      quest.aregoFexArrived=true;
      for(const id of ['jason','draymus','reese'])hp[id]=Math.max(1,hp[id]);
      save();

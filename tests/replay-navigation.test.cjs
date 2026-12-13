@@ -1468,6 +1468,24 @@ test('church diamonds lead to the aisle and broken altar even from the wrong sid
  }
 });
 
+test('Fex speaks at the Inferno Gate and the unseen attackers replay keeps both casters concealed',()=>{
+ const w=campaign();
+ function visit(id){
+  const s=replayCheckpoint(replaySections().find(r=>r.id===id));
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=SaveFiles.decode(SaveFiles.encode(s)));
+  applyProgression();seedParty(s.position.x,s.position.y);
+  const feet=worldActorFootprints(),p=nearPoint(),m=fieldMarkerPosition(p,feet);
+  const old=quest.aregoFexArrived?[{x:320,y:274},{x:376,y:272}]:InfernoGate.npcs();
+  let changed=0;
+  for(let y=0;y<25;y++)for(let x=0;x<40;x++)if(passable(x,y,scene,old)!==passable(x,y,scene,feet))changed++;
+  return [feet.map(n=>n.id).join(','),p.id,pointerObject(m.x,m.y)?.id,pointerObject(424,203)?.id,changed];
+ }
+ const run=vm.runInContext('('+visit+')',w),id='aregoFexAmbush';
+ assert.deepEqual([...run('arego-first-pact')],['visperthul','aregoAcceptPact','aregoAcceptPact',undefined,0]);
+ assert.deepEqual([...run('arego-fex-arrival')],['visperthul,fex,razelago_revealed',id,id,id,0]);
+ assert.deepEqual([...run('arego-fex-ambush')],['arego_bearded_devil,arego_bearded_devil',id,id,undefined,0]);
+});
+
 test('only an unambiguous visible speaker can claim an otherwise empty body tap',()=>{
  const w=campaign();
  function hit(id,x,y,cover){
