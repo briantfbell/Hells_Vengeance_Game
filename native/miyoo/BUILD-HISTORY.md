@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 104 • Title fire and the road through Longacre
+
+* Firelight and moving highlights trace the original title spells. Reduced motion keeps the artwork still. The centered prompt and gold selection frame make the active action easier to spot.
+* On an empty handheld, New Game starts highlighted. Continue stays selected when a checkpoint is present or the card cannot be read. Press START then Y at the main menu to find Settings & Saves.
+* Ash House remembers how many notices the party posted and whether Razelago received the report. Cimri stays on watch at the jail when the party visits the guardian.
+* The sanctuary and broken altar diamonds now point to the accessible aisle and altar. Actors, interaction ranges, dialogue outcomes and rewards are unchanged.
+* The Whisperwood campfire and burning Longacre Jail crackle once on approach. Waiting by either fire stays quiet. Both sounds follow the effects level.
+
 ## Build 103 • Light in Longacre and the return from battle
 
 * Light follows the painted lamps in Longacre and Kantaria. Three visits have new hearth animation. Reduced motion keeps the still artwork.

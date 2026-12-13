@@ -562,3 +562,19 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. The Windows SDL run finished all 66 chapters, Continue and Exit. The two checkpoints matched v102 byte for byte. Compared all 649 captures. Seventy changed, including firelight, the revised guard poses and their street spacing. Reviewed the broken church, burning jail and Citadel Dinyar in the integrated build. Peak tracked assets stayed at 10,772,302 bytes.
 3. Stopped the initial ARM workflow when the Windows log showed 24,738 reads of one sleeve. Corrected the scope, checked all 649 captures and both saves against the first run, and added a check to the ARM runner. The file now loads 17 times. Finish ARM runs, protected upgrades and public download verification. Still check SD timing on battle exits, cold and resumed starts, button rollover, speaker balance and suspend on a physical handheld.
 4. Revisit the difference between the two title screens. Verify the church diamonds follow available actions and the Chapter 3 detours point to present characters. Listen for quiet gaps at the jail and the Whisperwood watch. Review the Chapter 47 crowd and J’Mal’s movement during the search.
+
+## 12 December 2026 • v104
+
+### Through the gate
+
+* `f2d174f` moves [the church diamonds](aisle-v104/README.md) to the reachable aisle and altar. `3734493` fixes [Ash House detours](longacre-v104/README.md) and keeps Cimri at the jail after the deputies fall. Compared 96,680 reachable cells per edition across 159 replay starts and 275 action states. Both campaigns kept the same passability and action IDs. Two older checkpoints finished their chapters.
+* `401dee1` and `f94be28` bring [firelight, a centered prompt and clearer focus](title-v104/README.md) to the opening. START then Y opens settings and manual saves. On a clean card, A on the menu leads straight to the choice of hero. The handheld still favors Continue when storage is unavailable. The optional startup selector keeps its own behavior.
+* `4ebf87c` fixes a PC startup failure caught by loading the new title with a cached earlier engine. Normal hosted and offline art matched in 32 paired Edge frames. The 96 Windows SDL animation samples touched at most 272 pixels each.
+* `171562b` adds [two fire approaches](embers-v104/README.md) from a single 29,768-byte recording of synthesized coals. The 66-chapter audio comparison kept 19,598 events and added two. With the corrected patrol sleeve and normal effect loading, the mixer reused 67 field tracks in 73 returns. A stress test with all effects loaded up front reloaded Woodland once more than before.
+
+### Verification and priorities
+
+1. Passed 426 desktop and 698 native Node tests, 778 sprite frames, 3,789 controller checks and ten chapter ranges. Passed 10,267 associations in 74 fights, 12,606 browser HUD, 1,775 guide and 2,304 bag checks. The Edge keyboard, touch and gamepad replays passed. The Windows SDL interface exercise covered 80 pages and 171 captures. Strict ARM compilation and all 606 asset checks passed.
+2. The complete Windows SDL replay reached the party boat, entered Continue and exited. The two saves matched v103. Changes in five of 649 captures were confined to the two boot screens, title, menu and broken altar. The new repeated-read check passed all 75 combat backdrops. Tracked assets reached 10,802,026 bytes and the patrol sheet loaded 17 times.
+3. Check ARM runs, release contents and upgrades. Hardware priorities remain physical D-pad rollover, speaker levels, suspend, exit and SD access. Compare the first and returning menus on a physical screen.
+4. Follow up the missing figures at the Inferno Gate, Corrine’s departure and the Night of the Pale. Check the search, Mysterio’s audience and the weight of the coffin landing in Molthune. Prepare the next offline PC release with the same changes.
