@@ -116,7 +116,10 @@ const TitleScreen=(()=>{
    if(masks.length)masks.forEach(({m,x,y},i)=>{g.globalAlpha=alpha(i);g.drawImage(m,x,y);});
    else window.LocalLighting?.title(g,alpha);
    g.globalCompositeOperation='source-over';
-   titleFire((x,y,w,h,color,alpha)=>{g.fillStyle=color;g.globalAlpha=alpha;g.fillRect(x,y,w,h);},t);
+   // The title and chapter scripts may come from different browser cache entries.
+   if(typeof titleFire==='function')titleFire((x,y,w,h,color,alpha)=>{
+    g.fillStyle=color;g.globalAlpha=alpha;g.fillRect(x,y,w,h);
+   },t);
    for(let i=0;i<20;i++){const life=(t*.11+i*.137)%1;g.globalAlpha=Math.sin(life*Math.PI)*.55;g.fillStyle=i%4?'#ffa735':'#c56aff';const x=i%4?90+(i*83)%480:32+(i*7)%45;g.fillRect(Math.round(x+Math.sin(life*5+i)*4),Math.round(465-life*(i%4?100:240)),i%3?1:2,2);}
   }
   g.globalAlpha=1;

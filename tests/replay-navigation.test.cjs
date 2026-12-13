@@ -689,6 +689,26 @@ test('save confirmations need a visible selection before accepting queued keyboa
  }
 });
 
+test('a cached engine without the optional flame routine still draws the PC title',async()=>{
+ const calls=[],g={
+  drawImage:()=>calls.push('picture'),fillRect:()=>calls.push('spark'),save(){},restore(){}
+ };
+ const w=campaign();
+ w.document.createElement=()=>({getContext:()=>g});
+ w.paint=g;
+ await vm.runInContext('TitleScreen.load(async()=>({width:640,height:480}))',w);
+ vm.runInContext('TitleScreen.show();reduce.matches=false',w);
+ const frames=[];
+ for(const current of [true,false]){
+  calls.length=0;
+  if(!current)vm.runInContext('titleFire=undefined',w);
+  assert.equal(vm.runInContext('TitleScreen.draw(paint,1)',w),true);
+  assert.equal(calls.filter(c=>c==='picture').length,2);
+  frames.push(calls.filter(c=>c==='spark').length);
+ }
+ assert.ok(frames[0]>frames[1]&&frames[1]>=20);
+});
+
 test('title settings open on Music and return to the exact row after edits or Back',()=>{
  const {w,doc,$}=desktopMenu(),run=code=>vm.runInContext(code,w);
  const box=$('title-options');
