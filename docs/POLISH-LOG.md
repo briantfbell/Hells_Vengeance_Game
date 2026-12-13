@@ -578,3 +578,20 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. The complete Windows SDL replay reached the party boat, entered Continue and exited. The two saves matched v103. Changes in five of 649 captures were confined to the two boot screens, title, menu and broken altar. The new repeated-read check passed all 75 combat backdrops. Tracked assets reached 10,802,026 bytes and the patrol sheet loaded 17 times.
 3. Check ARM runs, release contents and upgrades. Hardware priorities remain physical D-pad rollover, speaker levels, suspend, exit and SD access. Compare the first and returning menus on a physical screen.
 4. Follow up the missing figures at the Inferno Gate, Corrine’s departure and the Night of the Pale. Check the search, Mysterio’s audience and the weight of the coffin landing in Molthune. Prepare the next offline PC release with the same changes.
+
+## 13 December 2026 • v105
+
+### The Great Mysterio
+
+* `30750c5` gives [J’Mal a kneeling search](pale-search-v105/README.md) and a surprised glance at the Queen. `afec149` gives [the Great Mysterio](pale-show-v105/README.md) a greeting, a flourish, an audience and a bow. Reviewed 180 paired frames and checked 1,896 poses and placements.
+* `58a58f5` and `83bd6d6` keep [Fex and Razelago](gate-v105/README.md) visible during their exchange, gone for the ambush and back when Jason reveals them. `2ccd1c6` puts [Corrine at Egorian’s south gate](guide-v105/README.md). The 4,416 possibilities per edition included parties that saved at her new position.
+* `8e18efa` draws [the paladins’ two combat orders](reclamation-v105/README.md) separately in eight fights. A previous swing crowded the labels. The final gestures cleared 5,704 samples per renderer with no font or placement changes. `44c2270` adds [Molthune’s growl, portals and landing](molthune-v105/README.md) with 16,936 bytes of new sound. Matched the cues to the story under both motion settings and checked 375 native mixes.
+* `f202ce7` fixes [Enter restarting a chapter after walking](focus-v105/README.md) on PC. Six Edge runs brought the whole field back into view, entered the Silver Star or opened Pause and returned control to the player. The PC builder passed its 20 rejection checks.
+* [Miyoo v103](../native/miyoo/audits/ui-v103.md) passed the public download and 26 protected upgrade checks. `069d66d` records its ARM evidence.
+
+### Checks and next priorities
+
+1. Passed 434 desktop and 709 native Node tests, 496 replay entries, 778 frames, 3,789 controller checks, ten chapter ranges and 10,267 label associations across 74 starts. The Edge input routes, 12,606 HUD, 1,775 guide and 2,304 bag checks passed. Strict ARM compilation, 609 packaged asset checks and the Windows SDL mixer continuity and recovery tests passed.
+2. Completed the Windows SDL campaign, Continue and exit. Both save files matched v104. Of 649 captures, two changed at the Inferno Gate and the Great Mysterio’s reveal. Tracked assets peaked at 10,859,718 bytes plus 3,686,400 in framebuffers. All 75 combat backdrops passed the repeated-load check.
+3. Verify the standalone PC game against a v101 export and the native candidate in ARM emulation. Prioritize the physical controls, speaker, SD latency and suspend on a real device.
+4. At the altar, keep J’Mal down until the story restores him and give Viggo room to be seen. Check landscape touch controls while the field fills the available height. Test lossless trimming of transparent walking art, then listen through the long cavern sections.

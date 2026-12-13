@@ -10,7 +10,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 GIT = ['git', '--no-replace-objects', '-C', str(ROOT)]
 PREFIX = 'Hells-Vengeance-PC/'
-NAME = 'Hells-Vengeance-PC-v101.zip'
+NAME = 'Hells-Vengeance-PC-v105.zip'
 PAGES = {'index.html', 'PLAY-ON-PC.txt', 'Party Sprite Studio.html', 'Map Layer Studio.html',
          'Longacre Art Studio.html', 'Combat Animation Studio.html', 'Political Movement Art Studio.html'}
 

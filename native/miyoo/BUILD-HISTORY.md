@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 105 • The Great Mysterio
+
+* At the Night of the Pale, J’Mal kneels to search Vokadus and looks up at the Queen. Draymus bows, raises his arms and gets a round of applause as the Great Mysterio.
+* Corrine waits at Egorian’s south gate. If the party already occupies her spot on an older save, look for her by the east banner.
+* Fex and Razelago vanish on the Chronicle’s line at the Inferno Gate. The next objective says Face the unseen attackers. Jason’s Invisibility Purge brings them back into view.
+* Reclamation paladins lift their sword or bring their shield forward in eight encounters. Their orders, impact timing and damage stay the same.
+* Reese’s close call in Molthune gets a growl. The later breach has an opening sound and a wooden thump in the snow. Reduced motion plays the growl and landing on the still poses.
+
 ## Build 104 • Title fire and the road through Longacre
 
 * Firelight and moving highlights trace the original title spells. Reduced motion keeps the artwork still. The centered prompt and gold selection frame make the active action easier to spot.

@@ -1,11 +1,11 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 104 brings the title spells to life and highlights New Game on a first visit. Find Settings & Saves with START then Y at the main menu. Ash House directions track progress, church diamonds mark reachable actions and two fires crackle on approach.
+Build 105 puts Corrine at the gate, brings the Great Mysterio’s audience to life and makes both paladin attacks easier to read. Watch the ambush unfold at the Inferno Gate and listen for the travel coffin in Molthune.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v104.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v105.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 
