@@ -8,6 +8,31 @@ function session(name='checkpoint-chapter6-v8.json',seed=48278){const a=createSe
 async function church(){const a=session();await a.run("(async()=>{for(const id of ['churchArcRoad','missingRemains','followChurchTracks','breachChurch','entryFight'])await chapterInteract(id);if(battle.reveal)await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'actual source party turn');})()");return a;}
 function trace(a,action,phase,hit=true,reduced=false){a.context.arrowCalls=[];a.evaluate(`Native.scope();globalThis.arrowSavedRandom=Math.random;Math.random=()=>{throw Error('Arrow consumed randomness');};reduce.matches=${reduced};globalThis.arrowHandled=NativeCombatUI.arrow({save(){arrowCalls.push(['save']);},restore(){arrowCalls.push(['restore']);},translate(...args){arrowCalls.push(['translate',...args]);},rotate(...args){arrowCalls.push(['rotate',...args]);},fillRect(...args){arrowCalls.push(['rect',this.fillStyle,...args]);}},${JSON.stringify({...action,hit})},${phase},{x:100,y:282,height:110},{x:320,y:160,height:110});Math.random=arrowSavedRandom;`);return value(a,'arrowCalls');}
 
+test('Fort Arego shows which target enables Sneak Attack before a charge is spent',async()=>{
+ const a=session('checkpoint-chapter30-v32.json');
+ await a.run("(async()=>{for(const id of ['aregoDepart','aregoDevils','aregoDecision','aregoCross'])await chapterInteract(id);combatUiSeed=37;await chapterInteract('aregoFirstLine');await key(4);await until(()=>!battle.busy&&!!activeUnit(),'first turn');await chooseAction('attack');})()");
+ assert.equal(a.evaluate("activeUnit().id==='jamal'&&battle.enemies[0].hitRound===battle.round"),true);
+ const before=a.evaluate("JSON.stringify(capture())");
+ const shown=()=>{a.evaluate('Port.render()');return a.drawing().filter(r=>r.op==='text').map(r=>r.args[2]).join('\n');};
+ const tap=async b=>{await a.run('key('+b+')');return shown();};
+ const command=await tap(3);
+ assert.match(command,/Sneak Attack \+1D6\s+\[3\]/);
+ assert.match(command,/Target hit this round/);
+ const first=await tap(4);
+ assert.match(first,/\+1D6 dmg/);assert.match(first,/Shield-led cut/);
+ const second=await tap(3);
+ assert.match(second,/No bonus/);assert.match(second,/Sword cut/);
+ const other=await tap(5);
+ assert.match(other,/Sneak Attack BASE\s+\[3\]/);
+ assert.match(other,/Target not hit this round/);
+ assert.equal(a.evaluate("NativeCombatUI.available('special')"),true);
+ await tap(4);assert.match(await tap(2),/\+1D6 dmg/);
+ assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+ await a.run("(async()=>{await key(4);await until(()=>!battle.busy,'Sneak Attack resolved');})()");
+ assert.equal(a.evaluate('uses.jamal'),1);
+ assert.equal(a.evaluate('battle.enemies[0].hp'),30);
+});
+
 test('a queued D-pad and A cannot spend Phase before its preview at St Ilnius',async()=>{
  const a=session('checkpoint-chapter64-v66.json');
  await a.run("(async()=>{for(const id of ['ilniusCutaway','ilniusMeetBruce','ilniusCross','ilniusWake'])await chapterInteract(id);globalThis.NativeIlniusOpeningHP=JSON.stringify(hp);await key(4);await chapterDismiss();await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'statues first turn');})()");

@@ -98,6 +98,10 @@ window.NativeCombatUI = (() => {
     return rows;
   }
   function commandLabel(row) {
+    if (row[0] === 'special' && !battle?.script?.command()) {
+      const cue = sneakCue(row[0], activeUnit()?.id);
+      if (cue) return row[1].replace(' [', cue.label + ' [');
+    }
     return row[0] === 'smoke' && !battle?.script?.command() ? row[1].replace(/\s+\[[^\]]+\]$/, '') + ' [' + (quest.smokeUsed ? 0 : 1) + ']' : row[1];
   }
   function initiativeName(entry, actor, down) {
@@ -157,6 +161,8 @@ window.NativeCombatUI = (() => {
       const who=id ? NAMES[id] : 'No eligible ally';
       return label+'  /  '+rules+(battle.control?.mode==='commands'?'  /  '+who:'');
     }
+    const cue = sneakCue(action, actor.id);
+    if (cue) return uiTitle('Base ' + rules + '  /  ' + cue.reason, 53);
     return uiTitle(name + '  /  ' + rules, 53);
   }
 

@@ -62,6 +62,7 @@ const functions = [
   "livingEnemy",
   "hitTarget",
   "combatAC",
+  "sneakCue",
   "commandSummary",
   "commandCardSummary",
   "combatTargetInfo",

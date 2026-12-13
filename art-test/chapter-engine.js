@@ -2669,10 +2669,19 @@ const fieldAid={epoch:-1,shown:false,until:0,scene:''};
 const signed=n=>(n>=0?'+':'−')+Math.abs(n);
 const rollSummary=spec=>spec[0]+'D'+spec[1]+(spec[2]?' '+signed(spec[2]):'');
 function combatAC(id){return STATS[id].ac+(battle?.kind==='execution'&&id==='jason'?2:0)-(battle?.kind==='armory_heist'&&['freya','jason'].includes(id)?1:0);}
+function sneakCue(action,id){
+ if(action!=='special'||id!=='jamal'||!battle||battle.scripted||battle.busy||uses[id]>=SPECIAL[id].uses)return null;
+ const target=battle.enemies?.[battle.target];
+ if(!target||target.hp<=0)return null;
+ return target.hitRound===battle.round
+  ? {label:' +1D6',reason:'Target hit this round'}
+  : {label:' BASE',reason:'Target not hit this round'};
+}
+
 function commandSummary(action,id){
  const stat=STATS[id],skill=SPECIAL[id],hit='D20 '+signed(stat.atk+(action==='special'?(skill.bonus||0):0)),remaining=Math.max(0,skill.uses-uses[id]);
  if(action==='attack'){const move=(unarmedWeapon(id)||window.SouthRoad?.lance(id,battle?.kind)||Inventory.weapon(inventory,id)).move;return 'Attack | '+move+' · Hit '+hit+' vs AC · Damage '+rollSummary(unarmedWeapon(id)?.dmg||window.SouthRoad?.damageDice(id,battle?.kind,stat.dmg)||stat.dmg)+(stat.frostDice?' + 1D6 frost':'')+'.';}
- if(action==='special'){let effect='Damage '+rollSummary(window.SouthRoad?.damageDice(id,battle?.kind,skill.dmg)||skill.dmg)+(stat.frostDice?' + 1D6 frost':'');if(id==='jamal')effect+='; +1D6 if target already hit this round';if(skill.drain)effect+='; heal self by damage dealt';if(id==='jason')effect+='; fire burst on selected foe';if(id==='draymus')effect+=skill.name==='Shocking Grasp'?'; electricity through Spectral Hand':'; necromantic touch, no self-healing';return 'Skill | '+skill.name+' ['+remaining+'/'+skill.uses+'] · '+(skill.auto?'Automatic hit':'Hit '+hit+' vs AC')+' · '+effect+'.';}
+ if(action==='special'){let effect='Damage '+rollSummary(window.SouthRoad?.damageDice(id,battle?.kind,skill.dmg)||skill.dmg)+(stat.frostDice?' + 1D6 frost':'');if(id==='jamal'){const cue=sneakCue(action,id);effect+='; +1D6 if target already hit this round'+(cue?' · '+cue.reason:'');}if(skill.drain)effect+='; heal self by damage dealt';if(id==='jason')effect+='; fire burst on selected foe';if(id==='draymus')effect+=skill.name==='Shocking Grasp'?'; electricity through Spectral Hand':'; necromantic touch, no self-healing';return 'Skill | '+skill.name+' ['+remaining+'/'+skill.uses+'] · '+(skill.auto?'Automatic hit':'Hit '+hit+' vs AC')+' · '+effect+'.';}
  if(action==='guard')return 'Guard | '+NAMES[id]+' braces · AC '+combatAC(id)+' → '+(combatAC(id)+4)+' until their next turn; halve damage from hits. Uses this turn.';
 
  if(action==='potion'||action==='mend'){
@@ -2735,7 +2744,7 @@ function combatTargetInfo(c, actor) {
  const plan = EnemyTactics.preview(enemy,NAMES,true);
  const stat = enemy.hp+'/'+enemy.max+(enemy.resolve?' R':' HP')+' · AC '+EnemyTactics.defense(enemy,battle.enemies,STATS);
  return {name:enemy.shortName || enemy.name, stat, move,
-  effect:hit+' · '+damage+(extra?'+1D6':'')+' dmg',
+  effect:hit+' · '+damage+(extra?'+1D6 dmg':skill&&id==='jamal'?' · No bonus':' dmg'),
   note:plan ? 'Plan · '+plan.slice(plan.indexOf(' · ')+3) : '', blocked:false, warn:false};
 }
 function combatButtons(){return Array.from($('actions').querySelectorAll('button'));}
@@ -2887,7 +2896,7 @@ function paintBattle(){
  if(!script&&quest.kantariaGiftsReceived&&actor.id==='jamal')commands.push(['phase','Phase']);
  if(!script&&quest.kantariaGiftsReceived&&actor.id==='jason'&&!quest.egorianJasonBack)commands.push(['maximize','Maximize']);
  $('actions').classList.toggle('has-aux',commands.length>4);
- commands.forEach(([action,label],i)=>{const b=document.createElement('button');const remaining=Math.max(0,SPECIAL[actor.id].uses-uses[actor.id]);const detail=script?script.name+' · '+script.description:commandSummary(action,actor.id);const title=document.createElement('span'),subtitle=document.createElement('span');title.className='command-title';subtitle.className='command-subtitle';title.textContent=script?.label||({attack:'ATTACK',special:'SKILL',guard:'GUARD',potion:'POTION',mend:'MEND',smoke:'SMOKE',phase:'PHASE',maximize:'MAXIMIZE'})[action];subtitle.textContent=script?script.name:commandCardSummary(action,actor.id);if(script)subtitle.classList.add('scripted-command');b.append(title,subtitle);b.dataset.action=action;b.onfocus=()=>{if(battle.control.mode==='commands'){battle.control.index=i;paintCombatSelection();}};b.title=detail;b.setAttribute('aria-label',detail);b.disabled=battle.busy||(!script&&action==='special'&&uses[actor.id]>=SPECIAL[actor.id].uses)||(action==='potion'&&potions<=0)||(action==='mend'&&mendUses<=0)||(action==='smoke'&&quest.smokeUsed)||(action==='phase'&&!Inventory.giftCharges(quest,actor.id))||(action==='maximize'&&(!Inventory.giftCharges(quest,actor.id)||!remaining));b.onclick=()=>{if(battle.control.mode!=='commands'&&battle.control.action===action)performAction(action);else{battle.control.index=i;beginCombatChoice(action);}};$('actions').append(b);});
+ commands.forEach(([action,label],i)=>{const b=document.createElement('button');const remaining=Math.max(0,SPECIAL[actor.id].uses-uses[actor.id]);const detail=script?script.name+' · '+script.description:commandSummary(action,actor.id);const title=document.createElement('span'),subtitle=document.createElement('span');title.className='command-title';subtitle.className='command-subtitle';title.textContent=script?.label||({attack:'ATTACK',special:'SKILL'+(sneakCue(action,actor.id)?.label||''),guard:'GUARD',potion:'POTION',mend:'MEND',smoke:'SMOKE',phase:'PHASE',maximize:'MAXIMIZE'})[action];subtitle.textContent=script?script.name:commandCardSummary(action,actor.id);if(script)subtitle.classList.add('scripted-command');b.append(title,subtitle);b.dataset.action=action;b.onfocus=()=>{if(battle.control.mode==='commands'){battle.control.index=i;paintCombatSelection();}};b.title=detail;b.setAttribute('aria-label',detail);b.disabled=battle.busy||(!script&&action==='special'&&uses[actor.id]>=SPECIAL[actor.id].uses)||(action==='potion'&&potions<=0)||(action==='mend'&&mendUses<=0)||(action==='smoke'&&quest.smokeUsed)||(action==='phase'&&!Inventory.giftCharges(quest,actor.id))||(action==='maximize'&&(!Inventory.giftCharges(quest,actor.id)||!remaining));b.onclick=()=>{if(battle.control.mode!=='commands'&&battle.control.action===action)performAction(action);else{battle.control.index=i;beginCombatChoice(action);}};$('actions').append(b);});
  paintParty();const buttons=combatButtons();if(buttons[battle.control.index]?.disabled)battle.control.index=Math.max(0,buttons.findIndex(b=>!b.disabled));paintCombatSelection();
 }
 async function performAction(action){try{await performActionImpl(action);}catch(e){if(e!==CANCEL){console.error(e);if(battle){battle.busy=false;paintBattle();}}}}

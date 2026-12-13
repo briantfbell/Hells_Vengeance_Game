@@ -46,6 +46,39 @@ test('battle preview follows live defense, current weapon and once-per-round bon
   assert.equal(preview(),null);
 });
 
+test('Sneak Attack cues follow the selected living foe and expire each round',()=>{
+  const w=fixture(cases.find(c=>c.kind==='church_entry')), actor={id:'jamal'};
+  const {battle,uses}=w, [one,two]=battle.enemies;
+  const cue=()=>w.sneakCue('special','jamal');
+  const preview=()=>w.combatTargetInfo({mode:'enemy',action:'special'},actor);
+  const detail=()=>w.commandSummary('special','jamal');
+  const check=ready=>{
+    const before=JSON.stringify([battle,w.hp,uses,w.inventory]);
+    const {label,reason}=cue();
+    assert.equal(label,ready?' +1D6':' BASE');
+    assert.ok(('> SKILL'+label).length*8.25<=104);
+    assert.equal(reason,ready?'Target hit this round':'Target not hit this round');
+    assert.ok(detail().includes(reason));
+    assert.match(detail(),/\+1D6 if target already hit this round/);
+    assert.match(preview().effect,ready?/\+1D6 dmg$/:/No bonus$/);
+    assert.equal(preview().warn,false);
+    assert.equal(JSON.stringify([battle,w.hp,uses,w.inventory]),before);
+  };
+  one.hitRound=battle.round;
+  battle.target=0;check(true);
+  battle.target=1;two.hp--;check(false);
+  battle.target=0;check(true);
+  assert.equal(w.sneakCue('attack','jamal'),null);
+  assert.equal(w.sneakCue('special','freya'),null);
+  assert.doesNotMatch(w.combatTargetInfo({mode:'enemy',action:'attack'},actor).effect,/No bonus|\+1D6/);
+  battle.round++;check(false);
+  for(const flag of ['busy','scripted']){
+    battle[flag]=true;assert.equal(cue(),null);battle[flag]=false;
+  }
+  uses.jamal=w.SPECIAL.jamal.uses;assert.equal(cue(),null);
+  uses.jamal=0;one.hp=0;assert.equal(cue(),null);
+});
+
 test('preview warns about injuries, death and full health without preventing magical healing',()=>{
   const w = fixture(), actor = {id:'jason'};
   const preview = (action='potion') => w.combatTargetInfo({mode:'ally',action},actor);
