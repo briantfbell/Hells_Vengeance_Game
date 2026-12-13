@@ -78,7 +78,7 @@ const TitleScreen=(()=>{
       catch(error){paint('load');$('title-detail').hidden=false;$('title-detail').textContent=error.message;}
      },'load',n),!slot.data];
    }),
-   ['Import save',()=>$('save-import').click()],['Back',()=>paint('main')]
+   ['Import save',()=>$('save-import').click()],['Back',()=>paint('main',2)]
   ]);
   if(view==='settings'){
    // An older cached menu may arrive during a browser update.

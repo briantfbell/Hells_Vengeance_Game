@@ -737,7 +737,9 @@ test('title confirmations ignore held directions and return to the reviewed acti
  key('ArrowDown');assert.equal(doc.activeElement.textContent,'Load game');
  key('Escape');assert.equal(doc.activeElement.textContent,'Slot 4');
  tap('Slot 4');tap('Cancel');assert.equal(doc.activeElement.textContent,'Slot 4');
- key('Escape');tap('New game');key('Escape');
+ key('Escape');assert.equal(doc.activeElement.textContent,'Load game');
+ tap('Load game');tap('Back');assert.equal(doc.activeElement.textContent,'Load game');
+ tap('New game');key('Escape');
  assert.equal(doc.activeElement.textContent,'New game');
 });
 
