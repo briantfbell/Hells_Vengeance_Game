@@ -297,6 +297,28 @@
     play('pipe',p,i,1.51,.057);
    return {step,periodSamples:Math.round(beats*step*rate),notes};
   }
+  if(fighting){
+   // The first march keeps its low A and rising reed. The answering bass
+   // moves through F and G before a short G sharp leads back into A.
+   const bass=[...motif,41,48,45,41,43,50,47,50,45,52,48,52,43,50,47,43,41,48,45,48,40,47,52,44];
+   for(const [i,p] of bass.entries()){
+    const pickup=i===11||i===15||i===23||i===31;
+    play('pluck',p,pickup ? i+.5 : i,pickup ? 1.04 : 2.17,i%4 ? .17 : .19);
+    if(i%2===0)play('bell',p+12,i+.03,1.1,.075);
+    if(i<8||i%2===0)play('drum',p+7,i,.64,i%4?.09:.18,-18);
+    if(i%4===2)play('grain',0,i,.37,.061);
+    if(i%2===0&&i<30)play('air',0,i+.54,.22,.044);
+   }
+   // The low horn plays between the downbeats. Leave the upper register to the reed.
+   play('reed',52,0,6,.094);
+   for(const [p,t,d] of [[57,1.5,.78],[60,3.5,.98],[59,5.5,.82],[62,6.5,.98],[59,7.5,.57],
+                         [60,8,1.64],[57,10,1.48],[53,11.5,.73],[55,12,1.38],[59,13.5,.82],[62,14.5,1.19]])
+    play('horn',p,t,d,.069);
+   for(const [i,p] of [69,76,71,74,69,76,71].entries())play('reed',p,16.5+i*2,1.7,.087);
+   for(const [p,i] of [[52,16],[50,20],[48,24],[47,28]])play('reed',p,i,3.58,.083);
+   for(const t of [15,15.5,27,29.5,31])play('body',52,t,.55,.097,-8);
+   return {step,periodSamples:Math.round(beats*step*rate),notes};
+  }
   if(name==='lantern'){
    // The city spinet continues quietly under the leads and threats in Egorian.
    motif.forEach((p,bar)=>{
@@ -346,18 +368,10 @@
     if(i===10||i===21||i===26)play('bell',pitch+12,i+.03,2.6,.064);
     continue;
    }
-   play('pluck',pitch,i,boat?1.7:2.3,fighting?.19:.144);
+   play('pluck',pitch,i,boat?1.7:2.3,.144);
    if(i%2===0&&!boat)play('bell',pitch+12,i+.03,1.1,.08);
-   if(fighting){
-    play('drum',pitch+7,i,.64,i%4?.09:.18,-18);
-    if(i%4===2)play('grain',0,i,.37,.083);
-    if(i%2===0)play('air',0,i+.54,.22,.059);
-    if(i%8===0)play('reed',pitch+7,i,6,.094);
-    // A rising response in the second half, then leave space at the turn.
-    if(i>=16&&i<30&&i%2===0)play('reed',pitch+24,i+.5,1.7,.087);
-   }
   }
-  if(!fighting&&!boat&&!city&&!covenant)for(let i=0;i<beats;i+=4){
+  if(!boat&&!city&&!covenant)for(let i=0;i<beats;i+=4){
    play('pad',motif[i],i,4.6,.082);
    play('pad',motif[i]+7,i+.14,4.1,.064);
   }

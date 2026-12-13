@@ -124,6 +124,21 @@ test('the two watches keep their length and take different rhythms at the gate a
   assert.ok(answer.gain<high.gain);
 });
 
+test('first battle march keeps its bass opening and high reply over four different bars',()=>{
+  const {notes,step,periodSamples}=score('combat-1');
+  assert.equal(step,.32);
+  assert.equal(periodSamples,Math.round(rate*10.24));
+  const bass=notes.filter(n=>n.type==='pluck');
+  const bars=Array.from({length:4},(_,i)=>bass.filter(n=>Math.floor(n.when/(8*step))===i).map(n=>n.midi));
+  assert.deepEqual(bars[0],[45,45,52,48,47,47,50,43]);
+  assert.equal(new Set(bars.map(bar=>bar.join())).size,4);
+  const call=notes.filter(n=>n.type==='horn');
+  const reply=notes.filter(n=>n.type==='reed'&&n.midi>64);
+  assert.deepEqual(reply.map(n=>n.midi),[69,76,71,74,69,76,71]);
+  assert.ok(call.length&&call.every(n=>n.when+n.duration<reply[0].when));
+  assert.ok(bass.at(-1).when+bass.at(-1).duration>periodSamples/rate);
+});
+
 test('second battle march retains its opening bass and answers with a higher phrase',()=>{
   const {notes,periodSamples,step}=score('combat-2');
   assert.equal(periodSamples,Math.round(rate*10.24));
