@@ -79,6 +79,22 @@ function drawTrim(u,phase,x,y,alpha,field=false){
   const trim=family.slots[field?u.fallenSlot:battle.enemies.indexOf(u)]?.[phase];
   if(trim)Native.blit(family.atlas,Math.round(x)+trim.x,Math.round(y)+trim.y,trim.sx,family.sy,family.w,family.h,alpha);
 }
+function drawPatrolGuard(u,v,m){
+ const {frame,breath}=patrolPose(u,clock),pose=actionPose(u);
+ const x=Math.round(v.x+pose.dx-64),y=Math.round(v.y+pose.dy-128);
+ const alpha=!reduce.matches&&u.flash>0&&Math.floor(clock*28)%2?145:255;
+ const sx=frame===3?0:frame*128,sy=m.row*128;
+ const seam=127-Math.round(40*v.height/110);
+ if(frame===3){
+  // Open stance with only the original forearm and blade cropped away.
+  Native.blit(m.atlas,x+42,y-breath,sx+42,sy,86,65,alpha);
+  Native.blit(m.atlas,x+51,y+65-breath,sx+51,sy+65,77,19,alpha);
+  Native.blit(m.atlas,x,y+84-breath,sx,sy+84,128,seam-84+breath,alpha);
+  Native.blit('patrol-sleeve',x+12,y+64-breath,0,0,40,44,alpha);
+ }else if(breath)Native.blit(m.atlas,x,y-1,sx,sy,128,seam+1,alpha);
+ else return Native.blit(m.atlas,x,y,sx,sy,128,128,alpha);
+ Native.blit(m.atlas,x,y+seam,sx,sy+seam,128,128-seam,alpha);
+}
 function drawCombatActor(u) {
   if(u.opacity===0)return;
   const v = battlePosition(u),
@@ -118,6 +134,7 @@ function drawCombatActor(u) {
   }
   if(hp[u.id]>0&&CORE.includes(u.id)){const pose=actionPose(u);if(nativeStoryDrawActor(nativeCanvas(0),{...u,x:v.x+pose.dx,y:v.y+pose.dy,dir:"right"},v.height))return;}
   if(NativeArtParity.actor(u))return;
+  if(u.id==='kantaria_guard'&&extra)return drawPatrolGuard(u,v,extra);
   const opening=window.IlniusFountain?.openingPose(u);if(opening){if(!extra||!Number.isInteger(opening.frame)||opening.frame<0||opening.frame>2||![opening.dx,opening.dy,opening.tilt].every(Number.isFinite)||opening.tilt!==0)throw Error('Unsupported native Ilnius opening pose');const cell=extra.cell;Native.blit(extra.atlas,Math.round(v.x+opening.dx-cell/2),Math.round(v.y+opening.dy-cell),opening.frame*cell,extra.row*cell,cell,cell,!reduce.matches&&u.flash>0?166:255);return;}
   const a = battle?.animation,
     pose = actionPose(u),

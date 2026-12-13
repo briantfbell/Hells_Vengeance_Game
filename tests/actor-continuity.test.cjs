@@ -371,3 +371,35 @@ test('Cimri turns into her flank and braces for the Kuribu without a second stan
  assert.equal(cache.size,4,'reuse each pose');
  assert.ok(w.ctx.x-16>194,'clear of PARALYZED');
 });
+
+test('the patrol holds three distinct stances and only the attacker follows through',()=>{
+ const w=combatHarness(),guards=[0,1,2].map(()=>({id:'kantaria_guard',hp:24}));
+ w.battle={kind:'kantaria_hall',enemies:[{id:'jalila',hp:55},...guards]};
+ for(const t of [0,.7,1.4,2.1,5.4]){
+  const poses=guards.map(u=>w.patrolPose(u,t));
+  assert.deepEqual(poses.map(p=>p.frame),[0,3,1]);
+  assert.ok(poses.some(p=>p.breath===0));
+ }
+ guards[0].hp=0;
+ const actor=guards[1];
+ w.battle.animation={actor,type:'attack',start:0,duration:600};
+ for(const [t,frame] of [[0,1],[215,1],[216,2],[372,2],[449,2],[450,3],[600,3]]){
+  w.performance.now=()=>t;
+  assert.equal(w.patrolPose(actor,t/1000).frame,frame);
+  assert.equal(w.patrolPose(guards[2],t/1000).frame,1);
+ }
+ w.reduce.matches=true;
+ assert.equal(w.patrolPose(actor,0).frame,2);
+ w.battle.animation=null;
+ assert.equal(w.patrolPose(actor,.4).breath,0);
+ const source={src:'guard',maxHeight:346,frames:[{x:45,y:106,w:293,h:334,anchorX:192}]};
+ w.COMBAT_IDLES={kantaria_guard:source};w.art.guard={};
+ const cels=[];
+ w.document={createElement(){const c={drawImage(){},clearRect(){},fillRect(){}};cels.push(c);return {getContext:()=>c};}};
+ const v={x:300,y:160,height:96};
+ w.reduce.matches=false;
+ for(const t of [0,.4,1.5])assert.ok(w.drawCombatIdle(w.ctx,actor,v,t));
+ assert.equal(cels.length,1,'reuse the composite while breathing');
+ assert.equal(w.draws.length,4);
+ for(const d of [w.draws[0],w.draws[2],w.draws[3]])assert.equal(d.y+(d.args.length===2?d.args[1]+128:d.args.at(-3)+d.args.at(-1)),160);
+});

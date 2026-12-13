@@ -34,7 +34,9 @@ window.KantariaArc=(()=>{
   add('uskwood_hideout','zaraShelter',328,200,'[Arrange Zara’s concealment]');add('uskwood_hideout','kantariaOpeningComplete',328,344,'[Review the next targets]');
   Object.assign(NAMES,{loredana:'Loredana Viorica',zara:'Zara Orcelani',jalila:'Jalila Hadjara',kantaria_guard:'Reclamation Guard'});
   Object.assign(STATS,{kantaria_guard:{hp:24,ac:13,atk:4,dmg:[1,6,1]},jalila:{hp:55,ac:15,atk:6,dmg:[1,6,2]}});
-  FUTURE_NPCS.kantaria_guard={source:COMBAT_IDLES.church_acolyte.src,frame:COMBAT_IDLES.church_acolyte.frames[0]};COMBAT_IDLES.kantaria_guard=COMBAT_IDLES.church_acolyte;
+  FUTURE_NPCS.kantaria_guard={source:COMBAT_IDLES.church_acolyte.src,frame:COMBAT_IDLES.church_acolyte.frames[0]};
+  // Reserve the other two poses for combat, including Reclamation patrols elsewhere.
+  COMBAT_IDLES.kantaria_guard={...COMBAT_IDLES.church_acolyte,cycle:[0]};
   Object.assign(JOURNEYS,{uskwood_inn:'Captain Freya’s company reaches Kantaria. Their first stop is the Uskwood Inn, where proprietor Loredana Viorica is expecting them.',kantaria_streets:'The employment provides a public cover while the company studies the Glorious Reclamation’s occupation. Watch the patrols and find out where the Reclamation is holding prisoners.',hardship_yard:'The company reaches the prison work camp while the other patrols are out of sight. The Hellknight is somewhere in the main building.',hardship_hall:'The outer guards have been defeated. Move through the main building, reach the captive Hellknight, and recover her confiscated equipment.',uskwood_hideout:'The company extracts Zara Orcelani and her gear. Return to the Uskwood Inn and keep her hidden until she can act without exposing the operation.'});
  }
  async function load(loader){for(const[id,s]of Object.entries(maps))art[id]=await loader(s.image);}

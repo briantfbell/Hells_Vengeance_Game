@@ -107,6 +107,7 @@ const functions = [
   "reeseAim",
   "pezzackFrame",
   "cimriPose",
+  "patrolPose",
   "advance",
   "townsfolk", "updateCitizens", "citizenFooting", "citizenLine", "storyPointAvailable",
 ];
@@ -489,6 +490,13 @@ code += require("./church-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./armory-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./fort-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./court-assets.cjs").extend(root,sandbox,assets,nativeArt);
+vm.runInContext(slice(funcs.get("patrolSleeve")),sandbox);
+const sleeve=sandbox.patrolSleeve().map(([x,y,width,ink])=>{
+ const col=52+x,row=63+y;
+ if(col<0||col+width>40||row<0||row>=44)throw Error('Patrol cuff exceeds its cell');
+ return [col,row,width,ink];
+});
+assets.extraAtlases.push({name:'patrol-sleeve',w:40,h:44,cellHeight:44,entries:[],stitches:sleeve});
 code += require("./kantaria-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./disruption-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./covert-assets.cjs").extend(root,sandbox,assets,nativeArt);

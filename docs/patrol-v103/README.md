@@ -1,0 +1,11 @@
+# The Kantaria patrol
+
+The guards' waiting animation used the same broad stroke as their attacks. They now take individual positions and breathe with feet planted. A new hand-drawn sleeve and low stance distinguish the second guard. The others keep the original open and raised poses. The street patrol waits in the same stance in both editions. The church acolytes retain their original motion.
+
+![Kantaria at combat scale and five moments during a single guard's attack](Patrol.png)
+
+Only the acting guard sweeps forward. The 600 ms sequence lifts through 216 ms, cuts through the existing impact at 372 ms and returns to that guard's own stance at 450 ms. Reduced motion holds contact and omits breathing. The existing downed poses take precedence.
+
+The campaign route included these guards in 18 of 74 fights. Windows SDL completed Chapter 11 in both motion modes and the campaign geometry check passed 10,267 label associations. In the isolated preview, the 40 × 44 sleeve increased peak Chapter 11 asset memory by 5,280 bytes to 9,192,430 bytes. Desktop caches only the poses drawn at each size.
+
+For the three-guard patrol, median elapsed time to draw one frame was 0.92 ms before and 0.99 ms after in Windows SDL and about 0.69 ms in both desktop Canvas runs. These are alternating local samples of 12 batches of 48 frames per version after warmup. They measure software rendering on Windows, without display sync or physical device testing.

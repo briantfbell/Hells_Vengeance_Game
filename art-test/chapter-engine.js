@@ -678,6 +678,7 @@ function drawCombatIdle(g,u,v,t){
   const id=fallenCombatId(u.id,battle.kind);
   if(id==='viggo'||FALLEN_ENCOUNTERS[id]||FALLEN_DEFENDERS.combat[id]){drawCombatFallen(g,u,v,id,trim?.[3]);return true;}
  }
+ if(u.id==='kantaria_guard'&&u.hp>0)return drawPatrolGuard(g,u,v,t);
  if(u.id==='cimri'&&battle?.kind.startsWith('church_')&&battle.animation){drawCimri(g,u,v);return true;}
  if(unarmedWeapon(u.id)){drawPezzackGuapo(g,u,v);return true;}
  if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);
@@ -688,6 +689,121 @@ function drawCombatIdle(g,u,v,t){
   drawTrim(g,trim[phase],v.height/110);
  }
  g.restore();return true;
+}
+// The second guard rests a gloved wrist on the lowered hilt. Only the
+// forearm and blade differ from the original open stance. These small
+// runs are relative to the foot of the 110 px combat model.
+function patrolSleeve(){
+ if(patrolSleeve.ink)return patrolSleeve.ink;
+ const dye={
+  k:'#0d0809',n:'#1c1315',b:'#352321',c:'#563726',d:'#81553c',e:'#b1825b',f:'#e9c495',
+  g:'#552707',h:'#985411',j:'#c68d39',y:'#f6d88c',
+  1:'#2a2426',2:'#454041',3:'#676264',4:'#a89a8d',5:'#e7ded0',6:'#fff9e5'
+ };
+ const steel=stitch(dye,-52,-49,[
+  '.........................k34321k',
+  '........................k45432k',
+  '.......................k454321k',
+  '......................k453322k',
+  '.....................k454232k',
+  '....................k455231k',
+  '...................k455332k',
+  '..................k454332k',
+  '.................k464332k',
+  '................k464232k',
+  '...............k454332k',
+  '..............k454332k',
+  '.............k454232k',
+  '............k454231k',
+  '...........k454231k',
+  '..........k454232k',
+  '.........k454232k',
+  '........k464232k',
+  '.......k464231k',
+  '......k464231k',
+  '.....k454231k',
+  '.....k5421k',
+  '....k5431k',
+  '...k5542k',
+  '...k541k',
+  '..k531k',
+  '..k4k',
+  '..kk'
+ ]);
+ const hand=stitch(dye,-30,-62,[
+  '.........kncfddbn',
+  '.........kd4bcbnn',
+  '........kbcdbbnkn',
+  '........kd4cbnnkk',
+  '.......kncbdcnkhj',
+  '.......kbdcnkkjhk',
+  '.......knnkbghgk',
+  'kghk..kecbcbbnk',
+  'khjgkkdfedcdbk',
+  '.khjgkedcbbcbk',
+  '..khjhgbeddcbk',
+  '...khjhbbccnk',
+  '....khyjhgnk',
+  '.....kgjjhkk',
+  '......kghghk',
+  '.......kgjhbk',
+  '........kgygk',
+  '.........kkk'
+ ]);
+ return patrolSleeve.ink=[...steel,...hand];
+}
+// The church and the patrol share a source row. Only the patrol uses
+// these stances. Keep the feet planted and stagger the breath by guard.
+function patrolPose(u,t){
+ let slot=0;
+ for(const enemy of battle.enemies){
+  if(enemy===u)break;
+  if(enemy.id===u.id)slot++;
+ }
+ const rest=[0,3,1][slot%3],a=battle.animation;
+ if(a?.actor===u&&a.type==='attack'){
+  const p=CombatArt.phase(a);
+  return {frame:reduce.matches?2:p<.36?1:p<.75?2:rest,breath:0};
+ }
+ const breath=!reduce.matches&&Math.floor((t+slot*.61)/.68)%3===1?1:0;
+ return {frame:rest,breath};
+}
+function drawPatrolGuard(g,u,v,t){
+ const m=COMBAT_IDLES.kantaria_guard,im=art[m.src];
+ if(!im)return false;
+ const {frame,breath}=patrolPose(u,t),f=m.frames[frame===3?0:frame];
+ const cache=drawPatrolGuard.cells??=new WeakMap();
+ let cells=cache.get(im);
+ if(!cells){cells=new Map();cache.set(im,cells);}
+ const id=frame+v.height*4;
+ let cel=cells.get(id);
+ if(!cel){
+  cel=document.createElement('canvas');
+  cel.width=cel.height=128;
+  const c=cel.getContext('2d'),s=v.height/m.maxHeight;
+  c.imageSmoothingEnabled=false;
+  const height=Math.round(f.h*s);
+  c.drawImage(im,f.x,f.y,f.w,f.h,64+Math.round((f.x-f.anchorX)*s),128-height,Math.round(f.w*s),height);
+  if(frame===3){
+   const unit=v.height/110,seam=128-Math.round(62*unit);
+   c.clearRect(0,0,64+Math.round(-22*unit),seam);
+   c.clearRect(0,seam,64+Math.round(-13*unit),Math.round(19*unit));
+   drawTrim(c,patrolSleeve(),unit,64,128);
+  }
+  cells.set(id,cel);
+ }
+ const pose=actionPose(u),lift=u.lunge&&!reduce.matches?Math.sin(u.lunge/.22*Math.PI)*5:0;
+ g.save();g.imageSmoothingEnabled=false;
+ g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-lift);
+ if(pose.tilt)g.rotate(pose.tilt);
+ if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;
+ if(breath){
+  const seam=128-Math.round(40*v.height/110);
+  g.drawImage(cel,0,0,128,seam+1,-64,-129,128,seam+1);
+  g.drawImage(cel,0,seam,128,128-seam,-64,seam-128,128,128-seam);
+ }else g.drawImage(cel,-64,-128);
+ g.restore();
+ return true;
 }
 // Cimri's short black hair, green sash and worn leathers at the church's
 // 56 px scale. The rear boot is the pivot from guard to full extension.

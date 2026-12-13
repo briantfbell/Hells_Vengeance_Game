@@ -153,3 +153,35 @@ test('Cimri keeps her face and silhouette in the two Chapter 8 rescue scenes',()
   if(covered)assert.deepEqual(bodies[1],[rescue.proneTrim,...bodies[0].slice(1,3),0,0,64,64,255]);
  }
 });
+
+test('patrol rests, planted feet, sleeve pixels and strike stay independent of the church row',()=>{
+ const {nativeArt,sandbox}=bundle,id='kantaria_guard',m=nativeArt.enemies[id];
+ assert.deepEqual(Array.from(nativeArt.idleCycles.church_acolyte),[0,1,0,2]);
+ assert.deepEqual(Array.from(nativeArt.npcs[id].cycle),[0]);
+ for(const model of [m,...Object.values(nativeArt.enemyKinds).map(k=>k[id]).filter(Boolean)])assert.equal(model.cell,128);
+ const sleeve=bmp(path.join(base,'dist/App/HellsVengeance/assets/patrol-sleeve.bmp'));
+ assert.deepEqual([sleeve.width,sleeve.height],[40,44]);
+ const expected=new Map();
+ for(const [x,y,w,ink] of sandbox.patrolSleeve()){
+  for(let i=0;i<w;i++)expected.set((63+y)*40+52+x+i,parseInt(ink.slice(1),16));
+ }
+ for(let y=0;y<44;y++)for(let x=0;x<40;x++)assert.equal(sleeve.pixel(x,y),expected.get(40*y+x)??0xff00ff);
+ const a=session('checkpoint-chapter10-v12.json');
+ a.evaluate("battle={kind:'kantaria_patrol',enemies:[0,1,2].map(()=>({id:'kantaria_guard',hp:24}))};reduce.matches=false;");
+ const guard=i=>draw(a,'drawCombatActor(battle.enemies['+i+'])').filter(d=>d.op==='blit').map(d=>d.args);
+ a.evaluate('clock=0');
+ const rest=guard(1);
+ assert.equal(rest.filter(d=>d[0]==='patrol-sleeve').length,1);
+ a.evaluate('clock=.4');
+ const raised=guard(1);
+ assert.deepEqual(raised.at(-1),rest.at(-1),'boots stay grounded');
+ assert.equal(raised[0][2],rest[0][2]-1);
+ assert.equal(guard(0)[0][3],0);
+ assert.equal(guard(2)[0][3],128);
+ a.evaluate("battle.enemies[0].hp=0;reduce.matches=true;battle.animation={actor:battle.enemies[1],type:'attack',target:units[0],start:0,duration:600}");
+ assert.equal(guard(0)[0][0],m.proneAtlas);
+ assert.equal(guard(1)[0][3],256);
+ assert.equal(guard(2)[0][3],128);
+ a.evaluate('battle.animation=null');
+ assert.deepEqual(guard(1),rest);
+});
