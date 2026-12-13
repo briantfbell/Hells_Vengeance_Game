@@ -1917,6 +1917,29 @@ test('a jail checkpoint with unfinished square postings marks the return path',(
  assert.equal(inspectJail([])[0],'jailDecree');
 });
 
+test('Corrine waits at the south gate only after the temple, with room for a saved leader',()=>{
+ const w=campaign();
+ function visit(id,parked){
+  const s=replayCheckpoint(replaySections().find(r=>r.id===id));
+  if(parked)s.position={x:328,y:360};
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=SaveFiles.decode(SaveFiles.encode(s)));
+  applyProgression();ready=true;introOpen=false;seedParty(s.position.x,s.position.y);
+  const guide=()=>worldActorFootprints().find(n=>n.id==='corrine');
+  if(!guide())return [nearPoint()?.id];
+  const {x,y}=guide(),p=QuestGuide.current().target,m=fieldMarkerPosition(p,worldActorFootprints());
+  const hits=[pointerObject(m.x,m.y)?.id,pointerObject(x,y-44)?.id];
+  if(parked){
+   if(!passable(...cell(328,360))||nearPoint()?.id!==p.id||!beginWalkTap('left'))return [];
+   update(.2);
+  }
+  return [x,guide().x,y,...hits,units[0].x,nearPoint()?.id];
+ }
+ const run=vm.runInContext('('+visit+')',w),id='egorianThorntown';
+ assert.deepEqual([...run('egorian-handover')],[undefined]);
+ assert.deepEqual([...run('egorian-thorntown')],[328,328,360,id,id,488,undefined]);
+ assert.deepEqual([...run('egorian-thorntown',true)],[376,376,360,id,id,312,id]);
+});
+
 test('Kantaria traders occupy their feet until the crowd leaves, and old saves can walk out',()=>{
  const w=campaign();
  const result=vm.runInContext('('+function(){

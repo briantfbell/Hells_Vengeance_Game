@@ -4,6 +4,7 @@ window.EgorianArrival=(()=>{
  const bridge='egorian_bridge',square='egorian_square',temple='egorian_temple',manor='egorian_manor';
  const custodyWalkDuration=680;
  let custodyWalkStarted=null;
+ const guidePositions=new WeakMap();
  const layouts={
   [bridge]:{
    name:'Egorian · West Bridge',image:'egorian-west-bridge-v1.png',spawn:[328,360],
@@ -19,7 +20,7 @@ window.EgorianArrival=(()=>{
    lights:[[118,90],[185,90],[325,111],[589,115]],
    points:[{id:'egorianHandover',x:152,y:144,label:'Deliver Oppian to the Dottari'},
     {id:'egorianEnterTemple',x:488,y:128,label:'Enter the Midnight Temple'},
-    {id:'egorianThorntown',x:328,y:360,label:'Follow Corrine to Thorntown'}]
+    {id:'egorianThorntown',speaker:'corrine',x:328,y:360,label:'Follow Corrine to Thorntown'}]
   },
   [temple]:{
    name:'Egorian · Midnight Temple',image:'egorian-midnight-temple-v1.png',spawn:[328,360],
@@ -81,6 +82,16 @@ window.EgorianArrival=(()=>{
     const progress=Math.min(1,(performance.now()-custodyWalkStarted)/custodyWalkDuration);
     return [{id:'guard',x:152,y:Math.round(128-22*progress)},
      {id:'oppian',x:Math.round(176-24*progress),y:Math.round(152-39*progress)}];
+   }
+   if(quest.egorianTempleSupplied){
+    // An older save may put the party in the middle of the gate. Pick
+    // a clear spot once per formation so Corrine stays put as they walk.
+    const hero=units[0];
+    if(hero&&!guidePositions.has(hero)){
+     const inGate=hero.x>=296&&hero.x<=328&&hero.y>=328;
+     guidePositions.set(hero,inGate?376:328);
+    }
+    return [{id:'guard',x:152,y:128},{id:'corrine',x:guidePositions.get(hero)??328,y:360,height:58}];
    }
    return [{id:'guard',x:152,y:128},...(!quest.oppianDelivered?[{id:'oppian',x:176,y:152}]:[])];
   }
