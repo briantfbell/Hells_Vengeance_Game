@@ -8,6 +8,32 @@ function nativeHarness(){const draws=[],c={NATIVE_ART:b.nativeArt,reduce:{matche
 
 test('all desktop ocean scenes, inherited quays, four current maps and source lamps are registered with bounded deduplicated masks',()=>{assert.equal(Object.keys(b.nativeArt.waterScenes).length,17);assert.equal(Object.keys(b.assets.nativeWaterMasks).length,11);assert.deepEqual(Object.keys(b.nativeArt.waterChannels).sort(),['barleybridge_approach','guapo_party_boat','senara_sewers','whisperwood_unicorn_glade']);assert.equal(b.nativeArt.waterScenes.longacre_north_docks.mask,b.nativeArt.waterScenes.river_disposal.mask);assert.equal(b.nativeArt.waterScenes.remesiana.mask,b.nativeArt.waterScenes.remesiana_return.mask);assert.equal(b.nativeArt.waterScenes.senara_waterfront.mask,b.nativeArt.waterScenes.senara_locked_quay.mask);assert.equal(b.nativeArt.waterInfo.cacheBytes,518144);assert.equal(b.nativeArt.waterInfo.maxLampBytes,414208);assert.ok(Object.keys(b.nativeArt.mapLamps).length>100);for(const [id,m]of Object.entries(b.nativeArt.mapLamps)){assert.ok(m.count>0&&m.count<=64,id);assert.equal(m.count,b.assets.nativeLightMasks[m.mask].lights.length);}assert.equal(b.nativeArt.waterInfo.sha256,crypto.createHash('sha256').update(source).digest('hex'));});
 
+test('Kintargo illuminates the street and the sources of both animated harbor reflections',()=>{
+ const {mask,count}=b.nativeArt.mapLamps.street,{lights,source}=b.assets.nativeLightMasks[mask];
+ assert.equal(source,'kintargo-map.png');
+ assert.equal(count,18,'reuse the existing lamp budget');
+ // Independently read from the glass at field scale, before the 40 px header.
+ for(const [place,x,y] of [['Silver Star',180,76],['east door',420,108],['south post',236,321],
+   ['quay',481,237],['ship',536,313],['arched window',486,47]]){
+  assert.ok(lights.some(([cx,cy])=>Math.abs(x-cx)<=3&&Math.abs(y-cy)<=4),place);
+ }
+ // When the native artwork has been baked, check every mask against its actual source pixels.
+ const file=path.join(process.env.HV_PARITY_TEST_ASSET_DIR||path.join(base,'dist/App/HellsVengeance/assets'),mask+'.bin');
+ if(!fs.existsSync(file))return;
+ const raw=fs.readFileSync(file),stride=4+33*49*4;
+ assert.equal(raw.length,12+count*stride);
+ lights.forEach(([x,y],i)=>{
+  const pos=12+i*stride;
+  assert.deepEqual([raw.readInt16LE(pos)+16,raw.readInt16LE(pos+2)+24],[x,y]);
+  let gold=0;
+  for(let row=20;row<=28;row++)for(let col=13;col<=19;col++){
+   const p=pos+4+(33*row+col)*4;
+   if(raw[p]>220&&raw[p+1]>130&&raw[p+3]>0)gold++;
+  }
+  assert.ok(gold>=7,'lit glass around '+x+','+y);
+ });
+});
+
 test('native ocean phases match the actual desktop background tile positions for every palette and speed',()=>{const original=sourceLayers(),h=nativeHarness();for(const [id,m]of Object.entries(b.nativeArt.waterScenes))for(const t of [.5,3,31.75,128.5]){const calls=[];original.background({save(){},restore(){},fillRect(){},drawImage(...args){calls.push(args);}},{background:{type:'ocean',palette:m.palette,speed:m.speed}},t,{width:640,height:400});const x=((calls[0][1]%256)+256)%256,y=((calls[0][2]%256)+256)%256;const native=h.paint('nativeWaterBeforeActors('+JSON.stringify(id)+','+t+',40)');if(x||y){assert.equal(native.length,1);assert.equal(native[0].op,'ocean');assert.deepEqual(native[0].args,[m.mask,x,y,...m.palette,40]);}else assert.equal(native.length,0);}});
 
 test('source channel shader is embedded unchanged and clips moving highlights to each original water polygon below the header',()=>{const ast=acorn.parse(source,{ecmaVersion:'latest'}),functions=new Map();function walk(n){if(!n||typeof n!=='object')return;if(n.type==='FunctionDeclaration')functions.set(n.id.name,source.slice(n.start,n.end));for(const v of Object.values(n))if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')walk(v);}walk(ast);for(const name of ['foreground','channelPath','drawWaterChannels'])assert.ok(b.emitted.includes(functions.get(name)),name);const h=nativeHarness();function inside(x,y,poly){let yes=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],z=poly[j];if((a[1]>y)!==(z[1]>y)&&x<(z[0]-a[0])*(y-a[1])/(z[1]-a[1])+a[0])yes=!yes;}return yes;}for(const [id,m]of Object.entries(b.nativeArt.waterChannels)){const first=h.paint('nativeWaterChannelsBeforeActors('+JSON.stringify(id)+',3,40)'),second=h.paint('nativeWaterChannelsBeforeActors('+JSON.stringify(id)+',4,40)');assert.ok(first.length>0,id);assert.notDeepEqual(first,second,id+' has real motion');assert.ok(first.every(d=>d.op==='box'&&d.args[1]>=40&&d.args[1]+d.args[3]<=440&&m.waterChannels.some(p=>inside(d.args[0]+d.args[2]/2,d.args[1]-40+.5,p))),id+' stays in original channels');}});
