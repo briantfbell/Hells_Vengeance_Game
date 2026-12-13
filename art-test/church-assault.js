@@ -304,7 +304,7 @@ window.ChurchArc=(()=>{
   }
   if(battle.kind==='church_sanctuary'&&battle.round===1){
    const result='Kuribu pins Cimri · flank strike delayed.';
-   await animateAction({id:'kuribu',name:'Kuribu'},{id:'cimri'},'attack',true,null,{
+   await animateAction({id:'kuribu',name:'Kuribu'},{id:'cimri'},'attack',true,()=>GameAudio.effect('pin'),{
     title:'Pinning shot',start:'Kuribu · Pinning shot\nCimri',result
    });
    log(result);

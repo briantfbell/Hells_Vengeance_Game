@@ -31,8 +31,8 @@ async function approach(){
   })()`);
   return app;
 }
-test('breach sounds use the same bounded samples in the browser and native build',()=>{
-  for(const key of ['splinter','glass']){
+test('church impacts use the same bounded samples in the browser and native build',()=>{
+  for(const key of ['splinter','glass','pin']){
     assert.ok(kinds.includes(key));
     const file=fs.readFileSync(path.join(__dirname,'../dist/App/HellsVengeance/assets/sfx',key+'.wav'));
     assert.deepEqual(file,pcm(effectPlan(key)));
@@ -88,5 +88,25 @@ for(const reduced of [false,true]){
     ]);
     app.evaluate('resume();Port.tick(2);Port.render();Port.render()');
     assert.equal(contacts(app).length,4);
+  });
+}
+
+for(const reduced of [false,true]){
+  test('Kuribu pins Cimri once at contact without a damage sound, reduced motion '+reduced,async()=>{
+    const app=start(6,reduced);
+    app.evaluate(`const pinEffects=[],playEffect=GameAudio.effect;
+      GameAudio.effect=key=>{
+        const a=battle?.animation;
+        if(key==='pin'||a?.actor.id==='kuribu'&&a.target.id==='cimri'){
+          pinEffects.push([key,a?.actor.id,a?.target.id,performance.now()-a?.start]);
+        }
+        return playEffect(key);
+      };`);
+    await app.run('runChapterSevenChecks()');
+    const events=JSON.parse(app.evaluate('JSON.stringify(pinEffects)'));
+    assert.deepEqual(events.map(e=>e.slice(0,3)),reduced?[['pin','kuribu','cimri']]:
+      [['bow-short','kuribu','cimri'],['pin','kuribu','cimri']]);
+    const late=events.at(-1)[3]-(reduced?120:600)*.62;
+    assert.ok(late>=0&&late<34,'contact within one 30 Hz frame');
   });
 }

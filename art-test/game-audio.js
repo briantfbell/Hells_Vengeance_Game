@@ -661,6 +661,15 @@
     play('air',0,0,.207,.24);
     play('reed',68,0,.192,.055,-16);
     break;
+   case 'pin':
+    // The shaft catches beside Cimri. A dry knock and a short quiver, no damage.
+    play('wood',55,0,.052,.175);
+    play('body',57,.001,.086,.138,-4);
+    play('wood',72,.011,.036,.095);
+    play('pluck',82,.01,.13,.078,-12);
+    play('wood',79,.039,.047,.085);
+    play('wood',84,.068,.03,.046);
+    break;
    case 'heal':
     [72,76,79,84].forEach((pitch,i)=>play('bell',pitch,i*.069,.38,.127));
     play('pad',60,0,.54,.078);
