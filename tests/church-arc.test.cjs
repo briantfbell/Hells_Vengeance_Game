@@ -2858,3 +2858,32 @@ test('Barleybridge uses El Guapo’s solo roster and gates the scout report',asy
  saved.quest.barleybridgeGateSeen=false;
  assert.throws(()=>w.SaveFiles.validate(saved),/Invalid Barleybridge scouting sequence/);
 });
+
+test('the two ends of Cimri’s flank cut stay separate through contact in both layouts',()=>{
+ const w=world(),actor={id:'cimri'},target={id:'allamar'};
+ function paint(p,from,to,low=false,who=actor){
+  w.CombatArt={phase:()=>p};
+  w.battlePosition=u=>u===actor?from:to;
+  w.reduce.matches=low;
+  const lines=[];
+  const g={save(){},restore(){},beginPath(){},stroke(){},moveTo(x,y){lines.push([x,y]);},lineTo(x,y){lines.at(-1).push(x,y);}};
+  const handled=w.ChurchArc.effect(g,{actor:who,target,type:'attack',hit:true});
+  assert.equal(handled,who===actor);
+  return lines;
+ }
+ for(const [a,b,y,h] of [[261,100,160,110],[223,247,160,110],[196,380,180,104],[196,590,180,96]]){
+  const sample=(p,low,who)=>paint(p,{x:a,y:216},{x:b,y,height:h},low,who);
+  assert.deepEqual(sample(.33),[]);
+  assert.deepEqual(sample(.85),[]);
+  assert.deepEqual(sample(.62,false,{id:'kuribu'}),[]);
+  const contact=sample(.62),cy=Math.round(y-h*.55);
+  assert.ok(contact.some(([, ,x,y])=>x===b&&y===cy));
+  assert.deepEqual(sample(.03,true),contact);
+  assert.deepEqual(sample(.96,true),contact);
+  for(let i=34;i<83;i++)for(const [x1,y1,x2,y2] of sample(i/100)){
+   assert.ok(Math.hypot(x2-x1,y2-y1)<32);
+   if(y1>160)assert.ok(Math.sign(x1-a)===Math.sign(b-a)&&y2>=170,'Cimri leads from her reaching hand');
+   else assert.ok(Math.abs(x1-b)<=36&&Math.abs(x2-b)<=36&&y2<=154,'impact stays on the selected foe');
+  }
+ }
+});

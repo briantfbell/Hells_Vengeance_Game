@@ -335,7 +335,42 @@ window.ChurchArc=(()=>{
   },caption);
   log(caption.result);
  }
- function effect(g,a){if(a.actor.id==='allamar'&&a.type==='channel'){const v=battlePosition(a.actor),p=CombatArt.phase(a);g.save();g.globalAlpha=Math.sin(p*Math.PI)*.8;g.fillStyle='#f0dfa0';for(let i=0;i<12;i++){const angle=i*Math.PI/6,r=16+p*25;g.fillRect(v.x+Math.cos(angle)*r,v.y-v.height*.5+Math.sin(angle)*r,4,4);}g.restore();return true;}if(a.actor.id!=='allamar'||a.actor.intent?.move!=='Spiritual sword')return false;const p=CombatArt.phase(a),v=battlePosition(a.target),x=v.x,y=v.y-v.height*.55;g.save();g.globalAlpha=Math.sin(p*Math.PI);g.fillStyle='#eee4b0';g.fillRect(x-2,y-29+Math.round(p*20),4,40);g.fillStyle='#c2a260';g.fillRect(x-12,y+4+Math.round(p*20),24,4);g.fillRect(x-2,y+8+Math.round(p*20),4,12);g.restore();return true;}
+ // Break the flank cut into two short, matching gestures. The empty
+ // middle keeps it off the other fighters and clear of the HP labels.
+ function flankCut(g,a){
+  const p=reduce.matches ? .62 : CombatArt.phase(a);
+  if(p<.34||p>=.83)return;
+  const from=battlePosition(a.actor),to=battlePosition(a.target),dir=to.x<from.x?-1:1;
+  const tip=from.x+(dir===1?30:-31),lift=from.y-40,x=to.x,y=to.y-to.height*.55;
+  const edge=(x1,y1,x2,y2,w,ink,alpha)=>{
+   g.globalAlpha=alpha;g.strokeStyle=ink;g.lineWidth=w;
+   g.beginPath();g.moveTo(Math.round(x1),Math.round(y1));g.lineTo(Math.round(x2),Math.round(y2));g.stroke();
+  };
+  g.save();
+  if(p<.74){
+   const fade=Math.min(1,(.74-p)/.17),reach=Math.min(1,(p-.34)/.13);
+   const py=lift+14-9*reach;
+   edge(tip-dir*14,py+6,tip-dir*4,py+1,1,'#d1aa77',fade*.9);
+   edge(tip-dir*4,py+1,tip+dir*3,py-6,2,'#ebe0ce',fade*.88);
+   edge(tip-dir*8,py+8,tip+dir*2,py+2,1,'#ebd4a0',fade*.66);
+  }
+  if(p>.45){
+   // The leading point crosses the chest precisely on the contact flash.
+   const fade=Math.min(1,(.83-p)/.16),inward=Math.min(1,(p-.45)/.17),out=Math.max(0,(p-.62)/.21);
+   const span=Math.min(34,Math.abs(x-tip)*.44);
+   const sx=x-dir*span*(1-out),sy=y+19*(1-out);
+   const end=x-dir*(span*(1-inward)-out*16),top=y+19*(1-inward)-out*16;
+   const mid=(end+sx)/2+dir*3,bend=(top+sy)/2+2;
+   edge(sx,sy,mid,bend,1,'#ffd290',fade);
+   edge(mid,bend+1,end,top+1,2,'#412621',fade*.94);
+   edge(mid,bend,end,top,2,'#fff1ca',fade);
+   edge(mid+dir*2,bend+4,end+dir*3,top+6,1,'#d9af82',fade*.78);
+  }
+  g.restore();
+ }
+ function effect(g,a){
+  if(a.actor.id==='cimri'&&a.type==='attack'&&a.hit&&a.target){flankCut(g,a);return true;}
+  if(a.actor.id==='allamar'&&a.type==='channel'){const v=battlePosition(a.actor),p=CombatArt.phase(a);g.save();g.globalAlpha=Math.sin(p*Math.PI)*.8;g.fillStyle='#f0dfa0';for(let i=0;i<12;i++){const angle=i*Math.PI/6,r=16+p*25;g.fillRect(v.x+Math.cos(angle)*r,v.y-v.height*.5+Math.sin(angle)*r,4,4);}g.restore();return true;}if(a.actor.id!=='allamar'||a.actor.intent?.move!=='Spiritual sword')return false;const p=CombatArt.phase(a),v=battlePosition(a.target),x=v.x,y=v.y-v.height*.55;g.save();g.globalAlpha=Math.sin(p*Math.PI);g.fillStyle='#eee4b0';g.fillRect(x-2,y-29+Math.round(p*20),4,40);g.fillStyle='#c2a260';g.fillRect(x-12,y+4+Math.round(p*20),24,4);g.fillRect(x-2,y+8+Math.round(p*20),4,12);g.restore();return true;}
  function drawSupport(t){if(!battle?.kind.startsWith('church_'))return;if(battle.animation?.actor.id==='kuribu')drawCombatIdle(ctx,{id:'kuribu'},{x:480,y:42,height:38},t);if(battle.kind==='church_entry'&&battle.round<3){ctx.save();ctx.fillStyle='#333648';ctx.globalAlpha=.55;for(const e of battle.enemies){const v=battlePosition(e);for(let i=0;i<6;i++)ctx.fillRect(v.x-26+i*9,v.y-5+Math.round(Math.sin(t+i)*2),12,5);}ctx.restore();}
   // Keep the support portrait above the turn list, which starts at row 114.
   const f=DIALOGUE_FACE_CROPS.cimri;
