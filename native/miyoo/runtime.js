@@ -1336,6 +1336,9 @@ function dispatchPress(b) {
   // SDL drains all queued taps before the next frame. Never confirm a response
   // on the same frame that reveals it, changes the selection or turns its page.
   if (b === 4 && !overlay && dialog?.choosing && !dialog.responseReady) return;
+  // The field picker skips healthy companions. Never spend the shared stock
+  // on a different recipient before their highlighted row has been drawn.
+  if (b === 4 && overlay?.kind === "potion-target" && overlay.shownRecipient !== partyRoster()[overlay.index]) return;
   // A menu selection or held dialogue button must not carry into exploration.
   const playing = mode === "game" && !overlay && !dialog && !journey;
   if (playing && !battle && !taskBusy) {

@@ -23,9 +23,44 @@ function target(a,id){
  assert.equal(a.evaluate('overlay.kind'),'potion-target');
  for(let i=0;i<20&&a.evaluate('partyRoster()[overlay.index]')!==id;i++)key(a,1);
  assert.equal(a.evaluate('partyRoster()[overlay.index]'),id);
+ a.evaluate('Port.render()');
 }
 function drawOnly(a){a.evaluate('Native.scope();NativePlayerMenu.draw()');return a.drawing();}
 function fits(a){for(const d of drawOnly(a).filter(d=>d.op==='text'))assert.ok(d.args[0]>=0&&d.args[1]>=0&&d.args[0]+d.args[2].length*11<=630&&d.args[1]+20<=468,JSON.stringify(d));}
+
+test('a field potion waits for the recipient to be shown, even when Down skips a healthy ally',async()=>{
+ const a=start('checkpoint-chapter8-v10.json'),original=a.files().primary;
+ const selected=()=>a.evaluate('partyRoster()[overlay.index]');
+ const confirmUnseen=()=>{
+  a.soundEffects.length=0;
+  key(a,4);key(a,4);a.evaluate('Port.tick(.12)');key(a,4);
+  assert.equal(a.evaluate('NativePlayerMenu.busy()||taskBusy'),false);
+  assert.deepEqual(a.soundEffects,[]);
+  assert.equal(a.files().primary,original);
+ };
+ inspect(a,'potion');key(a,4);confirmUnseen();
+ assert.equal(selected(),'freya');a.evaluate('Port.render()');
+ key(a,1);confirmUnseen();
+ assert.equal(selected(),'jason','D-pad skips the full-health JMal');
+ assert.equal(a.evaluate('hp.jason+1===STATS.jason.hp'),true);
+ key(a,0);confirmUnseen();
+ key(a,5);key(a,4);confirmUnseen();
+ a.evaluate('Port.render()');key(a,1);a.evaluate('Port.render()');key(a,4);
+ assert.equal(a.evaluate('NativePlayerMenu.busy()'),true,'first A on the visible recipient works');
+ await a.run("until(()=>!taskBusy&&!NativePlayerMenu.busy(),'deliberate healing')");
+ const saved=JSON.parse(a.files().primary);
+ assert.equal(saved.hp.jason,37);assert.equal(saved.hp.freya,26);assert.equal(saved.potions,1);
+});
+
+test('pressing the D-pad with only one eligible companion keeps the visible potion action',async()=>{
+ const a=start('checkpoint-chapter6-v8.json');
+ inspect(a,'potion');key(a,4);a.evaluate('Port.render()');
+ assert.equal(a.evaluate('partyRoster()[overlay.index]'),'jason');
+ key(a,1);key(a,4);
+ assert.equal(a.evaluate('NativePlayerMenu.busy()'),true);
+ await a.run("until(()=>!taskBusy&&!NativePlayerMenu.busy(),'only eligible companion')");
+ assert.equal(JSON.parse(a.files().primary).potions,1);
+});
 
 test('real inventory potion actions roll two D4, pause correctly, cap healing, consume once and save the shared stock',async()=>{
  const a=start();assert.equal(a.evaluate('hp.jason'),32);assert.equal(a.evaluate('STATS.jason.hp'),37);
@@ -63,7 +98,7 @@ test('after a full potion heal the D-pad searches from the highlighted companion
 
 test('full-health and away companions cannot consume a potion or change their equipment',()=>{
  const a=start(),before=value(a,'({hp,potions,inventory})');assert.equal(a.evaluate('partyRoster().includes("guapo")'),false);inspect(a,'guapo');key(a,4);assert.deepEqual(value(a,'inventory'),before.inventory);
- key(a,5);inspect(a,'potion');key(a,4);a.evaluate('overlay.index=partyRoster().indexOf("draymus")');assert.equal(a.evaluate('hp.draymus'),a.evaluate('STATS.draymus.hp'));key(a,4);assert.equal(a.evaluate('potions'),before.potions);assert.deepEqual(value(a,'hp'),before.hp);assert.equal(a.evaluate('NativePlayerMenu.busy()'),false);
+ key(a,5);inspect(a,'potion');key(a,4);a.evaluate('overlay.index=partyRoster().indexOf("draymus");Port.render()');assert.equal(a.evaluate('hp.draymus'),a.evaluate('STATS.draymus.hp'));key(a,4);assert.equal(a.evaluate('potions'),before.potions);assert.deepEqual(value(a,'hp'),before.hp);assert.equal(a.evaluate('NativePlayerMenu.busy()'),false);
  fits(a);assert.equal(a.evaluate('errors.length'),0);
 });
 
@@ -348,7 +383,7 @@ test('only the unresolved temple injury blocks an inventory potion after the fig
  inspect(a,'potion');key(a,4);fits(a);
  assert.ok(drawOnly(a).some(d=>d.op==='text'&&/too badly injured/.test(d.args[2])));
  key(a,1);assert.equal(a.evaluate("partyRoster()[overlay.index]"),'freya','only Freya needs and can drink a potion');
- a.evaluate('overlay.index=partyRoster().indexOf("jamal")');key(a,4);
+ a.evaluate('overlay.index=partyRoster().indexOf("jamal");Port.render()');key(a,4);
  assert.match(a.evaluate('notice'),/too badly injured/);assert.equal(a.files().primary,raw);
  assert.equal(a.evaluate("!NativePlayerMenu.busy()&&hp.jamal===0&&potions===2"),true);
  a.evaluate("resume();hp.jamal=3");inspect(a,'potion');key(a,4);target(a,'jamal');

@@ -189,7 +189,11 @@ window.NativePlayerMenu = (() => {
         const direction = b === 0 || b === 2 ? -1 : 1;
         for (let step = 1; step <= present.length; step++) {
           const next = (o.index + direction * step + present.length) % present.length;
-          if (canDrink(present[next])) { o.index = next; return true; }
+          if (canDrink(present[next])) {
+            if (next !== o.index) o.shownRecipient = null;
+            o.index = next;
+            return true;
+          }
         }
         // With no eligible targets, keep every row available for inspection.
         o.index = (o.index + direction + present.length) % present.length;
@@ -500,6 +504,7 @@ window.NativePlayerMenu = (() => {
         : present.some(canDrink) ? 'Choose a hurt companion' : 'No one can drink';
       text(24, 424, 'D-pad: Companion   ' + action, UI.muted);
       text(24, 446, 'B: Item details   X: Close', UI.muted);
+      o.shownRecipient = present[o.index];
     } else if (o.kind === 'party') {
       drawParty(o, top);
     } else {
