@@ -4143,7 +4143,7 @@ function commandCardSummary(action,id){
  if(action==='special')return ({freya:'Challenge',jamal:'Sneak Attack',jason:'Burning Hands',draymus:skill.name==='Shocking Grasp'?'Shock Grasp':'Chill Touch',guapo:'Panache',reese:'Aimed Shot'})[id]+'\n'+roll(skill.dmg)+' ['+left+'/'+skill.uses+']';
  if(action==='guard')return 'AC '+combatAC(id)+' → '+(combatAC(id)+4)+'\nHalf damage';
  if(action==='potion'||action==='mend')return (ally==='El Guapo'?'Guapo':ally||(action==='mend'?'Mending':'Potion'))+' ['+(action==='mend'?mendUses:potions)+'/2]\n'+(action==='mend'?'2D8+3':'2D4+2')+' HP';
- return 'Foes: −4 hit\n'+(smokeDuration()>1?'2 rounds':'1 round')+' ['+(quest.smokeUsed?0:1)+'/1]';
+ return 'Foes: −4 hit\n'+(smokeDuration()>1?'2 rounds':'1 round')+' ['+(quest.smokeUsed?0:1)+']';
 }
 // Selection is read-only. Use the same current gear, intent and cover as the turn.
 function combatTargetInfo(c, actor) {

@@ -88,7 +88,7 @@ test('the smoke readout follows round changes in Longacre even when several hero
     a.evaluate('Native.scope();Port.render()');
     return a.drawing().filter(d => d.op === 'text').map(d => d.args);
   };
-  assert.ok(render().some(r => r[2].includes('2 rounds [1/1]')));
+  assert.ok(render().some(r => r[2].includes('2 rounds [1]')));
   await a.run('key(4)');
   for (const expected of [2, 1, 1, 1, 1, 0]) {
     await a.run("until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'next prompt')");
