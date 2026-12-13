@@ -72,10 +72,10 @@ test('the six Uskwood visits share one small hearth until the rafters catch',()=
  assert.deepEqual(rooms.sort(),['covert_briefing','disruption_briefing','disruption_report','uskwood_hideout','uskwood_inn','uskwood_last_night']);
  const engine=fs.readFileSync(path.join(__dirname,'../../../art-test/chapter-engine.js'),'utf8');
  const ctx={scene:rooms[0],scenes,quest:{},reduce:{matches:false}};
- vm.runInNewContext(engine.slice(engine.indexOf('function uskwoodHearth('),engine.indexOf('function harborReflections(')),ctx);
+ vm.runInNewContext(engine.slice(engine.indexOf('function fieldHearth('),engine.indexOf('function harborReflections(')),ctx);
  const strokes=t=>{
   const rows=[];
-  ctx.uskwoodHearth((x,y,w,h,c,alpha)=>rows.push([x,y+40,w,h,c,Math.round(255*alpha)]),t);
+  ctx.fieldHearth((x,y,w,h,c,alpha)=>rows.push([x,y+40,w,h,c,Math.round(255*alpha)]),t);
   return rows;
  };
  // One combined cycle of center, left and right flames.
@@ -99,6 +99,42 @@ test('the six Uskwood visits share one small hearth until the rafters catch',()=
  }
  assert.deepEqual(backdrop('uskwood_last_night',false,true),[]);
  assert.deepEqual(backdrop('hardship_hall'),[]);
+});
+
+test('the Longacre fires stay inside their own grates with the same timing in both editions',()=>{
+ const a=createSession();
+ const engine=fs.readFileSync(path.join(__dirname,'../../../art-test/chapter-engine.js'),'utf8');
+ const ctx={scenes:JSON.parse(a.evaluate('JSON.stringify(scenes)')),quest:{},reduce:{matches:false}};
+ vm.runInNewContext(engine.slice(engine.indexOf('function fieldHearth('),engine.indexOf('function harborReflections(')),ctx);
+ function strokes(scene,t){
+  const rows=[];
+  ctx.scene=scene;
+  ctx.fieldHearth((x,y,w,h,c,alpha)=>rows.push([x,y+40,w,h,c,Math.round(255*alpha)]),t);
+  return rows;
+ }
+ for(const [id,fps,xmin,xmax,ymin,ymax] of [
+  ['last_stand',8,552,571,164,195],['accuser_home',6,186,204,85,112],['fort_rest',6,186,204,85,112]
+ ]){
+  const baseline=strokes(id,0);
+  assert.deepEqual(strokes(id,.98/fps),baseline);
+  assert.notDeepEqual(strokes(id,1/fps),baseline);
+  for(let i=0;i<16*13*11;i++){
+   const cells=strokes(id,i/fps);
+   assert.ok(cells.length>=22&&cells.length<=24);
+   for(const [x,y,w,h,,alpha] of cells){
+    assert.ok([x,y,w,h].every(Number.isInteger)&&w>0&&h>0&&alpha>=0&&alpha<=255);
+    assert.ok(x>=xmin&&x+w<=xmax&&y>=40+ymin&&y+h<=40+ymax);
+    if(y>=40+(id==='last_stand'?183:98))assert.equal(h,1);
+   }
+  }
+  for(const t of [0,.375,1.5,2.05]){
+   a.evaluate(`scene='${id}';clock=${t};reduce.matches=false;Native.scope('world');drawWorldBackdrop()`);
+   assert.deepEqual(a.drawing().filter(c=>c.op==='box').map(c=>c.args),strokes(id,t));
+  }
+  a.evaluate("reduce.matches=true;Native.scope('world');drawWorldBackdrop()");
+  assert.equal(a.drawing().filter(c=>c.op==='box').length,0);
+ }
+ assert.deepEqual(strokes('fort_rest',.62),strokes('accuser_home',.62));
 });
 
 test('the market tide follows the same stone steps and piles on both visits',()=>{

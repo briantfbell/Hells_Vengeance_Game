@@ -3666,16 +3666,19 @@ function buildFlicker(){
   return {mask,x:x-16,y:y-24,index};
  });
 }
-// The same painted grate appears on all six Uskwood visits. Leave it
-// untouched once the scripted fire reaches the rafters.
-function uskwoodHearth(paint,t,top=0){
- if(scenes[scene]?.image!=='uskwood-inn-v1.png'||reduce.matches||quest.uskwoodBurned)return;
- const tick=Math.floor(t*8);
+// Anchor each fire to its painted grate. Other rooms need no animation.
+function fieldHearth(paint,t,top=0){
+ if(reduce.matches)return;
+ const inn=scenes[scene]?.image==='uskwood-inn-v1.png';
+ const tavern=scene==='last_stand',home=scene==='accuser_home'||scene==='fort_rest';
+ if(!inn&&!tavern&&!home)return;
+ if(inn&&quest.uskwoodBurned)return;
+ const tick=Math.floor(t*(home?6:8));
  // Different lengths let the three tips rise and fall independently.
  const high=[8,10,12,11,8,7,9,11,13,11,9,7,6,8,10,9][tick%16];
  const left=[3,4,4,6,7,9,7,6,5,4,7,5,4][tick%13];
  const right=[6,7,5,3,4,6,7,8,6,5,4][tick%11];
- paint(172,99+top,6,8,'#9f3706',.055*(14-high));
+ const glow=(high+left+right-12)/18;
  function tip(x,y,h,lean){
   y+=top;
   const peak=y-h,shoulder=y-Math.ceil(h*.55),bend=x+lean;
@@ -3686,11 +3689,38 @@ function uskwoodHearth(paint,t,top=0){
   paint(bend,shoulder-1,1,3,'#ffe988',.77);
   paint(x-1,y-1,2,2,'#fff6b0',.8);
  }
+ if(tavern){
+  // The firebox recedes to the left. Stagger the feet of the flames
+  // and send an occasional cinder up the flue, below the stone lintel.
+  paint(561,169+top,4,7,'#a43b06',.043*(14-high));
+  tip(558,177,left,1);
+  tip(563,180,high,high>=10?-1:1);
+  tip(568,182,right,-1);
+  const drift=tick%23;
+  if(drift<5)paint(560-(drift>>1),172+top-2*drift,1,1,'#ffd278',.79-.14*drift);
+  paint(557,185+top,3,1,'#ffb239',.53*glow);
+  paint(562,189+top,3,1,'#ffdc65',.60*glow);
+  paint(552,194+top,4,1,'#ffb036',.32*glow);
+  return;
+ }
+ if(home){
+  // A cooler, smaller flame behind the iron grate. Light only the
+  // broken edge of the stone hearth below the bars.
+  paint(192,87+top,5,6,'#7a280c',.046*(14-high));
+  tip(188,97,Math.max(3,left-1),1);
+  tip(194,96,high-2,high>=10?-1:0);
+  tip(201,97,Math.max(3,right-1),-1);
+  paint(188,103+top,2,1,'#ff9d31',.31*glow);
+  paint(197,104+top,2,1,'#ff9d31',.35*glow);
+  paint(190,110+top,6,1,'#ee9239',.19*glow);
+  paint(193,111+top,3,1,'#ffe093',.12*glow);
+  return;
+ }
+ paint(172,99+top,6,8,'#9f3706',.055*(14-high));
  tip(169,110,left,1);
  tip(175,109,high,high>=10?1:high<8?-1:0);
  tip(181,111,right,-1);
  // An answering glint on the coals, stone lip and floorboards.
- const glow=(high+left+right-12)/18;
  paint(175,116+top,3,1,'#ffd446',.35+.45*glow);
  paint(166,125+top,14,1,'#ffad42',.24*glow);
  paint(169,126+top,8,1,'#ffd586',.33*glow);
@@ -3844,8 +3874,8 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  DebtsRumors.drawChurchBreach(ctx);
  drawBellRope();window.PresentationPolish?.world(ctx,t);ChurchArc.effects?.(ctx,t);
  drawMapLights(t);
- if(scenes[scene]?.image==='uskwood-inn-v1.png'){
-  ctx.save();uskwoodHearth(paintScenePixel,t);ctx.restore();
+ if(scene==='last_stand'||scene==='accuser_home'||scene==='fort_rest'||scenes[scene]?.image==='uskwood-inn-v1.png'){
+  ctx.save();fieldHearth(paintScenePixel,t);ctx.restore();
  }
  if(scene==='remesiana'||scene==='remesiana_return'){
   ctx.save();remesianaTide(paintScenePixel,t);ctx.restore();

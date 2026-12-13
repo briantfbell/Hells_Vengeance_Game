@@ -347,7 +347,7 @@ function drawWorldBackdrop(){
  nativeMapLightsBeforeActors(scene,clock,40);
  if(scene==='street')harborReflections(nativeScenePixel,clock,40);
  else if(scene==='remesiana'||scene==='remesiana_return')remesianaTide(nativeScenePixel,clock,40);
- else uskwoodHearth(nativeScenePixel,clock,40);
+ else fieldHearth(nativeScenePixel,clock,40);
 }
 function sortWorldActors(actors){return actors.sort((a,b)=>a.y-b.y||Number(!!a.party)-Number(!!b.party));}
 function openingWorldActors(){

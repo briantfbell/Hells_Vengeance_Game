@@ -72,7 +72,7 @@ const functions = [
   "winterField",
   "harborReflections",
   "remesianaTide",
-  "uskwoodHearth",
+  "fieldHearth",
   "walkingShadow",
   "walkingGlints",
   "showFieldMarker",
