@@ -67,7 +67,7 @@ const functions = [
   "commandSummary",
   "commandCardSummary",
   "combatTargetInfo",
-  "combatFooting",
+  "combatFooting", "defenseMark",
   "fallenCombatSlot",
   "snowStep", "fireStep",
   "winterField",
@@ -484,6 +484,16 @@ const nativeArt = {
 };
 code += require("./chapter-assets.cjs").extend(root,sandbox,assets,nativeArt);
 assets.extraAtlases.push(adversaryAtlas);
+// Two 11 × 10 status marks doubled for the handheld HP row.
+vm.runInContext(slice(funcs.get("defensePixels")),sandbox);
+const defenseStitches=[];
+for(const [slot,key] of ["guard","phase"].entries()){
+ for(const [x,y,width,ink] of sandbox.defensePixels(key)){
+  if(x<0||x+width>11||y<0||y>=10)throw Error("Defense mark outside its cell");
+  for(let j=0;j<2;j++)defenseStitches.push([slot*22+x*2,y*2+j,width*2,ink]);
+ }
+}
+assets.extraAtlases.push({name:"defense-combat-marks",w:44,h:20,cellHeight:20,entries:[],stitches:defenseStitches});
 code += require("./later-assets.cjs").extend(root,sandbox,assets,nativeArt);
 // Mirror Jason's windup and release. Recovery uses his equipped weapon.
 assets.extraAtlases.push({name:"jason-combat-cast-left",w:256,h:128,cellHeight:128,

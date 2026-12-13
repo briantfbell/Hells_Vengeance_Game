@@ -560,7 +560,45 @@ function battlePosition(actor){
  const height=actor.id==='parnoneryx'?132:actor.id==='bellflower_boarder'?72:actor.id==='devil_hog'?66:actor.id==='senara_balisse'?132:window.WhisperwoodGlade?.combatHeight(actor.id)||window.WhisperwoodCamp?.combatHeight(actor.id)||(count>=5?82:['viggo','bolgart_wereboar'].includes(actor.id)?116:count>=4?96:104);
  return {x,y:180,height};
 }
-function healthBadge(x,y,w,name,value,max,selected=false,enemy=false,status=''){
+// These marks use the defender's live flags. No separate timer or save state.
+function defenseMark(u,status){
+ if(!battle||battle.scripted||!u||status||!(hp[u.id]>0))return '';
+ return u.ethereal?'phase':u.guard?'guard':'';
+}
+function defensePixels(mark){
+ if(!defensePixels.art){
+  const dye={k:'#120e1b',w:'#fff3cf',g:'#e2b46a',b:'#98603b',s:'#5e3832',
+   a:'#96e3ee',m:'#59a4bc',n:'#34506e',p:'#bc96ed',v:'#694989',l:'#f3dfff'};
+  defensePixels.art={
+   guard:stitch(dye,0,0,[
+    '.kkkkkkkkk.',
+    'kwggwwwggbk',
+    'kwmaaamnnsk',
+    'kgmawmmnnsk',
+    'kgammmmnnsk',
+    'kgmmmnmnnbk',
+    '.kgnnnnnbk.',
+    '..kgmnnsk..',
+    '...kwgbk...',
+    '....kkk....',
+   ]),
+   phase:stitch(dye,0,0,[
+    '...kkkk....',
+    '..klppvk...',
+    '.klpllpvk..',
+    '.klpklkvk..',
+    '.kpvllpvk..',
+    '.kppppvvkk.',
+    '.kplvvvvpvk',
+    'klvpkvpkvpk',
+    'kpk.kvk.kk.',
+    '.k..kk.....',
+   ])
+  };
+ }
+ return defensePixels.art[mark];
+}
+function healthBadge(x,y,w,name,value,max,selected=false,enemy=false,status='',mark=''){
  // Keep the numbers and gauge on distinct rows, even at full health.
  const left=Math.round(x-w/2),top=Math.round(y),mid=left+w/2,available=w-8;
  const low=value>0&&value*4<=max;
@@ -593,7 +631,13 @@ function healthBadge(x,y,w,name,value,max,selected=false,enemy=false,status=''){
   ctx.fillText('DOWN',mid,top+24);
  }else{
   ctx.fillStyle=low?'#ffb195':enemy?'#ffd4bc':'#c6ebed';
-  ctx.fillText((low?'! ':'')+value+'/'+max,mid,top+23,available);
+  ctx.fillText((low?'! ':'')+value+'/'+max,mark?mid-7:mid,top+23,mark?available-16:available);
+  if(mark){
+   for(const [dx,dy,width,ink] of defensePixels(mark)){
+    ctx.fillStyle=ink;
+    ctx.fillRect(left+w-17+dx,top+13+dy,width,1);
+   }
+  }
   rect(left+4,top+25,available,3,'#51444b');
   rect(left+4,top+25,Math.max(1,Math.round(available*value/max)),3,low?'#ff926f':enemy?'#d37961':'#74bdc0');
  }
@@ -3210,7 +3254,7 @@ function renderBattle(t){
 
  window.IlniusFountain?.drawSupport(ctx);
  const ordered=units.map(u=>({u,v:battlePosition(u)})).sort((a,b)=>a.v.y-b.v.y);
- for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,88,NAMES[u.id],hp[u.id],STATS[u.id].hp,(battle.control?.mode==='ally'?battle.ally===u.id:(action?.title?action.actor:current)===u),false,battle.script?.partyStatus?.(u)||'');}
+ for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,88,NAMES[u.id],hp[u.id],STATS[u.id].hp,(battle.control?.mode==='ally'?battle.ally===u.id:(action?.title?action.actor:current)===u),false,battle.script?.partyStatus?.(u)||'',defenseMark(u));}
  const rigid=ChurchArc.drawParalysis(ctx,t);
  if(rigid){
   ctx.save();ctx.font='11px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=3;

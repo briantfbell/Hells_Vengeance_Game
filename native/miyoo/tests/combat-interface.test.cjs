@@ -174,3 +174,36 @@ test('the Church support and channel headers follow the actor through contact',a
  assert.deepEqual([...seen].sort(),['Channel energy','Flank strike','Pinning shot','Shot from cover']);
  assert.equal(a.evaluate('quest.chapter7Complete&&errors.length===0'),true);
 });
+test('Guard and Phase follow actual Fort Arego turns, even while targeting and inspecting',async()=>{
+ const a=session('checkpoint-chapter30-v32.json');
+ await a.run("(async()=>{for(const id of ['aregoDepart','aregoDevils','aregoDecision','aregoCross'])await chapterInteract(id);combatUiSeed=37;await chapterInteract('aregoFirstLine');await key(4);await until(()=>!battle.busy&&!!activeUnit(),'first turn');})()");
+ const icons=()=>{
+  a.evaluate('Port.render()');
+  return a.drawing().filter(d=>d.op==='blit'&&d.args[0]==='defense-combat-marks').map(d=>d.args.slice(1));
+ };
+ const conditions=()=>value(a,"NativeCombatUI.inspectionRows().map(r=>r.text).filter(t=>/ - (Guard|Phase),/.test(t))");
+ assert.equal(a.evaluate('activeUnit().id'),'freya');
+ assert.deepEqual(icons(),[]);
+ await a.run("chooseAction('guard')");
+ assert.equal(a.evaluate('activeUnit().id'),'jamal');
+ const held=icons();
+ assert.deepEqual(held,[[86,306,0,0,22,20]]);
+ assert.match(conditions()[0],/Freya.*Guard.*half damage/);
+ await a.run("chooseAction('phase')");
+ const before=a.evaluate('JSON.stringify(capture())');
+ assert.deepEqual(icons(),[...held,[188,306,22,0,22,20]]);
+ assert.match(conditions().join(' '),/Phase.*avoids attacks/);
+ await a.run('key(4)');assert.equal(icons().length,2);await a.run('key(5)');
+ assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+ await a.run("(async()=>{for(let i=0;i<8&&activeUnit().id!=='freya';i++)await chooseAction('guard');})()");
+ assert.equal(a.evaluate('activeUnit().id'),'freya');
+ assert.ok(icons().every(([x])=>x!==86));
+ assert.ok(icons().some(([x])=>x===188));
+ await a.run("chooseAction('guard')");
+ assert.equal(a.evaluate('activeUnit().id'),'jamal');
+ assert.ok(icons().every(([x])=>x!==188));
+ assert.ok(conditions().every(t=>t.length<=52));
+ a.evaluate('hp.freya=0');
+ assert.ok(icons().every(([x])=>x!==86));
+ assert.equal(a.evaluate('errors.length'),0);
+});

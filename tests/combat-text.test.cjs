@@ -69,3 +69,29 @@ test('the longest targeted spell retains its victim in the intent column',()=>{
  const line=w.compactForecast(foe);
  assert.ok(line.length<=28&&line.includes('Fex')&&line.includes('Ritual lightning')&&line.endsWith('Guapo'));
 });
+test('defense marks leave room for low HP, the gauge, DOWN and hidden conditions',()=>{
+ const w=vm.createContext({hp:{jamal:1},battle:{},ctx:null});
+ const part=(a,b)=>source.slice(source.indexOf('function '+a+'('),source.indexOf(b,source.indexOf('function '+a+'(')));
+ vm.runInContext(part('stitch','\n}')+'\n}'+part('defenseMark','async function animateAction('),w);
+ const actor={id:'jamal',guard:true};
+ assert.equal(w.defenseMark(actor),'guard');
+ actor.ethereal=true;
+ assert.equal(w.defenseMark(actor),'phase');
+ assert.equal(w.defenseMark(actor,'HIDDEN'),'');
+ w.battle.scripted=true;assert.equal(w.defenseMark(actor),'');
+ w.battle.scripted=false;w.hp.jamal=0;assert.equal(w.defenseMark(actor),'');
+ const ink=[],text=[];
+ w.rect=()=>{};
+ w.ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){},
+  measureText:t=>({width:t.length*9}),fillText:(...args)=>text.push(args),fillRect:(...args)=>ink.push(args)};
+ for(const mark of ['guard','phase'])for(const [value,status] of [[1,''],[24,''],[96,''],[0,''],[90,'HIDDEN']]){
+  ink.length=text.length=0;
+  w.healthBadge(50,329,88,'Jamal',value,96,true,false,status,mark);
+  if(!value||status){
+   assert.equal(ink.length,0);assert.equal(text[1][0],status||'DOWN');continue;
+  }
+  assert.equal(text[1][0],(value<=24?'! ':'')+value+'/96');
+  const [_,x,y,width]=text[1];assert.ok(ink.length);
+  for(const [l,t,w,h] of ink)assert.ok(l>x+width/2&&l+w<94&&t>340&&t+h<=353);
+ }
+});

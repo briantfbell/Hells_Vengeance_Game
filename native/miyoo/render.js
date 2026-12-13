@@ -783,6 +783,8 @@ function drawBattle() {
     // Center wide conditions on the member so DOMINATED clears Reese’s HP.
     const inset=Math.max(43,Math.ceil(readout.length*11/2));
     text(v.x - inset,308,readout,down?'#ea9e88':UI.value,'#120d17');
+    const mark=defenseMark(u,status);
+    if(mark)Native.blit('defense-combat-marks',Math.round(v.x)+20,306,mark==='phase'?22:0,0,22,20);
     if(!status)drawCombatHPBar(v.x,329,86,hp[u.id],STATS[u.id].hp,true);
   });
   drawChurchSupport();

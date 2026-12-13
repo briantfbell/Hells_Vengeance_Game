@@ -86,6 +86,12 @@ window.NativeCombatUI = (() => {
       add('text', ['']);
     }
     const conditions = units.flatMap(unit => battle?.script?.partyStatus?.(unit) ? wrap(NAMES[unit.id] + ' - ' + battle.script.partyStatus(unit)) : []);
+    for (const u of units) {
+      const mark=defenseMark(u);
+      if (mark) conditions.push(...wrap(NAMES[u.id] + (mark==='phase'
+        ? ' - Phase, avoids attacks until next turn'
+        : ' - Guard, +4 AC, half damage until next turn')));
+    }
     if (conditions.length) { add('label', ['PARTY CONDITIONS']); add('value', conditions); add('text', ['']); }
     if (battle?.order?.length) {
       add('label', ['INITIATIVE ORDER']);
