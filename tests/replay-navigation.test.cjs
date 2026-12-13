@@ -114,6 +114,44 @@ test('fresh mid-story saves load their own maps and shared cast without replayin
  }
 });
 
+test('mid-story loads overlap independent maps and settle aliases only after their sources',async()=>{
+ for(const [stage,first,peer,later] of [
+  [3,'fort-estazano-v1.png','court-platforms-v1.png','valor-fastness-gate-v1.png'],
+  [4,'egorian-court-v1.png','egorian-lantern-lane-v1.png','senara-waterfront-v1.png'],
+  [5,'egorian-discharge-square-v1.png','egorian-fountain-v1.png','egorian-feud-salon-v1.png']
+ ]){
+  const world=campaign(),requests=[],held=new Map();
+  world.console={error(){}};
+  vm.runInContext('introOpen=true;TitleScreen.show=()=>{}',world);
+  world.Image=class{
+   removeAttribute(){}
+   set src(url){
+    const name=url.slice('art-test/'.length);
+    requests.push(name);
+    if((name===first||name===peer)&&!held.has(name))held.set(name,this);
+    else queueMicrotask(()=>this.onload?.());
+   }
+  };
+  const attempt=world.prepareCampaign(stage,false,true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(held.has(first)&&held.has(peer),'independent maps start together');
+  assert.ok(!requests.includes(later),'a pending group blocks the next group');
+  held.get(first).onerror();
+  assert.equal(await attempt,false);
+  assert.equal(held.get(peer).onload,null,'a stalled sibling is released for retry');
+  assert.equal(vm.runInContext('pendingImages.size',world),0);
+  assert.deepEqual([...vm.runInContext('[...loadedArtStages]',world)],[0]);
+  assert.ok(!requests.includes(later));
+  assert.equal(await world.prepareCampaign(stage,false,true),true);
+  assert.ok(requests.includes(later));
+  for(const name of [first,peer])assert.equal(requests.filter(s=>s===name).length,2);
+  assert.equal(requests.filter(s=>s==='kintargo-map.png').length,1,'completed assets stay cached');
+  if(stage===4)assert.ok(vm.runInContext(`art.egorian_court&&art.egorian_inquiry===art.egorian_court&&
+   art.senara_party===art.senara_fex_villa&&art.senara_patrolled_quay===art.senara_waterfront&&
+   art.senara_daggers_return===art.senara_daggers_hideout&&art.senara_locked_quay===art.senara_patrolled_quay`,world));
+ }
+});
+
 test('every recorded replay round-trips with a clear party formation, quest marker and selectable prompts',()=>{
  const world=campaign(),check=vm.runInContext('('+inspect+')',world),sections=world.replaySections();
  assert.ok(sections.length>=496);

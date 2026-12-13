@@ -66,6 +66,45 @@ test('the title and roster can open during a slow map download while gameplay an
   assert.equal(new Set(requests).size, requests.length, 'shared requests are deduplicated');
 });
 
+test('retrying the title and an unattended warmup releases stalled siblings',async()=>{
+ const {ctx,hold,requests,elements}=loader();
+ ctx.TitleScreen.load=load=>Promise.all([load('title.png'),load('poster.png')]);
+ const title=hold('title.png'),poster=hold('poster.png');
+ const attempt=ctx.load();
+ title(false);
+ await attempt;
+ assert.equal(elements['load-retry'].hidden,false);
+ assert.equal(vm.runInContext('pendingImages.size',ctx),0);
+ poster();
+ const street=hold('kintargo-map.png'),temple=hold('chapter-temple.png');
+ const boot=ctx.load();
+ await settle();
+ street(false);
+ await boot;
+ assert.ok(ctx.ready);
+ assert.equal(vm.runInContext('pendingImages.size',ctx),0);
+ temple();
+ assert.ok(await ctx.prepareCampaign(0));
+ for(const name of ['title.png','poster.png','kintargo-map.png','chapter-temple.png'])
+  assert.equal(requests.filter(s=>s==='art-test/'+name).length,2);
+});
+
+test('a failed warmup leaves an active roster selection usable',async()=>{
+ const {ctx,hold,loaded}=loader();
+ const street=hold('kintargo-map.png'),temple=hold('chapter-temple.png'),portrait=hold('freya-sheet.png');
+ const boot=ctx.load();
+ await settle();
+ const select=ctx.prepareCampaign(0,true);
+ street(false);
+ await boot;
+ portrait();
+ assert.equal(await select,true);
+ assert.ok(ctx.sheets.freya&&!loaded(0));
+ assert.equal(vm.runInContext('pendingImages.size',ctx),0);
+ temple();
+ assert.ok(await ctx.prepareCampaign(0));
+});
+
 test('a failed preload can be retried without losing the loaded title or roster', async () => {
   const { ctx, hold, requests, loaded } = loader();
   const failed = hold('battle.png');

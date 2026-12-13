@@ -3342,6 +3342,9 @@ function watchArtwork(){
   for(const abort of pendingImages)abort();
  },30000);
 }
+function releaseArtwork(keep){
+ for(const abort of pendingImages)if(!keep?.has(abort))abort();
+}
 function imageLoad(src){
  if(!imageRequests.has(src))imageRequests.set(src,new Promise((resolve,reject)=>{
   const im=new Image();
@@ -3382,7 +3385,7 @@ function paintLoading(now){
  const text=n&&$('load-retry').hidden?n+(n===1?' image loaded':' images loaded'):'';
  if(counter.textContent!==text)counter.textContent=text;
 }
-let campaignLoading=false;
+let campaignLoading=false,failedWarmup=false;
 const ART_ENTRY_STAGES={
  nextChapter:1,chapterThree:2,fortArcRoad:3,egorianApproach:4,aregoEscape:5,barrowDepart:6,
  tathlumReturn:7,skadiCrossFromSkull:8,dinyarSplit:9,ilniusCutaway:10,barleybridgeCutaway:11
@@ -3477,6 +3480,11 @@ async function loadLongacreArt(){
   (async()=>{art['reese-portrait']=await imageLoad('reese-early-portrait.png');})()
  ]);
 }
+// Overlap independent chapter downloads in small groups. A chapter that
+// aliases an earlier map must still wait until its owner has loaded it.
+function loadChapters(...chapters){
+ return Promise.all(chapters.map(chapter=>chapter.load(imageLoad)));
+}
 async function loadKantariaArt(){
   // A direct arrival skips the voyage and Longacre maps. Keep the Court
   // rangers' three fallen poses, Rhona and the captured tower defenders.
@@ -3486,15 +3494,12 @@ async function loadKantariaArt(){
    imageLoad('reese-early-portrait.png').then(im=>{art['reese-portrait']=im;})
   ]);
   await Promise.all([...new Set(Object.values(LORE_CAST).map(m=>m.src))].map(async src=>{art[src]=await imageLoad(src);}));
-  await Promise.all([FortArc.load(imageLoad),loadFallenSheet(FALLEN_ADVERSARIES)]);
-  await CourtArc.load(imageLoad);
-  await KantariaArc.load(imageLoad);
-  await Promise.all([DisruptionArc.load(imageLoad),loadFallenSheet(FALLEN_WARDENS)]);
-  await CovertArc.load(imageLoad);
-  await Promise.all([SupplyArc.load(imageLoad),loadFallenSheet(FALLEN_SHRINE)]);
-  await FastnessArc.load(imageLoad);
-  await KantariaAftermath.load(imageLoad);
-  await Promise.all([SouthRoad.load(imageLoad),loadFallenSheet(FALLEN_ROAD)]);
+  await Promise.all([
+   FortArc.load(imageLoad),loadFallenSheet(FALLEN_ADVERSARIES),
+   loadChapters(CourtArc,KantariaArc,DisruptionArc,CovertArc,SupplyArc),
+   loadFallenSheet(FALLEN_WARDENS),loadFallenSheet(FALLEN_SHRINE)
+  ]);
+  await Promise.all([loadChapters(FastnessArc,KantariaAftermath,SouthRoad),loadFallenSheet(FALLEN_ROAD)]);
   await Promise.all([...new Set(Object.values(COMBAT_IDLES).filter(model=>!model.deferred).map(model=>model.src))].map(async src=>{art[src]=await imageLoad(src);}));
 }
 async function loadAregoArt(){
@@ -3504,24 +3509,15 @@ async function loadAregoArt(){
    loadFallenDefenders(),loadFallenSheet(FALLEN_CROSSINGS),loadFallenSheet(FALLEN_ADVERSARIES),loadFallenSheet(FALLEN_ROAD),
    imageLoad('reese-early-portrait.png').then(im=>{art['reese-portrait']=im;})
   ]);
-  await EgorianArrival.load(imageLoad);
-  await EgorianNight.load(imageLoad);
-  await EgorianTrial.load(imageLoad);
-  await EgorianMort.load(imageLoad);
-  await EgorianExecution.load(imageLoad);
-  await SenaraArrival.load(imageLoad);
-  await SenaraCover.load(imageLoad);
-  await SenaraDaggers.load(imageLoad);
-  await SenaraCitadel.load(imageLoad);
-  await Promise.all([WhisperwoodCamp.load(imageLoad),loadFallenSheet(WHISPERWOOD_WEBS)]);
-  await Promise.all([WhisperwoodGlade.load(imageLoad),loadFallenSheet(FALLEN_WILDS),loadFallenSheet(FALLEN_GLADE)]);
-  await SenaraWagon.load(imageLoad);
-  await SenaraGraveyard.load(imageLoad);
-  await FortArego.load(imageLoad);
-  await InfernoGate.load(imageLoad);
-  await AregoAmbush.load(imageLoad);
-  await AregoReturn.load(imageLoad);
-  await AregoExit.load(imageLoad);
+  await loadChapters(EgorianArrival,EgorianNight,EgorianTrial,EgorianMort,EgorianExecution);
+  // Senara needs the court first, then the villa and waterfront.
+  await Promise.all([loadChapters(SenaraArrival,SenaraDaggers,SenaraCitadel,WhisperwoodCamp),loadFallenSheet(WHISPERWOOD_WEBS)]);
+  await Promise.all([
+   loadChapters(SenaraCover,WhisperwoodGlade,SenaraWagon),
+   loadFallenSheet(FALLEN_WILDS),loadFallenSheet(FALLEN_GLADE)
+  ]);
+  // The graveyard reuses both the Daggers' hideout and the patrolled quay.
+  await loadChapters(SenaraGraveyard,FortArego,InfernoGate,AregoAmbush,AregoReturn,AregoExit);
 }
 async function loadCheliaxArt(){
   // The return to Remesiana, Pezzack and the sting reuse earlier maps.
@@ -3534,28 +3530,14 @@ async function loadCheliaxArt(){
    loadFallenDefenders(),loadFallenSheet(FALLEN_CROSSINGS),loadFallenSheet(FALLEN_ADVERSARIES),
    loadFallenSheet(FALLEN_WILDS),loadFallenSheet(FALLEN_PATROL)
   ]);
-  await EgorianDischarge.load(imageLoad);
-  await EgorianFountain.load(imageLoad);
-  await RemesianaMarket.load(imageLoad);
-  await Hinji.load(imageLoad);
-  await Westcrown.load(imageLoad);
-  await EfisioArc.load(imageLoad);
+  await loadChapters(EgorianDischarge,EgorianFountain,RemesianaMarket,Hinji,Westcrown,EfisioArc);
   EgorianSting.load();
-  await EgorianFeud.load(imageLoad);
-  await SethicFarm.load(imageLoad);
-  await SethicLedgers.load(imageLoad);
-  await Promise.all([NicoloArc.load(imageLoad),loadFallenSheet(GRAY_MEN_RETREAT)]);
-  await PaleBall.load(imageLoad);
-  await Belde.load(imageLoad);
-  await HinjiTavern.load(imageLoad);
-  await Ballerina.load(imageLoad);
-  await Rachikan.load(imageLoad);
-  await Pezzack.load(imageLoad);
-  await BellflowerBarge.load(imageLoad);
-  await BellflowerBarn.load(imageLoad);
-  await SethicMansion.load(imageLoad);
-  await VyreWish.load(imageLoad);
-  art['bruce-portrait']=await imageLoad('bruce-foundry-portrait.webp');
+  await Promise.all([loadChapters(EgorianFeud,SethicFarm,SethicLedgers,NicoloArc),loadFallenSheet(GRAY_MEN_RETREAT)]);
+  await loadChapters(PaleBall,Belde,HinjiTavern,Ballerina,Rachikan);
+  await Promise.all([
+   loadChapters(Pezzack,BellflowerBarge,BellflowerBarn,SethicMansion,VyreWish),
+   imageLoad('bruce-foundry-portrait.webp').then(im=>{art['bruce-portrait']=im;})
+  ]);
 }
 // Direct late saves skip the Egorian chapters. Keep the walking costumes
 // available even on the party boat, which has no combat art of its own.
@@ -3655,7 +3637,7 @@ async function prepareCampaign(stage,selectOnly=false,cancellable=false,saved=nu
    cancelCampaignLoad=()=>{
     cancelled=true;
     resolve(null);
-    for(const abort of pendingImages)if(!warming.has(abort))abort();
+    releaseArtwork(warming);
    };
   });
   button.hidden=false;
@@ -3669,6 +3651,9 @@ async function prepareCampaign(stage,selectOnly=false,cancellable=false,saved=nu
   return cancelled?null:result;
  }catch(error){
   if(cancelled)return null;
+  // A failed batch can leave a sibling stalled. A fresh attempt must not
+  // wait on that old promise. Completed images stay in the cache.
+  releaseArtwork();
   console.error(error);
   $('loading').hidden=true;
   campaignLoading=false;
@@ -3681,6 +3666,10 @@ async function prepareCampaign(stage,selectOnly=false,cancellable=false,saved=nu
   else if(!Handheld.isOpen())await say('Artwork unavailable','Campaign artwork could not load. Try opening the chapter again.');
   return false;
  }finally{
+  if(failedWarmup){
+   releaseArtwork();
+   failedWarmup=false;
+  }
   button.hidden=true;
   button.onclick=cancelCampaignLoad=null;
   $('loading').hidden=true;
@@ -3697,6 +3686,7 @@ async function load(){
   TitleScreen.show();
  }
  catch(e){
+  releaseArtwork();
   console.error(e);
   $('loadingText').textContent=document.location?.protocol==='file:'?
    'Title art missing. Keep the art-test folder beside index.html.':
@@ -3711,7 +3701,13 @@ async function load(){
  try{
   if(canResumeFinale(readSave()))await loadFinaleParty();
   else await ensurePrologue();
- }catch(error){console.warn(error);}
+ }catch(error){
+  // Party selection can still be using a portrait. Let the active
+  // load finish with shared images before releasing stalled siblings.
+  if(campaignLoading)failedWarmup=true;
+  else releaseArtwork();
+  console.warn(error);
+ }
 }
 $('load-retry').onclick=load;
 function loop(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;update(dt);render(now/1000);if(!ready||campaignLoading)paintLoading(now);else markSaveReview();requestAnimationFrame(loop);}
