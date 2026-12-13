@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 96 • Dusk Square, the Church and the road through Nidal
+
+* The Angel Knight drops to one knee behind her shield. The rioters stay visible until they flee. Her sunburst is whole again, and the Ash House guardian watches the arriving party.
+* Cimri’s pinning shot has a distinct impact. Church combat names the actor and shows the HP actually restored or lost, including near full health and at one HP.
+* Titus and the watchman pass through gaps in the company at Hinji. The Nidal giants arrive in sequence, and reduced motion shows the whole group. The action prompts clear during both scenes.
+* Two Covenant arrivals now sound distinct. The Remesiana reed returns for the twins’ memory at Menador. On Miyoo, choosing Exit fades the sound over one buffer. System quit stays immediate.
+* On desktop, returning to an older tab preserves the active campaign. The older party can still export or save to another slot. Click and touch travel ignore hidden actions en route, and Freya’s march stays audible between back-to-back duels.
+
 ## Build 95 • Retry, the Whisperwood and the final toast
 
 * The launcher and save menu now distinguish a failed read from a free slot or damaged file. New Game and manual saves stop when the current file is unreadable. A confirmed slot load opens the chapter you reviewed.
