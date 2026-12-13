@@ -608,8 +608,12 @@ async function animateAction(actor,target,type,hit=true,onImpact=null,caption=nu
  }
  const physical=type==='attack'||(type==='special'&&!['jason','draymus'].includes(actor.id));
  if(physical){
-  const arrow=['reese','kuribu','ilnius_sylvestra'].includes(actor.id);
-  if(!reduce.matches)GameAudio.effect(actor.id==='armory_bo'?'crossbow':arrow?(duration===600?'bow-short':'bow'):'swing');
+  if(!reduce.matches){
+   if(actor.id==='manticore'&&actor.intent?.move==='Tail-spine volley')GameAudio.effect('spines');
+   else if(actor.id==='armory_bo')GameAudio.effect('crossbow');
+   else if(['reese','kuribu','ilnius_sylvestra'].includes(actor.id))GameAudio.effect(duration===600?'bow-short':'bow');
+   else GameAudio.effect('swing');
+  }
  }else if(type==='arcaneBolt'||type==='arego_chain'){
   if(!reduce.matches)GameAudio.effect(type==='arego_chain'?'chain':'bolt');
  }else if(type==='arego_cloud'){

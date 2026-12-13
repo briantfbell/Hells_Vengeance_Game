@@ -692,6 +692,32 @@
      play('bell',p+9,t+.012,.092,g*.25,1);
     }
     break;
+   case 'growl':
+    // A low voice tilts up and down under a single, longer breath.
+    play('gust',0,0,.542,.177);
+    play('surf',0,.096,.548,.107);
+    play('air',0,.081,.366,.078);
+    play('air',0,.272,.405,.078);
+    for(const [t,p,g,s] of [[.065,36,.026,11],[.116,42,.056,3],[.156,47,.054,1],[.192,48,.064,-4],[.231,44,.055,4],[.269,48,.048,-8],[.31,45,.035,-10],[.388,41,.025,-11]]){
+     play('horn',p,t,.222,g,s);
+     play('horn',p+12.25,t+.006,.161,g*.43,s-4);
+     play('reed',p+19.6,t+.015,.185,g*.41,s-6);
+    }
+    for(const [t,p,v] of [[.126,54,.048],[.153,60,.06],[.184,57,.082],[.203,59,.092],[.239,62,.085],[.259,64,.055],[.297,59,.088],[.32,55,.08],[.357,53,.06],[.382,51,.048]]){
+     play('body',p,t,.07,v,-4);
+     play('air',0,t,.057,v*.71);
+    }
+    break;
+   case 'spines':
+    // The three quills leave the tail just as the volley comes into view.
+    play('air',0,.091,.164,.094);
+    for(const [t,v,p] of [[.14,.105,75],[.184,.1,79],[.229,.092,71]]){
+     play('wood',p-5,t,.034,v*.88);
+     play('spinet',p+6,t+.001,.056,v*.74,-16);
+     play('body',p-6,t+.004,.06,v*.46,-14);
+     play('air',0,t+.006,.088,v*.66);
+    }
+    break;
    case 'swing':
     play('wood',52,.067,.068,.083,-4);
     play('air',0,.135,.161,.153);

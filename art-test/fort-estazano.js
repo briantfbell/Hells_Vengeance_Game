@@ -92,6 +92,7 @@ window.FortArc=(()=>{
   quest.fortScouted=true;
   seedParty(lookout.x,lookout.y,'left');
   save();
+  GameAudio.effect('growl');
   await say('Chronicle','The archer blows. No whistle sounds. A growl rises from the keep, and a manticore spreads its wings beside her on the wall.');
   await say('guapo','A silent whistle. Somehow I doubt that means a quiet afternoon.');
  }
