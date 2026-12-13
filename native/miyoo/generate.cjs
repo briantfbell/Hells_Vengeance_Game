@@ -378,6 +378,14 @@ for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
 vm.runInContext(slice(funcs.get("stitch"))+"\n"+slice(funcs.get("pezzackPoses"))+"\n"+slice(funcs.get("cimriPoses")),sandbox);
+vm.runInContext(slice(funcs.get("rhonaPoses")),sandbox);
+sandbox.storyCell=function(stitches,slot,rows,left){
+ for(const [x,y,w,colour] of rows){
+  const px=32+(left?-x-w:x),py=64+y;
+  if(px<0||px+w>64||py<0||py>=64)throw Error('Story pose outside cell');
+  stitches.push([slot%4*64+px,Math.floor(slot/4)*64+py,w,colour]);
+ }
+};
 sandbox.fallenCell = function(id, dx, dy, size, combat = false, slot = 0, collected = false, scripted = false) {
   // The packer scales by height / basis. Fit horizontal silhouettes by width.
   const {src,x,y,w,h,width} = sandbox.fallenPose(id, combat, slot, collected, scripted);

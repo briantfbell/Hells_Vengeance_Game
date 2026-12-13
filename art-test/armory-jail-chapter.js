@@ -46,15 +46,26 @@ window.ArmoryArc=(()=>{
  function jailActors(){
   if(!quest.porchCleared)return [{id:'porch_guard',x:416,y:200},{id:'porch_guard',x:464,y:208}];
   if(quest.cimriRecovered||quest.rhonaFledJail)return [{id:'cimri',x:444,y:220,pose:'prone'}];
-  if(quest.jailDuelSeen)return [{id:'rhona',x:444,y:214},{id:'cimri',x:438,y:210,pose:'prone'}];
+  if(quest.jailDuelSeen)return [{id:'rhona',x:444,y:214,jailCel:3},{id:'cimri',x:438,y:210,pose:'prone'}];
+  // Keep both footprints on the original approach tiles. The figures
+  // open their stance around the doorway while Guapo watches.
   const active=jailBeat?.epoch===epoch;
-  const sway=active&&!reduce.matches?Math.sin((performance.now()-jailBeat.at)/115)*8:0;
-  return [{id:'rhona',x:435+sway,y:176,height:active?46:38},{id:'cimri',x:463-sway,y:183,height:active?46:38}];
+  let rhona=2,cimri=2;
+  if(active){
+   if(jailBeat.hold)cimri=3;
+   else{
+    const t=reduce.matches?0:(performance.now()-jailBeat.at)%1760;
+    rhona=t<810?0:t<1050?1:t<1470?2:0;
+    cimri=t<230?0:t<500?1:t<750?2:t<1160?3:0;
+   }
+  }
+  return [{id:'rhona',x:435,y:176,jailCel:rhona,jailShift:-7},{id:'cimri',x:463,y:183,jailCel:4+cimri,jailShift:7}];
  }
  async function watchJailDuel(){
   jailBeat={epoch,at:performance.now()};
   try{
    await say('Chronicle','Inside, a young woman with paired kukri trades blows with an older woman wielding two hand axes. The flames are climbing the walls.');
+   jailBeat.hold=true;
    await say('guapo','She could have buried that axe. She turned it at the last second. She wants the girl alive.');
   }finally{jailBeat=null;}
   await journeyCard('Longacre Jail · At the same time','Freya, Jason, and J’Mal see smoke rising over the jail. They leave Draymus with the armory prisoners and hurry down the street.');

@@ -182,3 +182,39 @@ test('Spectral Hand stays on the Armory target and holds one reduced pose',()=>{
  a.hit=true;
  assert.equal(arc.effect(g,a),false);
 });
+
+test('the Longacre duel uses distinct poses with fixed interaction tiles before Cimri falls',async()=>{
+ for(const low of [false,true]){
+  const w=world(),arc=w.ArmoryArc;
+  w.scene='burning_jail';
+  Object.assign(w.quest,{chapter8:true,jailReached:true,porchCleared:true});
+  let ms=0;
+  w.performance.now=()=>ms;
+  w.reduce.matches=low;
+  const cels=()=>Array.from(arc.npcs(),u=>u.jailCel);
+  assert.deepEqual(cels(),[2,6]);
+  assert.equal(arc.target().id,'watchJailDuel');
+  const lines=[];
+  w.say=async who=>{
+   lines.push(who);
+   if(lines.length===1){
+    for(const [t,left,right] of [[0,0,4],[275,0,5],[560,0,6],[760,0,7],[895,1,7],[1130,2,7],[1300,2,4],[1790,0,4]]){
+     ms=t;
+     assert.deepEqual(cels(),low?[0,4]:[left,right]);
+     assert.deepEqual(Array.from(arc.npcs(),u=>[u.id,u.x,u.y,u.jailShift]),[['rhona',435,176,-7],['cimri',463,183,7]]);
+    }
+   }else if(who==='guapo'){
+    assert.deepEqual(cels(),[2,7]);
+    ms+=900;
+    assert.deepEqual(cels(),[2,7]);
+   }
+  };
+  await arc.interact('watchJailDuel');
+  assert.deepEqual(lines,['Chronicle','guapo','Chronicle']);
+  assert.equal(arc.target().id,'rescueCimri');
+  assert.deepEqual(cels(),[3,undefined]);
+  assert.equal(arc.npcs()[1].pose,'prone');
+  w.quest.rhonaFledJail=true;
+  assert.deepEqual(Array.from(arc.npcs(),u=>[u.id,u.pose,u.jailCel]),[['cimri','prone',undefined]]);
+ }
+});

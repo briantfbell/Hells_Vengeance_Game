@@ -997,6 +997,230 @@ function cimriPose(u,v){
  if(a.target===u)return {frame:reduce.matches||p>=.52?3:0,left:false};
  return {frame:reduce.matches?1:p<.34?0:p<.75?1:2,left:battlePosition(a.target).x<v.x};
 }
+// At the jail Rhona already has her Court of Spears kit. Use the same
+// red knot, high collar and split cloak, without loading the Court maps.
+function rhonaPoses(){
+ if(rhonaPoses.frames)return rhonaPoses.frames;
+ const dye={
+  k:'#10090c',a:'#26140f',n:'#21191a',b:'#37231e',c:'#543322',d:'#825137',e:'#a77a50',f:'#d5a060',
+  s:'#2b2226',l:'#473638',r:'#725553',G:'#805345',h:'#b27962',i:'#eab591',j:'#f9e4bb',
+  p:'#290f14',q:'#4b1917',t:'#72231e',v:'#963628',u:'#c96741',
+  1:'#35323a',2:'#6e6367',3:'#a29ba0',4:'#d6cfc7',5:'#ffefdc'
+ };
+ const ink=(x,y,...rows)=>stitch(dye,x,y,rows);
+ const at=(rows,x,y)=>rows.map(([a,b,w,c])=>[a+x,b+y,w,c]);
+ const knot=ink(-8,-57,
+  '...kkk',
+  '..ktvtpk',
+  '.kvuvvqpk',
+  '.kttqqqpk',
+  '..kqppcbk',
+  '...kcevqtkk',
+  '..kqtuvvvttk',
+  '..ptvvqctqtpk',
+  '.kqvtqtqpqttk',
+  '.kqtpqpqpkGhk',
+  '.kqpppkGhhijik',
+  '..kqpGhjiiGhhk',
+  '...pphGhbkGik',
+  '...kpGGhhiijik',
+  '..kqsGhhiijik',
+  '..kpbshGhihGik',
+  '..ppkGhihGGik',
+  '.kqkksGGhiik',
+  '.kpknkhGbGGkk',
+  '....kbbGkk');
+ const clasp=ink(-5,-38,
+  'nsqtvvqn',
+  'ksctfqsk',
+  'lcktpksck',
+  'dlssscefk');
+ const mantle=ink(-16,-42,
+  '..........knsllsnnkkk',
+  '........knlsrlllssnnsk',
+  '.......knrlsssnnnnkknk',
+  '......kbccnnnkqttqtsnnk',
+  '.....kbeecskpqvuvtqlskk',
+  '.....kccbnlccketqpcksdk',
+  '....knbbnklredcbdedbbdk',
+  '....kctpksdbllrccbfccek',
+  '...kptqpkdbbccclcdbbbbk',
+  '...kttqpkbbdeddcdbdddek',
+  '..kqtppkkcbeecbeeecbbk',
+  '..kvtppkksbcllllcbbcck',
+  '.kqvtqpkbbcecccbcdecck',
+  '.ktqqpksnbeefdedfefebck',
+  'kqvqpksllceebbbbefbccdk',
+  'kqtpkklrsbcbcnkksbcccak',
+  'ktqpklsrldcckkkkslcddck',
+  'ktpknsslcdbckslnsllccdk',
+  'kpknsnlsllbsklssnkcdcbk',
+  'kpsnslsrcbnnsrllnkldcck',
+  'kpsnlcbdcbsnslrlnkklck',
+  'knlscbedcbnsscllbknkk',
+  'knlbeedbnnssccdbbk',
+  'kccedkbnnckcdbsnnk',
+  'kdckknkceekcbkssnk',
+  'kkkk..kcdbknnkskk',
+  '......kkkknnk',
+  '.........kkk');
+ const tail=ink(-23,-39,
+  '..............kttp',
+  '.............kpvqkp',
+  '............kttqqpk',
+  '...........kpvttpkpk',
+  '..........kqtqqpqktk',
+  '..........kttqpqppqk',
+  '.........kqtpqpqppqk',
+  '.........ktqqppqpptk',
+  '........kqttpqpqppqk',
+  '.......kpvtqpqpqppqtk',
+  '.......ktvpppqppqpqtk',
+  '......kqtqpqpqppkqpqtk',
+  '.....kpvqqpqpqpppkppqk',
+  '.....kttpqptqppqpqppqtk',
+  '....kqtpqptqppqpqqppqtk',
+  '...kptqqptqppqpqtpqpkqtk',
+  '...ktpqptqpptppqtppqpqtk',
+  '..kqvqqptpqttppqtpqpqptk',
+  '.kpvqqptqptqppqqtppkqptk',
+  '.kvqqptqptqqptqvppqpkqpk',
+  'ktqqptqkqqpptqvppqpkptpk',
+  'kqqptqkkqpptvvqppqpktqpk',
+  'kptqkkkqpptvqqppqkpktqpk',
+  'ktkkk.kpqtqqppqpk.kkqpk',
+  'kk...kpqtqppqpk....kkk',
+  '.....kttqqpkkk',
+  '.....kqpkkk',
+  '.....kkk');
+ const lining=ink(-9,-32,
+  'kqtqpqqttppttpk',
+  'kqqtqpttqppvvqk',
+  'kqtqqpttppqvtpk',
+  'kttppqtpqpvvtpk',
+  'kttpptqpqvttppk',
+  'ktpqttqpqtqtppk',
+  'kqpqtqpptqqtppk',
+  'kqpqtqpqtptqppk',
+  'kppqtqpqtptpppk',
+  'kpqtqpqvttppppk',
+  'kpqtqpqvtqpppk',
+  'kqtqppttqpppk',
+  'kqqpqtvqqppk',
+  'kqppttqqppk',
+  'kpqttqqpk',
+  'kqtvqppk',
+  'kpqpppk',
+  'kkkkk');
+ const stance=ink(-16,-25,
+  '........nksllrlsllnnkk',
+  '........kslrrlslsnsllskk',
+  '.......knlrlllslsnsllrlsk',
+  '.......knlllsssnkkksllrlsk',
+  '......knsllssnk...ksslrrsk',
+  '......kslrllsk.....kssllrsk',
+  '......kllssnk......knsllrsk',
+  '.....knsllsk........knslrsk',
+  '.....knllssk........kndecbk',
+  '.....kssllsk........kceecbk',
+  '.....kcdecbk.........kddcck',
+  '....kncedck..........kbcbck',
+  '....kbddcbk..........kdbcbk',
+  '....kbcbbk...........kbdcbbk',
+  '...kbddcbk...........kbdecbk',
+  '...knbccbk...........kcbdcbk',
+  '...kbcddck............kbbcdbk',
+  '...kbddcbk............kbcccbk',
+  '..kbccbbk.............kddcck',
+  '..kbcbdck.............kbcbbk',
+  '..kdedcbk.............kbdedbk',
+  '..kddcbbk.............kbcddck',
+  '.kbcdbbck.............kccdeedck',
+  'kbcddccck.............kbbbccdbk',
+  'kkkkkkkk..............kkkkkkkkk');
+ const axe=ink(-6,-8,
+  '....kk...kk',
+  '..kdkk..k35k',
+  '..k2edk24345k',
+  '..k1db323234k',
+  '..k12c121324k',
+  '...kdck12315k',
+  '...kebkk214k',
+  '...kdbk.k34k',
+  '...kcbk..k4k',
+  '...kdbk',
+  '...kcbk',
+  '...kdbk',
+  '...kebk',
+  '....kk');
+ const other=ink(-20,-32,
+  '..........kdeecbk',
+  '.........keccddbk',
+  '.........kbcbdck',
+  '........kdcccbbk',
+  '.......kbebcdck',
+  '......kdecbbck',
+  '.....kebbcdek',
+  '.....kcdccbk',
+  '....kbdbbbk',
+  '....kbecbck',
+  '...kkdbcck',
+  '..k14qbbk',
+  '..k331bkk',
+  '.k43keck',
+  'k521kdck',
+  'k321kebk',
+  '.k432kbk',
+  '.k5421k',
+  '..k54322k',
+  '...kk5542k',
+  '.....kkkk');
+ const ready=ink(3,-37,
+  '.kdecbk',
+  'kddeddk',
+  'kbccbbck',
+  '.kbdeebk',
+  '.kccddbk',
+  '..knbdcck',
+  '...kbddck',
+  '...knbcckk..kncbk',
+  '....kcbddeekbecbk',
+  '....kbcdccbcdcbk',
+  '.....kkbbdbbcbk',
+  '.......kkkkkkk');
+ const reach=ink(3,-38,
+  '..................kk',
+  '.................kdecbk',
+  '...............kddcbbck',
+  '............kkbebcdbck',
+  '..kkkkkkkbcedbcccdkk',
+  '.kdeecbdcebcbbbdkk',
+  'kdbccdeccbddbbkk',
+  'kceddbccbbkkk',
+  '.kbcccbbkk',
+  '..kkkkk');
+ const turn=ink(2,-35,
+  'kbbbcdk',
+  'kdceecbk',
+  'kdccbbdk',
+  'kbcdddck',
+  '.knbdcek',
+  '..kbcdck',
+  '...kcbbdk',
+  '...kdccck',
+  '....kcdeek',
+  '....knbcbck',
+  '.....kddbbk',
+  '......kcbcck',
+  '.......kbddbk',
+  '........kbcek',
+  '.........kcbk');
+ return rhonaPoses.frames=[
+  [...tail,...lining,...stance,...at(axe,17,-29),...ready,...mantle,...clasp,...knot,...other],
+  [...at(tail,-3,1),...lining,...stance,...at(axe,24,-35),...reach,...at(mantle,2,2),...at(clasp,2,2),...at(knot,5,2),...at(other,0,-1)],
+  [...tail,...lining,...stance,...at(axe,15,-22),...turn,...mantle,...knot,...other]
+ ];
+}
 // Build each little pose once. One draw per frame, even on a slow browser.
 function drawStoryCel(g,rows,x,y,left=false){
  const cache=drawStoryCel.cache??=new WeakMap();
@@ -2237,6 +2461,12 @@ function turnListeners(turns,actor){
 }
 function listeningPose(u,holdToast=false){
  if(!dialogOpen&&!holdToast)return u;
+ // Keep Guapo in front of the doorway while he watches. The 55 px
+ // listening pose clears both duelists, even on the closest porch tile.
+ if(dialogOpen&&u.id==='guapo'&&scene==='burning_jail'&&quest.porchCleared&&!quest.jailDuelSeen&&u.y<240){
+  const watch=point('watchJailDuel');
+  if(watch&&interactionDistance(u.x,u.y,watch)<INTERACTION_RADIUS)return {...u,y:240,dir:'up',step:null};
+ }
  // A conversation can pause a follower halfway through a stride. Plant
  // both feet for the panel and keep the real step intact for the next tick.
  if(u.step)return !u.pose&&Number.isFinite(u.step.p)&&units.indexOf(u)>0?{...u,step:null}:u;
@@ -3183,6 +3413,11 @@ function drawActor(g,u,height=55){
  g.drawImage(im,f.x,f.y,f.w,f.h,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));g.restore();
 }
 function drawNPC(u){
+ if(u.jailCel!==undefined&&u.pose!=='prone'){
+  const i=u.jailCel,rows=i>=4?cimriPoses()[i-4]:rhonaPoses()[i===3?2:i];
+  drawStoryCel(ctx,rows,u.x+(u.jailShift||0),u.y,i>=3);
+  return;
+ }
  if(window.TathlumHunt?.drawPatrol(ctx,u))return;
  const family=u.fallenSlot!==undefined&&window.costumeTrims?.()[scene];
  const trim=family?.id===u.id&&family.slots[u.fallenSlot];

@@ -1143,6 +1143,11 @@ function drawNativeNotice(){
 
 /* Presentation adapter: original chapter timing and poses, prebaked source artwork. */
 function drawChapterNPC(u){
+ if(u.jailCel!==undefined&&u.pose!=='prone'){
+  const i=u.jailCel;
+  Native.blit('longacre-duel',u.x+(u.jailShift||0)-32,u.y+40-64,i%4*64,Math.floor(i/4)*64,64,64);
+  return;
+ }
  if(NativeArtParity.world(u))return;
  if(window.TathlumHunt?.drawPatrol(nativeCanvas(),u))return;
  const guest=NATIVE_ART.npcWalking?.[u.id];if(guest){const cell=guest.nativeWalkingCell,facing=Math.max(0,['up','down','left','right'].indexOf(u.dir||'down')),frame=u.step?guest.cycle[Math.floor((u.anim||0)*10)%4]:0;Native.blit(guest.nativeWalkingAtlas,Math.round(u.x-cell/2),Math.round(u.y+40-cell),(facing*4+frame)*cell,0,cell,cell,Math.round((u.opacity??1)*255));return;}

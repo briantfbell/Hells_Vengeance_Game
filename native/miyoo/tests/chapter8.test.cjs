@@ -85,3 +85,31 @@ test('river contact pauses, cancels on reload and plays once when the first ring
  assert.equal(reduced.evaluate('quest.bodyDisposed&&ArmoryArc.target().id'),'heistChurchRoad');
  assert.equal(reduced.evaluate('errors.length'),0);
 });
+
+test('jail cels clear the witness while his walk tile and the rescue pose stay intact',()=>{
+ const a=start();
+ a.evaluate(`Object.assign(quest,{chapter8:true,jailReached:true,porchCleared:true});
+  setScene('burning_jail',408,216);
+  Native.scope('world');for(const u of ArmoryArc.npcs())drawChapterNPC(u);`);
+ const duel=()=>a.drawing().filter(d=>d.op==='blit'&&d.args[0]==='longacre-duel').map(d=>d.args.slice(1,7));
+ assert.deepEqual(duel(),[[396,152,128,0,64,64],[438,159,128,64,64,64]]);
+ assert.ok(a.evaluate('listeningPose(units[0])===units[0]'));
+ a.evaluate('dialogOpen=true');
+ assert.ok(a.evaluate("listeningPose({id:'guapo',x:408,y:232,dir:'right'}).y===232"),'the earlier porch line stays put');
+ const legal=a.evaluate(`(()=>{
+  let n=0;
+  for(let y=136;y<=232;y+=16)for(let x=392;x<=488;x+=16){
+   if(!passable(x,y)||interactionDistance(x,y,point('watchJailDuel'))>=INTERACTION_RADIUS)continue;
+   const u={id:'guapo',x,y,dir:'left'},pose=listeningPose(u);
+   check(pose.y>=240&&pose.x===x&&pose.dir==='up'&&u.y===y&&u.dir==='left','watching from '+x+','+y);
+   n++;
+  }
+  return n;
+ })()`);
+ assert.ok(legal>0);
+ a.evaluate(`quest.jailDuelSeen=true;Native.scope('world');for(const u of ArmoryArc.npcs())drawChapterNPC(u);`);
+ assert.deepEqual(duel(),[[412,190,192,0,64,64]]);
+ assert.ok(a.evaluate('ArmoryArc.npcs()[1].pose==="prone"&&listeningPose(units[0])===units[0]'));
+ a.evaluate(`quest.rhonaFledJail=true;Native.scope('world');for(const u of ArmoryArc.npcs())drawChapterNPC(u);`);
+ assert.deepEqual(duel(),[]);
+});

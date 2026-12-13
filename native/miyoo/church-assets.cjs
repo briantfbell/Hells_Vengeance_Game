@@ -25,13 +25,8 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  const support=[{src:m.src,...m.frames[0],basis:m.maxHeight,dx:192,dy:64,size:64,height:38}];
  const stitches=[];
  for(const [frame,rows] of sandbox.cimriPoses().entries()){
-  for(let side=0;side<(frame===3?1:2);side++){
-   for(const [x,y,w,colour] of rows){
-    const px=32+(side?-x-w:x),py=64+y;
-    if(px<0||px+w>64||py<0||py>=64)throw Error('Cimri outside support cell');
-    stitches.push([frame*64+px,side*64+py,w,colour]);
-   }
-  }
+  sandbox.storyCell(stitches,frame,rows,false);
+  if(frame!==3)sandbox.storyCell(stitches,frame+4,rows,true);
  }
  assets.extraAtlases.push({name:'chapter-7-combat-support',w:256,h:128,cellHeight:64,entries:support,stitches});
  return '\nwindow.LORE_CAST='+JSON.stringify(sandbox.LORE_CAST)+';\n'+read('church-cast.js')+'\n'+chapter+'\nChurchArc.install();art["longacre-empty-coffin-v1.png"]={nativeAtlas:"chapter-7-props",nativeCell:64};\n';

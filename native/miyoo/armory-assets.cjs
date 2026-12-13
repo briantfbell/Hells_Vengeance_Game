@@ -7,5 +7,9 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  const ids=['armory_bo','armory_dent','heist_ranger','porch_guard','accuser'],world=[],combat=[];
  ids.forEach((id,row)=>{const m=sandbox.COMBAT_IDLES[id],n=sandbox.FUTURE_NPCS[id],src=m?.src||n?.src||(n?.source==='movementCast'?'political-cast-v1.png':n?.source),frames=m?.frames||[n?.frame];if(!src?.endsWith('.png')||!frames[0])throw Error('Missing armory actor '+id);nativeArt.npcs[id]={atlas:'chapter-8-world',row,cycle:m?.cycle||[0],frames:frames.length};for(let col=0;col<3;col++){const f=frames[col%frames.length];world.push({src,...f,basis:m?.maxHeight||f.h,dx:col*64,dy:row*64,size:64,height:55});}if(id!=='accuser'){nativeArt.enemies[id]={atlas:'chapter-8-combat',row,attackFrames:!!m?.attackFrames};nativeArt.idleCycles[id]=m?.cycle||[0];for(let col=0;col<3;col++){const f=frames[col%frames.length];combat.push({src,...f,basis:m?.maxHeight||f.h,dx:col*128,dy:row*128,size:128,height:110});}}else{nativeArt.npcs[id].proneRow=ids.length;world.push(sandbox.fallenCell(id,0,ids.length*64,64));}});
  assets.extraAtlases.push({name:'chapter-8-world',w:192,h:(ids.length+1)*64,cellHeight:64,entries:world},{name:'chapter-8-combat',w:384,h:512,cellHeight:128,entries:combat});
+ // Jail-only cels. Rhona turns toward her niece after the exchange.
+ const rhona=sandbox.rhonaPoses(),stitches=[];
+ [...rhona,rhona[2],...sandbox.cimriPoses()].forEach((rows,slot)=>sandbox.storyCell(stitches,slot,rows,slot>=3));
+ assets.extraAtlases.push({name:'longacre-duel',w:256,h:128,cellHeight:64,entries:[],stitches});
  return '\n'+read('armory-cast.js')+'\n'+chapter+'\nArmoryArc.install();\n';
 };
