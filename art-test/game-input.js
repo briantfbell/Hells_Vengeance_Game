@@ -47,35 +47,49 @@ window.GameInput=(()=>{
  }
  let installed=false,statusText='No controller detected',driver=create(),emit,context,padIndex=null;
  function status(){return statusText;}
+ // Change labels independently of the page layout. A connected, idle pad
+ // should not hide desktop controls. Handheld mode explicitly requests A/B.
+ let padHints=false;
+ const fixedHints=()=>document.documentElement.classList.contains('handheld-display');
+ function usePadHints(value){
+  if(value===padHints||fixedHints())return;
+  padHints=value;
+  document.dispatchEvent(new Event('controlhintschange'));
+ }
  function install(options){
   if(installed)return;installed=true;emit=options.emit;context=options.context;
+  // Read hardware keys in capture before they open a panel. The pad itself
+  // sends synthetic keyboard events, which must keep the controller labels.
+  window.addEventListener('keydown',e=>{if(e.isTrusted&&!e.repeat)usePadHints(false);},true);
+  window.addEventListener('pointerdown',()=>usePadHints(false),true);
   const release=()=>driver.reset().forEach(emit);
   window.addEventListener('blur',release);document.addEventListener('visibilitychange',release);
   function poll(now){
    let pad=null;
    try{const pads=Array.from(navigator.getGamepads?.()||[]).filter(p=>p?.connected);pad=pads.find(p=>p.index===padIndex&&p.mapping==='standard')||pads.find(p=>p.mapping==='standard');statusText=pad?'Controller connected · standard mapping':pads.length?'Controller needs standard mapping':'No controller detected';}catch{statusText='Controller access unavailable';}
    const index=pad?.index??null;if(index!==padIndex){release();padIndex=index;}
-   const focused=!document.hidden&&document.hasFocus();driver.tick(focused?sample(pad):null,focused?context():'blocked',now).forEach(emit);
+   if(!pad)usePadHints(false);
+   const focused=!document.hidden&&document.hasFocus();
+   for(const event of driver.tick(focused?sample(pad):null,focused?context():'blocked',now)){
+    if(event.type==='keydown'&&!event.repeat)usePadHints(true);
+    emit(event);
+   }
    requestAnimationFrame(poll);
   }
   requestAnimationFrame(poll);
  }
- const hint=(handheld,pc)=>document.documentElement.classList.contains('handheld-display')?handheld:pc;
+ const hint=(handheld,pc)=>padHints||fixedHints()?handheld:pc;
  const confirmLabel=()=>hint('A','Enter');
  const movementLabel=()=>hint('D-pad','Arrows / WASD');
  const backLabel=()=>hint('B','Esc');
- function controls(){return hint([
-  'D-pad · Move or select',
-  'A · Interact, advance or confirm',
-  'B · Back or pause. Hold with D-pad to run.',
-  'X · Inventory     Y · Party',
-  'Start · Pause     Select · Quest or combat details'
- ],[
-  'Arrows / WASD · Move or select',
-  'Enter / E · Interact, advance or confirm',
-  'Esc / B · Back or pause. Shift + direction to run.',
-  'I · Inventory     O · Party',
-  'P · Pause     F1 · Quest or combat details'
- ]);}
+ function controls(){return [
+  hint('D-pad / stick','Arrows / WASD')+' · Move or select',
+  hint('A','Enter / E')+' · Interact or confirm',
+  hint('B','Esc / B')+' · Back or pause',
+  hint('B','Shift')+' + direction · Run',
+  hint('X · Inventory / Y · Party','I · Inventory / O · Party'),
+  hint('Start','P')+' · Pause',
+  hint('Select','F1')+' · Quest or combat details'
+ ];}
  return {sample,create,install,status,hint,confirmLabel,movementLabel,backLabel,controls};
 })();

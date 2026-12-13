@@ -6,7 +6,7 @@ A high-detail pixel-art RPG based on our Pathfinder campaign. The playable story
 
 1. On GitHub, choose **Code → Download ZIP** and extract the entire folder.
 2. Open **index.html** in Edge or Chrome. Keep **art-test/** beside it.
-3. For Miyoo button hints and a clean 4:3 game view, add **?handheld=1** to the browser address, including when it starts with **file:///**. The plain address shows PC keyboard hints and the replay toolbar.
+3. For Miyoo button hints and a clean 4:3 game view, add **?handheld=1** to the browser address, including when it starts with **file:///**. The plain address keeps the replay toolbar and switches button hints when you use a standard controller, keyboard or pointer.
 
 You can also run **npm start** from the extracted folder with Node.js 18 or newer. Open **http://127.0.0.1:8080/** for PC or **http://127.0.0.1:8080/?handheld=1** for handheld. There are no npm dependencies to install.
 

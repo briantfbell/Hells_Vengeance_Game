@@ -20,7 +20,7 @@ const TitleScreen=(()=>{
   Handheld.close();keys.clear();path=[];introOpen=true;selection=false;reviewedGame=null;$('intro').hidden=true;$('prompt').hidden=true;$('dice-panel').hidden=true;
   document.body.classList.remove('is-combat');document.body.classList.add('is-intro','is-title');canvas.height=480;
   mode=menu?'menu':'prompt';started=performance.now();panel().hidden=false;panel().classList.toggle('menu-open',menu);
-  $('title-push').textContent=GameInput.hint('Push A to Start','Press Enter to Start');$('title-push').hidden=menu;$('title-menu').hidden=!menu;panel().classList.toggle('booting',!menu&&!reduce.matches);
+  refreshTitleHints();$('title-push').hidden=menu;$('title-menu').hidden=!menu;panel().classList.toggle('booting',!menu&&!reduce.matches);
   if(menu)paint('main');else $('title-push').focus();
  }
  function buttons(rows){
@@ -90,7 +90,7 @@ const TitleScreen=(()=>{
    ]);
   }
   if(view==='controls'){
-   $('title-detail').hidden=false;$('title-detail').textContent=GameInput.controls().join('\\n');
+   $('title-detail').hidden=false;refreshTitleHints();
    buttons([['Back',()=>paint('settings')]]);
   }
  }
@@ -119,7 +119,14 @@ const TitleScreen=(()=>{
   if(mode==='prompt'&&!reduce.matches&&age<900){const brightness=age<140?.02:age<190?.45:age<260?.12:age<340?.72:Math.min(1,(age-240)/600);g.fillStyle='rgba(0,0,0,'+(1-brightness)+')';g.fillRect(0,0,640,480);}
   g.restore();return true;
  }
- function install(){ $('title-push').onclick=()=>paint('main'); }
+ function refreshTitleHints(){
+  if(mode==='prompt')$('title-push').textContent=GameInput.hint('Push A to Start','Press Enter to Start');
+  if(mode==='controls')$('title-detail').textContent=GameInput.controls().join('\n');
+ }
+ function install(){
+  $('title-push').onclick=()=>paint('main');
+  document.addEventListener('controlhintschange',refreshTitleHints);
+ }
  return {load,show,hide,draw,key,install,confirmStart,state:()=>mode,backFromSelection:()=>{if(!selection)return false;show(true);return true;}};
 })();
 

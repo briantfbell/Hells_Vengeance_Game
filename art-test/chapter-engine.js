@@ -259,7 +259,7 @@ async function journeyCard(title,summary,commit=()=>{},illustration=null,{outro=
  panel.classList.toggle('location-card',locationCard&&!illustration&&!outro);
  panel.classList.toggle('campaign-outro',outro);
  panel.querySelector('.eyebrow').textContent=outro?'Folken Games presents':'HELL’S VENGEANCE · THE JOURNEY';
- button.textContent=(outro?'Return to main menu':'Continue')+' · '+GameInput.confirmLabel();
+ labelConfirm(button,outro?'Return to main menu':'Continue');
  const gradient=outro?'transparent 72%, #100d14b0 81%, #100d14':'transparent 42%, #100d14eb 68%, #100d14';
  const card=panel.querySelector('.journey-card');
  PresentationPolish.setJourneyEffects(card,illustration);
@@ -1090,10 +1090,33 @@ function paintIntro(){
   b.tabIndex=i===introIndex?0:-1;
  });
 }
+function setIntroHelp(){
+ const help=document.querySelector('.intro-help');
+ help.textContent=help.dataset.hint=introHelp();
+}
+function labelConfirm(button,verb){
+ button.dataset.verb=verb;
+ button.textContent=verb+' · '+GameInput.confirmLabel();
+}
+function refreshInputHints(){
+ // Update text in place. Repainting menus can move focus or cancel a click.
+ for(const id of ['close','level-continue'])labelConfirm($(id),'Continue');
+ for(const id of ['journey-continue','initiative-start']){
+  const button=$(id);
+  if(button.dataset.verb)labelConfirm(button,button.dataset.verb);
+ }
+ canvas.setAttribute('aria-label',GameInput.hint('Game world. D-pad to move and A to interact.','Game world. Use arrow keys or WASD to move and E to interact.'));
+ const help=document.querySelector('.intro-help');
+ if(help.dataset.hint&&help.dataset.hint===help.textContent)setIntroHelp();
+ if(!battle||battle.busy||battle.reveal)return;
+ const actor=activeUnit(),preview=combatTargetInfo(battle.control,actor);
+ if(preview)showTargetHeading(preview);
+ else if(actor)showTurnHeading(actor,battle.script?.command());
+}
 function showIntro(){
  introOpen=true;
  document.body.classList.add('is-intro');
- document.querySelector('.intro-help').textContent=introHelp();
+ setIntroHelp();
  canvas.height=SCREEN.height;
  ctx.imageSmoothingEnabled=false;
  $('intro').hidden=false;
@@ -1613,6 +1636,15 @@ function setCombatHeading(text, compactText = text){
   fitCombatLine(heading,1.72,1.35);
  }
 }
+function showTurnHeading(actor,script){
+ const turn=(script?.title||'R'+battle.round)+' · '+NAMES[actor.id];
+ setCombatHeading(battle.busy?turn:turn+' · '+GameInput.hint('A','E')+': select',turn);
+}
+function showTargetHeading(preview){
+ const hint=preview.warn?'Unavailable':GameInput.hint('A','E')+' Confirm';
+ setCombatHeading('← → Choose target · '+hint,'← → Target · '+hint);
+ $('target-back').textContent=GameInput.backLabel()+' Back';
+}
 function paintCombatSelection(){
  if(!battle)return;
  const c=battle.control, actor=activeUnit();
@@ -1641,9 +1673,7 @@ function paintCombatSelection(){
   line.style.fontSize='';
   fitCombatLine(line,1.71875,1.375);
  }
- const hint=preview.warn?'Unavailable':GameInput.hint('A','E')+' Confirm';
- setCombatHeading('← → Choose target · '+hint,'← → Target · '+hint);
- $('target-back').textContent=GameInput.backLabel()+' Back';
+ showTargetHeading(preview);
  canvas.focus({preventScroll:true});
 }
 function cancelCombatChoice(){
@@ -1709,7 +1739,7 @@ function paintBattle(){
  $('battle').dataset.resolving=(!acting||battle.reveal||battle.busy)?'yes':'';
  if(!acting||battle.reveal){$('battle').dataset.targeting='';$('actions').replaceChildren();$('heal-target').disabled=true;$('combat-target').disabled=true;setCombatHeading(battle.reveal?'Initiative · Battle order':'R'+battle.round+' · '+(battle.order?.[battle.turn]?.name||'Resolving turn'));paintParty();return;}
  if(battle.enemies[battle.target]?.hp<=0)battle.target=battle.enemies.findIndex(e=>e.hp>0);
- const actor=activeUnit(),script=battle.script?.command();if(!battle.control||battle.control.actor!==actor.id||battle.control.round!==battle.round)battle.control={actor:actor.id,round:battle.round,mode:'commands',index:0,action:null};$('heal-target').textContent='Aid: '+NAMES[battle.ally];$('heal-target').disabled=battle.busy||!!script;const turnHeading=(script?.title||'R'+battle.round)+' · '+NAMES[actor.id];const confirmLabel=GameInput.hint('A','E');setCombatHeading(battle.busy?turnHeading:turnHeading+' · '+confirmLabel+': select',turnHeading);$('battle-title').title='Round '+battle.round+' · '+NAMES[actor.id]+'’s turn';
+ const actor=activeUnit(),script=battle.script?.command();if(!battle.control||battle.control.actor!==actor.id||battle.control.round!==battle.round)battle.control={actor:actor.id,round:battle.round,mode:'commands',index:0,action:null};$('heal-target').textContent='Aid: '+NAMES[battle.ally];$('heal-target').disabled=battle.busy||!!script;showTurnHeading(actor,script);$('battle-title').title='Round '+battle.round+' · '+NAMES[actor.id]+'’s turn';
  const selector=$('combat-target');
  selector.replaceChildren();
  battle.enemies.forEach((e,i)=>{
@@ -1900,8 +1930,8 @@ function beginInitiative(){
   const note=i===first?' · First turn':status[i]==='paralyzed'?' · Skips round 1':status[i]==='acted'?' · Already acted':'';
   math.textContent='D20 '+entry.die+' '+signed(entry.modifier)+' = '+entry.total+note;copy.append(name,math);row.append(rank,die,copy);list.append(row);
  });
- window.PresentationPolish?.paintDice();$('initiative-reveal').hidden=false;$('dice-panel').hidden=true;$('initiative-start').textContent=reduce.matches?'Start battle · '+GameInput.confirmLabel():'Skip reveal · '+GameInput.confirmLabel();$('initiative-start').focus({preventScroll:true});paintBattle();
- delay(reduce.matches?0:1500).then(()=>{if(epoch===token&&battle===current&&current.reveal)$('initiative-start').textContent='Start battle · '+GameInput.confirmLabel();});
+ window.PresentationPolish?.paintDice();$('initiative-reveal').hidden=false;$('dice-panel').hidden=true;labelConfirm($('initiative-start'),reduce.matches?'Start battle':'Skip reveal');$('initiative-start').focus({preventScroll:true});paintBattle();
+ delay(reduce.matches?0:1500).then(()=>{if(epoch===token&&battle===current&&current.reveal)labelConfirm($('initiative-start'),'Start battle');});
 }
 async function startInitiative(){
  if(!battle?.reveal)return;const token=epoch;battle.reveal=false;$('initiative-reveal').hidden=true;keys.clear();
@@ -3628,9 +3658,9 @@ window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsR
  },
  emit:event=>canvas.dispatchEvent(new KeyboardEvent(event.type,{key:event.key,repeat:!!event.repeat,bubbles:true,cancelable:true}))
 });
-for(const id of ['close','level-continue'])$(id).textContent='Continue · '+GameInput.confirmLabel();
+document.addEventListener('controlhintschange',refreshInputHints);
 function introHelp(){return GameInput.hint(
  '← → Lead   ↑ ↓ Action   A Confirm   B Back',
  '← → Lead   ↑ ↓ Action   Enter Confirm   Esc Back');}
-canvas.setAttribute('aria-label',GameInput.hint('Game world. D-pad to move and A to interact.','Game world. Use arrow keys or WASD to move and E to interact.'));
+refreshInputHints();
 TitleScreen.install();GameAudio.install();load();requestAnimationFrame(loop);

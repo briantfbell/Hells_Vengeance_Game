@@ -18,7 +18,9 @@ The pause menu also includes Current quest / Combat help, so the shortcuts are o
 
 ## Input behavior
 
-Only standard-mapped pads are used; the first available pad is selected and remains selected while connected. The browser may expose a controller only after pressing a button; release it before continuing. Control labels use A/B/X/Y conventions; browser mappings on other controllers may have different printed symbols. Nonstandard pads report their mapping requirement in Controls rather than guessing button indexes.
+The game uses the first controller with a standard browser mapping and keeps it selected until it disconnects. You may need to press and release a button before the browser recognizes the controller. A/B/X/Y labels follow the browser mapping. Printed symbols can differ. The game ignores controllers without a standard mapping.
+
+On the regular browser page, using a standard controller changes the on-screen hints to its buttons. An idle controller leaves the keyboard hints in place. Using the keyboard, clicking, tapping or disconnecting the pad restores desktop hints. Touch screens show Tap for field interactions. The handheld view (`?handheld=1`) keeps A/B hints regardless of input.
 
 D-pad and stick share directions, with a 0.55 stick dead zone. Confirm and shortcuts fire once per press. Menu directions repeat after 350 ms, then every 110 ms. Exploration uses held direction state. Switching between exploration and menus, losing focus, disconnecting or entering a busy turn releases the controller keys and requires neutral input before accepting another press. Keyboard and mouse controls remain available.
 
