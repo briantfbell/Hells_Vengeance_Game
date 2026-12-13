@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const {createSession}=require('../test-node.cjs');
-const key=(a,b)=>a.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
+const key=(a,b)=>a.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind==="pause"||overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
 async function opening(){const a=createSession();await a.run("(async()=>{initialize('freya');await dismiss();})()");return a;}
 const textRows=a=>a.drawing().filter(c=>c.op==='text');
 

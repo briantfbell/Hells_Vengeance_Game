@@ -21,7 +21,9 @@ test('same-frame inputs and late panel callbacks cannot mutate the replacement c
   await app.run(`(async()=>{
     resume();
     const reload=()=>{
-      for(const b of [8,1,1,4]) { Port.press(b);Port.release(b); }
+      for(const b of [8,1,1]) { Port.press(b);Port.release(b); }
+      // Present Load without running pending QuickJS continuations.
+      Port.render();Port.press(4);Port.release(4);Port.tick(0);
     };
     const abandoned=()=>{potions=0;save(true);openOverlay('inventory');};
     const baseline=JSON.stringify(capture());

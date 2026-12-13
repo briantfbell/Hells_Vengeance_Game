@@ -5,7 +5,7 @@ const {createSession}=require('../test-node.cjs');
 const primary=JSON.stringify(require('./fixtures/checkpoint-chapter3-v6.json'));
 
 function press(app,...buttons){
-  for(const b of buttons)app.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
+  for(const b of buttons)app.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind==="pause"||overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
 }
 function moved(initial={}){
   const app=createSession({primary,...initial});
@@ -84,6 +84,54 @@ for(const exit of [false,true]){
     assert.equal(app.files().primary,primary);
   });
 }
+
+test('Load, Main menu and Exit require the selected Pause row to reach the display',()=>{
+  for(const [moves,row] of [[[1,1],2],[[0,0],4],[[0],5]]){
+    const app=moved(),before=app.files();
+    const queue=(...buttons)=>app.evaluate('for(const b of '+JSON.stringify(buttons)+'){Port.press(b);Port.release(b)}Port.tick(0)');
+    press(app,8);
+    const sounds=app.soundEffects.length;
+    queue(...moves,4,4);
+    queue(4); // No render yet.
+    assert.equal(app.evaluate('overlay?.index'),row);
+    assert.equal(app.evaluate('mode'),'game');
+    assert.equal(app.evaluate('capture().position.x'),312);
+    assert.equal(app.quitRequests(),0);
+    assert.deepEqual(app.files(),before);
+    assert.equal(app.soundEffects.length,sounds);
+    app.evaluate('Port.render()');
+    queue(4,5); // Back in the same event batch vetoes the request.
+    assert.equal(app.evaluate('overlay'),null);
+    assert.equal(app.quitRequests(),0);
+    assert.deepEqual(app.files(),before);
+    press(app,8,...moves);
+    app.evaluate('Port.press(4);Port.release(4);Port.focusLost();Port.tick(0);Port.render()');
+    assert.equal(app.evaluate('overlay?.index'),row);
+    assert.equal(app.quitRequests(),0);
+    assert.deepEqual(app.files(),before);
+    queue(4);
+    assert.equal(app.quitRequests(),row===5?1:0);
+    assert.equal(app.evaluate('mode'),row===4?'menu':'game');
+    assert.equal(JSON.parse(app.files().primary).position.x,row===2?328:312);
+    if(row===2)assert.equal(app.evaluate('capture().position.x'),328);
+  }
+});
+
+test('canceling a failed Exit cannot retry it before Pause is visible again',()=>{
+  const app=moved();
+  let writes=0;
+  app.context.Native.writeSave=()=>++writes>1;
+  press(app,8,0,4);
+  assert.equal(app.evaluate('overlay.kind'),'unsaved-confirm');
+  app.evaluate('for(const b of [5,4]){Port.press(b);Port.release(b)}Port.tick(0)');
+  assert.equal(writes,1);
+  assert.equal(app.quitRequests(),0);
+  assert.equal(app.evaluate('overlay.kind'),'pause');
+  app.evaluate('Port.render()');
+  press(app,4);
+  assert.equal(writes,2);
+  assert.equal(app.quitRequests(),1);
+});
 
 test('platform quit attempts a safe save and does not wait for a menu or rotate an unchanged checkpoint',()=>{
   const app=moved();

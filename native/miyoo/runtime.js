@@ -1333,12 +1333,16 @@ let walkPriority = 0;
 function press(b) {
   // The whole SDL event batch belongs to this frame. An affirmative choice
   // must have been drawn, and Back, a new move or loss of focus can veto A.
-  if (overlay?.kind.endsWith('-confirm')) {
+  const paused = overlay?.kind === "pause";
+  if (paused || overlay?.kind.endsWith('-confirm')) {
     overlay.approveOnTick = false;
-    if (b === 4 && overlay.index === 1) {
+    // Loading, returning to Main menu and exiting can abandon an active fight.
+    const needsReview = paused ? [2, 4, 5].includes(overlay.index) : overlay.index === 1;
+    if (b === 4 && needsReview) {
       overlay.approveOnTick = !!overlay.reviewed;
       return;
     }
+    if (paused) overlay.reviewed = false;
   }
   dispatchPress(b);
 }
@@ -1684,6 +1688,7 @@ function updateWalking(dt) {
 function tick(dt) {
   if (overlay?.approveOnTick) {
     overlay.approveOnTick = false;
+    if (overlay.kind === "pause") overlay.reviewed = false;
     dispatchPress(4);
   }
   wallClock += dt;
@@ -1725,7 +1730,10 @@ const Port = {
   press,
   release,
   tick,
-  render: () => render(),
+  render: () => {
+    render();
+    if (overlay?.kind === "pause") overlay.reviewed = true;
+  },
   state: () => ({
     mode,
     scene,

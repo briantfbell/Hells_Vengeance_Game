@@ -100,6 +100,7 @@ async function until(test, message, limit = 600) {
 async function key(b) {
   Port.press(b);
   if (b < 4) Port.tick(0.2);
+  if (overlay?.kind === "pause") Port.render();
   Port.release(b);
   await pause();
 }

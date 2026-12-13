@@ -4,7 +4,7 @@ const {createSession}=require('../test-node.cjs'),base=path.resolve(__dirname,'.
 const fixture=name=>fs.readFileSync(path.join(__dirname,'fixtures',name),'utf8');
 const raw=fixture('checkpoint-chapter3-v6.json');
 const val=(a,s)=>JSON.parse(a.evaluate('JSON.stringify('+s+')'));
-const key=(a,b)=>a.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
+const key=(a,b)=>a.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind==="pause"||overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
 function start(initial={}){
  const a=createSession({primary:raw,...initial}),N=a.context.Native;
  // Keep the isolated new interface testable before root wires the real bridge.
@@ -161,7 +161,7 @@ test('queued A cannot accept a slot or New Game until its affirmative choice is 
   };
   if(operation==='new game'){
    // Real Pause, Main menu, New Game, lead choice.
-   queued(8,0,0,4,1,4,4);
+   queued(8,0,0);a.evaluate("Port.render()");key(a,4);queued(1,4,4);
   }else{
    slots(a);queued(operation==='replace'?6:4);
   }

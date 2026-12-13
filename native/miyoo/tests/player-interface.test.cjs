@@ -104,7 +104,12 @@ test('full-health and away companions cannot consume a potion or change their eq
 
 test('loading the checkpoint during the source potion roll cancels commitment and does not leave the inventory busy',async()=>{
  const a=start(),raw=a.files().primary;inspect(a,'potion');key(a,4);target(a,'jason');key(a,4);await a.run("until(()=>!!currentRoll(),'inventory roll begins before load')");
- key(a,8);key(a,1);key(a,1);key(a,4);assert.equal(a.evaluate('hp.jason'),32);assert.equal(a.evaluate('potions'),2);assert.equal(a.evaluate('NativePlayerMenu.busy()'),false);a.evaluate('Port.tick(10)');assert.equal(a.files().primary,raw);assert.equal(a.evaluate('hp.jason'),32);
+ key(a,8);key(a,1);key(a,1);key(a,4);
+ a.evaluate('Port.tick(0)');
+ assert.equal(a.evaluate("overlay?.kind==='pause'&&overlay.index===2&&NativePlayerMenu.busy()"),true);
+ assert.equal(a.files().primary,raw);
+ a.evaluate('Port.render()');key(a,4);a.evaluate('Port.tick(0)');
+ assert.equal(a.evaluate('hp.jason'),32);assert.equal(a.evaluate('potions'),2);assert.equal(a.evaluate('NativePlayerMenu.busy()'),false);a.evaluate('Port.tick(10)');assert.equal(a.files().primary,raw);assert.equal(a.evaluate('hp.jason'),32);
  inspect(a,'potion');key(a,4);target(a,'jason');key(a,4);await a.run("until(()=>!taskBusy&&!NativePlayerMenu.busy(),'inventory potion works after a cancelled old epoch')");assert.equal(a.evaluate('potions'),1);assert.ok(a.evaluate('hp.jason>32'));assert.equal(a.evaluate('errors.length'),0);
 });
 

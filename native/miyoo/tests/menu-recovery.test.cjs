@@ -7,7 +7,7 @@ const previous=JSON.stringify(require('./fixtures/checkpoint-chapter64-v66.json'
 const temple=JSON.stringify(require('./fixtures/checkpoint-chapter65-v67.json'));
 
 function press(app,...buttons){
-  for(const b of buttons)app.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
+  for(const b of buttons)app.evaluate('Port.press('+b+');Port.release('+b+');if(overlay?.kind==="pause"||overlay?.kind.endsWith("-confirm")){Port.tick(0);Port.render()}');
 }
 function checkMenu(app,files){
   assert.equal(app.evaluate('mode'),'menu');
