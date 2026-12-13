@@ -534,7 +534,36 @@ html:not(.handheld-display) body:not(.is-intro,.is-combat,.is-level){
  @media(max-width:300px),(max-height:225px){
   & #section-replay{font:13px 'Times New Roman',serif}
  }
- @media(pointer:coarse) and (orientation:portrait){
+ @media(pointer:coarse){
   & main>.touch{order:-1;padding-block:9px}
+  &:has(#prompt[hidden]) main>.touch{visibility:hidden}
+ }
+ /* Keep the strip beneath the field unless both margins can take two
+    44px targets, an 8px gap and 12px clear of the frame and focus ring. */
+ @media(pointer:coarse) and (orientation:landscape) and (min-height:240px){
+  & main>.touch{
+   --edge:max(16px,calc(4px + env(safe-area-inset-left,0px)),calc(4px + env(safe-area-inset-right,0px)));
+   position:relative;align-self:center;container:touch / inline-size;
+   width:calc(100vw - 2 * var(--edge));padding-inline:0;background:transparent
+  }
+  @container touch (min-width:calc(min(1084px,400dvh / 3) + 216px)){
+   & .touch button{
+    --room:calc((100% - min(1084px,400dvh / 3)) / 2 - 12px);
+    --pad:min(54px,calc((var(--room) - 8px) / 2));
+    --axis:calc(var(--room) / 2);
+    --offset:min(58px,calc((var(--room) - var(--pad)) / 2));
+    --row:min(calc(-.4 * min(100dvh,813px)),calc(-84px - env(safe-area-inset-bottom,0px)));
+    position:absolute;left:var(--axis);top:var(--row);transform:translate(-50%,-50%);
+    min-width:0;width:var(--pad);height:48px;padding:0;font-size:20px
+   }
+   & .touch [data-dir=left]{left:calc(var(--axis) - var(--offset))}
+   & .touch [data-dir=right]{left:calc(var(--axis) + var(--offset))}
+   & .touch [data-dir=up]{top:calc(var(--row) - 54px)}
+   & .touch [data-dir=down]{top:calc(var(--row) + 54px)}
+   & .touch #interact{
+    left:calc(100% - var(--axis));width:min(124px,var(--room));min-width:0;
+    font-size:clamp(10px,1.4vw,14px)
+   }
+  }
  }
 }

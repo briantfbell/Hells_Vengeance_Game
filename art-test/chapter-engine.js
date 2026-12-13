@@ -4614,18 +4614,21 @@ function fieldHUDBlocked(){
 }
 const touchPrompt=matchMedia('(pointer: coarse)');
 let shownPrompt=null,pressedPrompt=null;
-$('prompt').onpointerdown=()=>{pressedPrompt=path.length?null:shownPrompt;};
-$('prompt').onpointercancel=()=>{pressedPrompt=null;};
-$('prompt').onclick=e=>{
- // Activate on release. A moving party can change the nearest target while the
- // button is held, and a journey can replace it with a different control.
- const target=e.detail?pressedPrompt:shownPrompt;
- pressedPrompt=null;
- if(!target||target!==shownPrompt||target.scene!==scene||target.epoch!==epoch||
-    $('prompt').hidden||fieldHUDBlocked()||finished()||path.length||nearPoint()?.id!==target.id)return;
- canvas.focus();
- interact(target.id);
-};
+// Both controls confirm the displayed field action on release.
+for(const button of [$('prompt'),$('interact')]){
+ button.onpointerdown=()=>{pressedPrompt=path.length?null:shownPrompt;};
+ button.onpointercancel=()=>{pressedPrompt=null;};
+ button.onclick=e=>{
+  // Activate on release. A moving party can change the nearest target while the
+  // button is held, and a journey can replace it with a different control.
+  const target=e.detail?pressedPrompt:shownPrompt;
+  pressedPrompt=null;
+  if(!target||target!==shownPrompt||target.scene!==scene||target.epoch!==epoch||
+     $('prompt').hidden||fieldHUDBlocked()||finished()||path.length||nearPoint()?.id!==target.id)return;
+  canvas.focus();
+  interact(target.id);
+ };
+}
 function updateFieldHUD(){
  const blocked=fieldHUDBlocked();
  const menu=$('pause-toggle'),task=$('quest-task'),prompt=$('prompt');
@@ -4633,7 +4636,11 @@ function updateFieldHUD(){
  if(menu.hidden!==blocked)menu.hidden=blocked;
  if(task.hidden!==hideTask)task.hidden=hideTask;
  if(prompt.hidden!==hideTask)prompt.hidden=hideTask;
- if(hideTask)shownPrompt=pressedPrompt=null;
+ const action=$('interact');
+ if(hideTask){
+  shownPrompt=pressedPrompt=null;
+  if(!action.disabled)action.disabled=true;
+ }
  if(blocked)return;
  const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
  set('pause-key',GameInput.backLabel());
@@ -4642,6 +4649,7 @@ function updateFieldHUD(){
  const point=path.length?null:nearPoint(),key=$('prompt-key');
  if(key.hidden!==!point)key.hidden=!point;
  if(prompt.disabled!==!point)prompt.disabled=!point;
+ if(action.disabled!==!point)action.disabled=!point;
  if(!point)shownPrompt=null;
  else{
   if(shownPrompt?.id!==point.id||shownPrompt.scene!==scene||shownPrompt.epoch!==epoch)shownPrompt={id:point.id,scene,epoch};
@@ -4732,7 +4740,6 @@ $('target-back').onclick=cancelCombatChoice;
 $('combat-target').onchange=e=>{if(battle&&!battle.busy){battle.target=Number(e.target.value);paintBattle();}};
 $('close').onclick=()=>finishDialog();$('reset').onclick=()=>reset();$('retry').onclick=()=>reset(true);
 $('paths').onclick=()=>{showPaths=!showPaths;$('paths').textContent=showPaths?'Hide paths':'Show paths';$('paths').setAttribute('aria-pressed',String(showPaths));};
-$('interact').onclick=interact;
 $('heal-target').onclick=()=>{if(!battle||battle.busy)return;cycleCombatTarget('ally',1);paintBattle();};
 $('character').onchange=e=>{if(battle||taskBusy||dialogOpen){e.target.value=lead;return;}const old=lead;if(units[0].step){units[0].x=units[0].step.sx;units[0].y=units[0].step.sy;}lead=e.target.value;const displaced=units.find(u=>u.id===lead);if(displaced)displaced.id=old;units[0].id=lead;units[0].step=null;path=[];keys.clear();paintParty();save();canvas.focus();};
 // Physical key repeats can outlast a download. Wait for a new press before

@@ -314,6 +314,38 @@ test('a click path keeps the footer passive until the last tile, including a red
 });
 
 
+test('the outer Interact button confirms the displayed action, never passing stairs or a stale press',()=>{
+ const w=campaign(),read=src=>vm.runInContext(src,w),$=w.document.getElementById,button=$('interact');
+ const tap=()=>{button.onpointerdown();button.onclick({detail:1});};
+ read("ready=true;introOpen=false;scene='tavern';quest={briefed:true};lead='freya';seedParty(312,280);approachPoint(582,116)");
+ for(let i=0;i<220&&read('units[0].step?.tx!==488');i++)w.update(1/30);
+ w.updateFieldHUD();
+ const remaining=read('path.length');
+ assert.ok(remaining>0);
+ assert.equal(read('nearPoint().id'),'stairs');
+ assert.ok(button.disabled&&$('prompt').disabled);
+ tap();
+ assert.equal(read('units[0].step.interaction'),undefined);
+ assert.equal(read('path.length'),remaining);
+ for(let i=0;i<220;i++)w.update(1/30);
+ w.updateFieldHUD();
+ assert.equal(read('nearPoint().id'),'rope');
+ assert.equal(button.disabled,false);
+ const picks=[];
+ w.interact=id=>picks.push(id);
+ button.onpointerdown();button.onpointercancel();button.onclick({detail:1});
+ button.onpointerdown();read('seedParty(520,152);updateFieldHUD()');button.onclick({detail:1});
+ assert.equal(read('nearPoint().id'),'stairs');
+ button.onpointerdown();read('dialogOpen=true;updateFieldHUD()');
+ assert.equal(button.disabled,true);
+ read('dialogOpen=false;updateFieldHUD()');button.onclick({detail:1});
+ assert.deepEqual(picks,[]);
+ button.onclick({detail:0});
+ read('seedParty(568,136);updateFieldHUD()');
+ tap();
+ assert.deepEqual(picks,['stairs','rope']);
+});
+
 test('keyboard and controller confirm skip passing stairs on the way to the bell rope',()=>{
  const listeners={},w=campaign(listeners),read=src=>vm.runInContext(src,w);
  const press=key=>{
