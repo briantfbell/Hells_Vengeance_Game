@@ -1468,6 +1468,21 @@ test('church diamonds lead to the aisle and broken altar even from the wrong sid
  }
 });
 
+test('the unseen attackers prompt belongs to the ambush alone',()=>{
+ const w=campaign();
+ function labels(id){
+  const s=replayCheckpoint(replaySections().find(r=>r.id===id));
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=SaveFiles.decode(SaveFiles.encode(s)));
+  applyProgression();seedParty(s.position.x,s.position.y);
+  const g=QuestGuide.current(),p=g.target,m=fieldMarkerPosition(p,worldActorFootprints());
+  return [g.text,p.label,nearPoint(p.x,p.y)?.label,pointerObject(m.x,m.y)?.label];
+ }
+ const replay=vm.runInContext('('+labels+')',w);
+ for(const [id,text] of [['arego-fex-ambush','Face the unseen attackers'],['arego-fex-arrival','Face Fex at the Inferno Gate'],['arego-fex-rematch','Confront Fex again']]){
+  assert.deepEqual([...replay(id)],Array(4).fill(text));
+ }
+});
+
 test('Fex speaks at the Inferno Gate and the unseen attackers replay keeps both casters concealed',()=>{
  const w=campaign();
  function visit(id){

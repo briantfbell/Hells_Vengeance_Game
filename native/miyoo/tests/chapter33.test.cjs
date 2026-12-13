@@ -1,5 +1,18 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const {createSession}=require('../test-node.cjs');const fixture=fs.readFileSync(path.join(__dirname,'fixtures/checkpoint-chapter32-v34.json'),'utf8');function start(){const a=createSession({primary:fixture});a.evaluate('resume()');return a;}
+test('the gate names unseen attackers only when resuming after the disappearance',async()=>{
+ const prompt=a=>a.evaluate('[nearPoint().label,NativeQuestMarker.current().target.label,objective()].join("|")');
+ assert.equal(prompt(start()),Array(3).fill('Face Fex at the Inferno Gate').join('|'));
+ const data=JSON.parse(fixture);
+ data.quest.aregoFexArrived=true;
+ const primary=JSON.stringify(data),a=createSession({primary});
+ a.evaluate('resume()');
+ assert.equal(a.files().primary,primary);
+ assert.equal(prompt(a),Array(3).fill('Face the unseen attackers').join('|'));
+ await a.run('key(4)');
+ assert.equal(a.evaluate('!dialog&&battle.scripted&&battle.enemies.slice(0,2).every(e=>!e.opacity)'),true);
+});
+
 test('the speakers withdraw on the Chronicle line and only the two devils remain visible',async()=>{
  const a=start(),cast=()=>a.evaluate('worldActorFootprints().map(n=>n.id).join(",")');
  const before='visperthul,fex,razelago_revealed',after='arego_bearded_devil,arego_bearded_devil';

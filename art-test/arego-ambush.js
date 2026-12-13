@@ -28,7 +28,10 @@ window.AregoAmbush=(()=>{
  function roster(){return scene===hell?['reese']:null;}
  function points(){
   if(!quest.aregoFirstPact)return null;
-  if(scene===gate)return [point('aregoFexAmbush')];
+  if(scene===gate){
+   const stop=point('aregoFexAmbush');
+   return [quest.aregoFexArrived?{...stop,label:'Face the unseen attackers'}:stop];
+  }
   if(scene===hell)return quest.aregoReeseSheltered?[]:[point('aregoReeseShelter')];
   return null;
  }

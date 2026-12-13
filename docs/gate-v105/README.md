@@ -13,7 +13,7 @@ After the pact at Fort Arego, the diamond marks Archbaron Fex beside Visperthul.
 ## Checking the sequence
 
 1. On PC, replay **254 · Fex at the Inferno Gate**. Speak to Fex and advance to the Chronicle. On a touchscreen, a tap on Fex or his diamond from across the chamber brings the party into range.
-2. At Jason’s first command, reload and Continue. Replay **255 · The unseen attackers** also starts after the disappearance. Face Fex again. Both casters stay hidden until Jason casts **Invisibility Purge**.
+2. At Jason’s first command, reload and Continue. Replay **255 · The unseen attackers** also starts after the disappearance. Choose **Face the unseen attackers**. Both casters stay hidden until Jason casts **Invisibility Purge**.
 3. On the handheld, the earlier pact checkpoint stays in place during this scene. Continue from there to hear the exchange again.
 
 The first two pairs come from the Windows SDL preview of the handheld game. The last pair comes from Edge. Both editions retained the same walkable tiles and the same five scripted commands through Reese’s escape. The extra line for fallen companions also keeps the two devils in view.
