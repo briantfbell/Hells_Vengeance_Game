@@ -1039,10 +1039,13 @@
    if(fade===1){stop(outgoing);outgoing=null;}
   }
  }
+ // These three controls share one record. Retrying any of them saves all three.
+ const unsaved=new Set();
  function change(field){
   if(field==='muted')settings.muted=!settings.muted;
   else if(['music','effects'].includes(field))settings[field]=[0,25,50,75,100].find(n=>n>volume(field))??0;
-  try{localStorage.setItem(key,JSON.stringify(settings));}catch{}
+  try{localStorage.setItem(key,JSON.stringify(settings));unsaved.clear();}
+  catch{unsaved.add(field);}
   gains();
   return effectiveSettings();
  }
@@ -1063,7 +1066,7 @@
   });
  }
  function status(){
-  return {ready:!!context,mode,variant,fileCue:current?.file?current.cue:'',failedCue,lastEffect,
+  return {ready:!!context,mode,variant,unsaved:[...unsaved],fileCue:current?.file?current.cue:'',failedCue,lastEffect,
    playing:!!current&&(current.file?!current.file.paused:context.state==='running')};
  }
  return {install,tick,effect,change,settings:effectiveSettings,status};

@@ -25,7 +25,7 @@ const TitleScreen=(()=>{
  }
  function buttons(rows){
   const box=$('title-options');box.replaceChildren();
-  for(const [label,act,disabled=false] of rows){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',label);b.title=label;b.disabled=disabled;b.onclick=()=>{GameAudio.effect('confirm');act();if(mode==='settings')box.querySelectorAll('button')[rows.findIndex(row=>row[0]===label)]?.focus();};box.append(b);}
+  for(const [label,act,disabled=false] of rows){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',label);b.title=label;b.disabled=disabled;b.onclick=()=>{GameAudio.effect('confirm');act();};box.append(b);}
   box.querySelector('button:not(:disabled)')?.focus();
  }
  function review(title,summary,label,action,backTo,index){
@@ -53,7 +53,7 @@ const TitleScreen=(()=>{
   $('title-detail').textContent='Checkpoint changed. Review New game again.';
   return false;
  }
- function paint(view){
+ function paint(view,focus){
   mode=view==='main'?'menu':view;panel().dataset.view=view;panel().classList.add('menu-open');$('title-push').hidden=true;$('title-menu').hidden=false;
   $('title-menu-heading').textContent={main:'Main menu',load:'Load game',settings:'Settings',controls:'Controls'}[view];
   $('title-detail').hidden=true;
@@ -81,25 +81,26 @@ const TitleScreen=(()=>{
    ['Import save',()=>$('save-import').click()],['Back',()=>paint('main')]
   ]);
   if(view==='settings'){
-   const s=GameAudio.settings();buttons([
-    ['Music · '+s.music+'%',()=>{GameAudio.change('music');paint('settings');}],
-    ['Effects · '+s.effects+'%',()=>{GameAudio.change('effects');paint('settings');}],
-    [s.muted?'Sound · Off':'Sound · On',()=>{GameAudio.change('muted');paint('settings');}],
-    [Handheld.quickDiceLabel(),()=>{Handheld.toggleQuickDice();paint('settings');}],
-    ['Controls',()=>paint('controls')],['Back',()=>paint('main')]
+   // An older cached menu may arrive during a browser update.
+   const {rows,warning}=Handheld.settingsMenu?.()||{rows:[],warning:'Refresh to load settings.'};
+   if(warning){$('title-detail').hidden=false;$('title-detail').textContent=warning;}
+   buttons([
+    ...rows.map(([label,change],i)=>[label,()=>{change();paint('settings',i);}]),
+    ['Controls',()=>paint('controls')],['Back',()=>paint('main',3)]
    ]);
   }
   if(view==='controls'){
    $('title-detail').hidden=false;refreshTitleHints();
-   buttons([['Back',()=>paint('settings')]]);
+   buttons([['Back',()=>paint('settings',4)]]);
   }
+  if(focus!==undefined)$('title-options').children[focus]?.focus({preventScroll:true});
  }
  function key(e){
   if(!mode)return false;
   const d=KEY[e.key],reviewing=mode==='slot-confirm'||mode==='new-confirm';
   if(reviewing&&e.repeat&&(d||e.key==='Tab')){e.preventDefault();return true;}
   if(confirm(e.key)&&!(e.key.toLowerCase()==='a'&&mode!=='prompt')){e.preventDefault();if(!e.repeat)(mode==='prompt'?$('title-push'):document.activeElement.closest('#title-options button'))?.click();}
-  else if(back(e.key)){e.preventDefault();if(!e.repeat){if(reviewing)$('title-options').children[0].click();else if(mode==='menu')show();else if(mode!=='prompt')paint(mode==='controls'?'settings':'main');}}
+  else if(back(e.key)){e.preventDefault();if(!e.repeat){if(reviewing)$('title-options').children[0].click();else if(mode==='menu')show();else if(mode==='controls')paint('settings',4);else if(mode!=='prompt')paint('main',mode==='settings'?3:2);}}
   else if(d||e.key==='Tab'){e.preventDefault();if(mode!=='prompt')Handheld.navigate([...$('title-options').querySelectorAll('button')],e.key==='Tab'?(e.shiftKey?'up':'down'):d,1);}
   return true;
  }

@@ -15,7 +15,8 @@ window.NativeStorageMenu = (() => {
   const defaults = () => ({version: 1, music: 50, effects: 100, reduced: false});
   const kinds = new Set(['storage-home', 'save-slots', 'slot-confirm', 'slot-load-confirm', 'previous-confirm', 'new-game-confirm', 'unsaved-confirm']);
   let preferences = defaults();
-  let quickDice = false;
+  let quickDice = false, diceUnsaved = false;
+  const unsaved = new Set();
   const percent = n => n === 0 ? 'Off' : n + '%';
   const free = () => mode === 'game' && units.length > 0 && !battle && !taskBusy && !dialog && !journey;
   const loadAllowed = () => !battle && !taskBusy && !dialog && !journey;
@@ -34,14 +35,24 @@ window.NativeStorageMenu = (() => {
     Native.volume(musicPercent);
     if (typeof Native.effectsVolume === 'function') Native.effectsVolume(preferences.effects);
   }
-  function persist() {
+  function persist(key) {
+    // Music, effects and motion share a file. Quick dice is saved separately.
     try {
-      if (typeof Native.writePreferences === 'function' && Native.writePreferences(JSON.stringify(preferences))) return true;
+      if (Native.writePreferences?.(JSON.stringify(preferences))) {
+        const retry = unsaved.size > 0;
+        unsaved.clear();
+        if (retry || overlay?.kind === 'storage-home')
+          tell(diceUnsaved ? 'Audio and motion saved.' : 'Preferences saved.');
+        return true;
+      }
     } catch {}
-    tell('Settings apply this session; preferences could not be saved.');
+    unsaved.add(key);
+    tell('Settings could not be saved. Check SD card space.');
     return false;
   }
   function init() {
+    unsaved.clear();
+    diceUnsaved = false;
     let raw = '';
     try { if (typeof Native.readPreferences === 'function') raw = Native.readPreferences(); } catch {}
     preferences = validatePreferences(raw) ? JSON.parse(raw) : defaults();
@@ -52,18 +63,19 @@ window.NativeStorageMenu = (() => {
   function rememberMusic(value) {
     if (!levels.includes(value)) return false;
     preferences.music = value;
-    return persist();
+    return persist('music');
   }
   function toggleQuickDice() {
     quickDice = !quickDice;
-    try { if (Native.writeQuickDice?.(quickDice)) return tell('Preferences saved.'); } catch {}
-    tell('Quick dice changed for this session only.');
+    try { diceUnsaved = !Native.writeQuickDice?.(quickDice); }
+    catch { diceUnsaved = true; }
+    tell(diceUnsaved ? 'Quick dice for this session only. Check SD space.' : 'Quick dice saved.');
   }
   function change(key, direction = 1) {
     if (key === 'reduced') preferences.reduced = !preferences.reduced;
     else preferences[key] = levels[(levels.indexOf(preferences[key]) + direction + levels.length) % levels.length];
     apply();
-    if (persist()) tell('Preferences saved.');
+    persist(key);
   }
   function chapterInfo(q) {
     let chapter = 1;
@@ -321,11 +333,13 @@ window.NativeStorageMenu = (() => {
       o.index = clamp(o.index, 0, 6);
       frame('SETTINGS & SAVES', top);
       const previous = o.previous || (o.previous = readPrevious());
+      const mark = (value, temporary) => value + (temporary ? ' (session)' : '');
       const rows = [
-        ['Music', percent(preferences.music)], ['Effects', percent(preferences.effects)],
-        ['Reduced motion', preferences.reduced ? 'On' : 'Off'], ['Save slots', '4 manual slots'],
+        ['Music', mark(percent(preferences.music), unsaved.has('music'))],
+        ['Effects', mark(percent(preferences.effects), unsaved.has('effects'))],
+        ['Reduced motion', mark(preferences.reduced ? 'On' : 'Off', unsaved.has('reduced'))], ['Save slots', '4 manual slots'],
         ['Previous campaign', previous.unavailable ? 'Read failed' : previous.raw ? 'Chapter ' + previous.chapter : 'None saved'],
-        ['Quick dice', quickDice ? 'On' : 'Off'], ['Back', 'Pause menu']
+        ['Quick dice', mark(quickDice ? 'On' : 'Off', diceUnsaved)], ['Back', 'Pause menu']
       ];
       rows.forEach(([label, value], i) => {
         const y = top + 56 + i * 35;
@@ -361,5 +375,5 @@ window.NativeStorageMenu = (() => {
     } else drawConfirmation(o, top);
     return true;
   }
-  return Object.freeze({init, rememberMusic, key, draw, preview, chapterInfo, requestNewGame, preferences: () => ({...preferences}), quickDice: () => quickDice});
+  return Object.freeze({init, rememberMusic, musicUnsaved: () => unsaved.has('music'), key, draw, preview, chapterInfo, requestNewGame, preferences: () => ({...preferences}), quickDice: () => quickDice});
 })();

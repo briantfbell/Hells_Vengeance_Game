@@ -666,6 +666,32 @@ test('save confirmations need a visible selection before accepting queued keyboa
  }
 });
 
+test('title settings open on Music and return to the exact row after edits or Back',()=>{
+ const {w,doc,$}=desktopMenu(),run=code=>vm.runInContext(code,w);
+ const box=$('title-options');
+ box.replaceChildren=(...items)=>box.children=items;
+ box.append=b=>box.children.push(b);
+ box.querySelector=()=>box.children.find(b=>!b.disabled);
+ box.querySelectorAll=()=>box.children;
+ w.GameAudio.effect=()=>{};
+ const press=i=>box.children[i].click();
+ const at=i=>assert.equal(doc.activeElement,box.children[i]);
+ const back=()=>run("TitleScreen.key({key:'Escape',preventDefault(){}})");
+ run('TitleScreen.show(true)');
+ press(3);at(0);
+ for(const i of [1,2,3,0]){press(i);at(i);}
+ press(4);back();at(4);
+ press(4);press(0);at(4);
+ back();at(3);
+ press(3);press(5);at(3);
+ // A browser can cache either half of a menu update.
+ w.GameAudio.status=()=>({});
+ press(3);at(0);press(5);
+ w.Handheld.settingsMenu=undefined;
+ press(3);assert.match($('title-detail').textContent,/Refresh/);
+ press(1);at(3);
+});
+
 test('title confirmations ignore held directions and return to the reviewed action',()=>{
  const {w,doc,$}=desktopMenu(),run=code=>vm.runInContext(code,w);
  const data=w.replayCheckpoint(w.replaySections()[1]);

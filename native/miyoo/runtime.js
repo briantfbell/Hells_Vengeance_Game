@@ -1292,7 +1292,7 @@ function pauseRows() {
     "Resume",
     "Save checkpoint",
     "Load checkpoint",
-    "Music: " + (musicPercent===0 ? "Off" : musicPercent+"%"),
+    "Music: " + (musicPercent===0 ? "Off" : musicPercent+"%") + (window.NativeStorageMenu?.musicUnsaved() ? " unsaved" : ""),
     "Main menu",
     "Exit to Root Menu",
   ];

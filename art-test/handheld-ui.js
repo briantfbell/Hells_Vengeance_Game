@@ -11,6 +11,15 @@ window.Handheld=(()=>{
   try{localStorage.setItem(quickDiceKey,String(quickDice));sessionOnly=false;}
   catch{sessionOnly=true;}
  }
+ function settingsMenu(){
+  const s=GameAudio.settings(),unsaved=GameAudio.status().unsaved||[];
+  const audio=(key,label)=>[label+(unsaved.includes(key)?' (session)':''),()=>GameAudio.change(key)];
+  return {
+   rows:[audio('music','Music · '+s.music+'%'),audio('effects','Effects · '+s.effects+'%'),
+    audio('muted','Sound · '+(s.muted?'Muted':'On')),[quickDiceLabel(),toggleQuickDice]],
+   warning:unsaved.length||sessionOnly?'Not saved. Check site storage.':''
+  };
+ }
  let planId=null,planImage=null,planCast={},planPaths=false;
  const planningMaps={
   'barleybridge-approach-v1':'Barleybridge · Scout’s approach',
@@ -336,16 +345,15 @@ window.Handheld=(()=>{
  message(()=>GameInput.confirmLabel()+' / '+GameInput.backLabel()+' · Back   '+GameInput.hint('Start','P')+' · Resume');
  }
  else if(view==='audio'){
-  const s=GameAudio.settings();$('pause-title').textContent='Audio & dice';
+  const {rows,warning}=settingsMenu();$('pause-title').textContent='Audio & dice';
   function change(index,action){action();paint();$('pause-options').children[index].focus();}
   entries([
-   ['Music · '+s.music+'%',()=>change(0,()=>GameAudio.change('music'))],
-   ['Effects · '+s.effects+'%',()=>change(1,()=>GameAudio.change('effects'))],
-   ['Sound · '+(s.muted?'Muted':'On'),()=>change(2,()=>GameAudio.change('muted'))],
-   [quickDiceLabel(),()=>change(3,toggleQuickDice)],
+   ...rows.map(([label,action],i)=>[label,()=>change(i,action)]),
    ['Back',()=>{view='home';paint();}]
   ]);
-  details(['Select a volume to cycle 0 / 25 / 50 / 75 / 100%.','Quick dice shortens rolls and enemy turns.']);
+  const help=['Select a volume to cycle 0 / 25 / 50 / 75 / 100%.','Quick dice shortens rolls and enemy turns.'];
+  if(warning)help.unshift(warning);
+  details(help);
  }
  else{ $('pause-title').textContent='Controls';entries([['Back',()=>{view='home';paint();}]]);$('pause-details').hidden=false;details(GameInput.controls());}
  }
@@ -484,5 +492,5 @@ window.Handheld=(()=>{
    for(const refresh of detailHints)refresh();
   });
  }
- return {install,show,close,key,dialogKey,importKey,navigate,isOpen:()=>open,time:t=>open?frozen:t,quickDice:()=>quickDice,quickDiceLabel,toggleQuickDice};
+ return {install,show,close,key,dialogKey,importKey,navigate,isOpen:()=>open,time:t=>open?frozen:t,quickDice:()=>quickDice,quickDiceLabel,toggleQuickDice,settingsMenu};
 })();
