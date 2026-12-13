@@ -1912,6 +1912,7 @@
           "name": "SethicMansion",
           "exports": [
             "afterBattle",
+            "cellarBlocked",
             "goal",
             "install",
             "interact",

@@ -46,6 +46,7 @@ async function storyRoll(label,face,modifier,outcome){return rollDice(label,20,1
 async function damage(spec,label,fixed=null){return rollDice(label,spec[1],spec[0],spec[2],'',fixed);}
 function point(id){return scenes[scene].points.find(p=>p.id===id);}
 function actorBlocking(x,y,which=scene,feet){
+ if(which===scene&&scene==='egorian_sethic_cellar'&&window.SethicMansion?.cellarBlocked?.(x,y,!!feet))return true;
  // Reserve the step directly below the live swordmaster. Existing checkpoints
  // on that step may still walk out or start the conversation.
  if(which===scene&&scene==='temple'&&!quest.victory&&x===312&&y===152)return true;
@@ -76,6 +77,11 @@ function walkingFormation(clear,worldPoint){
  // the next tile again when the step starts.
  const arrival=worldActorFootprints();
  const queue=[[x,y,0]],seen=new Set([key(x,y)]),floor=new Set(seen);
+ // A legacy save can place the leader inside Bob's reserved strip.
+ // Start companions on the open floor below without moving the leader.
+ if(scene==='egorian_sethic_cellar'&&y<=200&&window.SethicMansion?.cellarBlocked?.(x,y,true)&&clear(x,216,arrival)){
+  queue.push([x,216,(216-y)/16]);seen.add(key(x,216));floor.add(key(x,216));
+ }
  for(let i=0;i<queue.length;i++){
   const [a,b,d]=queue[i];if(d>=8)break;
   for(const [dx,dy] of directions){

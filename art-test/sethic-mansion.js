@@ -28,7 +28,9 @@ window.SethicMansion=(()=>{
    name:'Sethic’s Mansion · Cellar',image:basement,spawn:[328,344],blocks:[],
    walk:[{x:48,y:160,w:544,h:160},{x:128,y:320,w:400,h:32},{x:288,y:352,w:64,h:48}],lights:[[108,51],[320,53],[537,51]],
    points:[
-    {id:'sethicMansionFindBob',speaker:'bob',x:552,y:152,label:'Free Bob Applewood'},
+    // Reach Bob from the first row of floor below the bed. The marker
+    // still follows his original prone sprite.
+    {id:'sethicMansionFindBob',speaker:'bob',x:552,y:168,label:'Free Bob Applewood'},
     {id:'sethicMansionWait',x:328,y:392,label:'Get Bob to safety and wait for Sethic'}
    ]
   };
@@ -62,6 +64,15 @@ window.SethicMansion=(()=>{
  }
  function target(){return points()?.[0]||null;}
  function goal(){return target()?.label||(scene===hall&&quest.sethicMansionComplete?'Sethic is alive and in custody. Bob has been freed.':null);}
+ // Keep these out of the saved floor mask. Older checkpoints can
+ // still land on a newel or beside the bed and walk back out.
+ function overBob(x,y){return x>=520&&x<=568&&y<=200;}
+ function cellarBlocked(x,y,forming){
+  if(y>=328&&y<=344&&((x>=264&&x<=280)||(x>=360&&x<=376)))return true;
+  if(quest.sethicMansionBobFreed||!overBob(x,y))return false;
+  const u=units[0];
+  return forming||!u||!overBob(u.x,u.y)||y<=u.y;
+ }
  function npcs(){
   if(scene===cellar)return quest.sethicMansionBobFreed?[]:[{id:'bob',x:568,y:152,height:45,pose:'prone'}];
   if(scene!==hall)return null;
@@ -141,5 +152,5 @@ window.SethicMansion=(()=>{
   updateObjective();
   return true;
  }
- return {install,load,mapImage,roster,points,target,goal,npcs,isMansionBattle,afterBattle,interact};
+ return {install,load,mapImage,roster,points,target,goal,npcs,cellarBlocked,isMansionBattle,afterBattle,interact};
 })();

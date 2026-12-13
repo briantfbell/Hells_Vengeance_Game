@@ -7,3 +7,41 @@ test('mansion keeps original noble and guard plus Bob’s dedicated cellar pose'
 test('resolve boss retains original alternating tactics and exact 108px arcane-bolt hit/miss/reduced effect',async()=>{const a=start();await boss(a);assert.equal(a.evaluate("units.length===5&&!units.some(u=>u.id==='guapo')&&battle.enemies.length===1&&battle.enemies[0].resolve&&battle.enemies[0].max===48"),true);assert.deepEqual(JSON.parse(a.evaluate('JSON.stringify(STATS.sethic)')),{hp:48,ac:15,atk:8,dmg:[2,6,2]});a.evaluate('battle.round=1;planEnemyRound()');assert.equal(a.evaluate("battle.enemies[0].intent.physical===false&&battle.enemies[0].intent.effect==='arcaneBolt'&&battle.enemies[0].intent.extra===3"),true);a.evaluate('battle.round=2;planEnemyRound()');assert.equal(a.evaluate("battle.enemies[0].intent.physical===true&&battle.enemies[0].intent.effect===null&&battle.enemies[0].intent.move==='Hidden dagger'"),true);a.evaluate("battle.animation={actor:battle.enemies[0],target:units[0],type:'arcaneBolt',hit:true,start:performance.now()-500,duration:1000};Native.scope('combat');drawAction()");const hit=a.drawing().find(d=>d.op==='blit'&&d.args[0]==='chapter-55-combat-arcane-bolt');assert.ok(hit);assert.deepEqual(hit.args.slice(3),[256,0,128,128,255]);a.evaluate("reduce.matches=true;Native.scope('combat');drawAction()");const reduced=a.drawing().find(d=>d.op==='blit'&&d.args[0]==='chapter-55-combat-arcane-bolt');assert.deepEqual(reduced.args.slice(3),[384,0,128,128,166]);a.evaluate("reduce.matches=false;battle.animation.hit=false;Native.scope('combat');drawAction()");assert.equal(a.drawing().some(d=>d.op==='blit'&&d.args[0]==='chapter-55-combat-arcane-bolt'),false);assert.equal(a.drawing().some(d=>d.op==='line'),false);assert.equal(a.evaluate('NATIVE_ART.enemies.sethic.attackFrames'),true);a.evaluate("battle.enemies[0].hp=0;Native.scope('combat');drawCombatActor(battle.enemies[0])");assert.ok(a.drawing().some(d=>d.op==='blit'&&d.args[0]==='subdued'&&d.args[3]===192&&d.args[4]===192&&d.args[7]===170));const assets=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/assets.json'),'utf8')),fx=assets.extraAtlases.find(a=>a.name==='chapter-55-combat-arcane-bolt');assert.equal(fx.entries.length,8);assert.ok(fx.entries.every(e=>e.src==='spell-effects-v1.png'&&e.height===108&&e.targetWidth===108));});
 test('binding restores only fallen Jason and Draymus to one HP, leaving healthy allies and resources unchanged',async()=>{const a=start();await boss(a);await a.run("chapterFight('sethic_mansion_duel')");const subdued=a.files().primary;a.evaluate('hp.jason=0;hp.draymus=0');const other=a.evaluate("JSON.stringify(CORE.filter(id=>!['jason','draymus'].includes(id)).map(id=>hp[id]))"),resources=a.evaluate('JSON.stringify({uses,potions,mendUses,inventory})');await a.run("chapterInteract('sethicMansionBind')");assert.equal(a.evaluate('hp.jason'),1);assert.equal(a.evaluate('hp.draymus'),1);assert.equal(a.evaluate("JSON.stringify(CORE.filter(id=>!['jason','draymus'].includes(id)).map(id=>hp[id]))"),other);assert.equal(a.evaluate('JSON.stringify({uses,potions,mendUses,inventory})'),resources);assert.equal(a.evaluate('SPECIAL.jason.uses'),0);const b=start(subdued);b.evaluate('hp.jason=7;hp.draymus=4');await b.run("chapterInteract('sethicMansionBind')");assert.equal(b.evaluate('hp.jason'),7);assert.equal(b.evaluate('hp.draymus'),4);assert.equal(b.evaluate('quest.sethicMansionBound'),true);});
 test('real cellar and subdued checkpoints resume the correct rescue/custody phase and retain five companions',async()=>{const a=start();assert.equal(await a.run("SethicMansion.interact('sethicMansionPack')"),false);await cellar(a);assert.equal(a.evaluate('save(true)'),true);const saved=a.evaluate('JSON.stringify(capture())'),b=start(a.files().primary);assert.equal(b.evaluate('JSON.stringify(capture())'),saved);assert.equal(b.evaluate("SethicMansion.target().id==='sethicMansionFindBob'&&SethicMansion.npcs()[0].pose==='prone'&&units.length===5"),true);const wrong=JSON.parse(b.files().primary);wrong.scene='egorian_sethic_mansion';assert.equal(valid(b,wrong),false);await b.run("(async()=>{await chapterInteract('sethicMansionFindBob');await chapterInteract('sethicMansionWait');await chapterInteract('sethicMansionDuel');await chapterFight('sethic_mansion_duel');})()");assert.equal(b.evaluate('save(true)'),true);const down=b.evaluate('JSON.stringify(capture())'),c=start(b.files().primary);assert.equal(c.evaluate('JSON.stringify(capture())'),down);assert.equal(c.evaluate("SethicMansion.target().id==='sethicMansionBind'&&SethicMansion.npcs()[0].pose==='prone'&&!quest.sethicMansionBound"),true);c.evaluate('Port.render()');assert.ok(c.drawing().some(d=>d.op==='blit'&&d.args[0]==='chapter-55-mansion-world'&&d.args[4]===384));await c.run("(async()=>{await chapterInteract('sethicMansionBind');await chapterInteract('sethicMansionPack');})()");assert.equal(c.evaluate('save(true)'),true);const complete=JSON.parse(c.files().primary),nonboolean=structuredClone(complete);nonboolean.quest.sethicMansionBound=1;assert.equal(valid(c,nonboolean),false);for(const flag of ['bellflowerBarnComplete','sethicMansionReached','sethicMansionGuardsDown','sethicMansionCellarEntered','sethicMansionBobFreed','sethicMansionWaited','sethicMansionSethicDown','sethicMansionBound']){const s=structuredClone(complete);s.quest[flag]=false;assert.equal(valid(c,s),false,flag);}for(const scene of ['egorian_sethic_cellar','egorian_bellflower_barn']){const s=structuredClone(complete);s.scene=scene;assert.equal(valid(c,s),false,scene);}const returned=c.evaluate('JSON.stringify(capture())'),d=start(c.files().primary);assert.equal(d.evaluate('JSON.stringify(capture())'),returned);assert.equal(d.evaluate("quest.sethicMansionComplete&&units.length===5&&!units.some(u=>u.id==='guapo')"),true);});
+
+test('the cellar keeps the posts and Bob clear on three approaches and preserves old saves',async()=>{
+ const a=start();await cellar(a);assert.equal(a.evaluate('save(true)'),true);
+ const saved=JSON.parse(a.files().primary);
+ const places=[];
+ for(const x of [520,536,552,568])for(const y of [168,184,200])places.push([x,y,'D'.repeat((216-y)/16)]);
+ for(const x of [264,280,360,376])for(const y of [328,344])places.push([x,y,[264,360].includes(x)?'L':'R']);
+ const verify=(legacy=false)=>{
+  const units=JSON.parse(a.evaluate('JSON.stringify(units.map(u=>[u.x,u.y]))'));
+  assert.equal(new Set(units.map(String)).size,5);
+  for(const [x,y] of units.slice(legacy?1:0)){
+   assert.ok(y>200||x<520||x>568);
+   assert.ok(y<328||y>344||!(x>=264&&x<=280||x>=360&&x<=376));
+  }
+ };
+ function walk(steps,legacy=false){
+  for(const d of steps){
+   assert.ok(a.evaluate('beginWalkDirection('+'UDLR'.indexOf(d)+')'));
+   a.evaluate('updateWalking(.2)');verify(legacy);
+  }
+ }
+ for(const [x,y,exit] of places){
+  a.setFiles(JSON.stringify({...saved,position:{x,y}}),'');a.evaluate('units=[];resume()');
+  assert.deepEqual(JSON.parse(a.evaluate('JSON.stringify(capture().position)')),{x,y});
+  verify(true);walk(exit,true);verify();
+ }
+ for(const lead of ['freya','jamal','draymus','jason','reese']){
+  for(const route of ['U'.repeat(10)+'R'.repeat(11),'U'.repeat(8)+'R'.repeat(14),'U'.repeat(8)+'R'.repeat(16)+'UUU']){
+   a.setFiles(JSON.stringify({...saved,lead}),'');a.evaluate('resume()');
+   assert.equal(a.evaluate('units[0].id'),lead);verify();walk('DDDUUU');walk(route);
+   assert.equal(a.evaluate('nearPoint()?.id'),'sethicMansionFindBob');
+   walk([...route].reverse().map(d=>({U:'D',R:'L'}[d])));
+   assert.deepEqual(JSON.parse(a.evaluate('JSON.stringify(capture().position)')),saved.position);
+  }
+ }
+ await a.run("chapterInteract('sethicMansionFindBob')");
+ assert.equal(a.evaluate('passable(536,168)&&passable(552,184)&&!passable(360,344)'),true);
+});

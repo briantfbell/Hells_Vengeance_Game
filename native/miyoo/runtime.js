@@ -451,6 +451,7 @@ function worldActorFootprints() {
     : campaignNPCs();
 }
 function actorBlocking(x, y, feet) {
+  if (scene === 'egorian_sethic_cellar' && SethicMansion.cellarBlocked(x, y, !!feet)) return true;
   // The step below the living swordmaster belongs to the altar encounter.
   if (scene === 'temple' && !quest.victory && x === 312 && y === 152) return true;
   return (feet ?? worldActorFootprints()).some((u) => Math.hypot(x - u.x, y - u.y) < 12) ||
