@@ -372,6 +372,37 @@ test('Cimri turns into her flank and braces for the Kuribu without a second stan
  assert.ok(w.ctx.x-16>194,'clear of PARALYZED');
 });
 
+test('paladin orders pose only the acting figure and keep the original contact timing',()=>{
+ const w=combatHarness(),actor={id:'fastness_paladin',hp:26,intent:{move:'Sword cut'}},other={...actor};
+ w.battle={kind:'barrow_guardians',enemies:[actor,other],animation:{actor,type:'attack',start:0,duration:600}};
+ for(const [ms,cut,shield] of [[0,-1,-1],[60,0,-1],[168,0,2],[239,0,2],[240,1,2],[372,1,2],[485,1,2],[486,-1,-1]]){
+  w.performance.now=()=>ms;
+  for(const [move,expected] of [['Sword cut',cut],['Shield-led strike',shield]]){
+   actor.intent.move=move;
+   assert.equal(w.paladinFrame(actor),expected);
+   assert.equal(w.paladinFrame(other),-1);
+   w.reduce.matches=true;
+   assert.equal(w.paladinFrame(actor),move==='Sword cut'?1:2);
+   w.reduce.matches=false;
+  }
+ }
+ const base={src:'paladin',maxHeight:442,frames:[{x:55,y:35,w:338,h:436,anchorX:264}]};
+ w.COMBAT_IDLES={fastness_paladin:base};w.art.paladin={};
+ const cels=[];
+ w.document={createElement(){
+  const c={drawImage(){},clearRect(){},fillRect(x,y,b,h){assert.ok(x>=0&&x+b<=128&&y>=0&&y+h<=128);}};
+  cels.push(c);return {getContext:()=>c};
+ }};
+ for(const height of [96,104])for(const [ms,move] of [[128,'Sword cut'],[372,'Sword cut'],[372,'Shield-led strike']]){
+  actor.intent.move=move;w.performance.now=()=>ms;
+  for(let i=0;i<2;i++)assert.ok(w.drawCombatIdle(w.ctx,actor,{height,x:300,y:180},0));
+  assert.equal(w.draws.at(-1).src,w.draws.at(-2).src,'cache each size and gesture');
+ }
+ assert.equal(cels.length,6);
+ actor.hp=0;assert.equal(w.paladinFrame(actor),-1);
+ actor.hp=26;w.battle.animation=null;assert.equal(w.paladinFrame(actor),-1);
+});
+
 test('the patrol holds three distinct stances and only the attacker follows through',()=>{
  const w=combatHarness(),guards=[0,1,2].map(()=>({id:'kantaria_guard',hp:24}));
  w.battle={kind:'kantaria_hall',enemies:[{id:'jalila',hp:55},...guards]};

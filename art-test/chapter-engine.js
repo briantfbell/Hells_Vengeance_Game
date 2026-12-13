@@ -683,6 +683,10 @@ function drawCombatIdle(g,u,v,t){
   if(id==='viggo'||FALLEN_ENCOUNTERS[id]||FALLEN_DEFENDERS.combat[id]){drawCombatFallen(g,u,v,id,trim?.[3]);return true;}
  }
  if(u.id==='kantaria_guard'&&u.hp>0)return drawPatrolGuard(g,u,v,t);
+ if(u.id==='fastness_paladin'){
+  const frame=paladinFrame(u);
+  if(frame>=0)return drawPaladin(g,u,v,frame);
+ }
  if(u.id==='cimri'&&battle?.kind.startsWith('church_')&&battle.animation){drawCimri(g,u,v);return true;}
  if(unarmedWeapon(u.id)){drawPezzackGuapo(g,u,v);return true;}
  if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);
@@ -692,6 +696,167 @@ function drawCombatIdle(g,u,v,t){
   if(turn)g.scale(-1,1);
   drawTrim(g,trim[phase],v.height/110);
  }
+ g.restore();return true;
+}
+// Only the acting paladin changes pose. Match the existing intent and
+// hold the contact frame for the original impact and reduced motion.
+function paladinFrame(u){
+ const a=battle?.animation;
+ if(!(u.hp>0)||a?.actor!==u||a.type!=='attack')return -1;
+ const p=CombatArt.phase(a);
+ if(p<.10||p>=.81)return -1;
+ if(u.intent?.move==='Shield-led strike')return p<.28?-1:2;
+ return p<.4?0:1;
+}
+// Each cut gives the visible horizontal span down to the next row.
+// The old sleeve or shield is omitted, preserving the original boots,
+// skirt, helmet and the arm at rest. Coordinates use a 110 px figure.
+function paladinLayer(frame){
+ if(frame===2)return {x:-16,y:-90,sx:56,w:44,cuts:[
+  [-64,64,-80],[-64,10,-67],[-64,9,-43],[-64,18,-29],[-64,64,1]
+ ]};
+ const stamp=frame===0?{x:-30,y:-111,sx:0,w:24}:{x:-36,y:-81,sx:24,w:32};
+ return {...stamp,cuts:[
+  [-64,64,-76],[-10,64,-54],[-13,64,-48],[-16,64,-42],[-22,64,-11],[-64,64,1]
+ ]};
+}
+function paladinStamps(){
+ if(paladinStamps.cels)return paladinStamps.cels;
+ const paint={
+  k:'#13121a',n:'#25202a',s:'#40383c',t:'#675954',u:'#917e72',v:'#b19e91',w:'#ded0bd',z:'#fff6e4',
+  o:'#3f220e',b:'#70421c',r:'#a47534',g:'#d4a454',y:'#ffdc8c',
+  a:'#181927',d:'#242c43',e:'#394460',f:'#586278',
+  1:'#493f44',2:'#71666b',3:'#a39a9a',4:'#d3cbc6',5:'#fff9f4'
+ };
+ const ink=(x,y,lines)=>stitch(paint,x,y,lines);
+ // The blue coat beneath the raised arm.
+ const coat=ink(-18,-67,[
+  '.......kk','......knn','......kan','......knn','......kan','.....knsn','.....knnk','....knnak',
+  '....knaak','...knaadn','...knaddn','..knadddk','..knaddea','.knaddeea','.knddeeda','knddeeean',
+  'knadeeeaa','knaeedda.','knaeddaa.','kndedaa..','kddea....','kadna....','knn......','kk.......'
+ ]);
+ const lift=ink(-31,-76,[
+  '................ksnnnk','...............k1tsnsk','...............kt21nsk','...............kvt2nsk',
+  '..............k1321nnk','..............kn321nnk','..............k1v31nnk','.......ossk...k3w31snn',
+  '......ktw22k.k124421sk','.....k12432nk1334432nk','.....k23531nk144332snk','.....kn3442kn34321ssnk',
+  '......k3w4sn134322snk','......koogrns34322nsk','......kkbygtv3421nsk','.......k1vgw43221sk',
+  '........k14432211sk','.........k333221snk','..........k22ssnnk','...........kssnnk','............kkk'
+ ]);
+ const raised=[];
+ for(let i=0;i<40;i++){
+  const x=i<34?-19:-20;
+  raised.push(...ink(x,-110+i,[i===0?'..2':i<4?'.342':i<7?'1542':i<20?i%6===2?'14531':'15421':i%7===4?'14321':i%3?'14421':'15321']));
+ }
+ const pommel=ink(-29,-72,[
+  '.......oob........','..o....ogg.......','..brobbyyyrbboorb','..oyyryyyrgrrrbo.',
+  '.....kbooggbb....','.....ks34t1k.....','.....k4321sk.....','.....k342tnk.....',
+  '.....kn21nk......','......koggk......','......kggok......','.......obb.......'
+ ]);
+ const forward=ink(-32,-76,[
+  '...............ksnnnnk','..............kstttnnk','.............ksuwvt1sk','............k1w4vut21k',
+  '..........kn12u43211sk','.........k2245431nssn','.......ks254433snknnn','......ku44232tnnknnk',
+  '.....ksv3321nskkn','....ks4231snk','...kn34222kk','..kn2321snk','..k3431nnk','..k432nkk',
+  '..k223sk','...k123k','....knnk','.....kk'
+ ]);
+ const drop=[];
+ for(let i=0;i<41;i++){
+  const x=-28+Math.round(i*.46);
+  drop.push(...ink(x,-58+i,[i===40?'..3':i>36?'.432':i>30?'1432':i%8===3?'13421':i%5<2?'15421':'14321']));
+ }
+ const cross=ink(-34,-68,[
+  '..ory.....bgknn','..ogbk...og1kn','...owuk.ogykn','....k343kk','....k532nn','....k3341kk','.....1221ok..og',
+  '.....ksw2koogyb','.....kn2gogyb','......ogyyo','....bgygbo','..bgygbo','orgybo','bb'
+ ]);
+ const shield=[];
+ // Hand-beaten rim and ivory field, with the same gold sun as the
+ // resting pose. A pale central ridge catches the light on the reveal.
+ const widths=[4,7,10,13,16,18,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,
+  20,19,19,19,19,19,18,18,18,18,17,17,17,16,16,16,15,15,14,14,13,13,12,11,11,10,9,9,8,7,6,5,4,3,2,1];
+ for(let i=0;i<widths.length;i++){
+  const h=widths[i],x=5+Math.round(i/21),y=-85+i;
+  let row='';
+  for(let j=-h;j<h;j++){
+   const edge=j<0?h+j:h-j-1;
+   const rim=j<0?(i%7<2?'ooryu':'kbrgv'):(i%4===1?'kobgt':'kobr1');
+   const field=j<0?(i>42?'vuuvv':'wwvvw'):(i>42?'uuutu':'vvvuu');
+   let c=edge<5?rim[edge]:field[(3*i+Math.abs(j))%5];
+   if(edge>=5&&j>=-11&&j<=-2)c=i>44?'v':'w';
+   if(edge>=5&&j>=0&&j<9)c=i>44?'u':'v';
+   if(edge>4&&j===-1)c=i<18?'z':'w';
+   row+=i<4&&edge>0?(i<2?'g':'r'):c;
+  }
+  shield.push(...ink(x-h,y,[row]));
+ }
+ const facets=ink(-10,-84,[
+  '......gyrgryyyrgryyrrr','...gyvvvwwwwwwwwwvvuubrbr','..ywzzwwvvwwwwzvvvvvuutbrbo',
+  '.yvvwzwwwwwwwwzvvvuuvuuttuubo','gvuwww.v..z...w.....v..vvtutob','gwvw.w.v.......z...vv..v..utu',
+  '.vv.ww.....v....w....v.v....tu','uvvww....v.....z...v..w...uuuvt','vvv....v........v........v..ut',
+  'u.v...w....z....v.......vv...t','vv..z....v.........v......v..u','uww.zv.....w........v...uu.u',
+  '.v....w...............v..uu.uu','v.v.w.....w.............w.vtuu','..vw...v..........v...u.....tu',
+  'v..w...........w.....u......uu','v.w..vv..............vu......u','v...wv....v..............v..tu',
+  '.v....w....z...........u..uu.u','v.v..v..................v....u','..vw........................u',
+  'vv.w.........w..........v...uu','uv...w...v.......v......u....t','u.v...v............v..u....uu'
+ ]);
+ const lower=ink(-9,-60,[
+  '...vu....v.............u...u','..vuwv....w...........u..uvu','..uvw.v...w............vv.uu',
+  '...vvw.....w..........v.uu.u','...vu.........z.....u...u.vu','...uvv....w..........v.uu.u',
+  '....vvww....v.........u.....','...uvv.w......z.........utu','....uvvw......w.......u..u',
+  '....uvw.w..w.........v.uuu','.....uvv.........w..v...uu','.....uv.wv....w......u.vu',
+  '.....uvvw....w......u.uuu','......uvwv...w......v..u','......vvw......w...vu.uu',
+  '.......uv.v...w....u..u','.......uvv...w....vu.uu','........uvw....w....uu',
+  '........uvv....w..uv.u','.........uvv..v...vuu','..........vv....w..u',
+  '...........vv..w..vu','............vw....u','.............vv..u','.............vw.u'
+ ]);
+ const star=ink(-4,-78,[
+  '...........r','...........g','...........g','...........gb','..........rgbo','..........rgbo',
+  '..........ryro','..........ryro','..........ryro','..........ryro','.....r...oryro...b',
+  '.....gr..brygo..br','......gr.brygo.br','.......yggryggrr','.......ryyrggroo','......oryygggro',
+  '...oggrryggggrrggro','ryyyyyyyyrrggggrrrrrrob','..bbbrgrrrrgrrrroobb',
+  '......obgrryrro','.......bggryroo','.......rbbryggrr','......ro.orygo.br','.....bo..orygo..rb',
+  '..........rygo','..........rygo','..........rgro','..........rgro','..........rgro','..........rgro',
+  '...........gro','...........gb','...........gb','...........gb','...........rb','...........rb','...........b'
+ ]);
+ const cloak=ink(9,-49,[
+  '....knadnnk','....knadnnk','....knaadnk','....knadednk','....knadednk','...knadeeddnk',
+  '...knddeeeddk','..knaededddnk','..kndedadaddnk','.knadedaadadnk','.knddeedaaaddnk','knadfedaaddadnk',
+  'knedfedraradadnk','ndeargrbrbadadnk','nargbsutnnnadadnk','aobsvwwt1nnadadnk','bbtuwwtvssnaddadk',
+  'bstwvvuu1snnaaddk','k12332tt1snnadddk','k322ss11nnknadadk','sk11tsnnkksaadadk','ksnnnnkk..knaadak'
+ ]);
+ return paladinStamps.cels=[
+  [...coat,...lift,...raised,...pommel],
+  [...coat,...forward,...drop,...cross],
+  [...cloak,...shield,...facets,...lower,...star]
+ ];
+}
+function drawPaladin(g,u,v,frame){
+ const m=COMBAT_IDLES.fastness_paladin,im=art[m.src];
+ if(!im)return false;
+ const cache=drawPaladin.cells??=new WeakMap();
+ let cells=cache.get(im);
+ if(!cells){cells=new Map();cache.set(im,cells);}
+ const id=frame+v.height*3;
+ let cel=cells.get(id);
+ if(!cel){
+  const f=m.frames[0],s=v.height/m.maxHeight,h=Math.round(f.h*s);
+  cel=document.createElement('canvas');
+  cel.width=cel.height=128;
+  const c=cel.getContext('2d'),unit=v.height/110;
+  c.imageSmoothingEnabled=false;
+  c.drawImage(im,f.x,f.y,f.w,f.h,64+Math.round((f.x-f.anchorX)*s),128-h,Math.round(f.w*s),h);
+  let y=0;
+  for(const [l,r,b] of paladinLayer(frame).cuts){
+   const end=b===1?128:128+Math.round(b*unit);
+   if(l>-64)c.clearRect(0,y,64+Math.round(l*unit),end-y);
+   if(r<64)c.clearRect(64+Math.round(r*unit),y,64,end-y);
+   y=end;
+  }
+  drawTrim(c,paladinStamps()[frame],unit,64,128);
+  cells.set(id,cel);
+ }
+ const pose=actionPose(u);
+ g.save();g.imageSmoothingEnabled=false;
+ g.translate(v.x+pose.dx,v.y+pose.dy);g.rotate(pose.tilt);
+ g.drawImage(cel,-64,-128);
  g.restore();return true;
 }
 // The second guard rests a gloved wrist on the lowered hilt. Only the

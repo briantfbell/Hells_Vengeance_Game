@@ -110,6 +110,8 @@ const functions = [
   "pezzackFrame",
   "cimriPose",
   "patrolPose",
+  "paladinFrame",
+  "paladinLayer",
   "advance",
   "townsfolk", "updateCitizens", "citizenFooting", "citizenLine", "storyPointAvailable",
 ];
@@ -495,6 +497,21 @@ code += require("./church-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./armory-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./fort-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./court-assets.cjs").extend(root,sandbox,assets,nativeArt);
+vm.runInContext(slice(funcs.get('paladinStamps'))+'\n'+slice(funcs.get('paladinLayer')),sandbox);
+const reclamation=[];
+for(const [row,height] of [110,104].entries()){
+ const unit=height/110,px=n=>Math.round(n*unit);
+ sandbox.paladinStamps().forEach((runs,i)=>{
+  const layer=sandbox.paladinLayer(i);
+  for(const [x,y,w,ink] of runs){
+   const col=px(x)-px(layer.x),line=px(y)-px(layer.y),width=px(x+w)-px(x);
+   if(!width||px(y+1)===px(y))continue;
+   if(col<0||col+width>layer.w||line<0||line>=68)throw Error('Paladin gesture exceeds its cell');
+   reclamation.push([layer.sx+col,row*68+line,width,ink]);
+  }
+ });
+}
+assets.extraAtlases.push({name:'reclamation-combat-poses',w:100,h:136,cellHeight:68,entries:[],stitches:reclamation});
 vm.runInContext(slice(funcs.get("patrolSleeve")),sandbox);
 const sleeve=sandbox.patrolSleeve().map(([x,y,width,ink])=>{
  const col=52+x,row=63+y;

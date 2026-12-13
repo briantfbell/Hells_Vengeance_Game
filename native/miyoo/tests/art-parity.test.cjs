@@ -154,6 +154,60 @@ test('Cimri keeps her face and silhouette in the two Chapter 8 rescue scenes',()
  }
 });
 
+test('Reclamation gestures match every desktop run and use each chapter’s original silhouette',()=>{
+ const {paladinLayer,paladinStamps}=bundle.sandbox;
+ const atlas='reclamation-combat-poses',sheet=bmp(path.join(base,'dist/App/HellsVengeance/assets',atlas+'.bmp'));
+ assert.deepEqual([sheet.width,sheet.height],[100,136]);
+ const poses=paladinStamps();
+ assert.equal(poses.length,3);
+ const a=session('checkpoint-chapter56-v58.json');
+ a.evaluate("battle={enemies:[{id:'fastness_paladin',hp:26}]};reduce.matches=false;");
+ const actor=()=>draw(a,'drawCombatActor(battle.enemies[0])').filter(d=>d.op==='blit').map(d=>d.args);
+ for(const [kind,height,source,sy] of [['barrow_guardians',110,'chapter-15-combat-128',0],['dinyar_watch',104,'chapter-64-combat-128',68]]){
+  const px=n=>Math.round(n*height/110);
+  a.evaluate("battle.kind='"+kind+"'");
+  for(const [i,rows] of poses.entries()){
+   const layer=paladinLayer(i),expected=new Map();
+   for(const [x,y,w,colour] of rows){
+    if(px(y)===px(y+1))continue;
+    for(let u=px(x);u<px(x+w);u++){
+     const col=u-px(layer.x),line=px(y)-px(layer.y);
+     assert.ok(col>=0&&col<layer.w&&line>=0&&line<68);
+     expected.set(layer.w*line+col,parseInt(colour.slice(1),16));
+    }
+   }
+   for(let y=0;y<68;y++)for(let x=0;x<layer.w;x++)
+    assert.equal(sheet.pixel(layer.sx+x,sy+y),expected.get(layer.w*y+x)??0xff00ff);
+   a.evaluate("battle.enemies[0].intent={move:'"+(i===2?'Shield-led strike':'Sword cut')+"'};battle.animation={actor:battle.enemies[0],target:units[0],type:'attack',duration:600,start:performance.now()-"+(i===0?130:372)+"}");
+   const body=actor(),stamp=body.pop();
+   assert.equal(stamp[0],atlas);
+   assert.deepEqual(stamp.slice(3,7),[layer.sx,sy,layer.w,68]);
+   let top=0;
+   for(const [src,x,y,sx,v,w,h] of body){
+    assert.equal(src,source);assert.ok(sx>=0&&sx+w<=128);
+    assert.equal(v,top);top+=h;
+    assert.equal(stamp[1]-px(layer.x),x+64-sx);
+    assert.equal(stamp[2]-px(layer.y),y+127-v);
+   }
+   assert.equal(top,128,'no gap to the original boots');
+  }
+  a.evaluate("battle.enemies[0].hp=0");
+  assert.equal(actor()[0][0],'fallen-defenders');
+  a.evaluate("battle.enemies[0].hp=26;battle.animation=null");
+  assert.deepEqual(actor().map(v=>v[0]),[source]);
+ }
+ // The nearest edge of the right-hand readout is tightest at the
+ // last instant of the windup against the opposite end of the party.
+ a.evaluate("scene='barrow_grove';battle={kind:'barrow_guardians',enemies:[{id:'barrow_druid',name:'Druid',max:32,hp:32},...[1,2].map(n=>({id:'fastness_paladin',name:'Paladin '+n,max:26,hp:26,intent:{move:'Sword cut'}}))]};battle.animation={actor:battle.enemies[2],target:units[0],type:'attack',duration:600,start:performance.now()-239}");
+ const labels=a.evaluate('enemyLabelLayouts()');
+ const stamp=draw(a,'drawCombatActor(battle.enemies[2])').find(d=>d.op==='blit'&&d.args[0]===atlas).args;
+ const [,x,y,sx,sy,w,h]=stamp;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  if(sheet.pixel(sx+i,sy+j)===0xff00ff)continue;
+  for(const row of labels)assert.ok(x+i<row.x-3||x+i>=row.x+row.w+3||y+j<row.y-3||y+j>=row.y+row.h+3);
+ }
+});
+
 test('patrol rests, planted feet, sleeve pixels and strike stay independent of the church row',()=>{
  const {nativeArt,sandbox}=bundle,id='kantaria_guard',m=nativeArt.enemies[id];
  assert.deepEqual(Array.from(nativeArt.idleCycles.church_acolyte),[0,1,0,2]);

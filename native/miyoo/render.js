@@ -79,6 +79,18 @@ function drawTrim(u,phase,x,y,alpha,field=false){
   const trim=family.slots[field?u.fallenSlot:battle.enemies.indexOf(u)]?.[phase];
   if(trim)Native.blit(family.atlas,Math.round(x)+trim.x,Math.round(y)+trim.y,trim.sx,family.sy,family.w,family.h,alpha);
 }
+function drawPaladin(u,v,m,frame){
+ const pose=actionPose(u),layer=paladinLayer(frame),unit=v.height/110;
+ const x=Math.round(v.x+pose.dx),y=Math.round(v.y+pose.dy)-1;
+ const alpha=!reduce.matches&&u.flash>0&&Math.floor(clock*28)%2?145:255;
+ let top=-127;
+ for(const [left,right,bottom] of layer.cuts){
+  const l=Math.round(left*unit),r=Math.round(right*unit),b=Math.round(bottom*unit);
+  Native.blit(m.atlas,x+l,y+top,64+l,m.row*128+127+top,r-l,b-top,alpha);
+  top=b;
+ }
+ Native.blit('reclamation-combat-poses',x+Math.round(layer.x*unit),y+Math.round(layer.y*unit),layer.sx,v.height===104?68:0,layer.w,68,alpha);
+}
 function drawPatrolGuard(u,v,m){
  const {frame,breath}=patrolPose(u,clock),pose=actionPose(u);
  const x=Math.round(v.x+pose.dx-64),y=Math.round(v.y+pose.dy-128);
@@ -135,6 +147,10 @@ function drawCombatActor(u) {
   if(hp[u.id]>0&&CORE.includes(u.id)){const pose=actionPose(u);if(nativeStoryDrawActor(nativeCanvas(0),{...u,x:v.x+pose.dx,y:v.y+pose.dy,dir:"right"},v.height))return;}
   if(NativeArtParity.actor(u))return;
   if(u.id==='kantaria_guard'&&extra)return drawPatrolGuard(u,v,extra);
+  if(u.id==='fastness_paladin'&&extra){
+    const frame=paladinFrame(u);
+    if(frame>=0)return drawPaladin(u,v,extra,frame);
+  }
   const opening=window.IlniusFountain?.openingPose(u);if(opening){if(!extra||!Number.isInteger(opening.frame)||opening.frame<0||opening.frame>2||![opening.dx,opening.dy,opening.tilt].every(Number.isFinite)||opening.tilt!==0)throw Error('Unsupported native Ilnius opening pose');const cell=extra.cell;Native.blit(extra.atlas,Math.round(v.x+opening.dx-cell/2),Math.round(v.y+opening.dy-cell),opening.frame*cell,extra.row*cell,cell,cell,!reduce.matches&&u.flash>0?166:255);return;}
   const a = battle?.animation,
     pose = actionPose(u),
