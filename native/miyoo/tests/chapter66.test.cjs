@@ -49,6 +49,11 @@ test('the closing pages hold all six guests in the same poses until the banquet 
    if(page)await a.run('key(4)');
    assert.equal(a.evaluate('journey.page'),page);
    assert.deepEqual(deck(),toast);
+   const rows=a.drawing().filter(c=>c.op==='text'&&[370,390,410].includes(c.args[1])).map(c=>c.args[2]);
+   assert.equal(rows.length,2);
+   assert.equal(rows.join(' '),page?
+    "The rest of the Tathlum plan is still in your journal and planning maps. Tonight, El Guapo is buying.":
+    "You've reached the end of the recorded campaign for now.");
    assert.equal(a.evaluate('JSON.stringify(capture())'),before);
    assert.equal(a.files().primary,saved);
   }

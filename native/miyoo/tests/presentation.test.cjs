@@ -124,6 +124,25 @@ test("dialogue, responses and illustrated journeys retain all text in one fixed 
  app.evaluate("journeyCard('Kintargo - The safehouse',Array(80).fill('word').join(' '),()=>{},'transition-kintargo-safehouse-v1.png');Port.render()");
  assert.equal(app.evaluate('textPanelLayout(journey.title,journey.lines,0).height'),116);assert.equal(app.drawing().find(c=>c.op==='background').args[0],'safehouse');
 });
+test('four-line stories turn at a sentence when both pages can keep two lines',()=>{
+ const app=createSession();
+ const phrase='Understood. Jason and I will lead the operation together. We confirm the temple, remove its defenders, and dismantle its protections.';
+ for(const width of [45,53]){
+  const source=JSON.stringify(phrase);
+  const lines=Array.from(app.evaluate('wrapNarrative('+source+','+width+')'));
+  assert.equal(lines.join(' '),phrase);
+  assert.ok(lines.every(l=>l.length<=width));
+  if(width===45){
+   assert.equal(lines.length,4);
+   assert.equal(lines.slice(0,2).join(' '),'Understood. Jason and I will lead the operation together.');
+  }
+ }
+ for(const body of [phrase.replace('together. We','together.\nWe'),phrase.replace('together.', 'near St.'),Array(60).fill('word').join(' ')]){
+  const s=JSON.stringify(body);
+  assert.deepEqual(Array.from(app.evaluate('wrapNarrative('+s+',45)')),Array.from(app.evaluate('wrap('+s+',45)')));
+ }
+});
+
 test("the briefing, journeys and replies share the last four lines across two pages", async () => {
   const app = createSession();
   const page = (ys = [388, 408, 428]) => {

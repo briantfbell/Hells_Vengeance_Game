@@ -291,6 +291,36 @@ function wrap(s, width = 53) {
   }
   return result;
 }
+// Four lines are already displayed as two pages of two. Prefer a sentence
+// break at the page turn when both halves still fit in two natural lines.
+function wrapNarrative(body, width = 53) {
+  const rows = wrap(body, width);
+  if (rows.length !== 4 || /[\r\n]/.test(body) || /[.!?]["']?$/.test(rows[1])) return rows;
+  const text = rows.join(' ');
+  function pair(s) {
+    if (s.length < width || s.length > 2 * width + 1) return null;
+    let best = -1;
+    for (let i = Math.max(1, s.length - width - 1); i <= width; i++) {
+      if (s[i] !== ' ') continue;
+      if (best < 0 || Math.abs(s.length - 1 - 2 * i) < Math.abs(s.length - 1 - 2 * best)) best = i;
+    }
+    return best < 0 ? null : [s.slice(0, best), s.slice(best + 1)];
+  }
+  let result = rows, distance = Infinity;
+  for (let i = width; i <= text.length - width - 1; i++) {
+    if (text[i] !== ' ') continue;
+    const left = text.slice(0, i);
+    if (!/[.!?]["']?$/.test(left)) continue;
+    if (/\b(?:St|Mr|Mrs|Dr|Ms|Capt|Lt|Sgt|[A-Z])\.$/.test(left)) continue;
+    const first = pair(left), second = pair(text.slice(i + 1));
+    const d = Math.abs(text.length - 1 - 2 * i);
+    if (first && second && d < distance) {
+      result = first.concat(second);
+      distance = d;
+    }
+  }
+  return result;
+}
 // SDL can deliver a dismissal and a checkpoint load before the next job pump.
 // Abandon the old panel's continuation just as reset drops its pending timers.
 function waitForPanel(panel) {
@@ -306,7 +336,7 @@ function say(speaker, body, choices = null) {
   faceDialogueSpeaker(speaker);
   keys.clear();
   held = 0;
-  const lines = wrap(body,typeof dialoguePortrait==='function'&&dialoguePortrait(speaker)?45:53);
+  const lines = wrapNarrative(body,typeof dialoguePortrait==='function'&&dialoguePortrait(speaker)?45:53);
   dialog = {
     speaker: (typeof nativeDialogueSpeakerName==='function'&&nativeDialogueSpeakerName(speaker))||NAMES[speaker]||(speaker==="guard"?"Guard":speaker)||"Chronicle",
     speakerId: speaker,
@@ -347,7 +377,7 @@ async function journeyCard(
   journeyOpen = true;
   if (Number.isFinite(noticeUntil)) noticeUntil = 0;
   held = 0;
-  journey = { title, lines: wrap(summary), page: 0, illustration, outro };
+  journey = { title, lines: wrapNarrative(summary), page: 0, illustration, outro };
   commit();
   await waitForPanel(journey);
   journey = null;
