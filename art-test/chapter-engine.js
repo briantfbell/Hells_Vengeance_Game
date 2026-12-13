@@ -50,7 +50,20 @@ function actorBlocking(x,y,which=scene,feet){
  // Reserve the step directly below the live swordmaster. Existing checkpoints
  // on that step may still walk out or start the conversation.
  if(which===scene&&scene==='temple'&&!quest.victory&&x===312&&y===152)return true;
+ if(which===scene&&(scene==='remesiana'||scene==='remesiana_return')&&pierDeckX(x,y,!feet)!==x)return true;
  return (which===scene&&(feet??worldActorFootprints()).some(p=>Math.hypot(x-p.x,y-p.y)<12))||scenes[which].points.some(p=>['guard','barkeep'].includes(p.id)&&Math.hypot(x-p.x,y-p.y)<12);
+}
+// Both Remesiana visits share these planks. Tile centers by row from y232.
+// Keep the wider save mask so older checkpoints can still load in place.
+const PIER_ROWS=[[456,536],[456,520],[488,520],[504,536],[520,536],[536,552],[552,600],[584,600]];
+function pierDeckX(x,y,leaving=false){
+ const span=x>=448&&PIER_ROWS[(y-232)/16];
+ if(!span)return x;
+ const floor=Math.max(span[0],Math.min(span[1],x));
+ // A leader restored off the pier can step back toward the deck.
+ const u=leaving&&units[0];
+ if(u&&y===u.y&&(u.x<x&&x<floor||u.x>x&&x>floor))return x;
+ return floor;
 }
 function worldActorFootprints(){
  if(!quest.chapter2)return scene==='temple'&&!quest.victory?[{id:'viggo',x:312,y:136}]:[];
@@ -75,12 +88,17 @@ function walkingFormation(clear,worldPoint){
  // Search just the connected room around the door, up to eight steps away.
  // Snapshot actor feet for this synchronous search only. Walking validates
  // the next tile again when the step starts.
- const arrival=worldActorFootprints();
+ const arrival=worldActorFootprints(),harbor=scene==='remesiana'||scene==='remesiana_return';
  const queue=[[x,y,0]],seen=new Set([key(x,y)]),floor=new Set(seen);
  // A legacy save can place the leader inside Bob's reserved strip.
  // Start companions on the open floor below without moving the leader.
  if(scene==='egorian_sethic_cellar'&&y<=200&&window.SethicMansion?.cellarBlocked?.(x,y,true)&&clear(x,216,arrival)){
   queue.push([x,216,(216-y)/16]);seen.add(key(x,216));floor.add(key(x,216));
+ }else if(harbor){
+  const nx=pierDeckX(x,y);
+  if(nx!==x&&clear(nx,y,arrival)){
+   queue.push([nx,y,Math.abs(nx-x)/16]);seen.add(key(nx,y));floor.add(key(nx,y));
+  }
  }
  for(let i=0;i<queue.length;i++){
   const [a,b,d]=queue[i];if(d>=8)break;
@@ -104,7 +122,14 @@ function walkingFormation(clear,worldPoint){
  // Fan out behind the leader. Leave space for a 55px body even when
  // the feet have to form a single file. No follower may share a tile.
  let planned=[[x,y]];
- for(let i=1;i<units.length;i++){
+ if(harbor&&x===520&&y===280){
+  // File ashore between the lamp, the crates and the mooring posts.
+  for(const [a,b] of [[488,248],[536,312],[456,248],[600,344],[488,184]]){
+   if(planned.length===units.length||!clear(a,b,arrival))break;
+   const u=units[planned.length];u.x=a;u.y=b;planned.push([a,b]);
+  }
+ }
+ for(let i=planned.length;i<units.length;i++){
   const side=i%2?-1:1,width=i===5?0:i>2?4:2,depth=i===5?4:i>2?2:1;
   const gx=x+width*side*16,gy=y+depth*sy*16;
   let best=Infinity,pair;
@@ -123,7 +148,9 @@ function walkingFormation(clear,worldPoint){
  // Retain only the selected tiles. Check four neighbors and the option to
  // wait once per leader tile, never once per animation frame.
  let started=false,regroup=false;
- const attempts=[],maxExtraSteps=10;
+ // The diagonal pier and the market wall can stretch the file. Give
+ // stragglers a few more attempts only while farther than eight tiles.
+ const attempts=[],maxExtraSteps=harbor?16:10;
  const choices=[[0,0],...directions];
 
  // Follow recent steps around a corner. At rest, look for open floor
@@ -222,13 +249,15 @@ function walkingFormation(clear,worldPoint){
    // Only close ranks when someone fell more than eight tiles behind.
    // A short, bounded walk leaves room for companions farther back.
    const used=attempts[i]||0;
-   if(regroup&&!hero.step&&used<maxExtraSteps&&Math.hypot(f.x-tx,f.y-ty)>96){
+   if(regroup&&!hero.step&&used<maxExtraSteps&&Math.hypot(f.x-tx,f.y-ty)>(used<10?96:128)){
     const next=rejoin(f.x,f.y,worldActorFootprints());
     if(next){
      attempts[i]=used+1;
      planned[i]=next;return next;
     }
-    attempts[i]=maxExtraSteps;
+    // At the market wall a companion still in stride can block the
+    // only exit. Each retry counts toward the same limit.
+    attempts[i]=harbor?used+1:maxExtraSteps;
    }
    return false;
   }
