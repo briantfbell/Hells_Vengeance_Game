@@ -26,6 +26,35 @@ function sourceParity(a,time=0){
  return actual.commands;
 }
 
+test('the church challenges stay on the aisle and altar after the defenders fall',async()=>{
+ const a=saved('checkpoint-chapter6-v8.json');
+ const route=async(...ids)=>{for(const id of ids)await a.run("chapterInteract('"+id+"')");};
+ function marked(action,word){
+  const read=a.evaluate;
+  assert.deepEqual(ids(a),[action]);
+  assert.equal(read('fieldMarkerPosition(NativeQuestMarker.current().target,worldActorFootprints()).x'),328);
+  assert.match(read('objective()'),word);
+  sourceParity(a);
+ }
+ await route('churchArcRoad','missingRemains','followChurchTracks','breachChurch','entryFight');
+ await a.run("chapterFight('church_entry')");
+ await route('hallRoad','hallFight');
+ await a.run("chapterFight('church_hall')");
+ await route('sanctuaryRoad','kantariaWindow','interruptRitual','sanctuaryFight');
+ await a.run("chapterFight('church_sanctuary')");
+ marked('allamarFight',/aisle/);
+ assert.equal(a.evaluate('nearPoint(408,216)?.id'),undefined);
+ assert.equal(a.evaluate('nearPoint(328,216)?.id'),'allamarFight');
+ await route('allamarFight');
+ await a.run("chapterFight('church_allamar')");
+ await route('destroyGhast','altarRoad','breakAltar');
+ marked('assassinBoon',/altar/);
+ assert.equal(a.evaluate('nearPoint(376,216)?.id'),undefined);
+ assert.equal(a.evaluate('nearPoint(328,184)?.id'),'assassinBoon');
+ await route('assassinBoon');
+ assert.deepEqual(ids(a),['trainingRoad']);
+});
+
 test('the jail and square rides clear stale markers and button text only during staging',async()=>{
  for(const [chapter,file,point,when]of [
   [4,'checkpoint-chapter3-v6.json','bolgartStocks','LastStand.mountedFinish()'],

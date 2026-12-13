@@ -1427,6 +1427,27 @@ test('the isolated patrol leaves the old walkable tiles open and accepts the pre
  assert.deepEqual(Array.from(vm.runInContext('('+checkPatrol+')()',w)),['kantariaPatrol',424,280,3,0,4,true,true]);
 });
 
+test('church diamonds lead to the aisle and broken altar even from the wrong side of the pews',()=>{
+ const world=campaign();
+ function probe(section,x,y){
+  const s=replayCheckpoint(replaySections().find(r=>r.id===section));
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=s);
+  if(section==='church-altar')quest.altarBroken=true;
+  ready=true;introOpen=false;applyProgression();seedParty(x,y);
+  const q=QuestGuide.current(),t=q.target,m=fieldMarkerPosition(t,worldActorFootprints());
+  const start=nearPoint()?.id,pick=pointerObject(m.x,m.y)?.id;
+  approachPoint(m.x,m.y);
+  const [gx,gy]=path.at(-1);
+  return [start,t.id,t.x,t.y,m.x,pick,nearPoint(gx*T+8,gy*T+8)?.id,q.text];
+ }
+ const read=vm.runInContext('('+probe+')',world);
+ for(const [section,x,id,y,word] of [['church-final',408,'allamarFight',176,/aisle/],['church-altar',376,'assassinBoon',160,/altar/]]){
+  const row=[...read(section,x,216)],goal=row.pop();
+  assert.deepEqual(row,[undefined,id,328,y,328,id,id]);
+  assert.match(goal,word);
+ }
+});
+
 test('only an unambiguous visible speaker can claim an otherwise empty body tap',()=>{
  const w=campaign();
  function hit(id,x,y,cover){
