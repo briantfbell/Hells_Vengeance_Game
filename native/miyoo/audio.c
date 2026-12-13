@@ -20,7 +20,10 @@ static char score_cue[40]="title",last_error[256];
 static int failed_music=-1;
 static int field_cue=-1;
 static Uint32 field_position;
-/* About 186 ms at 22,050 Hz. Keep 8 KiB, never a second whole track. */
+/* Only the main thread owns the field buffer while a battle plays. */
+static Uint8 *field_score;
+static Uint32 field_length;
+/* About 186 ms at 22,050 Hz. The fade itself uses just 8 KiB. */
 static Sint16 tail[FADE_SAMPLES];
 static int fade_position=FADE_SAMPLES;
 static int score_rest;
@@ -144,11 +147,16 @@ void hv_audio_release(void) {
         SDL_UnlockAudio();
     }
 }
+void hv_audio_trim_field(void) {
+    if(field_score)SDL_FreeWAV(field_score);
+    field_score=NULL;field_length=0;
+}
 void hv_audio_close(void) {
     if(ready)SDL_CloseAudio();
     ready=0;
     audio_started=0;
     if(score)SDL_FreeWAV(score);
+    hv_audio_trim_field();
     score=NULL;
     score_length=0;
     for(int i=0;i<EFFECT_COUNT;i++){if(effects[i].data)SDL_FreeWAV(effects[i].data);effects[i]=(Effect){0};}
@@ -179,26 +187,37 @@ int hv_audio_music(const char *cue) {
     failed_music=-1;
     if(!strcmp(cue,score_cue)){rest_score(0);return 1;}
     int combat=!strncmp(cue,"combat-",7);
-    /* A different destination ends the return even if its WAV fails to load. */
-    if(!combat&&id!=field_cue)field_cue=-1;
-    char path[100];snprintf(path,sizeof(path),"assets/%s.wav",cue);
-    SDL_AudioSpec spec;Uint8 *next=NULL;Uint32 length=0;
-    if(!SDL_LoadWAV(path,&spec,&next,&length)){failed_music=id;return error(path);}
-    if(!valid_pcm(&spec,length)){SDL_FreeWAV(next);failed_music=id;SDL_SetError("Expected nonempty 22050 Hz mono S16 PCM");return error(path);}
+    /* Release the field buffer before reading any third track.
+       A different destination cancels the cursor even if loading fails.
+       A second battle theme preserves the cursor. */
+    if(id!=field_cue) {
+        hv_audio_trim_field();
+        if(!combat)field_cue=-1;
+    }
+    Uint8 *next=field_score;Uint32 length=field_length;
+    if(!next) {
+        char path[100];snprintf(path,sizeof(path),"assets/%s.wav",cue);
+        SDL_AudioSpec spec;
+        if(!SDL_LoadWAV(path,&spec,&next,&length)){failed_music=id;return error(path);}
+        if(!valid_pcm(&spec,length)){SDL_FreeWAV(next);failed_music=id;SDL_SetError("Expected nonempty 22050 Hz mono S16 PCM");return error(path);}
+    }
     SDL_LockAudio();
     Uint8 *old=score;
     if(audio_started)capture_tail();
-    /* Save the outgoing field cursor after its fade, never another WAV.
-       Battle themes start afresh. */
+    /* Save the field cursor after the fade. Hold the already decoded
+       generated track for a direct return, within the 2 MiB pair budget. */
     Uint32 position=0;
     if(combat) {
         if(strncmp(score_cue,"combat-",7)) {
             field_cue=music_index(score_cue);
             field_position=score_position;
+            if(field_cue>=RECORDED_MUSIC_COUNT&&score_length<1100*1024&&length<2*1024*1024-score_length) {
+                field_score=old;field_length=score_length;old=NULL;
+            }
         }
     } else {
         if(id==field_cue&&id>=RECORDED_MUSIC_COUNT&&field_position<length)position=field_position;
-        field_cue=-1;
+        field_cue=-1;field_score=NULL;field_length=0;
     }
     score_rest=0;score=next;score_length=length;score_position=position;
     SDL_UnlockAudio();
@@ -272,7 +291,7 @@ int hv_audio_effect_volume(int percent) {
     return 1;
 }
 size_t hv_audio_bytes(void) {
-    size_t bytes=score_length+sizeof(tail);for(int i=0;i<EFFECT_COUNT;i++)bytes+=effects[i].length;return bytes;
+    size_t bytes=score_length+field_length+sizeof(tail);for(int i=0;i<EFFECT_COUNT;i++)bytes+=effects[i].length;return bytes;
 }
 void hv_audio_status(HVAudioStatus *status) {
     memset(status,0,sizeof(*status));if(ready)SDL_LockAudio();

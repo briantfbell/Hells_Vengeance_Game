@@ -19,6 +19,8 @@ int hv_audio_volume(int percent);
 int hv_audio_effect_volume(int percent);
 void hv_audio_status(HVAudioStatus *status);
 size_t hv_audio_bytes(void);
+/* Main thread only. Free the inactive field WAV and keep its cursor. */
+void hv_audio_trim_field(void);
 int hv_audio_self_test(void);
 int hv_audio_test_chime(void);
 #endif

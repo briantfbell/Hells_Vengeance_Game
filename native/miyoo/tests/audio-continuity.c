@@ -15,14 +15,16 @@ int main(void) {
     CHECK(score_length > 65536);
     score_position = score_length - 2048;
     Sint16 out[1024];
+    const Uint8 *ambient=score;
     const char *battles[] = { "combat-2", "combat-3", "combat-1" };
     for (int i = 0; i < 3; i++) {
         Uint32 resume = (score_position + sizeof(tail)) % score_length;
         CHECK(hv_audio_music(battles[i]) && !score_position);
+        CHECK(field_score==ambient && hv_audio_bytes()==bytes+score_length);
         /* Interrupt a live transition, then try two longer battles. */
         for (int j = 0; j < 1 + i * 6; j++) callback(NULL, (Uint8 *)out, sizeof(out));
         CHECK(hv_audio_music("ambient") && score_position == resume);
-        CHECK(hv_audio_bytes() == bytes);
+        CHECK(score==ambient && !field_score && hv_audio_bytes()==bytes);
         CHECK(hv_audio_music("ambient") && score_position == resume);
         for (unsigned j = 0; j < FADE_SAMPLES; j += 1024) callback(NULL, (Uint8 *)out, sizeof(out));
         CHECK(fade_position == FADE_SAMPLES);
@@ -31,6 +33,18 @@ int main(void) {
         callback(NULL, (Uint8 *)out, sizeof(out));
         CHECK(!memcmp(out, score + start, sizeof(out)));
     }
+    /* A large incoming atlas or a second battle theme frees the PCM.
+       The saved position still applies if play returns to the same field. */
+    for(int change=0;change<2;change++){
+        Uint32 resume=(score_position+sizeof(tail))%score_length;
+        CHECK(hv_audio_music("combat-1") && field_score);
+        if(change)CHECK(hv_audio_music("combat-2") && !score_position);
+        else hv_audio_trim_field();
+        CHECK(!field_score && !field_length && hv_audio_bytes()==sizeof(tail)+score_length);
+        CHECK(hv_audio_music("ambient") && score_position==resume && hv_audio_bytes()==bytes);
+    }
+    for(unsigned i=0;i<FADE_SAMPLES;i+=1024)callback(NULL,(Uint8 *)out,sizeof(out));
+    puts("PASS SDL direct field reuse, eviction and resume after a second battle cue");
     /* Wrap Off in both directions while a field track is already playing.
        Rapid changes in one buffer should only ease to the last selection. */
     score_position=score_length-128;
@@ -81,11 +95,12 @@ int main(void) {
     CHECK(hv_audio_music("senara-hush"));
     CHECK(hv_audio_music("city") && !score_position);
     CHECK(hv_audio_music("combat-2"));
-    CHECK(hv_audio_music("cavern") && !score_position);
+    CHECK(hv_audio_music("cavern") && !score_position && !field_score);
     CHECK(hv_audio_music("ambient") && !score_position);
     CHECK(hv_audio_music("temple") && !score_position);
     CHECK(hv_audio_music("silver-star-battle") && !score_position);
     CHECK(hv_audio_music("temple") && !score_position);
+    CHECK(hv_audio_music("combat-1") && !field_score);
     CHECK(hv_audio_music("guapo_party_boat") && !score_position);
     CHECK(hv_audio_music("ambient") && !score_position);
     CHECK(hv_audio_music("combat-1"));
@@ -95,6 +110,7 @@ int main(void) {
     const char *name = music_names[missing];
     music_names[missing] = "absent-test-cue";
     for (int i = 0; i < 300; i++) CHECK(!hv_audio_music("absent-test-cue"));
+    CHECK(!field_score && !field_length);
     music_names[missing] = name;
     CHECK(hv_audio_music("ambient") && !score_position);
     /* Exit during a chime. Continue both signals into one fading buffer,
@@ -132,7 +148,9 @@ int main(void) {
     SDL_PauseAudio(1);
     callback(NULL,(Uint8 *)out,sizeof(out));
     CHECK(nonzero((Uint8 *)out,sizeof(out)));
+    CHECK(hv_audio_music("ambient") && hv_audio_music("combat-2") && field_score);
     hv_audio_close();
+    CHECK(!field_score && !field_length && hv_audio_bytes()==sizeof(tail));
     SDL_Quit();
     puts("PASS SDL player exit fades one mixed buffer and resets on reopen");
     puts("PASS SDL battle return, loop wrap, cache size, destination change and restart");

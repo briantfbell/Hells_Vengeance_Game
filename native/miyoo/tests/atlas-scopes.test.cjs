@@ -51,3 +51,14 @@ test('only recurring party sheets span travel and none stay pinned in combat',()
     assert.deepEqual(scope(name).split('|').sort(),['ATLAS_CARD','ATLAS_SHARED','ATLAS_WORLD']);
   assert.deepEqual(scope(faces).split('|').sort(),['ATLAS_BRIEFING','ATLAS_CARD','ATLAS_DIALOGUE','ATLAS_SHARED','ATLAS_WORLD']);
 });
+
+test('each staged atlas fits the 3 MiB reserve for loading sheets over field music',()=>{
+  const assets=path.join(__dirname,'../dist/App/HellsVengeance/assets');
+  for(const name of names){
+    const bmp=fs.readFileSync(path.join(assets,name+'.bmp'));
+    // The SDL RGB24 surface uses four-byte row alignment.
+    const width=bmp.readInt32LE(18),height=Math.abs(bmp.readInt32LE(22));
+    assert.equal(bmp.readUInt16LE(28),24,name);
+    assert.ok(Math.ceil(width*3/4)*4*height<3*1024*1024,name);
+  }
+});

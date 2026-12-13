@@ -199,7 +199,12 @@ static JSValue native_text(JSContext *c,JSValueConst self,int argc,JSValueConst 
  int source_x=0;for(const unsigned char *p=(const unsigned char *)s;*p;p++,source_x+=11)paint_scaled_glyph(*p,left,top,source_x,scale,color);
  JS_FreeCString(c,s);return JS_UNDEFINED;
 }
-static SDL_Surface *load_bmp(const char *name,int transparent){char path[160];snprintf(path,sizeof(path),"assets/%s.bmp",name);SDL_Surface *s=SDL_LoadBMP(path);if(!s){fprintf(stderr,"Missing %s: %s\n",path,SDL_GetError());failed=1;running=0;return NULL;}if(transparent)SDL_SetColorKey(s,SDL_SRCCOLORKEY,SDL_MapRGB(s->format,255,0,255));fprintf(stderr,"Loaded %s (%dx%d)\n",path,s->w,s->h);return s;}
+static SDL_Surface *load_bmp(const char *name,int transparent){
+ /* Reserve 3 MiB for an incoming atlas within the 16 MiB asset and
+    framebuffer budget. Only atlases use this transparent load path. */
+ if(transparent&&asset_bytes()+surface_bytes(screen)+surface_bytes(video)+surface_bytes(rotated)>13*1024*1024)
+  hv_audio_trim_field();
+ char path[160];snprintf(path,sizeof(path),"assets/%s.bmp",name);SDL_Surface *s=SDL_LoadBMP(path);if(!s){fprintf(stderr,"Missing %s: %s\n",path,SDL_GetError());failed=1;running=0;return NULL;}if(transparent)SDL_SetColorKey(s,SDL_SRCCOLORKEY,SDL_MapRGB(s->format,255,0,255));fprintf(stderr,"Loaded %s (%dx%d)\n",path,s->w,s->h);return s;}
 static JSValue native_scope(JSContext *c,JSValueConst self,int argc,JSValueConst *argv){
  (void)self;if(!argc)return JS_UNDEFINED;const char *scope=JS_ToCString(c,argv[0]);if(!scope)return JS_EXCEPTION;const char *portrait=argc>1&&!JS_IsNull(argv[1])&&!JS_IsUndefined(argv[1])?JS_ToCString(c,argv[1]):NULL;
  const int active=!strcmp(scope,"world")?ATLAS_WORLD:
