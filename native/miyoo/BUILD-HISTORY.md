@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 95 • Retry, the Whisperwood and the final toast
+
+* Retry and Rally protect the original checkpoint if a read fails after defeat. Handheld players can use a manual slot while autosave is paused. Desktop players get a warning if another tab has moved to a different chapter.
+* Save previews keep names and HP together. A slot receipt clears when the selection changes, and its result stays visible alongside a checkpoint warning.
+* Four-line conversations and journey cards favor page turns between sentences. All dialogue, page counts and control timing are preserved.
+* Two spiders and an ettercap fold to the ground in distinct poses in the Whisperwood. The failed Silver Star bluff sounds the alarm once.
+* All six companions turn toward the toast on El Guapo’s party boat and remain on deck through the last two pages. The campaign still ends with the original promise to continue.
+
 ## Build 94 • Save confirmations and the Wish in Vyre
 
 * Keyboard and controller users see the selected replacement before a fresh Confirm can write. Desktop focus stays distinct from hover. On native, Back or loss of focus can cancel a confirmation in the same input batch.

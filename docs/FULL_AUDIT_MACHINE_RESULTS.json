@@ -2,8 +2,8 @@
   "scripts": 103,
   "scenes": 175,
   "replays": 496,
-  "framesInspected": 774,
-  "framesChecked": 774,
+  "framesInspected": 777,
+  "framesChecked": 777,
   "uncheckedFrames": [],
   "frameErrors": [],
   "missingLiteralAssets": [],
@@ -14,7 +14,7 @@
     "accepted": false,
     "error": "Premature campaign location: church_sanctuary"
   },
-  "assetBytes": 829775485,
+  "assetBytes": 830733732,
   "largestAssets": [
     {
       "name": "menador-pass-v1.png",
@@ -111,8 +111,8 @@
       "bytes": 122000344
     },
     "arego": {
-      "files": 65,
-      "bytes": 140731038
+      "files": 66,
+      "bytes": 141686615
     },
     "cheliax": {
       "files": 52,
@@ -172,6 +172,6 @@
       "bytes": 39002762
     }
   },
-  "campaignAssets": 313,
-  "campaignCompressedBytes": 702747411
+  "campaignAssets": 314,
+  "campaignCompressedBytes": 703702988
 }
