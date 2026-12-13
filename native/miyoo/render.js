@@ -511,30 +511,43 @@ function enemyLabelSupports(){
 // available width while keeping each gauge close to its actor. The highest
 // observed recoiling sprite begins at y=47, below the low-health ticks.
 function battleHeadingY(){return !battle.reveal&&battle.enemies.length>3?3:7;}
+// Same spacing as paint_combat_header. Figures keep a fixed column when
+// current HP drops below ten. All letters retain the original font pixels.
+function combatHeaderWidth(s,digits){
+ let w=0;
+ for(let i=0;i<s.length;i++){
+  const c=s[i];
+  if(c===' ')w+=s[i-1]===' '?digits:5;
+  else w+=c==='/'||c>='0'&&c<='9'?digits:10;
+ }
+ return w;
+}
+const combatHeaderNames={
+ 'Archbaron Fex':'Fex','Bearded Devil':'Devil','Stone Giant':'Giant',
+ 'Hound Archon':'Hound','Swan Maiden':'Swan','Dent Gramel':'Dent','Bo Gramel':'Bo'
+};
 function denseEnemyLabel(e,index,enemies){
- const pitch=enemies.length===4?154:600/enemies.length,center=Math.round(320+(index-(enemies.length-1)/2)*pitch);
+ const four=enemies.length===4,pitch=four?154:125,digits=four?10:8;
+ const center=Math.round(320+(index-(enemies.length-1)/2)*pitch);
  const status=battle.script?.enemyStatus;
  const value=status?ascii(status(e)):String(e.hp).padStart(String(e.max).length,' ')+'/'+e.max+(e.resolve?' RES':'');
- const suffix=value?' '+value:'',limit=Math.floor((pitch-10)/11)-suffix.length;
+ const suffix=value?' '+value:'',sw=combatHeaderWidth(suffix,digits);
  const fullName=ascii(e.shortName||e.name);
+ const limit=pitch-6-sw;
  let name=fullName;
- if(name.length>limit){
-  const numbered=name.match(/^(.+) (\d+)$/);
-  if(numbered){
-   const digits=numbered[2],base=numbered[1];
-   name=base+digits;
-   if(name.length>limit){
-    const short=base==='Ranger'?'Rgr':base==='Statue'?'St.':base.slice(0,limit-digits.length-2)+'.';
-    name=short+(short.length+digits.length<limit?' ':'')+digits;
-   }
-  }else{
-   name=fullName==='Archbaron Fex'?'Fex':fullName==='Bearded Devil'?'Devil':fullName.split(' ')[0];
-   if(name.length>limit)name=name.slice(0,limit-1)+'.';
+ if(combatHeaderWidth(name,digits)>limit){
+  name=combatHeaderNames[fullName]||fullName;
+  // Keep a new encounter's ordinal even if its name exceeds the roster.
+  if(combatHeaderWidth(name,digits)>limit){
+   const number=name.match(/ [0-9]+$/)?.[0]||'';
+   const count=Math.floor((limit-combatHeaderWidth(number,digits))/10);
+   name=name.slice(0,Math.max(1,count-1))+'.'+number;
   }
  }
- const w=(name.length+suffix.length)*11,x=Math.round(center-w/2);
+ const nw=combatHeaderWidth(name,digits),start=Math.round(center-(nw+sw)/2);
  const bar=status?null:{x:center-42,y:41,w:84};
- return {side:false,x,y:24,w,h:20,name,fullName,values:[suffix],bar};
+ const w=Math.max(bar?bar.w:0,nw+sw),x=Math.round(center-w/2);
+ return {side:false,x,y:24,w,h:20,name,fullName,values:[suffix],bar,start,valueX:start+nw,digits};
 }
 function enemyLabelLayouts(){
  syncEnemyLabels();
@@ -637,8 +650,8 @@ function drawEnemyLabel(e,row,selected){
  if(row.side){if(selected)box(row.x-3,row.y-3,row.w+6,row.h+6,'#633b42');text(row.x,row.y,row.name,UI.label,'#140c14');row.values.forEach((value,n)=>text(row.x,row.y+20+n*20,value,UI.value,'#140c14'));if(row.bar)drawCombatHPBar(row.bar.x+row.bar.w/2,row.bar.y,row.bar.w,e.hp,e.max,false,!!e.resolve);}
  else {
   if(selected)box(row.x-3,row.y-1,row.w+6,17,'#633b42');
-  text(row.x,row.y,row.name,UI.label,'#140c14');
-  text(row.x+row.name.length*11,row.y,row.values[0],UI.value,'#140c14');
+  Native.text(row.start,row.y,row.name,UI.label,'#140c14',1,1,row.digits);
+  Native.text(row.valueX,row.y,row.values[0],UI.value,'#140c14',1,1,row.digits);
   if(row.bar)drawCombatHPBar(row.bar.x+row.bar.w/2,row.bar.y,row.bar.w,e.hp,e.max,false,!!e.resolve);
  }
 }

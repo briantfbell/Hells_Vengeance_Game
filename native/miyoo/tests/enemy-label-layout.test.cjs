@@ -113,20 +113,45 @@ test('a real solo giant duel puts its complete health readout beside the104-pixe
  assert.equal(app.evaluate("units.length===1&&units[0].id==='freya'"),true);
 });
 
+test('the crowded row keeps readable names and reserves the same HP columns through zero',()=>{
+ const app=fastness('fastness_gate');
+ for(const [names,expected] of [
+   [['Unicorn','Stone Giant','Unicorn','Owlbear','Swan Maiden'],['Unicorn','Giant','Unicorn','Owlbear','Swan']],
+   [['Hound Archon','Paladin 1','Paladin 2','Paladin 3'],['Hound','Paladin 1','Paladin 2','Paladin 3']],
+   [['Acolyte 1','Acolyte 2','Acolyte 3','Acolyte 4'],['Acolyte 1','Acolyte 2','Acolyte 3','Acolyte 4']]
+ ]){
+  const positions=hp=>value(app,JSON.stringify(names)+'.map(name=>({name,max:45,hp:'+hp+'})).map(denseEnemyLabel)');
+  const full=positions(45);
+  assert.deepEqual(full.map(row=>row.name),expected);
+  for(const hp of [10,9,1,0]){
+   const rows=positions(hp);
+   for(const [i,row] of rows.entries()){
+    assert.deepEqual({...row,values:full[i].values},full[i]);
+    assert.equal(row.values[0],' '+String(hp).padStart(2,' ')+'/45');
+    assert.ok(row.x>=8&&row.x+row.w<=632);
+    if(i)assert.ok(row.x>=rows[i-1].x+rows[i-1].w+6);
+   }
+  }
+ }
+ const extra=value(app,"denseEnemyLabel({name:'Longer opponent 3',max:33,hp:5},4,Array(5))");
+ assert.ok(extra.name.endsWith(' 3')&&extra.x+extra.w<=632);
+});
+
 function denseReadouts(app,expectedNames){
  const pixels=spritePixels(app),calls=frame(app),rows=value(app,'enemyLabelLayouts()');
  assert.deepEqual(rows.map(row=>row.name),expectedNames);
  for(const [i,row] of rows.entries()){
   assert.equal(row.side,false);
   assert.ok(row.y>=23&&row.bar.y+4<=45,'readout clears the heading and recoiling sprites');
-  assert.ok(calls.some(c=>c.op==='text'&&c.args[0]===row.x&&c.args[1]===row.y&&c.args[2]===row.name));
-  assert.ok(calls.some(c=>c.op==='text'&&c.args[0]===row.x+row.name.length*11&&c.args[1]===row.y&&c.args[2]===row.values[0]));
+  assert.ok(row.x<=row.start&&row.valueX+5+5*row.digits<=row.x+row.w);
+  assert.ok(calls.some(c=>c.op==='text'&&c.args[0]===row.start&&c.args[1]===row.y&&c.args[2]===row.name));
+  assert.ok(calls.some(c=>c.op==='text'&&c.args[0]===row.valueX&&c.args[1]===row.y&&c.args[2]===row.values[0]));
   assert.ok(calls.some(c=>c.op==='box'&&c.args[0]===row.bar.x&&c.args[1]===row.bar.y&&c.args[2]===row.bar.w&&c.args[4]==='#453643'));
   const reserved={x:row.x-3,y:row.y-1,w:row.w+6,h:row.bar.y+5-row.y};
   assert.ok(pixels.every(actor=>!actor.some(([x,y])=>contains(reserved,x,y))),'labels clear actual atlas pixels');
   if(i)assert.ok(rows[i-1].x+rows[i-1].w+6<=row.x,'each selection backing fits');
  }
- return rows.map(({x,y,name,bar})=>({x,y,name,bar}));
+ return rows.map(({x,y,name,bar,start,valueX})=>({x,y,name,bar,start,valueX}));
 }
 test('four defenders keep their numbered top row after two fall',()=>{
  const app=fastness('fastness_gate'),names=['Guard 1','Guard 2','Guard 3','Guard 4'];
@@ -139,7 +164,7 @@ test('the Armory keeps Dent, Bo and the three Rangers legible at full and critic
  const app=session('checkpoint-chapter7-v9.json');
  await app.run("(async()=>{for(const id of ['armoryArcRoad','smearReport','accuserRoad','visitAccuser','riverRoad','disposeBody','heistChurchRoad','heistWarning','armoryRoad','prepareAmbush','takeCover','hearIntruders','armoryFight'])await chapterInteract(id);})()");
  app.evaluate('battle.reveal=null');
- const names=['Dent','Bo','Rgr1','Rgr2','Rgr3'],before=denseReadouts(app,names);
+ const names=['Dent','Bo','Ranger 1','Ranger 2','Ranger 3'],before=denseReadouts(app,names);
  app.evaluate('battle.target=4;battle.enemies[4].hp=1');
  assert.deepEqual(denseReadouts(app,names),before);
  assert.ok(app.drawing().some(c=>c.op==='box'&&c.args[0]===before[4].bar.x&&c.args[1]===before[4].bar.y-1&&c.args[3]===5));

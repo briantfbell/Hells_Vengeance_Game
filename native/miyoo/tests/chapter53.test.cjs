@@ -3,18 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {createSession}=require('../test-node.cjs');const fixture=fs.readFileSync(path.join(__dirname,'fixtures/checkpoint-chapter52-v54.json'),'utf8');
 function start(primary=fixture){const a=createSession({primary});a.evaluate('Math.random=(()=>{let seed=48324;return()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};})();resume()');return a;}
 function valid(a,s){return a.evaluate('validateSave('+JSON.stringify(JSON.stringify(s))+')');}
-function assertEnemyHeaders(a, expected){
- const spans=a.drawing().filter(d=>d.op==='text'&&d.args[1]===24).sort((a,b)=>a.args[0]-b.args[0]);
- const colors=Array.from(a.evaluate('[UI.label,UI.value]'));assert.deepEqual(colors,['#f2dba9','#8fd8e3']);assert.notEqual(...colors);
- assert.equal(spans.length,expected.length*2,'one name and one fraction span per enemy');let previousRight=-Infinity;
- return expected.map((label,index)=>{
-  const name=spans[index*2].args,fraction=spans[index*2+1].args,right=fraction[0]+fraction[2].length*11;
-  assert.equal(name[3],colors[0],'enemy name uses gold label color');assert.equal(fraction[3],colors[1],'enemy fraction uses cyan value color');
-  assert.equal(fraction[0],name[0]+name[2].length*11,'name and fraction form one contiguous header');assert.equal(name[2]+fraction[2],label,'complete enemy label and HP');
-  assert.ok(name[0]>=8&&right<=632,'full header fits the display');assert.ok(name[0]>previousRight,'separate enemy headers do not overlap');previousRight=right;
-  return {x:name[0],right,text:label};
- });
-}
+const {assertEnemyHeaders}=require('./geometry/combat-headers.cjs');
 async function prepare(a){await a.run("(async()=>{await chapterInteract('bellflowerBrief');await chapterInteract('bellflowerPrepare');await chapterInteract('bellflowerHost');})()");}
 
 test('original Bellflower source and extracted victory hook preserve the guarded rescue and failed trap',async()=>{
@@ -36,7 +25,7 @@ test('real pre-boarding checkpoint restores the host roster and all four enemy l
  assert.equal(a.evaluate('battle.reveal'),true);assert.equal(a.drawing().filter(d=>d.op==='text'&&d.args[1]===24).length,0,'initiative masks enemy labels');
  const heading=a.drawing().filter(d=>d.op==='text'&&d.args[1]===7).sort((a,b)=>a.args[0]-b.args[0]);assert.equal(heading.length,2);
  assert.equal(heading[0].args[2],'BELLFLOWER BARGE');assert.equal(heading[1].args[2],'ROUND 1 INITIATIVE');assert.equal(heading[0].args[3],a.evaluate('UI.label'));assert.equal(heading[1].args[3],a.evaluate('UI.value'));assert.notEqual(heading[0].args[3],heading[1].args[3]);assert.ok(heading[0].args[0]+heading[0].args[2].length*11<heading[1].args[0]);assert.ok(heading[1].args[0]+heading[1].args[2].length*11<=632);
- await a.run("(async()=>{await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'first real boarding party turn');})()");a.evaluate('Port.render()');assertEnemyHeaders(a,['Resc. 1 19/19','Resc. 2 19/19','Resc. 3 19/19','Resc. 4 19/19']);
+ await a.run("(async()=>{await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'first real boarding party turn');})()");a.evaluate('Port.render()');assertEnemyHeaders(a,['Rescuer 1 19/19','Rescuer 2 19/19','Rescuer 3 19/19','Rescuer 4 19/19']);
  await a.run('holdBellflowerRound()');assert.equal(a.evaluate('quest.bellflowerHeld&&!battle&&BellflowerBarge.npcs().length===0'),true);assert.equal(a.evaluate('errors.length'),0);
 });
 

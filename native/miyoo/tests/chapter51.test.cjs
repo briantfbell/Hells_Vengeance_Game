@@ -2,18 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {createSession}=require('../test-node.cjs');const fixture=fs.readFileSync(path.join(__dirname,'fixtures/checkpoint-chapter50-v52.json'),'utf8');
 function start(primary=fixture){const a=createSession({primary});a.evaluate('resume()');return a;}
-function assertEnemyHeaders(a, expected){
- const spans=a.drawing().filter(d=>d.op==='text'&&d.args[1]===24).sort((a,b)=>a.args[0]-b.args[0]);
- const colors=Array.from(a.evaluate('[UI.label,UI.value]'));assert.deepEqual(colors,['#f2dba9','#8fd8e3']);assert.notEqual(...colors);
- assert.equal(spans.length,expected.length*2,'one name and one fraction span per enemy');let previousRight=-Infinity;
- return expected.map((label,index)=>{
-  const name=spans[index*2].args,fraction=spans[index*2+1].args,right=fraction[0]+fraction[2].length*11;
-  assert.equal(name[3],colors[0],'enemy name uses gold label color');assert.equal(fraction[3],colors[1],'enemy fraction uses cyan value color');
-  assert.equal(fraction[0],name[0]+name[2].length*11,'name and fraction form one contiguous header');assert.equal(name[2]+fraction[2],label,'complete enemy label and HP');
-  assert.ok(name[0]>=8&&right<=632,'full header fits the display');assert.ok(name[0]>previousRight,'separate enemy headers do not overlap');previousRight=right;
-  return {x:name[0],right,text:label};
- });
-}
+const {assertEnemyHeaders}=require('./geometry/combat-headers.cjs');
 test('single unchanged Rachikan source preserves the early boarder and passes the complete late raid button audit',async()=>{
  const source=fs.readFileSync(path.join(__dirname,'../../../art-test/rachikan.js'),'utf8'),compiled=fs.readFileSync(path.join(__dirname,'../build/campaign.js'),'utf8');assert.equal(compiled.split(source).length,2,'one original definition');assert.equal((compiled.match(/Rachikan\.install\(\);/g)||[]).length,1,'one late install');
  const generator=fs.readFileSync(path.join(__dirname,'../generate.cjs'),'utf8');assert.equal((generator.match(/"rachikan\.js"/g)||[]).length,1,'one existing provenance input');const provenance=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/provenance.json'),'utf8'));assert.equal(provenance.inputs['art-test/rachikan.js'],crypto.createHash('sha256').update(source).digest('hex'));
@@ -24,7 +13,7 @@ test('single unchanged Rachikan source preserves the early boarder and passes th
 test('real survey and fallen checkpoints preserve four readable defenders, original return position and solo Draymus',async()=>{
  let a=start();await a.run("chapterInteract('rachikanLand')");assert.equal(a.evaluate("units.length===5&&!units.some(u=>u.id==='guapo')"),true);assert.equal(await a.run("Rachikan.interact('rachikanRaid')"),false);assert.equal(await a.run("Rachikan.interact('rachikanCount')"),false);await a.run("chapterInteract('rachikanSurvey')");assert.equal(a.evaluate('save(true)'),true);const surveyed=a.evaluate('JSON.stringify(capture())');a=start(a.files().primary);assert.equal(a.evaluate('JSON.stringify(capture())'),surveyed);assert.equal(a.evaluate('Rachikan.target().id'),'rachikanRaid');
  await a.run("chapterInteract('rachikanRaid')");assert.equal(a.evaluate('battle.enemies.length'),4);assert.equal(a.evaluate('NATIVE_ART.enemies.rachikan_pirate.attackFrames'),true);assert.deepEqual(Array.from(a.evaluate('NATIVE_ART.idleCycles.rachikan_pirate')),[0,2]);const returned=Array.from(a.evaluate('battle.returnPosition'));
- a.evaluate('Port.render()');assert.equal(a.evaluate('battle.reveal'),true);assert.equal(a.drawing().filter(d=>d.op==='text'&&d.args[1]===24).length,0,'initiative masks enemy labels');await a.run("(async()=>{await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'first real party turn');})()");a.evaluate('Port.render()');assertEnemyHeaders(a,['Pirate1 21/21','Pirate2 21/21','Pirate3 21/21','Pirate4 21/21']);
+ a.evaluate('Port.render()');assert.equal(a.evaluate('battle.reveal'),true);assert.equal(a.drawing().filter(d=>d.op==='text'&&d.args[1]===24).length,0,'initiative masks enemy labels');await a.run("(async()=>{await key(4);await until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'first real party turn');})()");a.evaluate('Port.render()');assertEnemyHeaders(a,['Pirate 1 21/21','Pirate 2 21/21','Pirate 3 21/21','Pirate 4 21/21']);
  await a.run("chapterFight('rachikan_raid')");assert.equal(a.evaluate('quest.rachikanRaidWon&&!quest.rachikanComplete&&units.length===5'),true);assert.deepEqual(Array.from(a.evaluate('[units[0].x,units[0].y]')),returned.slice(0,2));a.evaluate('Port.render()');const m=a.evaluate('NATIVE_ART.npcs.rachikan_pirate');
  const poses=a.drawing().filter(d=>d.op==='blit'&&d.args[0]===m.atlas).map(d=>[d.args[3]/m.cell,d.args[4]/m.cell]);
  assert.deepEqual(poses.sort(),[[0,m.proneRow],[0,m.proneRow+1],[1,m.proneRow],[2,m.proneRow]]);

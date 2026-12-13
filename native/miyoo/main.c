@@ -93,9 +93,44 @@ static void prepare_font_masks(void){
  }
  font_masks_ready=1;
 }
+static void paint_mask(const Uint16 *glyph,int x,int y,Uint32 color){
+ for(int yy=0;yy<20;yy++)if(y+yy>=0&&y+yy<HEIGHT){Uint32 *row=(Uint32 *)((Uint8 *)screen->pixels+(y+yy)*screen->pitch);unsigned mask=glyph[yy];for(int xx=0;xx<16;xx++)if((mask&(1u<<xx))&&x+xx>=0&&x+xx<WIDTH)row[x+xx]=color;}
+}
 static void paint_glyph(unsigned ch,int x,int y,Uint32 color){
  if(ch<32||ch>126)ch='?';
- for(int yy=0;yy<20;yy++)if(y+yy>=0&&y+yy<HEIGHT){Uint32 *row=(Uint32 *)((Uint8 *)screen->pixels+(y+yy)*screen->pitch);unsigned mask=font_masks[ch-32][yy];for(int xx=0;xx<16;xx++)if((mask&(1u<<xx))&&x+xx>=0&&x+xx<WIDTH)row[x+xx]=color;}
+ paint_mask(font_masks[ch-32],x,y,color);
+}
+// Full-height, seven-pixel figures for the five-opponent line. As in
+// font_masks, bit zero is the left edge. The last glyph is the fraction slash.
+static const Uint16 compact_figures[11][20]={
+ {62,127,99,99,99,99,99,99,99,99,127,62}, // 0
+ {12,14,15,13,12,12,12,12,12,12,63,63}, // 1
+ {62,127,99,96,112,56,28,14,7,3,127,127}, // 2
+ {63,127,96,96,96,60,60,96,96,96,127,63}, // 3
+ {48,56,56,60,54,54,51,127,127,48,48,48}, // 4
+ {127,127,3,3,3,63,127,96,96,96,127,63}, // 5
+ {62,63,3,3,3,63,127,99,99,99,127,62}, // 6
+ {127,127,96,96,48,48,24,24,12,12,6,6}, // 7
+ {62,127,99,99,99,62,62,99,99,99,127,62}, // 8
+ {62,127,99,99,99,127,126,96,96,96,126,62}, // 9
+ {96,96,48,48,24,24,12,12,6,6,3,3}, // slash
+};
+// Keep these advances in step with combatHeaderWidth in render.js. A second
+// space pads single-digit HP, keeping the fraction and gauge stationary.
+static void paint_combat_header(const char *s,int x,int y,Uint32 ink,Uint32 outline,int digits){
+ for(int pass=0;pass<2;pass++){
+  int left=x;
+  for(const char *p=s;*p;p++){
+   unsigned ch=(unsigned char)*p;
+   if(ch==' '){left+=p>s&&p[-1]==' '?digits:5;continue;}
+   if(ch<32||ch>126)ch='?';
+   int n=ch=='/'?10:ch>='0'&&ch<='9'?(int)ch-'0':-1;
+   const Uint16 *glyph=n>=0&&digits==8?compact_figures[n]:font_masks[ch-32];
+   if(pass)paint_mask(glyph,left,y,ink);
+   else for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++)if(dx||dy)paint_mask(glyph,left+dx,y+dy,outline);
+   left+=n>=0?digits:10;
+  }
+ }
 }
 // Show the harbor while QuickJS parses the campaign. This is the same first
 // frame as the browser. No timer, asset decode or second event loop.
@@ -147,6 +182,13 @@ static JSValue native_text(JSContext *c,JSValueConst self,int argc,JSValueConst 
  if(argc>6&&!JS_IsNull(argv[6])&&!JS_IsUndefined(argv[6])&&JS_ToFloat64(c,&stroke_width,argv[6])<0)return JS_EXCEPTION;
  if(!isfinite(scale)||scale<.5||scale>2||!isfinite(stroke_width)||stroke_width<0||stroke_width>2)return JS_ThrowRangeError(c,"Text scale .5..2 and stroke width 0..2 required");
  const char *s=JS_ToCString(c,argv[2]);if(!s)return JS_EXCEPTION;prepare_font_masks();
+ if(argc>7&&stroke){
+  int digits=number(c,argv[7]);
+  if(digits==8||digits==10){
+   paint_combat_header(s,x,y,color,outline,digits);
+   JS_FreeCString(c,s);return JS_UNDEFINED;
+  }
+ }
  // Scale about the original text-cell center, preserving every legacy anchor.
  int left=(int)floor(x+(1-scale)*strlen(s)*11*.5+.5),top=(int)floor(y+(1-scale)*20*.5+.5);
  if(stroke&&stroke_width>0){int source_x=0,radius=stroke_width>1.5?2:1;for(const unsigned char *p=(const unsigned char *)s;*p;p++,source_x+=11){
@@ -390,6 +432,13 @@ static int foundation_check(void){
  for(int yy=48;yy<82;yy++){Uint32 *row=(Uint32 *)((Uint8 *)screen->pixels+yy*screen->pitch);for(int xx=96;xx<136;xx++)if(row[xx]!=row[xx+40])return 0;for(int xx=216;xx<256;xx++)if(row[xx]!=row[xx+40])return 0;}
  Uint32 *glyph_top=(Uint32 *)((Uint8 *)screen->pixels+54*screen->pitch),*glyph_edge=(Uint32 *)((Uint8 *)screen->pixels+52*screen->pitch),*glyph_lower=(Uint32 *)((Uint8 *)screen->pixels+74*screen->pitch);
  if(glyph_top[183]!=ink_color||glyph_top[195]!=ink_color||glyph_lower[210]!=ink_color||glyph_top[181]!=stroke_color||glyph_top[185]!=stroke_color||glyph_edge[183]!=stroke_color||((Uint32 *)((Uint8 *)screen->pixels+56*screen->pitch))[183]!=stroke_color||glyph_edge[181]!=0||((Uint32 *)((Uint8 *)screen->pixels+64*screen->pitch))[190]!=ink_color||((Uint32 *)((Uint8 *)screen->pixels+65*screen->pitch))[190]!=ink_color||last[WIDTH-1]!=0xfedcba)return 0;
+ // Header columns include one five-pixel separator and a full digit of
+ // padding for single-digit HP. Probe ink and the clear gap before the slash.
+ if(!evaluate("Native.box(314,48,108,33,'#000000');Native.text(320,54,'  1/29','#8fd8e3','#08090a',1,1,8);Native.text(380,54,'A 3','#8fd8e3','#08090a',1,1,10);","combat-header-check"))return 0;
+ if(glyph_top[335]!=ink_color||glyph_top[337]!=stroke_color||glyph_top[340]!=0||
+    glyph_top[346]!=ink_color||glyph_top[350]!=ink_color||glyph_top[362]!=ink_color||
+    glyph_top[395]!=ink_color||glyph_top[394]!=stroke_color)return 0;
+ fprintf(stderr,"PASS ARM combat headers preserve word spaces, digit padding and fraction positions\n");
  fprintf(stderr,"PASS ARM colored pixel font, legacy-compatible centered nearest-neighbor scale, slight glyph stroke and clipped text\n");
  HVAudioStatus startup_audio;hv_audio_status(&startup_audio);if(startup_audio.music_percent!=50||startup_audio.music_muted)return 0;
  if(!evaluate("(()=>{function traceSite(){throw Error('location-test')}let trace='';"
