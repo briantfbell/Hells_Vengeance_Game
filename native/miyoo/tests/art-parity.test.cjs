@@ -122,3 +122,34 @@ test('Guapo raises his glove and follows through at Pezzack, with one steady con
  a.evaluate("battle.animation=null;battle.kind='western_star_boarding'");
  assert.deepEqual(draw(a,'NativeArtParity.actor(pugilist)'),[]);
 });
+
+test('Cimri keeps her face and silhouette in the two Chapter 8 rescue scenes',()=>{
+ const source=bundle.nativeArt.npcs.cimri,scenes=bundle.nativeArt.npcScenes;
+ const sheets=id=>bmp(path.join(base,'dist/App/HellsVengeance/assets',id+'.bmp'));
+ const old=sheets(source.proneAtlas),rescue=scenes.burning_jail.cimri,trim=sheets(rescue.proneTrim);
+ assert.equal(source.proneAtlas,'chapter-6-world');
+ assert.deepEqual([trim.width,trim.height,rescue.proneRow,rescue.proneShiftX],[64,64,source.proneRow,source.proneShiftX]);
+ assert.deepEqual(Object.keys(scenes).filter(s=>scenes[s].cimri?.proneTrim===rescue.proneTrim).sort(),['burning_jail','heist_aftermath']);
+ const pixels=new Map();
+ for(const [x,y,w,ink] of bundle.sandbox.cimriRescueTrim()){
+  for(let i=0;i<w;i++)pixels.set((23+y)*64+5+x+i,parseInt(ink.slice(1),16));
+ }
+ assert.equal(pixels.size,119);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const original=old.pixel(x,y+source.proneRow*64),colour=trim.pixel(x,y);
+  assert.equal(colour,pixels.get(64*y+x)??0xff00ff);
+  if(colour!==0xff00ff){
+   assert.notEqual(original,0xff00ff,'no change to the outline');
+   assert.ok(x>=24,'head and shoulders stay untouched');
+  }
+ }
+ const a=session('checkpoint-chapter7-v9.json');
+ for(const id of ['burning_jail','heist_aftermath','escape_jail'])for(const prone of [false,true]){
+  a.evaluate("scene='"+id+"';Native.scope('world');drawChapterNPC({id:'cimri',x:408,y:216,pose:"+(prone?"'prone'":"null")+"})");
+  const bodies=a.drawing().filter(d=>d.op==='blit').map(d=>d.args);
+  const covered=prone&&id!=='escape_jail';
+  assert.equal(bodies[0][0],prone?source.proneAtlas:source.atlas);
+  assert.equal(bodies.length,covered?2:1);
+  if(covered)assert.deepEqual(bodies[1],[rescue.proneTrim,...bodies[0].slice(1,3),0,0,64,64,255]);
+ }
+});

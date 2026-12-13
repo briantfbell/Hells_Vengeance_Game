@@ -380,6 +380,7 @@ for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
 vm.runInContext(slice(funcs.get("stitch"))+"\n"+slice(funcs.get("pezzackPoses"))+"\n"+slice(funcs.get("cimriPoses")),sandbox);
 vm.runInContext(slice(funcs.get("rhonaPoses")),sandbox);
+vm.runInContext(slice(funcs.get("cimriRescueTrim")),sandbox);
 sandbox.storyCell=function(stitches,slot,rows,left){
  for(const [x,y,w,colour] of rows){
   const px=32+(left?-x-w:x),py=64+y;

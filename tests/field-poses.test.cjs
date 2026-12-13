@@ -302,3 +302,22 @@ test('kerchief colours follow stable crew order across the two coasts and both f
   for(const u of w.Rachikan.npcs().reverse())check(()=>w.drawNPC(u),watch[u.fallenSlot]);
  }
 });
+
+test('only Cimri at the burning jail and recovery wears her olive sash over the rescue pose',()=>{
+ const {w,draw}=harness(),detail=[];
+ vm.runInNewContext(fragment('function stitch(', '// The field lineup')+fragment('function drawTrim(', '// Pixel rows'),w);
+ w.art['fallen-defenders-v1.png']='fallen-defenders-v1.png';
+ w.ctx.fillRect=(x,y,width,height)=>detail.push({x,y,width,height});
+ for(const scene of ['escape_jail','burning_jail','heist_aftermath','escape_jail']){
+  w.scene=scene;
+  detail.length=0;
+  const pose=draw('cimri');
+  assert.deepEqual(pose.crop,[49,1089,492,168]);
+  assert.deepEqual([pose.left,pose.top,pose.width,pose.height],[266,171,54,18]);
+  if(scene==='escape_jail')assert.equal(detail.length,0);
+  else{
+   assert.equal(detail.reduce((n,s)=>n+s.width,0),119);
+   assert.ok(detail.every(s=>s.x>=pose.left+19&&s.x+s.width<=pose.left+pose.width&&s.y>=pose.top&&s.y<pose.top+pose.height&&s.height===1));
+  }
+ }
+});

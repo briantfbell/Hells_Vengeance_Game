@@ -1186,6 +1186,7 @@ function drawChapterNPC(u){
   const row=m.proneRow+(m.proneColumns?Math.floor(slot/m.proneColumns):0);
   const left=u.x-size/2+(m.proneOffsets?.[slot]||m.proneShiftX||0),top=u.y+40+(m.proneShiftY||0)-(m.proneAtFeet?size-1-(m.proneInset||0):size/2);
   Native.blit(m.proneAtlas||m.atlas,Math.round(left),Math.round(top),col*size,row*size,size,size,Math.round((u.opacity??1)*255));
+  if(m.proneTrim)Native.blit(m.proneTrim,Math.round(left),Math.round(top),0,0,size,size,Math.round((u.opacity??1)*255));
   if(u.fallenSlot!==undefined)drawTrim(u,3,u.x,u.y+40,Math.round((u.opacity??1)*255),true);
   return;
  }

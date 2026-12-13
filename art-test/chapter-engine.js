@@ -2025,6 +2025,43 @@ function fallenPose(id,combat,slot=0,collected=false,scripted=false){
  }
  return {src:sheet.src,x,y,w,h,width,height:Math.round(h*width/w)};
 }
+// A new sash and shaded leggings fit the folds of Cimri's 54 × 18
+// rescue pose. Leave the original Chapter 6 appearance untouched.
+function cimriRescueTrim(){
+ if(cimriRescueTrim.rows)return cimriRescueTrim.rows;
+ const dye={u:'#242418',v:'#404125',t:'#626235',z:'#939053',y:'#b8a963',s:'#272429',l:'#423d40',r:'#675b59',w:'#8f7a68'};
+ const sash=stitch(dye,25,1,[
+  '...ztyt.zt',
+  '..tvyvu.vutt',
+  '.vut......tzt',
+  '...v.......vtv',
+  '............tvv',
+  '.tv.........v.tv',
+  '.uv..........vu',
+  '.tt............v.utzt',
+  '.uv..............uvuv',
+  '.z',
+  'tv']);
+ const tail=stitch(dye,19,12,[
+  '.....vt',
+  '....uvv',
+  '...vvt',
+  '.ztvtz',
+  'uuvytv']);
+ const trousers=stitch(dye,27,5,[
+  '.....lrr',
+  '....lrwrl',
+  '....lrrwls',
+  '....lrwl',
+  '....sll',
+  '.ls..sl',
+  'slwrs..s',
+  '.rrll',
+  'llrwls',
+  '.lrs',
+  '.sll']);
+ return cimriRescueTrim.rows=[...sash,...tail,...trousers];
+}
 function drawFallenPose(g,id,x,y,combat,slot=0){
  if(id==='jason'&&window.EgorianDischarge?.drawFallenJason(g,x,y,combat))return;
  const plate=id==='freya'&&window.EgorianExecution?.freyaCombat();
@@ -2053,6 +2090,9 @@ function drawFallenPose(g,id,x,y,combat,slot=0){
   g.translate(Math.round(x),0);g.scale(-1,1);left=0;
  }
  g.drawImage(im,f.x,f.y,f.w,f.h,Math.round(left),Math.round(top),f.width,f.height);
+ if(!combat&&id==='cimri'&&(scene==='burning_jail'||scene==='heist_aftermath')){
+  drawTrim(g,cimriRescueTrim(),1,Math.round(left),Math.round(top));
+ }
  g.restore();
 }
 function fallenCombatSlot(u,count){

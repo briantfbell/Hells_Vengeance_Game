@@ -11,5 +11,16 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  const rhona=sandbox.rhonaPoses(),stitches=[];
  [...rhona,rhona[2],...sandbox.cimriPoses()].forEach((rows,slot)=>sandbox.storyCell(stitches,slot,rows,slot>=3));
  assets.extraAtlases.push({name:'longacre-duel',w:256,h:128,cellHeight:64,entries:[],stitches});
+ // Only the burning jail and the recovery at Ash House use this outfit.
+ // Stamp the trim at build time. Keep the earlier jailbreak cel intact.
+ const {width,height}=sandbox.fallenPose('cimri',false);
+ if(width!==54||height!==18)throw Error('Check Cimri’s rescue trim against the new pose');
+ const trim=sandbox.cimriRescueTrim().map(([x,y,w,c])=>[32-width/2+x,32-height/2+y,w,c]);
+ const rescue={...nativeArt.npcs.cimri,proneTrim:'cimri-rescue'};
+ assets.extraAtlases.push({name:rescue.proneTrim,w:64,h:64,cellHeight:64,entries:[],stitches:trim});
+ nativeArt.npcScenes??={};
+ for(const scene of ['burning_jail','heist_aftermath']){
+  (nativeArt.npcScenes[scene]??={}).cimri=rescue;
+ }
  return '\n'+read('armory-cast.js')+'\n'+chapter+'\nArmoryArc.install();\n';
 };
