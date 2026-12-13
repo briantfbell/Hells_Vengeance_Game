@@ -24,6 +24,16 @@ function startingSave(start) {
 async function simulate(start, end) {
   const app = createSession({ primary: startingSave(start) });
   Object.assign(app.context, { NativeAuditStart: start, NativeAuditEnd: end });
+  const snapshot = app.context.Native.snapshot;
+  app.context.Native.snapshot = name => {
+    snapshot(name);
+    if (!/-initiative(?:-\d+)?$/.test(name)) return;
+    assert.equal(app.evaluate('!!battle?.reveal'), true, name);
+    const text = app.drawing().filter(op => op.op === 'text').map(op => op.args[2]);
+    assert.ok(!text.includes('Rolling...'), name);
+    assert.equal(text.filter(row => /^D20 /.test(row)).length,
+      app.evaluate('Math.min(battle.order.length, NativeCombatUI.initiativeRows)'), name);
+  };
   await app.run('runChecks()');
   assert.equal(app.evaluate('TestDone && !errors.length'), true);
   return app.logs;
