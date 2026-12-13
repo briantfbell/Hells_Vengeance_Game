@@ -5,7 +5,7 @@ Players can follow [PLAY-ON-PC.txt](../PLAY-ON-PC.txt). These build steps requir
 ```sh
 python tests/pc-package.py
 python scripts/package-pc.py --ref HEAD --out-dir ../pc-build
-python scripts/package-pc.py --ref HEAD --verify ../pc-build/Hells-Vengeance-PC-v105.zip
+python scripts/package-pc.py --ref HEAD --verify ../pc-build/Hells-Vengeance-PC-v107.zip
 ```
 
 Use the same commit in both commands. For a release, substitute its full Git commit or tag for HEAD. The builder reads Git objects directly. It excludes local changes and untracked files, sorts paths and writes fixed timestamps and permissions. Existing outputs are protected. After an interrupted build, use a fresh directory and publish only a fully verified ZIP with its SHA-256 file.
