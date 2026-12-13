@@ -7,9 +7,10 @@ window.NativeArtParity=(()=>{
   const data=NATIVE_ART.parityArt;if(!data)return false;
   const v=battlePosition(u),pose=actionPose(u);
   if(unarmedWeapon(u.id)&&u.id==='guapo'){
-   const m=data.unarmed,lift=u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0;
-   Native.box(Math.round(v.x+pose.dx-8),Math.round(v.y+pose.dy-2),16,4,'#02060c',102);
-   Native.blit(m.atlas,Math.round(v.x+pose.dx-m.cell/2),Math.round(v.y+pose.dy+2-lift-(m.cell-1)),0,0,m.cell,m.cell,Math.round((u.opacity??1)*255));return true;
+   const m=data.unarmed,frame=pezzackFrame(u);
+   const alpha=Math.round((u.opacity??1)*(!reduce.matches&&u.flash>0?166:255));
+   Native.blit(m.atlas,Math.round(v.x+pose.dx-m.w/2),Math.round(v.y+pose.dy-m.h+1),frame*m.w,0,m.w,m.h,alpha);
+   return true;
   }
   if(window.SouthRoad?.lance(u.id,battle.kind)||u.id==='freya'&&window.EgorianExecution?.freyaCombat())return false;
   const expected={freya:'naginata',jason:'lucerne',jamal:'kukri'}[u.id];if(!expected||inventory.equipped[u.id]!==expected)return false;

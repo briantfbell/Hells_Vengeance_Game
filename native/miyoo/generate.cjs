@@ -104,6 +104,7 @@ const functions = [
   "animateAction",
   "actionPose",
   "reeseAim",
+  "pezzackFrame",
   "advance",
   "townsfolk", "updateCitizens", "citizenFooting", "citizenLine", "storyPointAvailable",
 ];
@@ -375,6 +376,7 @@ for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN
   vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
+vm.runInContext(slice(funcs.get("stitch"))+"\n"+slice(funcs.get("pezzackPoses")),sandbox);
 sandbox.fallenCell = function(id, dx, dy, size, combat = false, slot = 0, collected = false, scripted = false) {
   // The packer scales by height / basis. Fit horizontal silhouettes by width.
   const {src,x,y,w,h,width} = sandbox.fallenPose(id, combat, slot, collected, scripted);
@@ -538,7 +540,7 @@ code += require("./parity-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./dialogue-portraits.cjs").extend(root,sandbox,assets,nativeArt);
 // Each family has its own strip under the corresponding chapter atlas.
 // Build from the desktop folds, charging only for occupied cells.
-const trimSource=["stitch","armoryTrim","pirateTrim","costumeTrims"].map(k=>slice(funcs.get(k))).join("\n");
+const trimSource=["armoryTrim","pirateTrim","costumeTrims"].map(k=>slice(funcs.get(k))).join("\n");
 const families=vm.runInContext(trimSource+"\ncostumeTrims()",sandbox);
 nativeArt.trims={};
 for(const [scene,{id,turn,slots,world,minHeight=0}] of Object.entries(families)){

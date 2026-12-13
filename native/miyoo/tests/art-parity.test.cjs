@@ -45,8 +45,18 @@ test('parity metadata reuses bounded source church weapon crops, unarmed movemen
   assert.ok(['110','145'].includes(height));assert.equal(bank.cell,192);const atlas=bundle.assets.extraAtlases.find(a=>a.name===bank.atlas),model=bundle.sandbox.CHURCH_WEAPON_FRAMES[id];
   for(let i=0;i<3;i++){const e=atlas.entries[bank.row*3+i],f=model.frames[i];for(const key of ['x','y','w','h','anchorX','anchorY'])assert.equal(e[key],f[key]);assert.equal(e.src,model.src);assert.equal(e.height,+height);assert.equal(e.basis,model.maxHeight);assert.equal(e.anchorBottom,true);assert.ok(bank.bounds[i].left<96&&bank.bounds[i].right<96);}
  }
- assert.equal(meta.maxAdditionalCombatBytes,1835008);assert.equal(meta.maxAdditionalWorldBytes,16384);
- const unarmed=bundle.assets.extraAtlases.find(a=>a.name===meta.unarmed.atlas).entries[0];assert.equal(unarmed.src,'guapo-sheet.png');assert.equal(unarmed.x,bundle.sandbox.PARTY_FRAMES.guapo.frames[0].x);assert.equal(unarmed.height,110);
+ assert.equal(meta.maxAdditionalCombatBytes,1894272);assert.equal(meta.maxAdditionalWorldBytes,16384);
+ const m=meta.unarmed,unarmed=bundle.assets.extraAtlases.find(a=>a.name===m.atlas);
+ assert.deepEqual([unarmed.w,unarmed.h],[3*m.w,m.h]);
+ assert.equal(unarmed.entries.length,5);
+ for(const [i,frame] of bundle.sandbox.pezzackPoses().entries()){
+  const pieces=unarmed.entries.filter(e=>e.dx===i*m.w);
+  assert.deepEqual(pieces.map(f=>[f.x,f.y,f.w,f.h]),structuredClone(frame.pieces));
+  assert(pieces.every(f=>f.src==='attack-party-v1.png'&&f.anchorBottom&&f.height===110));
+  const glove=unarmed.stitches.filter(([x])=>Math.floor(x/m.w)===i);
+  assert.equal(glove.length,frame.glove.length);
+  assert(glove.every(([x,y,n])=>x>i*m.w&&x+n<(i+1)*m.w&&y>0&&y<m.h));
+ }
  const corpse=bundle.assets.extraAtlases.find(a=>a.name===meta.viggoWorld.atlas).entries[0];assert.equal(corpse.src,'fallen-company-v1.png');assert.equal(corpse.height,54);assert.equal(corpse.rotate,undefined);assert.equal(corpse.centered,true);
  const down=bundle.assets.combat.find(e=>e.dx===256&&e.dy===1024);assert.equal(down.src,corpse.src);assert.equal(down.x,corpse.x);assert.equal(down.y,corpse.y);assert.equal(down.height,80);assert.equal(down.rotate,undefined);
  const gate=bundle.assets.nativeGatePatch;assert.equal(gate.sourceWidth,1586);assert.equal(gate.sourceHeight,992);assert.deepEqual(gate.polygon,[[415,235],[430,211],[456,190],[488,176],[519,182],[544,197],[567,221],[584,245],[584,365],[415,393]]);assert.equal(gate.base,bundle.assets.maps.longacre_jail);
@@ -88,4 +98,27 @@ test('prepared open-gate maps preserve the original courtyard and source sprite 
  // so that the original background tint is preserved rather than misdiagnosed.
  for(const name of ['gate_watch','escape_jail','gramel_gate']){const open=bmp(path.join(assetRoot,name+'.bmp'));let inside=0,outside=0;for(let y=0;y<400;y++)for(let x=0;x<640;x++){if(x>=160&&x<=240&&y>=65&&y<=165){if(open.pixel(x,y)!==closed.pixel(x,y))inside++;}else if(alpha.opaque(x,y)){const actual=open.pixel(x,y),expected=closed.pixel(x,y);for(const shift of [0,8,16])assert.ok(Math.abs((actual>>shift&255)-(expected>>shift&255))<=1,'near-opaque courtyard retained outside original gateway '+name+' '+x+','+y);outside++;}}assert.ok(inside>500&&outside>80000,name+' inside='+inside+' opaque outside='+outside);} 
  for(const [atlas,x,y]of [['actions',55,510],['chapter-4-world',98,62],['chapter-4-world',149,62],['chapter-4-combat',196,125],['chapter-4-combat',197,126],['chapter-4-combat',299,126],['chapter-4-combat',300,126],['chapter-7-combat',312,894],['chapter-7-combat',313,894]])assert.equal(bmp(path.join(assetRoot,atlas+'.bmp')).pixel(x,y),0xff00ff,'authored cleanup removes observed stray pixel '+atlas+' '+x+','+y);
+});
+
+test('Guapo raises his glove and follows through at Pezzack, with one steady contact when motion is reduced',async()=>{
+ const a=session('checkpoint-v2.json');
+ await a.run("(async()=>{for(const id of ['nextChapter','voyage','voyageSellInstruments','voyageDisguiseBlade','voyageRest','voyagePezzackAmbush'])await chapterInteract(id);})()");
+ const m=meta.unarmed;
+ a.evaluate("const pugilist=units.find(u=>u.id==='guapo');battle.animation={actor:pugilist,target:battle.enemies[0],type:'attack',duration:600}");
+ for(const reduced of [false,true]){
+  const positions=new Set();
+  for(const [fraction,expected] of [[0,0],[.3,0],[.5,1],[.62,1],[.7,1],[.84,2],[1,2]]){
+   a.evaluate("reduce.matches="+reduced+";battle.animation.start=performance.now()-600*"+fraction);
+   const calls=draw(a,'NativeArtParity.actor(pugilist)');
+   assert.equal(calls.length,1);
+   const [atlas,x,y,sx,sy,w,h]=calls[0].args;
+   assert.deepEqual([atlas,sx,sy,w,h],[m.atlas,(reduced?1:expected)*m.w,0,m.w,m.h]);
+   assert(x>=0&&x+w<=640&&y>140&&y+h<=283);
+   positions.add([x,y].join('/'));
+  }
+  if(reduced)assert.equal(positions.size,1);
+  else assert(positions.size>1);
+ }
+ a.evaluate("battle.animation=null;battle.kind='western_star_boarding'");
+ assert.deepEqual(draw(a,'NativeArtParity.actor(pugilist)'),[]);
 });

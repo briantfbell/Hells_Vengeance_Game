@@ -662,7 +662,8 @@ function drawCombatIdle(g,u,v,t){
   const id=fallenCombatId(u.id,battle.kind);
   if(id==='viggo'||FALLEN_ENCOUNTERS[id]||FALLEN_DEFENDERS.combat[id]){drawCombatFallen(g,u,v,id,trim?.[3]);return true;}
  }
- if(unarmedWeapon(u.id)){const {dx,dy}=actionPose(u);drawActor(g,{...u,x:v.x+dx,y:v.y+dy,dir:'up',step:null},v.height);return true;}if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);
+ if(unarmedWeapon(u.id)){drawPezzackGuapo(g,u,v);return true;}
+ if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);
  const turn=dressed&&phase===family.turn;
  if(m.flipX||v.faceLeft||turn)g.scale(-1,1);if(hp[u.id]===0||u.hp===0)g.globalAlpha=.25;else if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;(window.PresentationPolish?.draw||function(g,im,f,...d){g.drawImage(im,f.x,f.y,f.w,f.h,...d)})(g,im,f,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));
  if(trim){
@@ -670,6 +671,96 @@ function drawCombatIdle(g,u,v,t){
   drawTrim(g,trim[phase],v.height/110);
  }
  g.restore();return true;
+}
+// At Pezzack the early costume stays on, but Guapo has come empty-handed.
+// The crops follow his sleeves and sash. Complete each cuff with a closed
+// leather glove. Both renderers use these same three 110px-scale poses.
+function pezzackPoses(){
+ if(pezzackPoses.frames)return pezzackPoses.frames;
+ const leather={k:'#10090a',a:'#211210',b:'#321b14',c:'#4a2a1f',d:'#633a29',e:'#935b40',f:'#c18c61'};
+ const high=stitch(leather,21,-91,[
+  '.....kkkkkk',
+  '...kkededebk',
+  '..kefececedk',
+  '.kceebcccbbk',
+  '.kddcdcbbaak',
+  'kddbefdbbaak',
+  'kcececbaaak',
+  'kbddccbbbak',
+  '.kbcddccbak',
+  '..kabccbbak',
+  '..kbcbbbaak',
+  '..kbaaaaaak',
+  '.kabccccbbk',
+  '.kcdeeddcbk',
+  'kbedddcccck',
+  'kddccccbbak',
+  'kaaaabbbaak',
+  '...kkabbbaak',
+  '......kabbbbk'
+ ]);
+ const reach=stitch(leather,34,-78,[
+  '.kkk....kkkkk',
+  'kdbak.kkedfedk',
+  'bdbakbdeedcedk',
+  'ddcakceeecccdk',
+  'eddbkcdcddbcck',
+  'cdcbkcdddbddck',
+  'bccbaccccbcbak',
+  'acbaabbbbbbbbk',
+  'kbbaabcedcbak',
+  '.kaabcccbak',
+  '..kkkaaaak',
+  '.....kkkk'
+ ]);
+ const guard=stitch(leather,24,-79,[
+  '...kkkkkk',
+  '..kefdeedk',
+  '.kdecedceck',
+  '.kccbbcccbk',
+  'kdddcbbcbak',
+  'kbcfedcbbaak',
+  'kceccbbbaaak',
+  '.kbccccbbak',
+  '..kbbddcbak',
+  '...kabcbbaak',
+  '...kbaaabbaak',
+  '..kaceeddcbak',
+  '.kbeedddccbak',
+  '.kddcccccbbak',
+  'kccbbbbbaaaak',
+  '.kaaaabbbaak',
+  '..kkkabbbaak',
+  '.....kkabbbak'
+ ]);
+ return pezzackPoses.frames=[
+  {x:169,y:709,pieces:[[40,424,180,288],[220,490,57,222]],glove:high},
+  {x:543,y:709,pieces:[[399,439,252,273]],glove:reach},
+  {x:905,y:709,pieces:[[794,427,186,285],[980,523,42,189]],glove:guard}
+ ];
+}
+// Let the contact read through the 62% hit cue, then return to guard.
+function pezzackFrame(u){
+ const a=battle?.animation;
+ if(a?.actor!==u)return 2;
+ if(a.type==='guard')return 0;
+ if(a.type!=='attack')return 2;
+ const p=reduce.matches?.55:(performance.now()-a.start)/a.duration;
+ return p<.32?0:p<.74?1:2;
+}
+function drawPezzackGuapo(g,u,v){
+ const f=pezzackPoses()[pezzackFrame(u)],pose=actionPose(u),scale=v.height/110;
+ const unit=n=>Math.round(n*scale/3);
+ g.save();g.imageSmoothingEnabled=false;
+ g.translate(Math.round(v.x+pose.dx),Math.round(v.y+pose.dy));
+ g.globalAlpha*=u.opacity??1;
+ if(u.flash>0&&!reduce.matches)g.globalAlpha*=.65;
+ for(const [x,y,w,h] of f.pieces){
+  const left=unit(x-f.x),top=unit(y-f.y);
+  g.drawImage(art['attack-party-v1.png'],x,y,w,h,left,top,unit(x+w-f.x)-left,unit(y+h-f.y)-top);
+ }
+ drawTrim(g,f.glove,scale);
+ g.restore();
 }
 // The second ranger wears a hood, the third a rust scarf and headband.
 // The prisoner and the patrols elsewhere keep the plain uniform.

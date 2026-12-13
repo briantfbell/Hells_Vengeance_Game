@@ -311,3 +311,28 @@ test('enemy target diamonds clear the name and corners stay in one forecast colu
   }
  }
 });
+
+test('Guapo keeps the Pezzack gloves inside the play area at windup, contact and recovery',()=>{
+ const w=combatHarness(),actor={id:'guapo'},enemy={id:'western_star_boarder',hp:11};
+ w.units=[actor,{id:'jamal'}];
+ w.battle={kind:'western_star_pezzack_ambush',enemies:[enemy,{},{}]};
+ w.unarmedWeapon=id=>id==='guapo'&&w.battle.kind==='western_star_pezzack_ambush';
+ const v=w.battlePosition(actor),rows=w.pezzackPoses();
+ const glove=[];w.ctx.fillRect=(...r)=>glove.push(r);
+ w.battle.animation={actor,target:enemy,type:'attack',start:0,duration:600};
+ for(const low of [false,true])for(const [ms,normal] of [[0,0],[180,0],[240,1],[372,1],[438,1],[480,2],[598,2]]){
+  w.reduce.matches=low;w.performance.now=()=>ms;
+  w.draws.length=glove.length=0;
+  assert(w.drawCombatIdle(w.ctx,actor,v,ms/1000));
+  const frame=rows[low?1:normal];
+  assert.deepEqual(w.draws.map(d=>d.args.slice(0,4)),structuredClone(frame.pieces));
+  assert.equal(glove.length,frame.glove.length);
+  const {x,y}=w.draws[0];
+  for(const [dx,dy,width,height] of [...glove,...w.draws.map(d=>d.args.slice(4))]){
+   assert(x+dx>=0&&x+dx+width<640);
+   assert(y+dy>180&&y+dy+height<=324);
+  }
+ }
+ w.battle.animation.type='guard';assert.equal(w.pezzackFrame(actor),0);
+ w.battle.animation=null;assert.equal(w.pezzackFrame(actor),2);
+});

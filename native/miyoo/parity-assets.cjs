@@ -33,9 +33,23 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  }
  weaponBank('parity-combat-church-weapons',110,['freya','jason','jamal']);
  weaponBank('parity-combat-church-enlarged',145,['freya']);
- const guapo=sandbox.PARTY_FRAMES.guapo,gf=guapo.frames[0],gsrc=guapo.src||'guapo-sheet.png';validate(gsrc,gf);
- atlases.push({name:'parity-combat-unarmed',w:128,h:128,cellHeight:128,entries:[{src:gsrc,...gf,anchorY:gf.y+gf.h,basis:guapo.maxHeight,anchorBottom:true,dx:0,dy:0,size:128,height:110}]});
- meta.unarmed={atlas:'parity-combat-unarmed',cell:128,height:110};
+ // Guapo keeps his costume and fights empty-handed at Pezzack.
+ const w=104,h=100,src='attack-party-v1.png',entries=[],stitches=[];
+ for(const [i,frame] of sandbox.pezzackPoses().entries()){
+  for(const [x,y,width,height] of frame.pieces){
+   const f={src,x,y,w:width,h:height,anchorX:frame.x,anchorY:frame.y,basis:330,height:110,anchorBottom:true,dx:i*w,dy:0,size:w};
+   validate(src,f);
+   if(Math.max(frame.x-x,x+width-frame.x)>w*1.5||frame.y-y>3*(h-1))throw Error('Pezzack cuff outside cell');
+   entries.push(f);
+  }
+  for(const [dx,dy,n,colour] of frame.glove){
+   const x=w/2+dx,y=h-1+dy;
+   if(x<0||x+n>w||y<0||y>=h)throw Error('Pezzack glove outside cell');
+   stitches.push([i*w+x,y,n,colour]);
+  }
+ }
+ meta.unarmed={atlas:'parity-combat-unarmed',w,h};
+ atlases.push({name:meta.unarmed.atlas,w:w*3,h,cellHeight:h,entries,stitches});
  const viggo=sandbox.fallenCell('viggo',0,0,64);
  validate(viggo.src,viggo);
  atlases.push({name:'parity-viggo-fallen-world',w:64,h:64,cellHeight:64,entries:[viggo]});
