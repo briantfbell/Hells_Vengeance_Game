@@ -548,7 +548,7 @@ function syncBattleView(){const on=!!battle;document.body.classList.toggle('is-c
 function battlefieldHeight(){return SCREEN.height-SCREEN.combatDock;}
 function battlePosition(actor){
  if(actor.id==='kuribu'&&battle?.kind.startsWith('church_'))return {x:480,y:42,height:38};
- if(actor.id==='cimri'&&battle?.kind.startsWith('church_'))return {x:246,y:218,height:56};
+ if(actor.id==='cimri'&&battle?.kind.startsWith('church_'))return {x:battle.animation?.target===actor?216:196,y:216,height:56};
  const i=units.indexOf(actor),floor=battlefieldHeight()-46;
  if(i>=0){const spacing=units.length>1?540/(units.length-1):0;return {x:units.length>1?50+i*spacing:320,y:floor,height:actor.id==='freya'&&['church_hall','church_sanctuary','church_allamar'].includes(battle?.kind)?130:activeUnit()===actor?116:108};}
  const index=Math.max(0,battle?.enemies.indexOf(actor)??0),count=battle?.enemies.length||1;
@@ -672,6 +672,7 @@ function drawCombatIdle(g,u,v,t){
   const id=fallenCombatId(u.id,battle.kind);
   if(id==='viggo'||FALLEN_ENCOUNTERS[id]||FALLEN_DEFENDERS.combat[id]){drawCombatFallen(g,u,v,id,trim?.[3]);return true;}
  }
+ if(u.id==='cimri'&&battle?.kind.startsWith('church_')&&battle.animation){drawCimri(g,u,v);return true;}
  if(unarmedWeapon(u.id)){drawPezzackGuapo(g,u,v);return true;}
  if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);
  const turn=dressed&&phase===family.turn;
@@ -681,6 +682,341 @@ function drawCombatIdle(g,u,v,t){
   drawTrim(g,trim[phase],v.height/110);
  }
  g.restore();return true;
+}
+// Cimri's short black hair, green sash and worn leathers at the church's
+// 56 px scale. The rear boot is the pivot from guard to full extension.
+function cimriPoses(){
+ if(cimriPoses.frames)return cimriPoses.frames;
+ const dye={
+  k:'#0c080a',n:'#171519',s:'#252327',l:'#393435',r:'#5b5050',
+  a:'#20130e',b:'#362019',c:'#513222',d:'#755239',e:'#9a7047',f:'#cc9957',g:'#e6c681',
+  G:'#854d34',h:'#a97458',i:'#db9e7a',j:'#ffdfb9',
+  u:'#242418',v:'#404125',t:'#626235',z:'#939053',y:'#c5ba68',
+  1:'#44414b',2:'#726b74',3:'#abacb0',4:'#dedde1',5:'#fff7e8'
+ };
+ const ink=(x,y,...rows)=>stitch(dye,x,y,rows);
+ function face(x,y,duck=false){
+  return ink(x-5,y,
+   '...knsnkk',
+   '..knsllsnk',
+   '.knsrrlssnk',
+   '.ksllsnsslnk',
+   'knlsnaijhhnk',
+   'kssnkhiijjik',
+   'nskkGigbhhik',
+   duck?'knnnkhihGihk':'nknnkhijkihk',
+   'kknkGhhijjk',
+   '.nkskGihGhk',
+   '..kkkGGhik',
+   '....khGak');
+ }
+ const shoulder=ink(-11,-41,
+  '...kcck',
+  '..kdfebk',
+  '.keddbck',
+  'kbcegcbk',
+  'kacbcak',
+  '.khiga',
+  '.kGhba');
+ const pinArm=ink(-10,-34,
+  '..kabcck......kekk',
+  '.kdeeeck......kdhik',
+  'kegcbbak......kGiik',
+  'kbcecbk.......kedck',
+  'kaGiihk......kkbcbk',
+  '.khibk........kdbbk',
+  '.kccbkk.....kbdaadk',
+  '..kecdk.....kbcbak',
+  '...kceck...kaddak',
+  '....kbcdkkkbbcak',
+  '.....kddbdcdbak',
+  '......kbaccck');
+ const vest=ink(-7,-43,
+  '....kktvvuuk',
+  '..katyzztvtvk',
+  '.kebvvutyzuck',
+  '.kfcbdtuvudcbk',
+  'kcdeeedebcbcdk',
+  'kccbhhdefcddck',
+  'kabhihbbgfcbak',
+  '.kbGhbccbgfbk',
+  '..kbdbddcbeak',
+  '..kcbbcbdebbk',
+  '..kceebabbcak',
+  '.kabdfdfgefck',
+  '.kdbbbecfdabk',
+  'kcdcuvtvzbcck',
+  'kecavtttvkcdk',
+  'kdabvtztvkcbk',
+  'kbcvvtztuak',
+  'kavvttzvuk',
+  '.kvvztvuk',
+  '..ktztvuk',
+  '..ktvvuk',
+  '..ktvuk',
+  '..kzuk',
+  '...kk');
+ const boots=ink(-16,-26,
+  '.........knsllllssnnkkk',
+  '.........kslrlslsnslslnk',
+  '........knllrllsssslsllk',
+  '........knslrllssnksllrsk',
+  '.......knslllsssnkkknlllk',
+  '.......klslrllsnk..knsllsk',
+  '.......knlslssnk....kssslk',
+  '......knslsssnk.....knnllk',
+  '......kssrssnk......knslsk',
+  '.....knlllsnk.......knslsk',
+  '.....kslssnk........kssnsk',
+  '....knssnsk.........knsssk',
+  '....kceccck.........kbdeek',
+  '...kbcbbak..........kbccck',
+  '...kbddcbk..........kacabk',
+  '...kcdcbk...........kabcck',
+  '..kaccbak............kddbk',
+  '..kbddck.............kcbak',
+  '..kcccbak............kbdcck',
+  '..kdedbk.............kccbbk',
+  '.kbcback.............kabcck',
+  '.kcdccbk.............kbebbk',
+  'kcdeddck.............kcdecak',
+  'kbcabcck.............kaccddbk',
+  'kabbbaak.............kkkbbbck',
+  'kkkkkkk................kkkkk');
+ const lead=ink(-16,-23,
+  '..............knslsllsnnkk',
+  '............knslrlllllsssskk',
+  '...........knslrssnnsllrllsskk',
+  '..........knsllssnkslllrrllslsk',
+  '.........knsllssnkknsslsllrlllk',
+  '........knsllssnk..kkknsslrllsk',
+  '.......knsllsnk.......kkknsllsk',
+  '......kslrllnk...........ksssnk',
+  '.....knlllssk.............kbdedk',
+  '.....kslssnk..............kabcbk',
+  '....knsnnk.................kccck',
+  '...kdeddck.................kdbbk',
+  '...kccbak..................kbcdk',
+  '..kbcdbk...................kacbk',
+  '..kaccck...................kbeddk',
+  '.kaddcbk...................kccbbk',
+  '.kcbckk....................kbaadk',
+  '.kddcbk....................kbccck',
+  'kbcdcck....................kddebk',
+  'kcccbak....................kbccbk',
+  'kdedcbk....................kcedebk',
+  'kbcabbk....................kbccddbk',
+  'kkkkkkk....................kkkkkkkk');
+ const drawBack=ink(-13,-38,
+  '..kdebk',
+  '..khihk',
+  '..kghbk',
+  '.kbecck',
+  '.kfcbbk',
+  '.kcddk',
+  'kabbak',
+  'kbedck',
+  'kdcck',
+  'kbacck',
+  '.kdedbk',
+  '..kccbk',
+  '..kaddbk',
+  '...kbbdbk',
+  '....kcceck',
+  '.....kbgbk');
+ const low=ink(-13,-24,
+  '.....kgk',
+  '....k21k',
+  '...k431k',
+  '...k32k',
+  '..k43k',
+  '.k32k',
+  '.k42k',
+  'k32k',
+  'k3k',
+  'k2k',
+  'kk');
+ const guard=ink(3,-48,
+  '...............kk',
+  '..............k3k',
+  '.............k42k',
+  '............k43k',
+  '...........k531k',
+  '..........k432k',
+  '.........k432k',
+  '........k431k',
+  '.......k321k',
+  '......keg1k',
+  '.kebk.kcbek',
+  'kchihkdbbak',
+  '.khhhkcbbk',
+  '.kadccdek',
+  '..kbdedk',
+  '..kabcck',
+  '...kkak');
+ const scarf=ink(-12,-44,
+  '........kkvtv',
+  '.....kttzvvu',
+  '...kvtztvvuk',
+  '..kttvvukkk',
+  'kvvukk',
+  'kkk');
+ const lean=ink(-6,-34,
+  '........kkttvvukk',
+  '......kbttyzzztvck',
+  '.....keccvuvttccdk',
+  '....kdfecdgfvbbdck',
+  '...kacdcdhhdffbdbk',
+  '...kbdccbGhicbggck',
+  '..kcebbcbcdeebbbk',
+  '..kdfecbcbedcdak',
+  '.kbeeeegfdbcdbk',
+  'kbcbeedbfgfecbk',
+  'kdcbbbcctedcbck',
+  'kebbbctttzdbeck',
+  'kaccuvtztvkbcbk',
+  'kbbuvtzztukakk',
+  '.kuvtztvuk',
+  '.kvtztvuk',
+  'kvvztvuk',
+  'kttvukk',
+  'kuukk');
+ const sweep=ink(6,-41,
+  '......................kkk',
+  '....................k342k',
+  '..................k4532k',
+  '................k54321k',
+  '..............kg3221kk',
+  '.............kddfkkk',
+  '...........kdeccbck',
+  '.........kdccbdack',
+  '......kdcdbbdaakk',
+  '...kdhhbcceakk',
+  '.kedhihGgbkk',
+  'kbefdeGakk',
+  'kdbbcbak',
+  '.kkakk');
+ const behind=ink(-22,-33,
+  '....................kkk',
+  '..................keedck',
+  '.................kdhhhbk',
+  '...............kbeihhGk',
+  '.............kbdebbbbk',
+  '...........kecdcbbkkk',
+  '..........kbccbakk',
+  '.........kdebbkk',
+  '.......kdbcckk',
+  '......keedbk',
+  '.....kgccbk',
+  '....k21kkk',
+  '...k432k',
+  '..k431k',
+  '.k421k',
+  'k32kk',
+  'k2k',
+  'kk');
+ const set=ink(-11,-36,
+  '...kdhhik',
+  '...kdfhGk',
+  '..kbcdcbk',
+  '..kdbeakk',
+  '..kebbk',
+  '.kacbbk',
+  '.kddcak',
+  '.kcbak',
+  'kbdebk',
+  'kdecck',
+  '.kbdcck',
+  '..kacdbk',
+  '...kbddck',
+  '....kbbak',
+  '.....kgk');
+ const forward=ink(3,-38,
+  'kbdcbk',
+  'kdhihk',
+  'kchihk',
+  '.kcGbbk',
+  '.kdedck',
+  '..kacdbk',
+  '...kbdcbk',
+  '....kdbbck',
+  '.....kcecck',
+  '......kdbdbk',
+  '.......kcccbgk',
+  '........kegbg1k',
+  '.........kkk231k',
+  '............k432k',
+  '.............k431k',
+  '..............k42k',
+  '...............k32k',
+  '................k3k',
+  '.................kk');
+ const lock=ink(-8,-35,
+  '.........kkk.......kk',
+  '........k21k......k2k',
+  '.......k31k.......k3k',
+  '......k32k.......k42k',
+  '.....k321k......k431k',
+  '....k421k......k432k',
+  '.kkk431k......k431k',
+  'keeg31k......k431k',
+  'kcbcgk......k321k',
+  'kbabbk.....kdgfk',
+  '.kecbdk...kddbbk',
+  '..kacbck.kdebck',
+  '...kbdcecdcbak',
+  '....kacdcbddck',
+  '.....kcebkacbk',
+  '......kkk.kkk');
+ const tails=ink(-13,-30,
+  '..........kde',
+  '........kdeeb',
+  '......ktztvuk',
+  '.....ktztvuk',
+  '....kvzttuk',
+  '...kvtvtk',
+  '...kvttk',
+  '..kvtzvk',
+  '.kvttvk',
+  'ktztvk',
+  '.kvtvk',
+  '..kvuk',
+  '...kk');
+ const at=(spans,x,y)=>spans.map(([a,b,w,c])=>[a+x,b+y,w,c]);
+ return cimriPoses.frames=[
+  [...guard,...boots,...scarf,...vest,...at(tails,6,2),...face(0,-54),...drawBack,...shoulder,...low],
+  [...lead,...behind,...at(scarf,4,9),...lean,...at(tails,3,6),...ink(4,-37,'..kGGhk','.kchhhk','kczvtvk','kzttuk'),...sweep,...face(8,-47)],
+  [...forward,...boots,...at(scarf,1,2),...at(vest,1,2),...at(tails,7,4),...face(2,-52),...set,...at(shoulder,1,2),...at(low,2,1)],
+  [...boots,...at(scarf,1,5),...at(vest,0,5),...at(tails,6,6),...face(2,-49,true),...pinArm,...lock]
+ ];
+}
+// The Kuribu interrupts Cimri once. She braces instead of finishing
+// the flank. The full reach lasts through the original 62% contact cue.
+function cimriPose(u,v){
+ const a=battle.animation,p=CombatArt.phase(a);
+ if(a.target===u)return {frame:reduce.matches||p>=.52?3:0,left:false};
+ return {frame:reduce.matches?1:p<.34?0:p<.75?1:2,left:battlePosition(a.target).x<v.x};
+}
+// Build each little pose once. One draw per frame, even on a slow browser.
+function drawStoryCel(g,rows,x,y,left=false){
+ const cache=drawStoryCel.cache??=new WeakMap();
+ let cel=cache.get(rows);
+ if(!cel){
+  cel=document.createElement('canvas');
+  cel.width=cel.height=64;
+  drawTrim(cel.getContext('2d'),rows,1,32,64);
+  cache.set(rows,cel);
+ }
+ g.save();g.translate(Math.round(x),Math.round(y));
+ if(left)g.scale(-1,1);
+ g.drawImage(cel,-32,-64);
+ g.restore();
+}
+function drawCimri(g,u,v){
+ const {frame,left}=cimriPose(u,v);
+ g.save();g.fillStyle='#0a060997';
+ g.fillRect(v.x-16,v.y-2,33,3);g.restore();
+ drawStoryCel(g,cimriPoses()[frame],v.x,v.y,left);
 }
 // At Pezzack the early costume stays on, but Guapo has come empty-handed.
 // The crops follow his sleeves and sash. Complete each cuff with a closed

@@ -105,6 +105,7 @@ const functions = [
   "actionPose",
   "reeseAim",
   "pezzackFrame",
+  "cimriPose",
   "advance",
   "townsfolk", "updateCitizens", "citizenFooting", "citizenLine", "storyPointAvailable",
 ];
@@ -376,7 +377,7 @@ for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN
   vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
-vm.runInContext(slice(funcs.get("stitch"))+"\n"+slice(funcs.get("pezzackPoses")),sandbox);
+vm.runInContext(slice(funcs.get("stitch"))+"\n"+slice(funcs.get("pezzackPoses"))+"\n"+slice(funcs.get("cimriPoses")),sandbox);
 sandbox.fallenCell = function(id, dx, dy, size, combat = false, slot = 0, collected = false, scripted = false) {
   // The packer scales by height / basis. Fit horizontal silhouettes by width.
   const {src,x,y,w,h,width} = sandbox.fallenPose(id, combat, slot, collected, scripted);

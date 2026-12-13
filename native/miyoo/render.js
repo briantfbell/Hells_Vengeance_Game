@@ -53,8 +53,9 @@ function sprite(id,x,y,dir='down',anim=null,clip=null,opacity=1){
 function nativeEnemyModel(id){return NATIVE_ART.enemyKinds?.[battle?.kind]?.[id]||NATIVE_ART.enemies[id];}
 function battlePosition(u) {
   if(battle?.kind.startsWith("church_")&&u.id==="cimri"){
-    // The archer pins Cimri between J'Mal and Jason, below PARALYZED.
-    return battle.animation?.target===u?{x:217,y:248,height:56}:{x:212,y:222,height:56};
+    // Clear the second party slot in both five- and six-member formations.
+    // The Kuribu pins Cimri below PARALYZED.
+    return battle.animation?.target===u?{x:217,y:248,height:56}:{x:units.length===5?261:223,y:216,height:56};
   }
   if(u.id==="kuribu"&&!battle?.enemies.includes(u))return {x:490,y:90,height:60};
   const partyIndex = units.indexOf(u);
@@ -1400,9 +1401,13 @@ function drawChurchSupport(measure=false){
  if(!battle?.kind.startsWith('church_'))return;
  const a=battle.animation;
  if(!a?.title)text(110,battleHeadingY(),'CIMRI FLANK',UI.label);
- if(a?.actor.id==='cimri')drawCombatActor(a.actor);
- else if(a?.target?.id==='cimri')drawCombatActor(a.target);
- if(a?.actor.id==='kuribu'||measure&&battle.kind==='church_sanctuary')Native.blit('chapter-7-combat-support',426,90-128,128,0,128,128);
+ const fighter=a?.actor.id==='cimri'?a.actor:a?.target?.id==='cimri'?a.target:null;
+ if(fighter){
+  const v=battlePosition(fighter),pose=cimriPose(fighter,v);
+  nativeScenePixel(v.x-16,v.y-2,33,3,'#0a0609',.59);
+  Native.blit('chapter-7-combat-support',v.x-32,v.y-64,pose.frame*64,pose.left?64:0,64,64);
+ }
+ if(a?.actor.id==='kuribu'||measure&&battle.kind==='church_sanctuary')Native.blit('chapter-7-combat-support',458,90-64,192,64,64,64);
  const rigid=battle.paralyzed&&ChurchArc.drawParalysis(nativeCanvas(0),clock);
  // Clear the forward tip of Freya’s naginata and Lacall’s target brackets.
  if(rigid)text(rigid.x-19,rigid.y-113,'PARALYZED','#b4dcff','#120d17');

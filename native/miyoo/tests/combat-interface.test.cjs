@@ -129,9 +129,9 @@ test('the Church support and channel headers follow the actor through contact',a
   const panel=lines.filter(t=>t[1]>=386).map(t=>t[2]).join(' ');
   assert.equal(panel,message);
   if(title==='Pinning shot'){
-   const sprite=a.drawing().find(c=>c.op==='blit'&&c.args[0]==='chapter-7-combat'&&c.args[4]===8*128);
+   const sprite=a.drawing().find(c=>c.op==='blit'&&c.args[0]==='chapter-7-combat-support'&&c.args[4]===0&&[0,192].includes(c.args[3]));
    assert.ok(sprite,'the arrow has a visible target');
-   assert.ok(sprite.args[2]+128-56>=189,'Cimri clears the paralysis label');
+   assert.ok(sprite.args[2]+64-54>=189,'Cimri clears the paralysis label');
   }
   seen.add(title);
  };

@@ -336,3 +336,38 @@ test('Guapo keeps the Pezzack gloves inside the play area at windup, contact and
  w.battle.animation.type='guard';assert.equal(w.pezzackFrame(actor),0);
  w.battle.animation=null;assert.equal(w.pezzackFrame(actor),2);
 });
+
+test('Cimri turns into her flank and braces for the Kuribu without a second standing figure',()=>{
+ const w=combatHarness(),actor={id:'cimri'},target={id:'church_acolyte',hp:12};
+ const cache=new Set();w.ctx.fillRect=()=>{};
+ w.document={createElement:()=>{
+  const cel={pixels:[],getContext:()=>({fillRect:(...r)=>cel.pixels.push(r)})};
+  cache.add(cel);return cel;
+ }};
+ w.battle={kind:'church_entry',enemies:[target,{},{},{}],animation:{actor,target,type:'attack',start:0,duration:600}};
+ const rows=w.cimriPoses();
+ assert.equal(rows.length,4);
+ const frame=(ms,expected)=>{
+  w.performance.now=()=>ms;w.draws.length=0;
+  const v=w.battlePosition(actor);
+  assert.equal(w.cimriPose(actor,v).frame,expected);
+  assert(w.drawCombatIdle(w.ctx,actor,v,ms/1000));
+  assert.equal(w.draws.length,1);
+  assert.equal(w.draws[0].src.pixels.length,rows[expected].length);
+  assert.ok(w.draws[0].src.pixels.every(([x,y,n])=>x>=0&&x+n<=64&&y>=0&&y<64));
+  const edge=Math.max(...rows[expected].map(([x,y,n])=>x+n));
+  assert.ok(v.x+edge<w.battlePosition(target).x-45);
+  assert.equal(Math.max(...rows[expected].map(r=>r[1])),-1);
+ };
+ for(const low of [false,true]){
+  w.reduce.matches=low;
+  for(const [ms,i] of [[40,0],[310,1],[372,1],[550,2]])frame(ms,low?1:i);
+ }
+ w.battle.kind='church_sanctuary';w.battle.enemies=[target,{},{}];
+ w.battle.animation={actor:{id:'kuribu'},target:actor,type:'attack',start:0,duration:600};
+ frame(0,3);
+ w.reduce.matches=false;
+ frame(0,0);frame(372,3);
+ assert.equal(cache.size,4,'reuse each pose');
+ assert.ok(w.ctx.x-16>194,'clear of PARALYZED');
+});

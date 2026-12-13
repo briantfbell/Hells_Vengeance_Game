@@ -56,3 +56,30 @@ test('Riley’s touch holds J’Mal for the sanctuary opener and leaves his heal
  a.evaluate('battle.round=1;hp.jamal=0');frame(.55,false);
  a.evaluate("hp.jamal=12;battle.paralyzed=null");frame(.55,false);
 });
+
+test('church support faces either flank, holds contact and leaves the pin to the archer',()=>{
+ const a=start();
+ a.evaluate(`globalThis.ally={id:'cimri'};units=CORE.map(id=>({id}));
+  battle={kind:'church_entry',enemies:[0,1,2,3].map(()=>({id:'church_acolyte',hp:12}))};`);
+ const frame=(ms,slot,low=false)=>{
+  a.evaluate(`reduce.matches=${low};battle.animation={actor:${slot<0?"{id:'kuribu'}":"ally"},target:${slot<0?"ally":"battle.enemies["+slot+"]"},type:'attack',start:performance.now()-${ms},duration:600};
+   Native.scope();drawChurchSupport();`);
+  const bodies=a.drawing().filter(d=>d.op==='blit').map(d=>d.args);
+  assert.equal(bodies.length,slot<0?2:1);
+  assert.ok(bodies.every(d=>d[0]==='chapter-7-combat-support'&&d[5]===64&&d[6]===64));
+  return bodies[0].slice(1,5);
+ };
+ for(const slot of [0,3])for(const low of [false,true]){
+  for(const [ms,k] of [[20,0],[280,1],[372,1],[550,2]]){
+   assert.deepEqual(frame(ms,slot,low),[223-32,216-64,(low?1:k)*64,slot?0:64]);
+  }
+ }
+ a.evaluate("battle.kind='church_hall';units.splice(1,1)");
+ assert.equal(frame(372,0)[0],261-32,'clear of Jason in the shorter formation');
+ a.evaluate("battle.kind='church_sanctuary';units=CORE.map(id=>({id}))");
+ assert.deepEqual(frame(40,-1),[217-32,248-64,0,0]);
+ for(const ms of [372,540])assert.deepEqual(frame(ms,-1),[217-32,248-64,192,0]);
+ assert.deepEqual(frame(0,-1,true),[217-32,248-64,192,0]);
+ a.evaluate('battle.animation=null;Native.scope();drawChurchSupport()');
+ assert.equal(a.drawing().filter(d=>d.op==='blit').length,0);
+});

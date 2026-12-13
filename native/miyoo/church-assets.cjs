@@ -19,6 +19,20 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  const idle=sandbox.COMBAT_IDLES.freya;for(let col=0;col<3;col++)giant.push({src:idle.src,...idle.frames[col],basis:idle.maxHeight,dx:col*192,dy:0,size:192,height:145});
  const attack=sandbox.COMBAT_ART_FRAMES['attack-freya-v1.png'][0];attack.frames.forEach((f,col)=>giant.push({src:'attack-freya-v1.png',...f,basis:attack.maxHeight,anchorBottom:true,dx:col*192,dy:192,size:192,height:145}));
  assets.extraAtlases.push({name:'chapter-7-world',w:192,h:(ids.length+1)*64,cellHeight:64,entries:world},{name:'chapter-7-combat',w:384,h:ids.length*128,cellHeight:128,entries:combat},{name:'chapter-7-props',w:128,h:128,cellHeight:128,entries:props},{name:'chapter-7-combat-giant',w:576,h:384,cellHeight:192,entries:giant});
- const support=["cimri","kuribu"].map((id,i)=>{const m=sandbox.COMBAT_IDLES[id];return {src:m.src,...m.frames[0],basis:m.maxHeight,dx:i*128,dy:0,size:128,height:id==="kuribu"?38:56};});assets.extraAtlases.push({name:"chapter-7-combat-support",w:256,h:128,cellHeight:128,entries:support});
+ // The existing support sheet holds seven small poses and the archer.
+ // Each row starts with the three flank beats, facing right then left.
+ const m=sandbox.COMBAT_IDLES.kuribu;
+ const support=[{src:m.src,...m.frames[0],basis:m.maxHeight,dx:192,dy:64,size:64,height:38}];
+ const stitches=[];
+ for(const [frame,rows] of sandbox.cimriPoses().entries()){
+  for(let side=0;side<(frame===3?1:2);side++){
+   for(const [x,y,w,colour] of rows){
+    const px=32+(side?-x-w:x),py=64+y;
+    if(px<0||px+w>64||py<0||py>=64)throw Error('Cimri outside support cell');
+    stitches.push([frame*64+px,side*64+py,w,colour]);
+   }
+  }
+ }
+ assets.extraAtlases.push({name:'chapter-7-combat-support',w:256,h:128,cellHeight:64,entries:support,stitches});
  return '\nwindow.LORE_CAST='+JSON.stringify(sandbox.LORE_CAST)+';\n'+read('church-cast.js')+'\n'+chapter+'\nChurchArc.install();art["longacre-empty-coffin-v1.png"]={nativeAtlas:"chapter-7-props",nativeCell:64};\n';
 };
