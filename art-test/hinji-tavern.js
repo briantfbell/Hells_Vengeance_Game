@@ -39,11 +39,41 @@ window.HinjiTavern=(()=>{
  function points(){
   if(scene===square&&quest.beldeComplete)return [point('hinjiTavernDepart')];
   if(scene!==tavern)return null;
-  if(quest.hinjiTavernArrested)return [];
+  // During the exit there is no usable interaction or destination diamond.
+  if(quest.hinjiTavernArrested||escort?.token===epoch)return [];
   return [point(quest.hinjiTavernToast?'hinjiTavernArrest':'hinjiTavernToast')];
  }
  function target(){return points()?.[0]||null;}
- function goal(){return target()?.label||(scene===tavern&&quest.hinjiTavernArrested?'The watch has taken El Guapo. The company is bound for Corentyn.':null);}
+ function goal(){
+  if(scene===tavern&&escort?.token===epoch)return 'Guard  "On your feet."';
+  return target()?.label||(scene===tavern&&quest.hinjiTavernArrested?'The watch has taken El Guapo. The company is bound for Corentyn.':null);}
+ // Reserve one side of the door for each figure. Ease into the gap, then
+ // angle back to the threshold after passing the party.
+ function escortX(actor,lane,y){
+  const {x,lead,turn,span}=lane,dx=actor.x-x;
+  const step=Math.max(actor===watchman?16:24,Math.abs(dx)*.75);
+  const side=Math.min(1,Math.max(0,1-(y-actor.y-lead)/step));
+  const door=Math.min(1,Math.max(0,(y-turn)/span));
+  return x+dx*side*side+((actor===watchman?360:312)-x)*door;
+ }
+ function escortLane(actor,lanes){
+  // Pick once. A dense formation may require another step before turning,
+  // or a tighter turn at the door. Test only the rows near each listener.
+  const clear=lane=>units.every(u=>{
+   for(let y=Math.max(actor.y,u.y-12);y<=u.y+12;y+=3){
+    const dx=escortX(actor,lane,y)-u.x,dy=y-u.y;
+    if(dx*dx+dy*dy<13*13)return false;
+   }
+   return true;
+  });
+  for(const [lead,turn,span] of [[0,344,56],[16,344,56],[24,344,56],[0,320,24],[0,384,24]]){
+   for(const x of lanes){
+    const lane={x,lead,turn,span};
+    if(clear(lane))return lane;
+   }
+  }
+  return {x:lanes[0],lead:0,turn:344,span:56};
+ }
  function npcs(){
   if(scene!==tavern)return null;
   const patrons=[
@@ -53,8 +83,9 @@ window.HinjiTavern=(()=>{
   if(quest.hinjiTavernArrested)return patrons;
   if(escort?.token===epoch){
    const progress=Math.min(1,(performance.now()-escort.at)/escortDuration);
-   for(const actor of [barGuest,watchman]){
-    patrons.push({...actor,x:actor.x+(328-actor.x)*progress,y:actor.y+(408-actor.y)*progress});
+   for(const [i,actor] of [barGuest,watchman].entries()){
+    const y=actor.y+(408-actor.y)*progress;
+    patrons.push({...actor,x:escortX(actor,escort.lanes[i],y),y});
    }
    return patrons;
   }
@@ -88,7 +119,9 @@ window.HinjiTavern=(()=>{
     await say(vel,'I was hoping you wouldn’t ask me to demonstrate.');
     const token=epoch;
     if(!reduce.matches){
-     escort={token,at:performance.now()};
+     const guest=escortLane(barGuest,[312,328,296,280,264,344,248]);
+     const guard=escortLane(watchman,[360,344,376,392,328].filter(x=>x-guest.x>=32));
+     escort={token,at:performance.now(),lanes:[guest,guard]};
      await delay(escortDuration);
      if(epoch!==token)throw CANCEL;
     }

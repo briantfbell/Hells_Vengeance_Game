@@ -1624,6 +1624,48 @@ test('Belde opens Yunero’s contest after liberation and lets the player retry 
  assert.throws(()=>w.SaveFiles.validate(saved),/Invalid Belde sequence/);
 });
 
+test('Titus and the watch clear the party and leave through separate sides of the Hinji doorway',async()=>{
+ const w=world();
+ w.scene='hinji_tavern';
+ w.scenes.belde_square.points=[];
+ w.DIALOGUE_FACE_CROPS={};
+ vm.runInContext(read('hinji-tavern.js'),w);
+ w.HinjiTavern.install();
+ let t=0;
+ w.performance.now=()=>t;
+ const watch=w.replaySections().find(s=>s.id==='hinji-tavern-watch');
+ for(const formation of [
+  [[328,248],[296,216],[360,216],[264,248],[392,248]],
+  [[328,248],[296,264],[360,232],[264,280],[392,280]],
+  [[376,296],[328,312],[344,296],[360,328],[312,280]],
+  [[344,328],[312,328],[328,280],[312,376],[312,296]]
+ ]){
+  t=0;
+  w.quest=structuredClone(watch.quest);
+  w.units=formation.map(([x,y])=>({x,y}));
+  assert.equal(w.HinjiTavern.target().id,'hinjiTavernArrest');
+  w.delay=async ms=>{
+   assert.equal(ms,1250);
+   assert.equal(w.HinjiTavern.points().length,0);
+   assert.equal(w.HinjiTavern.goal(),'Guard  "On your feet."');
+   assert.equal(w.HinjiTavern.target(),null,'the diamond stays off the moving watchman');
+   for(t=0;t<=ms;t+=10){
+    const [guest,guard]=w.HinjiTavern.npcs().slice(2);
+    assert.ok(guard.x-guest.x>=32);
+    for(const n of [guest,guard])for(const [x,y] of formation){
+     assert.ok(Math.hypot(n.x-x,n.y-y)>=12,n.id+' blocked at '+t+' ms');
+    }
+    if(t===0)assert.deepEqual([guest.x,guest.y,guard.x,guard.y],[328,154,360,280]);
+    if(t===ms)assert.deepEqual([guest.x,guest.y,guard.x,guard.y],[312,408,360,408]);
+   }
+  };
+  assert.equal(await w.HinjiTavern.interact('hinjiTavernArrest'),true);
+  assert.equal(w.quest.hinjiTavernArrested,true);
+  assert.equal(w.HinjiTavern.npcs().length,2);
+  assert.deepEqual(w.units.map(u=>[u.x,u.y]),formation);
+ }
+});
+
 test('Hinji keeps El Guapo in disguise and preserves the recorded arrest across dialogue choices',async()=>{
  for(const choice of [0,1]){
   const w=world(),replay=id=>w.replaySections().find(s=>s.id===id);

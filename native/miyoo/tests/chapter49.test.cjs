@@ -20,11 +20,33 @@ test('both real toast choices preserve the recorded charge, partial watch checkp
   await a.run("chapterInteract('hinjiTavernArrest')");assert.equal(a.evaluate("quest.hinjiTavernArrested&&scene==='hinji_tavern'&&HinjiTavern.npcs().length===2&&!units.some(u=>u.id==='guapo')"),true);assert.equal(a.evaluate("hinjiTranscript.some(s=>s==='Public drunkenness, Master Vel. On your feet.')"),true);assert.equal(a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})'),resources);assert.equal(a.evaluate('errors.length'),0);
  }
 });
-test('original escort positions advance together and a checkpoint reload cancels its stale epoch',async()=>{
+test('escort advances in separate aisles and a checkpoint reload cancels its stale epoch',async()=>{
  const a=start();await a.run("(async()=>{await chapterInteract('hinjiTavernDepart');await chapterInteract('hinjiTavernToast');check(save(true),'watch checkpoint');await walkNear('hinjiTavernArrest');await key(4);for(let i=0;i<100&&!HinjiTavern.nativeStage().escort;i++){if(dialog)await key(4);else await pause();}check(HinjiTavern.nativeStage().escort?.token===epoch,'original escort begins');})()");
  assert.equal(a.evaluate('HinjiTavern.nativeStage().escortDuration'),1250);a.evaluate('Port.tick(.4);Port.render()');
- for(const [id,x,y]of [['titus_vel',328,154],['guard',360,280]]){const n=a.evaluate('HinjiTavern.npcs().find(n=>n.id==='+JSON.stringify(id)+')'),progress=a.evaluate('(performance.now()-HinjiTavern.nativeStage().escort.at)/1250');assert.ok(progress>0&&progress<1);assert.ok(Math.abs(n.x-(x+(328-x)*progress))<.000001);assert.ok(Math.abs(n.y-(y+(408-y)*progress))<.000001);}
+ assert.equal(a.evaluate('NativeQuestMarker.current().targets.length'),0,'no diamond on the departing escort');
+ assert.equal(a.evaluate('nearPoint()'),null,'the action prompt closes during the escort');
+ const footer=a.drawing().filter(d=>d.op==='text'&&d.args[1]===443);
+ assert.deepEqual(footer.map(d=>d.args[2]),['Guard  "On your feet."']);
+ const progress=a.evaluate('(performance.now()-HinjiTavern.nativeStage().escort.at)/1250');
+ assert.ok(progress>0&&progress<1);
+ for(const [id,x,y]of [['titus_vel',312,154],['guard',360,280]]){
+  const n=a.evaluate('HinjiTavern.npcs().find(n=>n.id==='+JSON.stringify(id)+')');
+  assert.equal(n.x,x,'separate aisles on the direct approach');
+  assert.ok(Math.abs(n.y-(y+(408-y)*progress))<.000001,'original speed down the room');
+ }
  const t=a.evaluate('NATIVE_ART.npcs.titus_vel');assert.ok(a.drawing().some(d=>d.op==='blit'&&d.args[0]===t.atlas));assert.ok(a.drawing().some(d=>d.op==='blit'&&d.args[0]==='walking'&&d.args[4]===320));
  a.evaluate('resume()');assert.equal(a.evaluate("!quest.hinjiTavernArrested&&HinjiTavern.target().id==='hinjiTavernArrest'&&HinjiTavern.npcs().find(n=>n.id==='titus_vel').y===154&&HinjiTavern.npcs().find(n=>n.id==='guard').y===280"),true);await a.run("chapterInteract('hinjiTavernArrest')");assert.equal(a.evaluate('quest.hinjiTavernArrested'),true);assert.equal(a.evaluate('errors.length'),0);
  const s=JSON.parse(a.files().primary);delete s.quest.hinjiTavernReached;delete s.quest.hinjiTavernToast;delete s.quest.hinjiTavernArrested;assert.equal(a.evaluate('validateSave('+JSON.stringify(JSON.stringify(s))+')'),false,'tavern location requires arrival');
+});
+
+test('reduced motion skips the escort caption and restores the Corentyn departure',async()=>{
+ const a=start();
+ a.evaluate('reduce.matches=true');
+ await a.run("chapterInteract('hinjiTavernDepart')");
+ await a.run("chapterInteract('hinjiTavernToast',()=>1)");
+ assert.equal(a.evaluate("HinjiTavern.target().id"),'hinjiTavernArrest');
+ await a.run("chapterInteract('hinjiTavernArrest')");
+ assert.equal(a.evaluate('HinjiTavern.nativeStage().escort'),null);
+ assert.equal(a.evaluate('NativeQuestMarker.current().targets[0].id'),'ballerinaLeaveHinji');
+ assert.doesNotMatch(a.evaluate('objective()'),/On your feet|Speak to the watch/);
 });
