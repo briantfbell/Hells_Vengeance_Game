@@ -6,8 +6,34 @@ const {createSession}=require('../test-node.cjs');
 const {kinds,pcm}=require('../generate-audio.cjs');
 const {effectPlan}=require('../../../art-test/game-audio.js');
 
-test('the graveyard gust and basin use the same bounded mono samples on both editions',()=>{
-  for(const key of ['leaves','basin']){
+test('the Silver Star alarm answers only the failed check and never repeats after a reload',async()=>{
+  for(const reduced of [false,true])for(const result of ['fail','pass','cut']){
+    const a=createSession();
+    a.context.scenario=result;
+    a.evaluate('reduce.matches='+reduced);
+    await a.run(`(async()=>{
+      initialize('freya');
+      await dismiss();
+      await chapterInteract('silver');
+      Math.random=()=>scenario==='fail'?0:.999;
+      if(scenario==='cut')await chapterInteract('rope',()=>0);
+      else await chapterInteract('barkeep',()=>2);
+      check(quest.bell===(scenario==='fail')&&quest.ropeCut===!quest.bell,'original branch');
+      check(save(true),'shop saved');
+      resume();
+      await chapterInteract('barkeep',()=>2);
+      await chapterInteract('rope');
+      await chapterInteract('stairs');
+      await chapterInteract('altar');
+      check(battle?.kind==='temple'&&battle.enemies.length===(scenario==='fail'?4:2),'original defenders');
+    })()`);
+    assert.equal(a.soundEffects.filter(key=>key==='alarm').length,result==='fail'?1:0);
+    assert.equal(a.evaluate('errors.length'),0);
+  }
+});
+
+test('the alarm, graveyard gust and basin use the same bounded mono samples on both editions',()=>{
+  for(const key of ['alarm','leaves','basin']){
     assert.ok(kinds.includes(key));
     const wav=fs.readFileSync(path.join(__dirname,'../dist/App/HellsVengeance/assets/sfx',key+'.wav'));
     assert.deepEqual(wav,pcm(effectPlan(key)));

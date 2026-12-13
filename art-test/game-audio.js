@@ -54,7 +54,7 @@
  const instruments={
   // attack and decay shapes, second through fifth harmonics. Short notes use a
   // steep fall, held voices keep their weight until the final release.
-  pluck:[.008,4,.23,.11], reed:[.055,1.2,.11,.04], bell:[.004,5,.04,.16],
+  pluck:[.008,4,.23,.11], reed:[.055,1.2,.11,.04], bell:[.004,5,.04,.16], bronze:[.002,.86,0,0],
   // Short bright wire attack for the court. A gentler odd-harmonic pipe
   // answers the toast above the ship's wash on small speakers.
   spinet:[.005,4.3,.53,.36,.21,.14], pipe:[.05,1.1,.035,.36,0,.15],
@@ -732,6 +732,19 @@
     // Invert the menu fifth and let it fall away before the next choice.
     play('pluck',74,0,.086,.057);
     play('pluck',67,.036,.123,.069);
+    break;
+   case 'alarm':
+    // A short rope pull under the dialogue chime. Let the clapper strike
+    // below the floor, with two close partials beating as the bell fades.
+    play('body',48,.055,.132,.052,-8);
+    play('wood',67,.055,.066,.041);
+    for(const [p,d,g] of [[52,.505,.062],[64.17,.462,.049],[67.36,.46,.044],[71.12,.417,.032],
+                          [76,.505,.086],[76.15,.481,.037],[80.88,.363,.061],[84.56,.3,.036],
+                          [88.4,.261,.04],[92.8,.19,.036]])
+     play('bronze',p,.166,d,g);
+    play('wood',81,.163,.082,.064);
+    play('body',59,.165,.081,.071,-8);
+    play('bell',96,.164,.142,.047);
     break;
    case 'saved':
     // A soft stamp, then two open strings and a bell over the upper note.
