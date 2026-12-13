@@ -2244,6 +2244,9 @@ function drawNPC(u){
  // The silhouette belongs behind the Ash House screens. Later visitors
  // keep their dialogue and collision identity but use the revealed sprite.
  if(u.id==='razelago'&&scene!=='ash_house')u={...u,id:'razelago_revealed'};
+ if(u.id==='tathlum_cave_giant'&&u.opacity<1){
+  ctx.save();ctx.globalAlpha*=u.opacity;window.NextArc.drawNPC(u);ctx.restore();return;
+ }
  if(window.NextArc.drawNPC(u))return;
  if(window.NextChapter.drawNPC(u))return;
  if(u.id==='guard'){const im=art.guard;ctx.drawImage(im,u.x-17,u.y-54,34,56);return;}

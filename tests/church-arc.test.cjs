@@ -2142,6 +2142,52 @@ test('Menador follows Corrine’s briefing and records only the dated meeting',a
  assert.throws(()=>w.SaveFiles.validate(saved),/Invalid Menador sequence/);
 });
 
+test('the cave giants emerge separately during the original bait run and settle in duel order',async()=>{
+ const w=world();
+ w.scene='nidal_giant_lair';
+ w.quest={tathlumLairReached:true};
+ w.scenes.menador_pass.points=[];
+ w.scenes.egorian_court.points=[];
+ w.COMBAT_IDLES={};
+ w.DIALOGUE_FACE_CROPS={};
+ w.units=[{id:'freya',x:328,y:216,dir:'up'}];
+ let t=0;
+ w.performance.now=()=>t;
+ vm.runInContext(read('tathlum-hunt.js'),w);
+ w.TathlumHunt.install();
+ const visible=()=>[...w.TathlumHunt.npcs()].filter(g=>g.id==='tathlum_cave_giant'&&(g.opacity??1)>=.5);
+ const src=read('chapter-engine.js'),alpha=[];
+ vm.runInContext(src.slice(src.indexOf('function drawNPC(u)'),src.indexOf('const reduce=matchMedia(')),w);
+ w.ctx={globalAlpha:1,save(){this.prev=this.globalAlpha;},restore(){this.globalAlpha=this.prev;}};
+ w.PoliticalMovement={drawNPC:()=>false};
+ w.NextArc={drawNPC:g=>{alpha.push(w.ctx.globalAlpha);return true;}};
+ const samples=[];
+ w.delay=async ms=>{
+  assert.equal(ms,1200);
+  assert.equal(w.TathlumHunt.target(),null);
+  assert.equal(w.TathlumHunt.goal(),'The thrall draws the cave giants out.');
+  for(t=0;t<ms;t+=10){
+   const group=visible();
+   if(t<576)assert.equal(group.length,0);
+   if(t===700){
+    for(const g of w.TathlumHunt.npcs().slice(1))w.drawNPC(g);
+    assert.equal(w.ctx.globalAlpha,1);
+   }
+   if([650,800,950].includes(t))samples.push(group.map(g=>g.fallenSlot));
+   for(const [i,g] of group.entries())for(const other of group.slice(i+1)){
+    assert.ok(Math.abs(g.x-other.x)>=28,'two visible giants share a silhouette at '+t+' ms');
+   }
+  }
+ };
+ assert.equal(await w.TathlumHunt.interact('tathlumBait'),true);
+ assert.equal(alpha[0],1);
+ assert.equal(alpha[1],0);
+ assert.ok(alpha[2]>0&&alpha[2]<1);
+ assert.deepEqual(samples,[[0],[0,2],[0,1,2]]);
+ assert.deepEqual(visible().map(g=>[g.x,g.y,g.fallenSlot]),[[270,168,0],[328,151,1],[385,173,2]]);
+ assert.deepEqual([...w.TathlumHunt.roster()],['freya']);
+});
+
 test('the Nidal hunt counts three separate Freya duels and records the belt rune once',async()=>{
  const w=world(),replay=id=>w.replaySections().find(s=>s.id===id);
  const start=replay('tathlum-return');

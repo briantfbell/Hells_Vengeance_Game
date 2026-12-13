@@ -103,12 +103,13 @@ window.TathlumHunt=(()=>{
   if(scene===village)return [point(quest.tathlumThrallMade?'tathlumFollowThrall':'tathlumThrall')];
   if(scene===attackSite)return [point(quest.tathlumAttackExamined?'tathlumTrack':'tathlumExamineAttack')];
   if(scene!==cave)return null;
-  if(quest.tathlumHuntComplete)return [];
+  if(quest.tathlumHuntComplete||baitRun?.token===epoch)return [];
   if(!quest.tathlumBaitSet)return [point('tathlumBait')];
   return [point(duels()<3?'tathlumDuel':'tathlumRunes')];
  }
  function target(){return points()?.[0]||null;}
  function goal(){
+  if(scene===cave&&baitRun?.token===epoch)return 'The thrall draws the cave giants out.';
   if(scene===cave&&quest.tathlumHuntComplete)return 'The cave-giant hunt is complete. The company prepares to turn south.';
   return target()?.id==='tathlumDuel'?'Freya’s cave-giant duels ['+duels()+'/3]':target()?.label||null;
  }
@@ -130,8 +131,19 @@ window.TathlumHunt=(()=>{
    sermonOpacity:Math.min(1,(1-progress)*4)};
   if(progress<.48)return [thrall];
   const emergence=(progress-.48)/.52;
-  return [thrall,...giants.map(giant=>({...giant,
-   x:328+(giant.x-328)*emergence,y:112+(giant.y-112)*emergence}))];
+  if(progress===1)return [thrall,...giants];
+  // The mouth is only one giant wide. Send the flanks out first and leave
+  // room for the last figure in the center. Keep the duel order and feet.
+  const delays=[0,.44,.16];
+  return [thrall,...giants.map((giant,i)=>{
+   const delay=delays[i];
+   const p=Math.max(0,(emergence-delay)/(1-delay));
+   const spread=1-(1-p)*(1-p);
+   const stride=Math.sin((i===1?1:2)*Math.PI*p);
+   const depth=emergence*.2+p*.8;
+   return {...giant,x:328+(giant.x-328)*spread,y:112+(giant.y-112)*depth-2*stride*stride,
+    opacity:Math.min(1,Math.max(0,(emergence-delay)/.14))};
+  })];
  }
  function patrolPosition(index){
   const t=reduce.matches?0:Handheld.time(performance.now()/1000);
@@ -221,8 +233,9 @@ window.TathlumHunt=(()=>{
    case 'tathlumBait': {
     await say('draymus','Go in. Make enough noise that they all look your way.');
     const token=epoch;
+    // With reduced motion the Chronicle opens on the settled group.
+    baitRun={token,at:performance.now()-(reduce.matches?baitDuration:0)};
     if(!reduce.matches){
-     baitRun={token,at:performance.now()};
      await delay(baitDuration);
      if(epoch!==token)throw CANCEL;
     }
