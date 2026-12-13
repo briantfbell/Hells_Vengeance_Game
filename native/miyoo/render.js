@@ -1058,7 +1058,7 @@ function render() {
     else drawWorld();
     if (dialog) drawDialogue();
     else if (!battle && currentRoll()) drawRoll();
-    if (quest.done && !quest.chapter2 && !taskBusy && !dialog && !journey) {
+    if (quest.done && !quest.chapter2 && !taskBusy && !dialog && !journey && !overlay) {
       panel(32,140,576,194);
       text(52,158,"KINTARGO COMPLETE");
       const saved = savedAtDocks && !checkpointError;

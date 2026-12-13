@@ -39,6 +39,8 @@ test('the dock card reflects a failed escape write until the player retries from
   for(const [b,menu] of [[6,'inventory'],[7,'party'],[9,'details'],[8,'pause']]){
     await loaded.run('key('+b+')');
     assert.equal(loaded.evaluate('overlay.kind'),menu);
+    loaded.evaluate('Native.scope();Port.render()');
+    assert.ok(!loaded.drawing().some(d=>d.op==='text'&&d.args[2]==='KINTARGO COMPLETE'));
     await loaded.run('key(5)');
     assert.ok(card(loaded).includes('Checkpoint saved'));
   }
