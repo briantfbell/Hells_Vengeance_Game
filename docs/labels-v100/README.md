@@ -37,3 +37,14 @@ The formation reserves the space an actor can reach on a stride or recoil, inclu
 | Abbreviated labels | 138 | 0 |
 
 The [campaign check](../../native/miyoo/tests/geometry/census.cjs) now fails on a moving or abbreviated side label. All 10,267 associations across 74 fights passed, including checks against visible pixels and allied support. The three paired Windows runs produced matching primary and backup saves. The [focused tests](../../native/miyoo/tests/enemy-label-layout.test.cjs) also check the slash position from 10 to 9 HP and the layout after defeat.
+
+## Second spacing pass
+
+The first pass stopped the movement. In Pezzack the second brigand's name was directly under the first one's health bar. We moved the second readout toward the blue kerchief and gave the two bars more space. A three-enemy readout now sits at least eight pixels inside its own half of the gap between two neighbors. Only Nicolo's encounter needed the full allowance. The other 31 formations managed at least twelve.
+
+| First pass | Revised spacing |
+| --- | --- |
+| ![The two left gauges almost align](first.png) | ![Brigand 2 has more separation](current.png) |
+| ![Updated Sethic farm](herd.png) | ![Updated glade](glade.png) |
+
+All three chapters still produced identical checkpoints and backups. The full campaign check now rejects a three-enemy layout that misses the eight-pixel minimum.

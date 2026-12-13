@@ -612,9 +612,9 @@ function enemyLabelLayouts(steady=true){
   if(left<632)gaps.push([left,632]);
   return bands[y]=gaps;
  }
- function place(){
+ function place(inset=1){
  const candidates=specs.map((spec,index)=>{
-  const v=battlePosition(spec.e),items=[],laneLeft=index?(battlePosition(battle.enemies[index-1]).x+v.x)/2+1:8,laneRight=index+1<count?(v.x+battlePosition(battle.enemies[index+1]).x)/2-1:632;
+  const v=battlePosition(spec.e),items=[],laneLeft=index?(battlePosition(battle.enemies[index-1]).x+v.x)/2+inset:8,laneRight=index+1<count?(v.x+battlePosition(battle.enemies[index+1]).x)/2-inset:632;
   for(let y=30;y+spec.h<=166;y+=4){
    const gaps=gapsAt(y,spec.h);
    for(const [l,r]of gaps){const minX=Math.max(l,laneLeft-spec.w/2),maxX=Math.min(r-spec.w,laneRight-spec.w/2);if(minX>maxX)continue;for(const x of new Set([Math.ceil(minX),Math.floor(maxX),Math.round(clamp(v.x+(v.x<=320?60:-60-spec.w),minX,maxX))])){
@@ -623,7 +623,10 @@ function enemyLabelLayouts(steady=true){
     const rect={x,y,w:spec.w,h:spec.h};
     if(partyBounds&&overlap({x:x-3,y:y-3,w:spec.w+6,h:spec.h+6},partyBounds))continue;
     const distance=Math.abs(x+spec.w/2-v.x),edge=(v.x<320&&x<v.x||v.x>320&&x>v.x)?18:0;
-    items.push({...rect,cost:distance*.32+Math.abs(y+spec.h/2-(v.y-v.height*.52))*.7+edge});
+    // Prefer the inner 94px. The final 25px to the midpoint can
+    // make two vertically stacked names look like a single readout.
+    const separation=count===3?Math.max(0,distance-94)*.95:0;
+    items.push({...rect,cost:distance*.32+separation+Math.abs(y+spec.h/2-(v.y-v.height*.52))*.7+edge});
    }}
   }
   return items.sort((a,b)=>a.cost-b.cost).slice(0,72);
@@ -656,7 +659,12 @@ function enemyLabelLayouts(steady=true){
  }
  return result;
  }
- if(!best){best=place();
+ if(!best){
+  // Keep each badge center at least one glyph inside its own lane.
+  // The Gray Men share the field with Nicolo, so try an 8px inset
+  // before reverting to strict nearest-center placement.
+  const inset=count===3&&steady?12:1;
+  best=place(inset);
   if(!best&&steady){
    for(const spec of specs){
     // Reuse the crowded row's glyphs before abbreviating any name.
@@ -664,7 +672,7 @@ function enemyLabelLayouts(steady=true){
     spec.w=Math.max(spec.bar?50:minWidth,combatHeaderWidth(spec.name,8),...spec.values.map(t=>t.length*10));
     spec.compact=true;
    }
-   best=place();
+   best=place(inset)||(inset>1&&(place(8)||place()));
   }
   if(!best&&steady){
    // Retain the per-frame search for formations outside the campaign.
