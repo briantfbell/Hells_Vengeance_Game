@@ -3,6 +3,9 @@
 window.Menador=(()=>{
  const glade='barrow_covenant',pass='menador_pass',image='menador-pass-v2.png';
  const backstoryArt='menador-twins-v1.png';
+ // The first card is a memory. Only the dated card commits the meeting.
+ let twinsEpoch=-1;
+ function twinsStory(){return scene===pass&&(twinsEpoch===epoch||!!quest.menadorComplete);}
 
  function install(){
   scenes[glade].points.push(
@@ -53,15 +56,20 @@ window.Menador=(()=>{
     await say('Chronicle','The Silver Ravens brought down Menador Keep. Its collapse closed the gap and cut off land reinforcements to Barzillai Thrune in Kintargo.');
     quest.menadorKeepSeen=true;
     break;
-   case 'menadorMeeting':
-    await journeyCard('Freya and Boudicca','The Kusanagi twins were four when their mother, Solei, fled to warn her homeland of Noyuda’s coming attack.\nShe took Boudicca and left Freya behind, fearing Noyuda would hunt them down if both daughters vanished.',undefined,backstoryArt);
-    await journeyCard('Meeting of the Twins','3 Gozran, 4717. Menador.',()=>{quest.menadorComplete=true;});
+   case 'menadorMeeting': {
+    const token=epoch;
+    twinsEpoch=token;
+    try{
+     await journeyCard('Freya and Boudicca','The Kusanagi twins were four when their mother, Solei, fled to warn her homeland of Noyuda’s coming attack.\nShe took Boudicca and left Freya behind, fearing Noyuda would hunt them down if both daughters vanished.',undefined,backstoryArt);
+     await journeyCard('Meeting of the Twins','3 Gozran, 4717. Menador.',()=>{quest.menadorComplete=true;});
+    }finally{if(twinsEpoch===token)twinsEpoch=-1;}
     break;
+   }
   }
   save();
   paintParty();
   updateObjective();
   return true;
  }
- return {install,load,mapImage,roster,points,target,goal,npcs,interact};
+ return {install,load,mapImage,roster,points,target,goal,npcs,interact,twinsStory};
 })();

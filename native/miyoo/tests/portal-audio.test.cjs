@@ -64,3 +64,47 @@ for(const reduced of [false,true]){
     assert.equal(app.evaluate('errors.length'),0);
   });
 }
+
+test('the two gates at the fourteenth stone sound once, only on their opening lines',async()=>{
+  for(const reduced of [false,true]){
+    const app=start(57,reduced);
+    await app.run(`(async()=>{
+      await chapterInteract('covenantArrive');
+      await chapterInteract('covenantParley');
+      await chapterInteract('covenantBattle');
+      await fightCovenantChecks();
+      await walkNear('covenantSacrifice');
+      await key(4);
+      check(dialogOpen&&!quest.covenantSacrificeMade,'before the first gate opens');
+    })()`);
+    const gates=()=>app.soundEffects.filter(k=>k==='gate-draw'||k==='fold');
+    assert.deepEqual(gates(),[]);
+    await app.run(`(async()=>{
+      for(let i=0;i<4&&!quest.covenantSacrificeMade;i++)await key(4);
+      check(quest.covenantSacrificeMade&&dialog.lines.join(' ').startsWith('A gate to Hell opens'),'first gate');
+    })()`);
+    assert.deepEqual(gates(),['gate-draw']);
+    await app.run(`(async()=>{
+      await chapterDismiss();
+      check(save(true),'first gate checkpoint');
+      resume();
+      await chapterInteract('covenantFiend');
+      await walkNear('covenantAudience');
+      check(!quest.covenantQueenArrived,'before the second portal');
+    })()`);
+    assert.deepEqual(gates(),['gate-draw']);
+    await app.run('key(4)');
+    assert.equal(app.evaluate("quest.covenantQueenArrived&&dialog.lines.join(' ').startsWith('A second portal opens')"),true);
+    assert.deepEqual(gates(),['gate-draw','fold']);
+    await app.run(`(async()=>{
+      await chapterDismiss();
+      check(save(true),'second gate checkpoint');
+      resume();
+      await chapterInteract('covenantRaiseJason');
+      await chapterInteract('covenantPromotion');
+      check(quest.covenantComplete&&nativeMusicCue()==='covenant','ritual and promotion');
+    })()`);
+    assert.deepEqual(gates(),['gate-draw','fold']);
+    assert.equal(app.evaluate('errors.length'),0);
+  }
+});

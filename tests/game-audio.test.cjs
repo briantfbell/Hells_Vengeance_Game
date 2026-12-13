@@ -434,3 +434,30 @@ test('the Wish borrows one sanctuary phrase in Vyre, then reuses the field on th
   assert.equal(sources.length,3);
   assert.equal(sources.at(-1).buffer,field.buffer);
 });
+
+test('rapid Menador cards start the Remesiana phrase once and release it for the orders',()=>{
+  const {c,game,unlock,advance,hide,sources}=browser();
+  let memory=false;
+  c.scene='menador_pass';
+  c.window.Menador={twinsStory:()=>memory};
+  unlock();
+  advance(.3);
+  assert.equal(sources[0].buffer.length,score('pass').periodSamples);
+  memory=true;
+  advance(.025);
+  advance(.025);
+  hide(true);
+  hide(false);
+  advance(.025);
+  const plan=score('remesiana');
+  assert.equal(sources.length,2);
+  assert.deepEqual(sources[1].buffer.getChannelData(0),synth(plan.notes,plan.periodSamples));
+  c.scene='tathlum_orders';
+  advance(.025);
+  advance(.25);
+  assert.equal(sources.length,3);
+  assert.ok(sources[0].stopped&&sources[1].stopped);
+  assert.equal(sources[2].buffer.length,score('city').periodSamples);
+  assert.equal(sources[2].bus.gain.value,.5);
+  assert.equal(game.status().mode,'tathlum_orders');
+});

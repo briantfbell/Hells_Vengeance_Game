@@ -213,6 +213,7 @@ window.BarrowCovenant=(()=>{
     quest.barrowStones=14;
     quest.covenantSacrificeMade=true;
     save();
+    GameAudio.effect('gate-draw');
     await say('Chronicle','A gate to Hell opens. A man steps through and names himself Gorthoklekk.');
     break;
    case 'covenantFiend':
@@ -225,6 +226,7 @@ window.BarrowCovenant=(()=>{
    case 'covenantAudience':
     royalArrival={epoch,at:performance.now()};
     quest.covenantQueenArrived=true;
+    GameAudio.effect('fold');
     await say('Chronicle','A second portal opens. Contessa steps through first and scans the clearing. Queen Abrogail follows.');
     await say('abrogail','You have kept our covenant. Gorthoklekk, bring Jason back.');
     break;

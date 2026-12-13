@@ -142,3 +142,32 @@ test('Vyre waits for the Wish, keeps the bells through a reload and leaves them 
     assert.equal(a.evaluate('errors.length'),0);
   }
 });
+
+test('Menador keeps the pass through the overlook and brings in the reed with the illustration',async()=>{
+  const primary=JSON.stringify(require('./fixtures/checkpoint-chapter58-v60.json'));
+  const app=createSession({primary});
+  await app.run(`(async()=>{
+    resume();
+    await chapterInteract('menadorBrief');
+    await chapterInteract('menadorDepart');
+    await chapterInteract('menadorKeep');
+    check(save(true)&&nativeMusicCue()==='pass','the overlook still has wind');
+    await walkNear('menadorMeeting');
+    await key(4);
+    check(journey?.illustration&&!quest.menadorComplete&&nativeMusicCue()==='remesiana','the illustrated memory');
+    resume();
+    check(!journey&&!quest.menadorComplete&&nativeMusicCue()==='pass','an interrupted memory does not leak');
+    await walkNear('menadorMeeting');
+    await key(4);
+    await key(4);
+    check(journey?.page===1&&nativeMusicCue()==='remesiana','second illustrated page');
+    await key(4);
+    check(journey&&!journey.illustration&&quest.menadorComplete&&nativeMusicCue()==='remesiana','meeting date');
+    await chapterDismiss();
+    resume();
+    check(quest.menadorComplete&&nativeMusicCue()==='remesiana','resume after the meeting');
+    await chapterInteract('tathlumReturn');
+    check(scene==='tathlum_orders'&&nativeMusicCue()==='city','the next journey');
+  })()`);
+  assert.equal(app.evaluate('errors.length'),0);
+});
