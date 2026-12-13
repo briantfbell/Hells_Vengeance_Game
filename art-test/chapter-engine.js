@@ -3822,6 +3822,59 @@ function buildFlicker(){
   return {mask,x:x-16,y:y-24,index};
  });
 }
+// Two paths of violet light and the fire in both palms on the right.
+// Store the original 640 x 480 pixel coordinates once.
+const TITLE_SPARKS=[
+ [62,170,65,168,68,163,70,159,68,156,73,153,75,150,80,149,83,150,83,144,84,141,81,136,78,132,74,130,70,130,65,124],
+ [50,179,44,181,39,179,37,179,31,176,28,178,23,181,21,185,22,189,24,191],
+ [596,184,598,179,599,175,601,170,600,168,598,162,595,159,593,158,588,161,585,158,582,154,579,150,576,149,572,148,567,148,563,143,562,141],
+ [456,218,457,215,454,212,452,210,450,205,452,200,456,198,457,197,459,194,460,190]
+];
+// Follow the two painted spells without moving the figures or the lettering.
+function titleFire(paint,t){
+ const beat=Math.floor(t*16);
+ function arc(path,phase,ink,glow){
+  const len=path.length/2;
+  if(phase>=len+3)return;
+  for(let trail=3;trail>=0;trail--){
+   const n=phase-trail;
+   if(n<0||n>=len)continue;
+   const x=path[n*2],y=path[n*2+1],a=(1-trail*.25)*Math.min(1,(len-n)*.25);
+   paint(x-2,y-1,5,3,glow,.36*a);
+   paint(x-1,y-1,3,2,ink,.80*a);
+   if(!trail){
+    paint(x,y-2,1,5,ink,.63*a);
+    paint(x-3,y,7,1,ink,.45*a);
+   }
+  }
+ }
+ arc(TITLE_SPARKS[0],(beat+3)%46,'#fff0ff','#e17aff');
+ arc(TITLE_SPARKS[1],(beat+26)%46,'#fff0ff','#e17aff');
+ arc(TITLE_SPARKS[2],(beat+20)%43,'#ffffc6','#ffab19');
+ arc(TITLE_SPARKS[3],(beat+41)%43,'#ffffc6','#ffab19');
+ function torch(x,dir,n){
+  const f=Math.floor(n/2);
+  const h=[7,10,13,11,8,7,9,12,10,8,6][f%11];
+  const lean=[0,-1,-2,-1,1,0,-1,1,2][f%9]*dir;
+  const y=252-h;
+  paint(x-2,242,5,8,'#ff5009',.040*(14-h));
+  paint(x-1,y+4,3,h-3,'#ff9619',.62);
+  paint(x+lean-1,y+1,2,6,'#ffcb37',.68);
+  paint(x+lean,y-1,1,4,'#ffec8b',.79);
+  paint(x,248,1,5,'#fff8cb',.89);
+  paint(x-6*dir,250-(f%5),2,5,'#ffe567',.66);
+  // A single lit edge on the iron basket.
+  paint(dir>0?29:616,261,5,1,'#ffb854',.053*(h-5));
+  const spark=n%27;
+  if(spark<15){
+   const side=Math.round(3*Math.sin(spark*.36))*dir;
+   paint(x+side,241-2*spark,1,2,'#ffab34',.86-.055*spark);
+  }
+ }
+ torch(29,1,beat);
+ torch(620,-1,beat+13);
+}
+
 // Anchor each fire to its painted grate. Other rooms need no animation.
 function fieldHearth(paint,t,top=0){
  if(reduce.matches)return;

@@ -1108,6 +1108,7 @@ function render() {
   }
   if (mode === "boot" || mode === "title" || mode === "menu") {
     Native.background("title", 0);
+    if (!reduce.matches) titleFire(nativeScenePixel,wallClock);
     if (mode === "boot") {
       panel(8, 386, 624, 79);
       text(18, 397, "A: Play Hell's Vengeance");

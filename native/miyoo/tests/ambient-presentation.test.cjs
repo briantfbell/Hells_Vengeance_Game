@@ -170,3 +170,37 @@ test('the market tide follows the same stone steps and piles on both visits',()=
  ctx.reduce.matches=false;ctx.scene='western_star';
  assert.deepEqual(waves(0),[]);
 });
+
+test('the title spells and braziers stay inside the painted highlights and leave the logo still',()=>{
+ const a=createSession(),ctx={Math:Object.create(Math)};
+ ctx.Math.random=()=>{throw Error('Title animation must not advance the dice');};
+ const s=fs.readFileSync(path.join(__dirname,'../../../art-test/chapter-engine.js'),'utf8');
+ vm.runInNewContext(s.slice(s.indexOf('const TITLE_SPARKS='),s.indexOf('function fieldHearth(')),ctx);
+ const strokes=t=>{
+  const result=[];
+  ctx.titleFire((x,y,w,h,color,alpha)=>result.push([x,y,w,h,color,Math.round(alpha*255)]),t);
+  return result;
+ };
+ for(let n=0;n<46*43;n++){
+  const cells=strokes(n/16);
+  assert.ok(cells.length>=14&&cells.length<=36);
+  for(const [x,y,w,h,,alpha] of cells){
+   assert.ok([x,y,w,h].every(Number.isInteger)&&w>0&&h>0&&alpha>0&&alpha<=255);
+   assert.ok((x>=18&&x+w<=88&&y>=122||x>=447&&x+w<=628&&y>=138)&&y+h<=262);
+  }
+ }
+ assert.deepEqual(strokes(0),strokes(.061));
+ assert.notDeepEqual(strokes(0),strokes(1/16));
+ const marks=()=>a.drawing().filter(c=>c.op==='box'&&c.args.length===6&&c.args[1]>=122&&c.args[1]<262).map(c=>c.args);
+ a.evaluate('Port.startBoot()');
+ const before=a.files();
+ for(const mode of ['boot','title','menu']){
+  for(const t of [0,1.25,2.125,8.25]){
+   a.evaluate(`mode='${mode}';wallClock=${t};reduce.matches=false;Port.render()`);
+   assert.deepEqual(marks(),strokes(t));
+  }
+  a.evaluate('reduce.matches=true;Port.render()');
+  assert.deepEqual(marks(),[]);
+ }
+ assert.deepEqual(a.files(),before);
+});
