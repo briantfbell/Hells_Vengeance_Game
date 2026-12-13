@@ -1,0 +1,35 @@
+HELL'S VENGEANCE
+A Campaign Reborn
+
+START PLAYING
+
+1. Extract the entire ZIP. Open the Hells-Vengeance-PC folder.
+2. Open index.html in Microsoft Edge or Google Chrome. Keep the art-test
+   folder beside it. You can play offline without an installer or server.
+3. Press Enter at the title. Choose New game and select a character.
+   Use the arrow keys to move, E to interact and Esc to pause. Settings
+   includes control help. A standard gamepad is supported.
+
+The links beneath the game open optional art studios. Some show later story art.
+
+KEEP YOUR PROGRESS
+
+Saves live in the browser profile. Keep the same browser, profile and
+game location when possible. Use one tab at a time.
+Keep a separate exported copy before an update, changing folders or
+clearing browser data.
+
+1. Open the original game in its original location and browser profile.
+   Continue or load the save you want. Finish any fight or conversation.
+2. Choose Export save in the PC toolbar. Keep the downloaded JSON file
+   outside the game folder. Repeat for any other party you want to keep.
+3. Extract the new ZIP into a fresh location. Open its index.html. Check
+   Continue first. If needed, choose Load game, then Import save.
+4. Select the exported JSON file and review the party and location before
+   confirming. Import replaces the current checkpoint. Export any progress
+   you want to keep there first.
+5. Check your party, location and inventory. Keep the old folder and your
+   exported save until you confirm that Continue works after reopening.
+
+If the game reports that a checkpoint is in this tab only, export the
+current party before closing the tab.

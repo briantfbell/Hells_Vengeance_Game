@@ -2,17 +2,21 @@
 
 A high-detail pixel-art RPG based on our Pathfinder campaign. The playable story begins with the Night of Ashes in Kintargo and continues through St. Ilnius and the Barleybridge scout report. El Guapo’s animated party-boat epilogue closes the currently recorded story.
 
-## Play on PC or preview the Miyoo layout
+## Play on Miyoo Mini Plus
 
-1. On GitHub, choose **Code → Download ZIP** and extract the entire folder.
-2. Open **index.html** in Edge or Chrome. Keep **art-test/** beside it.
-3. For Miyoo button hints and a clean 4:3 game view, add **?handheld=1** to the browser address, including when it starts with **file:///**. The plain address keeps the replay toolbar and switches button hints when you use a standard controller, keyboard or pointer.
+From [Releases](https://github.com/briantfbell/Hells_Vengeance_Game/releases), choose the newest Miyoo prerelease and its **Hells-Vengeance-Miyoo-UI** ZIP. Back up the entire **App/HellsVengeance/saves** folder first. With the handheld off, merge the supplied **App** folder into the root of the Onion SD card. Keep your existing saves, startup selector and theme. Eject safely, turn the handheld on and open **Apps → Hell's Vengeance**.
 
-You can also run **npm start** from the extracted folder with Node.js 18 or newer. Open **http://127.0.0.1:8080/** for PC or **http://127.0.0.1:8080/?handheld=1** for handheld. There are no npm dependencies to install.
+The [native game](native/miyoo/README.md) runs at 640 × 480 on ARM. All 66 chapters have been exercised in ARM emulation. The [build audits](native/miyoo/audits) distinguish those runs from Windows SDL previews and physical hardware checks.
 
-The Miyoo Mini Plus is the primary target. Both browser modes use a fixed 640 × 480 game frame. Handheld mode hides the development toolbar and disables page scrolling. Native packaging, device input and save integration, and testing on physical Miyoo hardware are still pending.
+## Play on PC
 
-A separate [Miyoo hardware test](native/miyoo-test/README.md) builds a standalone Onion app for title artwork, buttons, music, and SD-card save/load checks. Its source, launcher, converted assets, and saves live under native/miyoo-test. The browser campaign continues to use index.html and art-test.
+1. Extract the full PC ZIP into a new folder. If you already play, **export your save from the original folder and browser first**. See the [upgrade guide](PLAY-ON-PC.txt).
+2. Open **index.html** in Edge or Chrome. Keep **art-test/** beside it. Play in one tab and use the same browser profile for Continue.
+3. Add **?handheld=1** to the browser address for a 4:3 preview with Miyoo hints. The plain address keeps the replay toolbar and adapts prompts for a gamepad, keyboard or pointer. Both use the same 640 × 480 frame.
+
+For the source version, select the **campaign-polish** branch before choosing **Code → Download ZIP**. You can also run **npm start** from the extracted source folder with Node.js 18 or newer. Open [PC mode](http://127.0.0.1:8080/) or the [handheld preview](http://127.0.0.1:8080/?handheld=1). There are no npm dependencies to install.
+
+[Development log and priorities](docs/POLISH-LOG.md) · [PC packaging](docs/PC-PACKAGE.md) · [Optional hardware diagnostics](native/miyoo-test/README.md)
 
 ## Starting a new story
 
@@ -35,7 +39,7 @@ Start and Select are optional shortcuts. Quest and combat help are also accessib
 
 In combat, choose a command, then choose and confirm its target when prompted. The current action and the two most recent actions appear in the combat log. Exploration uses an objective overlay and diamond markers. Subtle torch, lantern, and water effects run on supported maps, and illustrated transitions have scene-specific animation. Ambient motion respects the browser’s reduced-motion setting.
 
-## Saves
+## Browser saves
 
 Automatic checkpoints and four manual slots are stored in the browser. Use **Save game** or **Load game** in pause for manual slots. Both display modes share saves at the same browser address when only the query parameter changes. A different browser, extraction folder, device, or local server address can have separate saves.
 
@@ -45,7 +49,7 @@ In PC view, **Find replay** filters checkpoints by number, scene title, or locat
 
 ## Audio
 
-The opening score includes seven instrumental cues covering the title, character selection, Corrine’s briefing, Kintargo, the Silver Star shop, the hidden temple, and its fight. Music defaults to **25%** through that fight and **50%** afterward. Effects default to **100%**. Change volume and mute in **Settings** or **Pause → Audio**. Changes persist in the browser. Playback starts after the first click or keypress. Later scenes use synthesized cues with three combat variations. See the [campaign soundtrack prompts](docs/SUNO_SOUNDTRACK_PROMPTS.md).
+The opening score includes seven instrumental cues covering the title, character selection, Corrine’s briefing, Kintargo, the Silver Star shop, the hidden temple, and its fight. Music defaults to **25%** through that fight and **50%** afterward. Effects default to **100%**. Change volume and mute in **Settings** or **Pause → Audio & dice**. A setting marked **(session)** applies only until you close the game. After freeing storage, change the setting again to retry. Playback starts after the first click or keypress. Later scenes use synthesized cues with three combat variations. See the [campaign soundtrack prompts](docs/SUNO_SOUNDTRACK_PROMPTS.md).
 
 ## Validation and project files
 
