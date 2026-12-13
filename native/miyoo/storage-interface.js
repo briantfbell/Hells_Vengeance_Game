@@ -255,8 +255,13 @@ window.NativeStorageMenu = (() => {
     text(145, top + 104, milestones[0] || '', UI.text);
     if (milestones[1]) text(24, top + 124, milestones[1], UI.text);
     labelValue(24, top + 150, 'Saved lead: ', NAMES[saved.lead] + ' - ' + saved.condition);
-    const health = saved.health.map(row => NAMES[row.id] + ' ' + row.hp + '/' + row.max).join(' | ');
-    linesAt(24, top + 174, wrap(health, 53).slice(0, 2), 20, UI.value);
+    // Three 18-character columns keep the HP beside its owner at 640x480.
+    saved.health.forEach((row, i) => {
+      const x = 24 + (i % 3) * 198, y = top + 174 + Math.floor(i / 3) * 20;
+      const hp = row.hp + '/' + row.max;
+      text(x, y, row.name, UI.text);
+      text(x + (15 - hp.length) * 11, y, hp, UI.value);
+    });
     const message = o.message || (starting ? 'Current campaign is kept until your next New Game. Manual slots are kept.'
       : replacing ? 'The normal checkpoint and other slots are kept.'
       : 'Loaded campaign becomes the active checkpoint. Other saved campaigns are kept.');

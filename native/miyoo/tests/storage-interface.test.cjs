@@ -31,6 +31,29 @@ function home(a){if(a.evaluate('!!overlay'))key(a,8);key(a,8);key(a,7);assert.eq
 function slots(a,index=0){home(a);for(let i=0;i<3;i++)key(a,1);key(a,4);assert.equal(a.evaluate('overlay.kind'),'save-slots');for(let i=0;i<index;i++)key(a,1);}
 function walkLeft(a){if(a.evaluate('!!overlay'))key(a,8);key(a,2);a.evaluate('Port.tick(.2);Port.tick(.04)');}
 
+test('every party member and saved HP share one cell in the review, including legacy checkpoints',()=>{
+ const a=start({slots:{1:raw}});slots(a);key(a,4);
+ assert.equal(a.evaluate('overlay.kind'),'slot-load-confirm');
+ for(const name of fs.readdirSync(path.join(base,'tests/fixtures')).filter(f=>/^checkpoint-.*\.json$/.test(f))){
+  a.context.reviewRaw=fixture(name);
+  a.evaluate('overlay.existing={...NativeStorageMenu.preview(reviewRaw),ordinal:1};Native.scope();Port.render()');
+  const health=val(a,'overlay.existing.health');
+  assert.ok(health.length>=5&&health.length<=6,name);
+  const cells=a.drawing().filter(c=>c.op==='text'&&[222,242].includes(c.args[1])).map(c=>c.args);
+  assert.equal(cells.length,health.length*2,name);
+  for(const [i,row] of health.entries()){
+   const [x,y,label]=cells[2*i],[left,top,value]=cells[2*i+1];
+   assert.equal(label,a.evaluate('ascii('+JSON.stringify(row.name)+')'));
+   assert.equal(value,row.hp+'/'+row.max);
+   assert.equal(y,top);
+   assert.ok(left>=x+label.length*11+11,name+' has a gap after '+label);
+   const right=left+value.length*11;
+   assert.ok(right<=616);
+   if(i%3!==2&&i+1<health.length)assert.ok(cells[2*i+2][0]-right>=22);
+  }
+ }
+});
+
 test('a slot receipt stays on its row and never labels the next decision',()=>{
  for(const next of [0,1,2,3,4,5,6,7,8,10]){
   const a=start({slots:{1:raw}});
