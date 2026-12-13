@@ -217,6 +217,39 @@ test('Cimri support cannot bypass the normal last-enemy victory path',async()=>{
  assert.equal(enemy.hp,1);
  assert.deepEqual(sounds,['hit'],'no second impact when the last HP is protected');
 });
+test('the archer stays unidentified in the hall and support reports only actual HP changes',async()=>{
+ const w=world(),log=[],casts=[],hits=[],enemy={id:'church_acolyte',name:'Hall Acolyte 1',hp:2};
+ Object.assign(w,{battle:{kind:'church_hall',round:1},hp:{freya:2},units:[{id:'freya'}],
+  livingEnemy:()=>enemy,GameAudio:{effect:()=>{}},flash:(u,n)=>hits.push([u.id,n]),log:s=>log.push(s),
+  animateAction:async(actor,target,type,hit,impact,caption)=>{
+   assert.ok(caption.title&&caption.start);
+   assert.doesNotMatch(caption.start,/−\d|\+\d|Full HP|holds at/);
+   impact?.();
+   casts.push([actor.name,caption.title,caption.result]);
+  }});
+ await w.ChurchArc.support();
+ assert.equal(w.hp.freya,1);
+ assert.equal(enemy.hp,1);
+ assert.deepEqual(casts.map(c=>c.slice(0,2)),[['Winged archer','Shot from cover'],['Cimri','Flank strike']]);
+ assert.doesNotMatch(log.join(' '),/Kuribu/);
+ await w.ChurchArc.support();
+ assert.match(log.at(-1),/holds at 1 HP/);
+ w.battle.kind='church_sanctuary';
+ await w.ChurchArc.support();
+ assert.match(log.at(-1),/Kuribu pins Cimri/);
+ const abbess={id:'allamar',name:'Allamar',hp:63,max:65};
+ w.battle.kind='church_allamar';
+ await w.ChurchArc.enemyPreparation(abbess);
+ assert.equal(abbess.hp,63);
+ w.battle.round++;
+ await w.ChurchArc.enemyPreparation(abbess);
+ assert.equal(abbess.hp,65);
+ assert.match(log.at(-1),/\+2 HP/);
+ await w.ChurchArc.enemyPreparation(abbess);
+ assert.match(log.at(-1),/Full HP/);
+ assert.deepEqual(hits,[['freya','−1'],['church_acolyte','−1'],['allamar','+2']]);
+ assert.deepEqual(casts.map(c=>c[2]),log);
+});
 test('Allamar’s wolf remains until she falls and cannot keep her battle open',()=>{
  const w=world();
  const allamar={id:'allamar',hp:1},wolf={id:'celestial_wolf',hp:18};

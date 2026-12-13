@@ -108,8 +108,6 @@ test('combat history is bounded and source messages/cues do not consume dice or 
  a.evaluate('globalThis.combatCueRandom=Math.random;Math.random=()=>{throw Error("Cue consumed dice");};Native.scope();NativeCombatUI.drawCues();Math.random=combatCueRandom');const calls=a.drawing();assert.ok(calls.some(c=>c.op==='text'&&c.args[2]==='NEXT'));for(const call of calls.filter(c=>c.op==='line')){assert.ok(call.args[0]>=8&&call.args[0]<=632);assert.ok(call.args[1]>=64&&call.args[1]<=274);}assert.equal(a.evaluate('JSON.stringify(capture())'),before);a.evaluate('NativeCombatUI.reset()');assert.deepEqual(value(a,'NativeCombatUI.historyRows()'),[]);
 });
 
-// Append this test to tests/combat-interface.test.cjs only after the root agent
-// applies the one-line header fix and authorizes active-test edits.
 test('actual Church heading, Cimri support label and round counter have separate glyph bounds',async()=>{
  const a=await church(),before=a.evaluate('JSON.stringify(capture())'),turn=a.evaluate('battle.turn');a.evaluate('Port.render()');
  const calls=a.drawing().filter(call=>call.op==='text'&&call.args[1]===3).map(call=>call.args),heading=calls.find(args=>args[0]===12),flank=calls.find(args=>args[2]==='CIMRI FLANK'),round=calls.find(args=>/^ROUND /.test(args[2]));
@@ -117,4 +115,37 @@ test('actual Church heading, Cimri support label and round counter have separate
  const right=args=>args[0]+Math.max(0,args[2].length-1)*11+16;
  assert.ok(right(heading)<flank[0]&&right(flank)<round[0]&&right(round)<=640,'conservative glyph cells do not collide');
  assert.equal(flank[3],a.evaluate('UI.label'),'support text uses the existing label style');assert.equal(a.evaluate('JSON.stringify(capture())'),before);assert.equal(a.evaluate('battle.turn'),turn);assert.equal(a.evaluate('errors.length'),0);
+});
+
+test('the Church support and channel headers follow the actor through contact',async()=>{
+ const a=session(),seen=new Set();
+ a.context.checkChurchMessage=(title,who,message,y)=>{
+  const lines=a.drawing().filter(c=>c.op==='text').map(c=>c.args);
+  const top=lines.filter(t=>t[1]===y);
+  assert.equal(top.length,2,JSON.stringify(top));
+  assert.equal(top[0][2],title);
+  assert.ok(top[1][2].endsWith(' '+who));
+  assert.ok(top[0][0]+title.length*11+6<top[1][0]);
+  const panel=lines.filter(t=>t[1]>=386).map(t=>t[2]).join(' ');
+  assert.equal(panel,message);
+  if(title==='Pinning shot'){
+   const sprite=a.drawing().find(c=>c.op==='blit'&&c.args[0]==='chapter-7-combat'&&c.args[4]===8*128);
+   assert.ok(sprite,'the arrow has a visible target');
+   assert.ok(sprite.args[2]+128-56>=189,'Cimri clears the paralysis label');
+  }
+  seen.add(title);
+ };
+ a.evaluate(`const pauseBeforeSupport=pause;
+  pause=async()=>{
+   await pauseBeforeSupport();
+   const a=battle?.animation;
+   if(!a||!(['cimri','kuribu'].includes(a.actor.id)||a.type==='channel'))return;
+   if(!a.message||!a.title)throw Error('Missing support text');
+   const who=a.actor.id==='kuribu'?(battle.kind==='church_hall'?'Winged archer':'Kuribu'):a.actor.id==='cimri'?'Cimri':'Allamar';
+   Native.scope();Port.render();
+   checkChurchMessage(a.title,who,ascii(a.message).replace(/\\s+/g,' '),battleHeadingY());
+  };`);
+ await a.run('runChapterSevenChecks()');
+ assert.deepEqual([...seen].sort(),['Channel energy','Flank strike','Pinning shot','Shot from cover']);
+ assert.equal(a.evaluate('quest.chapter7Complete&&errors.length===0'),true);
 });

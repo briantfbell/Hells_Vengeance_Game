@@ -133,14 +133,16 @@ window.ChurchArc=(()=>{
  async function kuribuVolley(){
   const target=units.find(unit=>unit.id==='freya'&&hp.freya>1);
   if(!target)return;
-  let damage=0;
-  await animateAction({id:'kuribu'},target,'attack',true,()=>{
-   damage=Math.min(3,hp.freya-1);
+  // The party identifies the archer only after the hall is clear.
+  const caption={title:'Shot from cover',start:'Winged archer · Shot from cover\nFreya'};
+  await animateAction({id:'kuribu',name:'Winged archer'},target,'attack',true,()=>{
+   const damage=Math.min(3,hp.freya-1);
    hp.freya-=damage;
    if(damage)GameAudio.effect('hit');
    flash(target,'−'+damage);
-  });
-  log('Winged archer · Shot from cover\nFreya: −'+damage+' HP');
+   caption.result=caption.start+': −'+damage+' HP';
+  },caption);
+  log(caption.result);
  }
  async function breachChurch(){
   await say('freya','Four deputies with us. Jason, Draymus, prepare your spells. J’Mal, see if we can get in through the doors.');
@@ -294,10 +296,58 @@ window.ChurchArc=(()=>{
  }
  function fight(kind,enemies){prepare();if(kind==='church_allamar')units=units.filter(u=>u.id!=='draymus');if(kind==='church_hall')units=units.filter(u=>u.id!=='jamal');startBattle(0,false,{kind,enemies});if(kind==='church_entry')battle.enemies.forEach(e=>e.shaken=2);if(kind==='church_sanctuary'){battle.paralyzed='jamal';if(units.filter(u=>hp[u.id]>0).every(u=>u.id==='jamal')){battle.paralyzed=null;battle.round=2;planEnemyRound();}}paintBattle();log(kind==='church_allamar'?'Draymus withdraws with the ghast.':kind==='church_sanctuary'?'J’Mal paralyzed · round 1.':'Cimri flanks · one strike per round.');}
  async function afterBattle(kind){prepare();if(kind==='church_entry'){quest.entryCleared=true;await say('Chronicle','The four acolytes fall. The party secures the vestibule and turns toward the barred double doors.');}if(kind==='church_hall'){quest.hallCleared=true;await say('Chronicle','The defenders give ground. Freya pushes into the sanctuary through splintering pews. Outside, J’Mal and the deputies are still fighting the iron seams of the second window.');await say('draymus','That winged archer is a Kuribu. A lesser angel.');}if(kind==='church_sanctuary'){quest.sanctuaryCleared=true;await say('Chronicle','The remaining acolytes and Lacall fall. The Kuribu’s mission has failed; it leaves the church. J’Mal finally shakes off the paralysis.');await say('Chronicle','Allamar emerges from her study carrying a sword and shield. Her sons are dead, and her attempt to restore Riley has made a monster. She will not yield.');}if(kind==='church_allamar'){quest.allamarDefeated=true;await say('Chronicle','Cimri and J’Mal close from opposite sides. Allamar falls. Her spiritual sword and celestial wolf vanish with her.');}save();paintParty();updateObjective();}
- async function support(){if(!battle?.kind.startsWith('church_'))return;if(battle.kind==='church_hall'){await kuribuVolley();if(!battle)return;}if(battle.kind==='church_sanctuary'&&battle.round===1){await animateAction({id:'kuribu'},{id:'cimri'},'attack',true);log('Kuribu pins Cimri · flank strike delayed.');return;}const e=livingEnemy();if(e){await animateAction({id:'cimri'},e,'attack',true,()=>{const value=Math.min(4,e.hp-1);e.hp-=value;if(value)GameAudio.effect('hit');flash(e,'−'+value);});log('Cimri · Flank strike\n'+e.name);}}
- async function enemyPreparation(enemy){if(enemy.id==='allamar'&&battle.round%2===0){await animateAction(enemy,enemy,'channel',true,()=>{enemy.hp=Math.min(enemy.max,enemy.hp+5);flash(enemy,'+5','#ead58d');});log('Allamar · Channel energy · +5 HP');}}
+ async function support(){
+  if(!battle?.kind.startsWith('church_'))return;
+  if(battle.kind==='church_hall'){
+   await kuribuVolley();
+   if(!battle)return;
+  }
+  if(battle.kind==='church_sanctuary'&&battle.round===1){
+   const result='Kuribu pins Cimri · flank strike delayed.';
+   await animateAction({id:'kuribu',name:'Kuribu'},{id:'cimri'},'attack',true,null,{
+    title:'Pinning shot',start:'Kuribu · Pinning shot\nCimri',result
+   });
+   log(result);
+   return;
+  }
+  const e=livingEnemy();
+  if(!e)return;
+  const caption={title:'Flank strike',start:'Cimri · Flank strike\n'+e.name};
+  await animateAction({id:'cimri',name:'Cimri'},e,'attack',true,()=>{
+   const value=Math.min(4,e.hp-1);
+   e.hp-=value;
+   if(value){
+    GameAudio.effect('hit');
+    flash(e,'−'+value);
+   }
+   caption.result=caption.start+(value?': −'+value+' HP':' holds at 1 HP');
+  },caption);
+  log(caption.result);
+ }
+ async function enemyPreparation(enemy){
+  if(enemy.id!=='allamar'||battle.round%2!==0)return;
+  const caption={title:'Channel energy',start:'Allamar · Channel energy'};
+  await animateAction(enemy,enemy,'channel',true,()=>{
+   const restored=Math.min(5,enemy.max-enemy.hp);
+   enemy.hp+=restored;
+   if(restored)flash(enemy,'+'+restored,'#ead58d');
+   caption.result=caption.start+' · '+(restored?'+'+restored+' HP':'Full HP');
+  },caption);
+  log(caption.result);
+ }
  function effect(g,a){if(a.actor.id==='allamar'&&a.type==='channel'){const v=battlePosition(a.actor),p=CombatArt.phase(a);g.save();g.globalAlpha=Math.sin(p*Math.PI)*.8;g.fillStyle='#f0dfa0';for(let i=0;i<12;i++){const angle=i*Math.PI/6,r=16+p*25;g.fillRect(v.x+Math.cos(angle)*r,v.y-v.height*.5+Math.sin(angle)*r,4,4);}g.restore();return true;}if(a.actor.id!=='allamar'||a.actor.intent?.move!=='Spiritual sword')return false;const p=CombatArt.phase(a),v=battlePosition(a.target),x=v.x,y=v.y-v.height*.55;g.save();g.globalAlpha=Math.sin(p*Math.PI);g.fillStyle='#eee4b0';g.fillRect(x-2,y-29+Math.round(p*20),4,40);g.fillStyle='#c2a260';g.fillRect(x-12,y+4+Math.round(p*20),24,4);g.fillRect(x-2,y+8+Math.round(p*20),4,12);g.restore();return true;}
- function drawSupport(t){if(!battle?.kind.startsWith('church_'))return;if(battle.animation?.actor.id==='kuribu')drawCombatIdle(ctx,{id:'kuribu'},{x:480,y:42,height:38},t);if(battle.kind==='church_entry'&&battle.round<3){ctx.save();ctx.fillStyle='#333648';ctx.globalAlpha=.55;for(const e of battle.enemies){const v=battlePosition(e);for(let i=0;i<6;i++)ctx.fillRect(v.x-26+i*9,v.y-5+Math.round(Math.sin(t+i)*2),12,5);}ctx.restore();}const f=DIALOGUE_FACE_CROPS.cimri;ctx.drawImage(art[LORE_CAST.cimri.src],f.x,f.y,f.w,f.h,12,148,24,24);ctx.fillStyle='#e4c58a';ctx.font='10px monospace';ctx.textAlign='left';ctx.fillText('Cimri · flank',42,162);if(battle.animation?.actor.id==='cimri')drawCombatIdle(ctx,battle.animation.actor,{x:212,y:222,height:56},t);
+ function drawSupport(t){if(!battle?.kind.startsWith('church_'))return;if(battle.animation?.actor.id==='kuribu')drawCombatIdle(ctx,{id:'kuribu'},{x:480,y:42,height:38},t);if(battle.kind==='church_entry'&&battle.round<3){ctx.save();ctx.fillStyle='#333648';ctx.globalAlpha=.55;for(const e of battle.enemies){const v=battlePosition(e);for(let i=0;i<6;i++)ctx.fillRect(v.x-26+i*9,v.y-5+Math.round(Math.sin(t+i)*2),12,5);}ctx.restore();}
+  // Keep the support portrait above the turn list, which starts at row 114.
+  const f=DIALOGUE_FACE_CROPS.cimri;
+  ctx.save();
+  ctx.fillStyle='#15111bf2';ctx.fillRect(10,76,146,30);
+  ctx.strokeStyle='#896442';ctx.lineWidth=1;ctx.strokeRect(10.5,76.5,145,29);
+  ctx.drawImage(art[LORE_CAST.cimri.src],f.x,f.y,f.w,f.h,13,79,24,24);
+  ctx.fillStyle='#e4c58a';ctx.font='11px FolkenPixel';ctx.textAlign='left';
+  ctx.fillText('Cimri · flank',43,95,109);
+  ctx.restore();
+  const a=battle.animation,cimri=a?.actor.id==='cimri'?a.actor:a?.target?.id==='cimri'?a.target:null;
+  if(cimri)drawCombatIdle(ctx,cimri,battlePosition(cimri),t);
  }
  function held(u){
   return battle?.kind==='church_sanctuary'&&battle.round===1&&battle.paralyzed==='jamal'&&u?.id==='jamal'&&hp.jamal>0;

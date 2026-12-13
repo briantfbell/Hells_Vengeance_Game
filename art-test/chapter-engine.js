@@ -498,7 +498,7 @@ function syncBattleView(){const on=!!battle;document.body.classList.toggle('is-c
 function battlefieldHeight(){return SCREEN.height-SCREEN.combatDock;}
 function battlePosition(actor){
  if(actor.id==='kuribu'&&battle?.kind.startsWith('church_'))return {x:480,y:42,height:38};
- if(actor.id==='cimri'&&battle?.kind.startsWith('church_'))return {x:212,y:222,height:56};
+ if(actor.id==='cimri'&&battle?.kind.startsWith('church_'))return {x:246,y:218,height:56};
  const i=units.indexOf(actor),floor=battlefieldHeight()-46;
  if(i>=0){const spacing=units.length>1?540/(units.length-1):0;return {x:units.length>1?50+i*spacing:320,y:floor,height:actor.id==='freya'&&['church_hall','church_sanctuary','church_allamar'].includes(battle?.kind)?130:activeUnit()===actor?116:108};}
  const index=Math.max(0,battle?.enemies.indexOf(actor)??0),count=battle?.enemies.length||1;
@@ -1003,9 +1003,11 @@ function renderBattle(t){
  if(message&&$('battle-message').textContent!==message){
   showCombatMessage(message);
   if(action.title){
-   const heading=action.title+' · '+action.performer;
-   setCombatHeading(heading,action.title);
+   const heading=(battle.scripted?action.title:'R'+battle.round)+' · '+action.performer;
+   setCombatHeading(heading,battle.scripted?action.title:action.performer);
    $('battle-title').title=heading;
+   // Support acts between turns. Refresh the forecast without adding a turn.
+   if(!battle.scripted)paintEnemyIntent();
   }
  }
  const field=battlefieldHeight();drawCombatBackdrop(t);
@@ -1396,11 +1398,13 @@ function paintEnemyIntent(){
  const turnName=entry=>entry?.side==='enemy'?(battle.enemies[entry.index]?.shortName||entry.name):entry?.name;
  const heading=document.createElement('strong');
  const current=battle.order?.[battle.turn];
- heading.textContent='R'+battle.round+' · NOW '+(turnName(current)||NAMES[activeUnit()?.id]||'Initiative');
- if(current)heading.title=current.name;
+ const performer=battle.animation?.title&&battle.animation.performer;
+ heading.textContent='R'+battle.round+' · NOW '+(performer||turnName(current)||NAMES[activeUnit()?.id]||'Initiative');
+ if(performer||current)heading.title=performer||current.name;
  panel.append(heading);
  if(battle.order){
-  const next=Initiative.next(battle.order,battle.turn,units,battle.enemies,hp,battle.round,battle.paralyzed);
+  const turn=Math.min(battle.turn,battle.order.length-1);
+  const next=Initiative.next(battle.order,turn,units,battle.enemies,hp,battle.round,battle.paralyzed);
   const line=document.createElement('div');
   line.className='turn-next';
   line.textContent='NEXT '+(turnName(next)||'—');

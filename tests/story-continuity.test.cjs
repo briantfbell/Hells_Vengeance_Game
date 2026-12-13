@@ -652,6 +652,13 @@ test('combat intentions use compact names while retaining full target details',(
   'R1 · NOW Paladin','NEXT Guard','Paladin · Sword cut → Freya','Guard · Sword strike → Freya'
  ]);
  assert.equal(children[3].title,'Reclamation Guard · Sword strike → Freya');
+ vm.runInContext(read('initiative.js'),w);
+ w.battle.turn=order.length;
+ w.battle.animation={title:'Flank strike',performer:'Cimri'};
+ w.paintEnemyIntent();
+ assert.deepEqual(children.slice(0,2).map(n=>n.textContent),['R1 · NOW Cimri','NEXT Paladin']);
+ assert.equal(w.battle.turn,order.length);
+ assert.equal(w.battle.round,1);
 });
 
 test('target navigation wraps, skips defeated enemies, and includes downed healing recipients',()=>{const w=world(),s=read('chapter-engine.js');w.battle={target:0,ally:'freya',enemies:[{hp:10},{hp:0},{hp:10}]};w.units=[{id:'freya'},{id:'jamal'},{id:'reese'}];w.hp.jamal=0;vm.runInContext(s.slice(s.indexOf('function cycleCombatTarget('),s.indexOf('function handleCombatKey(')),w);w.cycleCombatTarget('enemy',1);assert.equal(w.battle.target,2);w.cycleCombatTarget('enemy',1);assert.equal(w.battle.target,0);w.cycleCombatTarget('enemy',-1);assert.equal(w.battle.target,2);w.cycleCombatTarget('ally',1);assert.equal(w.battle.ally,'jamal');w.cycleCombatTarget('ally',-1);assert.equal(w.battle.ally,'freya');});

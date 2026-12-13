@@ -52,7 +52,10 @@ function sprite(id,x,y,dir='down',anim=null,clip=null,opacity=1){
 }
 function nativeEnemyModel(id){return NATIVE_ART.enemyKinds?.[battle?.kind]?.[id]||NATIVE_ART.enemies[id];}
 function battlePosition(u) {
-  if(battle?.kind.startsWith("church_")&&u.id==="cimri")return {x:212,y:222,height:56};
+  if(battle?.kind.startsWith("church_")&&u.id==="cimri"){
+    // The archer pins Cimri between J'Mal and Jason, below PARALYZED.
+    return battle.animation?.target===u?{x:217,y:248,height:56}:{x:212,y:222,height:56};
+  }
   if(u.id==="kuribu"&&!battle?.enemies.includes(u))return {x:490,y:90,height:60};
   const partyIndex = units.indexOf(u);
   if (partyIndex >= 0) return { x: (units.length===1?320:66+partyIndex*508/(units.length-1))+(u.id==="freya"&&NativeArtParity.enlarged(battle.kind)?20:0), y: 282, height: u.id==="freya"&&NativeArtParity.enlarged(battle.kind)?145:110 };
@@ -1290,8 +1293,10 @@ function drawChurchEffectsBeforeActors(){if(!quest.chapter7)return;if(!NativeSpe
 function drawChurchProps(){if(!quest.chapter7)return;ChurchArc.drawAssassinStrike(nativeCanvas());}
 function drawChurchSupport(){
  if(!battle?.kind.startsWith('church_'))return;
- text(110,battleHeadingY(),'CIMRI FLANK',UI.label);const a=battle.animation;
+ const a=battle.animation;
+ if(!a?.title)text(110,battleHeadingY(),'CIMRI FLANK',UI.label);
  if(a?.actor.id==='cimri')drawCombatActor(a.actor);
+ else if(a?.target?.id==='cimri')drawCombatActor(a.target);
  if(a?.actor.id==='kuribu')Native.blit('chapter-7-combat-support',426,90-128,128,0,128,128);
  const rigid=battle.paralyzed&&ChurchArc.drawParalysis(nativeCanvas(0),clock);
  // Clear the forward tip of Freya’s naginata and Lacall’s target brackets.
