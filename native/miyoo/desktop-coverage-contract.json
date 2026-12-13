@@ -1748,7 +1748,8 @@
             "npcs",
             "points",
             "roster",
-            "target"
+            "target",
+            "witness"
           ]
         }
       ],

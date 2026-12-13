@@ -2,6 +2,10 @@
 const fs=require('node:fs'),path=require('node:path');
 exports.extend=function(root,sandbox,assets,nativeArt){
  const runtime=require('./story-assets.cjs').extend(root,sandbox,assets,nativeArt,{chapter:47,module:'PaleBall',source:'pale-ball.js',actors:['abrogail','pale_white_attendant','vokadus'],worldHeights:{abrogail:58,pale_white_attendant:62,vokadus:67},worldOnly:['abrogail','pale_white_attendant'],prone:['vokadus'],stage:'{illusionEpoch,armorFlash}',register:true,title:'NIGHT OF THE PALE',previous:'nicoloRescueComplete',started:'paleBallReached',complete:'paleBallComplete',completeRequires:['paleLootSeen'],requires:{paleGuestsMet:['paleBallReached'],paleShowSeen:['paleGuestsMet'],paleQueenMet:['paleShowSeen'],paleChallenged:['paleQueenMet'],paleArmorSummoned:['paleChallenged'],paleDuelWon:['paleArmorSummoned'],paleLootSeen:['paleDuelWon']}});
+ // The Night of the Pale uses one four-frame row per stage gesture.
+ const stitches=[];
+ sandbox.paleLootPoses().forEach((rows,i)=>sandbox.storyCell(stitches,i,rows,false));
+ assets.extraAtlases.push({name:'pale-stage',w:256,h:64,cellHeight:64,entries:[],stitches});
  const bruce=sandbox.PARTY_FRAMES.bruce;if(!bruce?.src||bruce.frames.length!==9)throw Error('Missing original Bruce movement model');
  const walking=require('./walking-assets.cjs').add(assets,bruce,'chapter-47-bruce-walking');
  nativeArt.npcWalking={...nativeArt.npcWalking,bruce:{...walking,cycle:bruce.walkCycle}};

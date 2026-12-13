@@ -1596,6 +1596,50 @@ test('the Pale Ball summons Freya’s plate only after the challenge and leaves 
 });
 
 
+test('J’Mal reaches for the fallen knight only during the Pale aftermath and reacts to the Queen',async()=>{
+ for(const low of [false,true]){
+  const w=world(),scene='egorian_pale_graveyard';
+  Object.assign(w,{scene,epoch:4,reduce:{matches:low},COMBAT_IDLES:{},DIALOGUE_FACE_CROPS:{}});
+  w.scenes.egorian_feud_salon={points:[]};
+  w.quest={nicoloRescueComplete:true,paleGuestsMet:true,paleShowSeen:true,paleQueenMet:true,paleChallenged:true,paleArmorSummoned:true,paleDuelWon:true};
+  let ms=0,line=0;
+  w.performance={now:()=>ms};
+  vm.runInContext(read('pale-ball.js'),w);
+  const arc=w.PaleBall,actor=()=>arc.npcs().find(u=>u.id==='jamal');
+  arc.install();
+  const lead={id:'freya',x:344,y:296,dir:'up'};
+  assert.equal(actor().paleCel,undefined);
+  assert.equal(arc.witness(lead),undefined);
+  w.say=async who=>{
+   if(++line===1){
+    for(const [time,frame] of [[0,0],[135,1],[270,2],[510,1],[690,2],[3300,2]]){
+     ms=time;
+     const u=actor();
+     assert.deepEqual([u.x,u.y,u.paleCel],[359,270,low?2:frame]);
+    }
+    assert.equal(arc.witness(lead).x,388);
+    assert.equal(lead.x,344);
+   }else{
+    if(line===2)assert.equal(who,'abrogail');
+    assert.equal(actor().paleCel,3);
+   }
+  };
+  await arc.interact('paleAftermath');
+  assert.equal(line,3);
+  assert.equal(actor().paleCel,undefined);
+  assert.equal(arc.witness(lead),undefined);
+  w.quest.paleLootSeen=false;
+  w.say=async()=>{
+   w.epoch++;
+   assert.equal(actor().paleCel,undefined);
+   throw Error('left the event');
+  };
+  await assert.rejects(arc.interact('paleAftermath'),/left the event/);
+  assert.equal(actor().paleCel,undefined);
+  assert.equal(w.quest.paleLootSeen,false);
+ }
+});
+
 test('Belde opens Yunero’s contest after liberation and lets the player retry incorrect answers',async()=>{
  const w=world(),sections=w.replaySections(),replay=id=>sections.find(s=>s.id===id);
  const start=replay('belde-road'),answers=[0,1,0,2];

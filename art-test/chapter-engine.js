@@ -1493,6 +1493,202 @@ function rhonaPoses(){
   carry
  ];
 }
+// The Night of the Pale. J'Mal drops to one knee, searches, then
+// glances across the yard at the Queen. Coordinates follow his feet.
+function paleLootPoses(){
+ if(paleLootPoses.frames)return paleLootPoses.frames;
+ const dye={
+  k:'#080709',n:'#111114',a:'#1b181a',b:'#31282a',c:'#554440',d:'#755a4c',e:'#9d7d60',f:'#c0a382',
+  h:'#391815',i:'#5c271c',j:'#893e24',l:'#b36435',y:'#f6c349',
+  s:'#16161a',t:'#252327',u:'#39383b',v:'#515053',w:'#746e67',m:'#9f917c',z:'#dbd0b3'
+ };
+ const ink=(x,y,...rows)=>stitch(dye,x,y,rows);
+ const at=(rows,x,y)=>rows.map(([a,b,w,c])=>[a+x,b+y,w,c]);
+ const farBoot=ink(-13,-19,
+  '.....knssttuukk',
+  '...kttuuuvuttskk',
+  '..ksuvuutssnsnsk',
+  '..ktttssnkkknk',
+  '..knstsnk',
+  '..kbuubak',
+  '..kdcebbk',
+  '..kacbbak',
+  '..kbacbk',
+  '..knccbkk',
+  '..kcdabk',
+  '..kbbcck',
+  '..kacbbk',
+  '.kbcbdak',
+  '.kccbbbk',
+  '.kdbcbbk',
+  'kdcbbbak',
+  'kabbbaak',
+  'kkkkkkkk');
+ const leg=ink(-6,-17,
+  '....knssnkk',
+  '...kstuuttuk',
+  '..kttuvuuttk',
+  '..kutvuttstsk',
+  '.kttuutssstsk',
+  '.ktuttstssnsk',
+  'ktuttssnnsnk',
+  'ktutttsnnkk',
+  'ktttssnsk',
+  'ksuttssnnkkk.....kk',
+  'kcdvuubccdddkkk.kcbk',
+  'kbeedbcdbcbbccckccbk',
+  'kcutcbbaccbdcccbbbck',
+  'kbucbbccbdcbccdbbdck',
+  '.kcbbaaaabbbabbacbck',
+  '..kkkkkkkkkkkkkkbak',
+  '................kkk');
+ const waist=ink(-8,-22,
+  '...kbcddcbakk',
+  '..kbaaaabbcdck',
+  '.kccdkbcccabbck',
+  'kbebkdcbbcccbak',
+  'kcckcbebacddcak',
+  'kddkdcbkcdcbbak',
+  'kcbkceckcbcbbk',
+  '.kkkcdckkbbbk',
+  '...kcebkkakk',
+  '..kdebk.kk',
+  '..kdek',
+  '.kcddk',
+  '.kcck',
+  '.kbk',
+  '..k');
+ const body=ink(-10,-34,
+  '....kkkuvkk',
+  '...kbcduutskk',
+  '..kcdcbbnutttk',
+  '.ktdbbccbnsstsk',
+  '.kstdbbcdbutssk',
+  'knsstduunedcbak',
+  'knssttcddusttbk',
+  '.kttucdbcdttsak',
+  '..kttcbsbbbttnk',
+  '..kseutssbddsnk',
+  '...ktttstsbbcck',
+  '...ksnsstttsnak',
+  '...knnbcdecbcbk',
+  '....kecbbabbabk',
+  '.....kdcbcccbak',
+  '......kkkkkkkk');
+ const hair=ink(-7,-39,
+  '...ksukk',
+  '..kbcttsk',
+  '.knsuttsnk',
+  'knstsstutsk',
+  'kntusnsttnk',
+  '.ksnstusnssk',
+  '..knsntstsk',
+  '..kstnssnnsk',
+  '...knsnsskk',
+  '....knnkk');
+ const glance=ink(-10,-44,
+  '...knssnk',
+  '..ksuutsnsk',
+  '.kntstssnnnk',
+  'kksssihijik',
+  'klhijljljjik',
+  '.kmhiijlhihk',
+  'knshhijhyik',
+  'knsizhijjjk',
+  '.ksihijiiik',
+  '..knihihhk',
+  '...khhhkk');
+ const bent=ink(-15,-39,
+  '....kkssk',
+  '...kssutsk',
+  '..ksuttssnk',
+  '.knsssnstsk',
+  '.khihhiiinkk',
+  '.kjjiihijllk',
+  '.khhihjhik',
+  'klyjljhimk',
+  '.kljhhihk',
+  '..kihihk',
+  '...kkhk',
+  '.....k');
+ const brace=ink(-17,-29,
+  '........knbbk',
+  '.......kjihk',
+  '......klijk',
+  '.....kijihk',
+  '....khdcbk',
+  '...kdcbbk',
+  '..kbbcbbk',
+  '.kdbccbk',
+  'kbdbbak',
+  'kccbbk',
+  'kbehk',
+  'khijk',
+  'kiihk',
+  'kkhk');
+ const sleeve=ink(-8,-33,
+  '..knuuvk',
+  '.ktuwzmuk',
+  'ktmzmwvusk',
+  'knvuvvutsk',
+  'ktuustttsk',
+  'knuttssubk',
+  '.kbcddcbk',
+  '.kijiihk',
+  '.khjjihk',
+  '.kijjhk',
+  'kbijihk',
+  'kcecbk',
+  '.kbbk');
+ const reach=ink(-31,-29,
+  '...kkk',
+  '..kijdekk',
+  '.kiijccbdkkk',
+  'kijllidccecdkkk',
+  '.kjihikbccbbcdekkk',
+  '..kijhkadcbccbcdecckk',
+  '...kkk.kkbabcbcbdbcbek',
+  '.........kkkbbaccbcdcbk',
+  '............kkkcbcbcbak',
+  '...............kkcbbbk',
+  '.................kkkk');
+ const lift=ink(-21,-28,
+  '...kk',
+  '..kcbkk',
+  '.khjibk',
+  'kijhick',
+  '.kchihkk',
+  '..kbdbcbkk',
+  '...kcbccdekk',
+  '....kcebbcdcckkkk',
+  '.....kbcbccdcedcbk',
+  '......kkcbbbcbddck',
+  '........kkkbcccbk',
+  '...........kkkkk');
+ const pause=ink(-22,-33,
+  '..kk..k',
+  '.khik.kk',
+  'khihkkihk',
+  '.kjiiijhk',
+  '..khjjhhk',
+  '...kbbcbk',
+  '...kccdek',
+  '....kbccbk',
+  '....kdcbck',
+  '.....kcbcbk',
+  '......kcccbbkk',
+  '.......kdedddcbk',
+  '........kcbbccbk',
+  '.........kkbbbk',
+  '...........kkk');
+ const base=[...farBoot,...leg];
+ return paleLootPoses.frames=[
+  [...base,...at(brace,1,0),...at(body,2,-3),...waist,...at(hair,2,-3),...at(bent,3,-4),...at(sleeve,2,-2),...at(lift,2,-2)],
+  [...base,...brace,...body,...waist,...hair,...bent,...sleeve,...lift],
+  [...base,...at(brace,-3,0),...at(body,-2,2),...waist,...at(hair,-3,2),...at(bent,-3,1),...at(sleeve,-2,2),...reach],
+  [...base,...at(brace,1,1),...at(body,2,-3),...waist,...at(hair,-3,-4),...glance,...at(sleeve,3,-2),...pause]
+ ];
+}
 // Build each little pose once. One draw per frame, even on a slow browser.
 function drawStoryCel(g,rows,x,y,left=false){
  const cache=drawStoryCel.cache??=new WeakMap();
@@ -2777,6 +2973,10 @@ function turnListeners(turns,actor){
 }
 function listeningPose(u,holdToast=false){
  if(!dialogOpen&&!holdToast)return u;
+ if(dialogOpen&&scene==='egorian_pale_graveyard'){
+  const view=window.PaleBall?.witness?.(u);
+  if(view)return view;
+ }
  // Keep Guapo in front of the doorway while he watches. The 55 px
  // listening pose clears both duelists, even on the closest porch tile.
  if(dialogOpen&&u.id==='guapo'&&scene==='burning_jail'&&quest.porchCleared&&!quest.jailDuelSeen&&u.y<240){
@@ -4127,7 +4327,9 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
    ctx.save();ctx.translate(pose.x,pose.y);ctx.globalAlpha=pose.opacity;
    if(pose.tilt){ctx.translate(u.x,u.y);ctx.rotate(pose.tilt);ctx.translate(-u.x,-u.y);}
   }
-  if(CORE.includes(u.id)&&u.pose!=='prone'){
+  if(u.paleCel!==undefined){
+   drawStoryCel(ctx,paleLootPoses()[u.paleCel],u.x,u.y+u.paleDrop);
+  }else if(CORE.includes(u.id)&&u.pose!=='prone'){
    if(!window.NextChapter?.drawTanneryScout(ctx,u)&&!window.NextChapter?.drawBathScout(ctx,u)){
     drawActor(ctx,airborne?{...u,pose:'airborne'}:u);
     if(!pose)walkingGlints(u,paintScenePixel);

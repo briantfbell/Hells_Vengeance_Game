@@ -66,12 +66,30 @@ window.PaleBall=(()=>{
  function goal(){
   return target()?.label||(scene===salon&&quest.paleBallComplete?'The Night of the Pale has ended.':null);
  }
+ // Only the aftermath lines show the search. A checkpoint on either
+ // side of the conversation still uses J'Mal's normal waiting stance.
+ let search=null;
+ function looting(){
+  if(!search||search.token!==epoch||!quest.paleDuelWon||quest.paleLootSeen)return;
+  const t=performance.now()-search.start;
+  const paleCel=search.caught?3:reduce.matches?2:t<135?0:t<270?1:t<510?2:t<690?1:2;
+  return {paleCel,paleDrop:8};
+ }
+ // A witness may have approached from any legal tile. Keep Freya
+ // beside the fallen knight for these three lines without moving her.
+ function witness(u){
+  if(u.id!=='freya'||scene!==yard||!search||search.token!==epoch||u.y<=232)return;
+  if(u.x>=384||(u.x>=376&&u.y<=264))return;
+  if(u.y<=248)return {...u,y:232,dir:'down',step:null};
+  const left=u.x<336;
+  return {...u,x:left?276:388,dir:left?'right':'left',step:null};
+ }
  function npcs(){
   if(scene!==yard)return null;
   const actors=[
    {id:'jason',x:198,y:234,dir:'right'},{id:'bruce',x:161,y:251,dir:'right'},
    {id:'draymus',x:329,y:140,dir:'down'},
-   {id:'jamal',x:quest.paleDuelWon?359:210,y:quest.paleDuelWon?270:262,dir:quest.paleDuelWon?'left':'right'}
+   {id:'jamal',x:quest.paleDuelWon?359:210,y:quest.paleDuelWon?270:262,dir:quest.paleDuelWon?'left':'right',...looting()}
   ];
   if(quest.paleShowSeen)actors.push({id:queen,x:440,y:184,height:58},{id:attendant,x:475,y:185,height:62});
   if(quest.paleQueenMet)actors.push({id:vokadus,x:quest.paleChallenged?328:376,y:quest.paleChallenged?248:304,height:67,pose:quest.paleDuelWon?'prone':null});
@@ -170,12 +188,18 @@ window.PaleBall=(()=>{
    case 'paleDuel':
     beginFight();
     return true;
-   case 'paleAftermath':
-    await say('Chronicle','J’Mal has had too much wine. He pounces on the fallen Hellknight and starts rifling his pockets. A gasp runs through the guests.');
-    await say(queen,'Goblins Be Lootin!');
-    await say('Chronicle','The guests laugh. Vokadus does not rise again.');
+   case 'paleAftermath': {
+    const action={token:epoch,start:performance.now()};
+    search=action;
+    try{
+     await say('Chronicle','J’Mal has had too much wine. He pounces on the fallen Hellknight and starts rifling his pockets. A gasp runs through the guests.');
+     action.caught=true;
+     await say(queen,'Goblins Be Lootin!');
+     await say('Chronicle','The guests laugh. Vokadus does not rise again.');
+    }finally{if(search===action)search=null;}
     quest.paleLootSeen=true;
     break;
+   }
    case 'paleClose':
     await journeyCard('The Night of the Pale ends','The party winds down and the guests leave the graveyard. Vokadus Fex is dead.',()=>{
      quest.paleBallComplete=true;
@@ -188,5 +212,5 @@ window.PaleBall=(()=>{
   updateObjective();
   return true;
  }
- return {install,load,mapImage,roster,points,target,goal,npcs,effects,afterBattle,interact};
+ return {install,load,mapImage,roster,points,target,goal,npcs,effects,afterBattle,interact,witness};
 })();

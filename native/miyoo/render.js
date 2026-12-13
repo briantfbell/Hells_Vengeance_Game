@@ -1186,6 +1186,10 @@ function drawNativeNotice(){
 
 /* Presentation adapter: original chapter timing and poses, prebaked source artwork. */
 function drawChapterNPC(u){
+ if(u.paleCel!==undefined){
+  Native.blit('pale-stage',u.x-32,u.y+u.paleDrop+40-64,u.paleCel*64,0,64,64);
+  return;
+ }
  if(u.jailCarried)return;
  if(u.pose==='prone'&&u.jailShift)u={...u,x:u.x+u.jailShift};
  if(u.jailCel!==undefined&&u.pose!=='prone'){
