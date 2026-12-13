@@ -514,6 +514,7 @@
           "name": "TitleScreen",
           "exports": [
             "backFromSelection",
+            "confirmStart",
             "draw",
             "hide",
             "install",
@@ -527,9 +528,10 @@
       "native": [
         "render.js",
         "runtime.js",
-        "boot/hells-vengeance.sh"
+        "boot/hells-vengeance.sh",
+        "storage-interface.js"
       ],
-      "note": "Browser interface/renderer is adapted by the named native implementations; source-defined rules/artwork are reused."
+      "note": "The desktop title rechecks the reviewed save at character selection. NativeStorageMenu reviews the checkpoint after the lead is chosen and compares its bytes again before archiving it."
     },
     {
       "source": "art-test/enemy-tactics.js",

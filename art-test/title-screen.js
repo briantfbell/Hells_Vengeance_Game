@@ -1,5 +1,5 @@
 const TitleScreen=(()=>{
- let mode=null,started=0,poster,plain,masks=[],selection=false;
+ let mode=null,started=0,poster,plain,masks=[],selection=false,reviewedGame=null;
  const confirm=k=>['Enter','e','E',' ','a','A'].includes(k),back=k=>['Escape','b','B'].includes(k);
  const panel=()=>document.getElementById('title-screen');
  async function load(loader){
@@ -17,7 +17,7 @@ const TitleScreen=(()=>{
  }
  function hide(){mode=null;panel().hidden=true;document.body.classList.remove('is-title');}
  function show(menu=false){
-  Handheld.close();keys.clear();path=[];introOpen=true;selection=false;$('intro').hidden=true;$('prompt').hidden=true;$('dice-panel').hidden=true;
+  Handheld.close();keys.clear();path=[];introOpen=true;selection=false;reviewedGame=null;$('intro').hidden=true;$('prompt').hidden=true;$('dice-panel').hidden=true;
   document.body.classList.remove('is-combat');document.body.classList.add('is-intro','is-title');canvas.height=480;
   mode=menu?'menu':'prompt';started=performance.now();panel().hidden=false;panel().classList.toggle('menu-open',menu);
   $('title-push').textContent=GameInput.hint('Push A to Start','Press Enter to Start');$('title-push').hidden=menu;$('title-menu').hidden=!menu;panel().classList.toggle('booting',!menu&&!reduce.matches);
@@ -40,10 +40,18 @@ const TitleScreen=(()=>{
   }],[label,action]]);
  }
  function newGame(){
-  const select=()=>{hide();reset();selection=true;};
   const data=readSave();
+  const select=()=>{hide();reset();selection=true;reviewedGame=JSON.stringify(data);};
   if(!data){select();return;}
   review('Start a new game?',[...slotSummary(data),'Your current checkpoint will move to Restore previous save.'],'Choose character',select,'main',1);
+ }
+ // A second tab can advance the campaign while the player chooses a lead.
+ function confirmStart(){
+  if(!selection||reviewedGame===JSON.stringify(readSave()))return true;
+  show(true);
+  $('title-detail').hidden=false;
+  $('title-detail').textContent='Checkpoint changed. Review New game again.';
+  return false;
  }
  function paint(view){
   mode=view==='main'?'menu':view;panel().dataset.view=view;panel().classList.add('menu-open');$('title-push').hidden=true;$('title-menu').hidden=false;
@@ -51,6 +59,10 @@ const TitleScreen=(()=>{
   $('title-detail').hidden=true;
   const checkpoint=view==='main'||view==='load'?readSave():null;
   const chapter=checkpoint?' · Ch. '+savedChapter(checkpoint.quest):'';
+  if(view==='main'&&checkpoint&&$('save-status').dataset.temporary==='true'){
+   $('title-detail').hidden=false;
+   $('title-detail').textContent='This tab only. Continue and export your save before closing.';
+  }
   if(view==='main')buttons([
    ['Continue'+chapter,()=>reset(true),!checkpoint],['New game',newGame],
    ['Load game',()=>paint('load')],['Settings',()=>paint('settings')]
@@ -108,6 +120,6 @@ const TitleScreen=(()=>{
   g.restore();return true;
  }
  function install(){ $('title-push').onclick=()=>paint('main'); }
- return {load,show,hide,draw,key,install,state:()=>mode,backFromSelection:()=>{if(!selection)return false;show(true);return true;}};
+ return {load,show,hide,draw,key,install,confirmStart,state:()=>mode,backFromSelection:()=>{if(!selection)return false;show(true);return true;}};
 })();
 

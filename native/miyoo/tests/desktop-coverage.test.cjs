@@ -23,7 +23,7 @@ test('the read-only coverage guard rejects newly added or reordered desktop scri
 
 test('new public exports on window or a top-level const module require an explicit coverage review',()=>{
  const inventory=path.join(root,'art-test/inventory.js'),original=fs.readFileSync(inventory,'utf8'),changed=original.replace('return {fresh,','return {futureInventoryAction,fresh,');assert.notEqual(changed,original);assert.throws(()=>mocked({[inventory]:changed}).create(root),/module exports changed.*inventory\.js/);
- const title=path.join(root,'art-test/title-screen.js'),old=fs.readFileSync(title,'utf8'),next=old.replace('return {load,show,hide,draw,key,install,state:', 'return {futureTitleAction,load,show,hide,draw,key,install,state:');assert.notEqual(next,old);assert.throws(()=>mocked({[title]:next}).create(root),/module exports changed.*title-screen\.js/);
+ const title=path.join(root,'art-test/title-screen.js'),old=fs.readFileSync(title,'utf8'),next=old.replace('return {load,show,','return {futureTitleAction,load,show,');assert.notEqual(next,old);assert.throws(()=>mocked({[title]:next}).create(root),/module exports changed.*title-screen\.js/);
  const exports=coverage.exportedModules("const Public=(()=>{const privateCache=(()=>{return {hidden};})();return {z,a,z};})();window['Other']=(()=>{return {draw};})();");assert.deepEqual(plain(exports),[{name:'Other',exports:['draw']},{name:'Public',exports:['a','z']}]);
 });
 

@@ -372,6 +372,28 @@ test('legacy replay chains keep their bookmark, imports start fresh, and failed 
  assert.equal(a.values.get(a.key+'-before-import'),prior.get(a.key+'-before-import'));
 });
 
+test('another tab cannot use a stale replay return to consume the new campaign bookmark',async()=>{
+ const a=browserReplay();
+ await a.files.activate(a.section('temple'));
+ await a.jump('skadi-feast');
+ const b=browserReplay(a.values);
+ b.world.reset(true);
+ await b.files.activate(b.section('ilnius-statues'));
+ await b.jump('guapo-banquet');
+ const shared=new Map(a.values);
+ assert.equal(b.files.decode(shared.get(a.backup)).scene,'ilnius_shrine');
+ await a.restore();
+ assert.deepEqual(a.values,shared);
+ assert.match(a.$('save-file-status').textContent,/another tab/);
+ assert.equal(a.world.save(),false);
+ assert.equal(a.files.latest('retry').scene,'frost_giant_hall');
+ assert.equal(a.files.latest('retry').sectionReplay,true);
+ assert.equal('sectionReplay' in JSON.parse(a.files.encode(a.files.latest())).checkpoint,false);
+ await b.restore();
+ assert.equal(b.run('scene'),'ilnius_shrine');
+ assert.equal(b.values.has(b.backup),false);
+});
+
 test('each replay adds journal entries in order and carries every equipped weapon',()=>{
  const w=campaign(),sections=w.replaySections();
  let previous=[];
@@ -571,6 +593,31 @@ test('title confirmations ignore held directions and return to the reviewed acti
  tap('Slot 4');tap('Cancel');assert.equal(doc.activeElement.textContent,'Slot 4');
  key('Escape');tap('New game');key('Escape');
  assert.equal(doc.activeElement.textContent,'New game');
+});
+
+test('choosing a lead cannot displace a newer checkpoint than the one reviewed on the title',()=>{
+ for(const occupied of [true,false]){
+  const {w,$}=desktopMenu(),run=code=>vm.runInContext(code,w);
+  const previous=w.replayCheckpoint(w.replaySections()[1]);
+  let checkpoint=occupied?previous:null;
+  w.SaveFiles.latest=()=>checkpoint;
+  w.GameAudio.effect=()=>{};
+  const box=$('title-options');
+  box.replaceChildren=(...rows)=>box.children=rows;
+  box.append=b=>box.children.push(b);
+  box.querySelector=()=>box.children.find(b=>!b.disabled);
+  const tap=label=>box.children.find(b=>b.textContent===label).click();
+  run('TitleScreen.show(true)');
+  tap('New game');
+  if(occupied)tap('Choose character');
+  assert.equal(run('TitleScreen.confirmStart()'),true);
+  checkpoint={...previous,potions:previous.potions+1};
+  assert.equal(run('TitleScreen.confirmStart()'),false);
+  assert.equal(run('TitleScreen.state()'),'menu');
+  assert.match($('title-detail').textContent,/Checkpoint changed/);
+  tap('New game');tap('Choose character');
+  assert.equal(run('TitleScreen.confirmStart()'),true);
+ }
 });
 
 test('Party supports touch, member wrap and low health without spending stock or changing the lead',()=>{

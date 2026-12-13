@@ -31,6 +31,77 @@ function game(){
  return {w,values,files,data,storage,config,nodes,resumed:()=>resumed};
 }
 
+test('a background tab keeps its journey exportable without replacing a newer checkpoint',async()=>{
+ const a=game(),{files,data,values,storage,config,w,nodes}=a;
+ const external=files.encode({...data,potions:0}),backup='current-before-import';
+ files.checkpoint(data);
+ const own=files.latest('continue');
+ const saved=values.get('current');
+ values.set(backup,saved);
+ values.set('current',external);
+ data.potions=1;
+ assert.equal(files.checkpoint(data),false);
+ assert.equal(files.latest().potions,1);
+ assert.equal(files.latest('retry').potions,1);
+ assert.equal(files.latest('new'),null);
+ assert.equal(values.get('current'),external);
+ assert.match(nodes['save-file-status'].textContent,/another tab/);
+ const slot=files.slotInfo(3);
+ files.saveSlot(3,slot);
+ assert.equal(files.readSlot(3).potions,1);
+ assert.equal(values.get('current'),external);
+ let blob;
+ Object.assign(w,{Blob,URL:{createObjectURL:b=>{blob=b;return 'blob:test';},revokeObjectURL(){}},setTimeout:fn=>fn()});
+ w.document.createElement=()=>({click(){}});
+ files.exportSave();
+ assert.equal(files.decode(await blob.text()).potions,1);
+ assert.equal(values.get('current'),external);
+ const prior=new Map(values);
+ await files.preview({text:async()=>files.encode(own)});
+ assert.match(nodes['save-file-status'].textContent,/another tab/);
+ await assert.rejects(files.activate(own,{backup}),/another tab/);
+ await assert.rejects(files.loadSlot(3,files.slotInfo(3)),/another tab/);
+ assert.deepEqual(values,prior);
+ values.set('current',saved);
+ assert.equal(files.checkpoint(data),true);
+ assert.equal(files.latest('retry').potions,1);
+ assert.equal(files.latest('new').potions,1);
+});
+
+test('an inaccessible primary or slot cannot authorize a blind write',()=>{
+ const {files,data,values,storage}=game();
+ files.saveSlot(1);
+ const old=new Map(values),read=storage.getItem;
+ data.potions=1;
+ storage.getItem=k=>{if(k==='current')throw Error('Unavailable');return read(k);};
+ assert.equal(files.checkpoint(data),false);
+ assert.equal(files.latest('retry').potions,1);
+ assert.deepEqual(values,old);
+ storage.getItem=k=>{if(k==='current-slot-1')throw Error('Unavailable');return read(k);};
+ assert.throws(()=>files.saveSlot(1),/storage unavailable/);
+ assert.deepEqual(values,old);
+ storage.getItem=read;
+ assert.equal(files.checkpoint(data),true);
+ assert.equal(files.latest().potions,1);
+});
+
+test('slot review checks both the load destination and the slot at commit time',async()=>{
+ const {config,values,files,data,resumed}=game();
+ files.saveSlot(1);
+ const displayed=files.slotInfo(1),newer=files.encode({...data,potions:0});
+ values.set('current',newer);
+ await assert.rejects(files.loadSlot(1,displayed),/Checkpoint changed/);
+ assert.equal(values.get('current'),newer);
+ assert.equal(resumed(),0);
+ await files.loadSlot(1,files.slotInfo(1));
+ assert.equal(resumed(),1);
+ assert.equal(files.latest().potions,2);
+ const capture=config.capture;
+ config.capture=()=>{const ok=capture();values.set('current-slot-1',newer);return ok;};
+ assert.throws(()=>files.saveSlot(1,files.slotInfo(1)),/Slot changed/);
+ assert.equal(values.get('current-slot-1'),newer);
+});
+
 test('storage denied on startup still allows a session checkpoint, retry and export',()=>{
  const {w,files,config,data,nodes}=game();
  Object.defineProperty(w,'localStorage',{get(){throw Error('Access denied');}});

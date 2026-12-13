@@ -518,7 +518,13 @@ window.SaveFiles=(()=>{
  }
  // A denied or full storage area must not stop play or make Retry and Export
  // silently pick an older checkpoint. Only the latest autosave lives in memory.
- let temporary=null,lastCheckpoint=null;
+ let temporary=null,lastCheckpoint=null,conflict=false;
+ const conflictMessage='Save changed in another tab. Export, then reload.';
+ // Another tab may have progressed while this one was in the background.
+ // Compare the stored bytes before writing, including ordinary autosaves.
+ function otherCheckpoint(current){
+  return !!current&&current!==lastCheckpoint&&current!==temporary&&readableCheckpoint(current);
+ }
  const warning='Browser storage unavailable. Export before closing or reloading this tab.';
  // Only this browser’s autosave knows whether another section jump should
  // keep the old return point. Slots and portable saves start independent runs.
@@ -528,10 +534,13 @@ window.SaveFiles=(()=>{
  }
  function checkpoint(data,sectionReplay=false){
   const raw=localCheckpoint(data,sectionReplay);
+  conflict=false;
   try{
-   if(temporary){
-    const current=localStorage.getItem(cfg.key);
-    if(current&&current!==lastCheckpoint&&current!==temporary)throw Error("Checkpoint changed");
+   if(otherCheckpoint(localStorage.getItem(cfg.key))){
+    temporary=raw;
+    conflict=true;
+    message(conflictMessage);
+    return false;
    }
    localStorage.setItem(cfg.key,raw);
    lastCheckpoint=raw;
@@ -541,7 +550,7 @@ window.SaveFiles=(()=>{
    message(warning);
    return false;
   }
-  if(temporary&&document.getElementById('save-file-status').textContent===warning)message('');
+  if(temporary&&[warning,conflictMessage].includes(document.getElementById('save-file-status').textContent))message('');
   temporary=null;
   return true;
  }
@@ -551,7 +560,8 @@ window.SaveFiles=(()=>{
    // Merely previewing a different save must not make it this tab's retry point.
    if(!raw||(source==='retry'&&!temporary&&raw!==lastCheckpoint))return null;
    const data=decode(raw);
-   if(source==='continue'&&!temporary)lastCheckpoint=raw;
+   if(source==='new'&&temporary&&otherCheckpoint(localStorage.getItem(cfg.key)))return null;
+   if((source==='continue'||source==='new')&&!temporary)lastCheckpoint=raw;
    // Older builds left no marker. Keep an existing legacy return point.
    if(cfg.replayBackup&&hasBackup(cfg.replayBackup)&&JSON.parse(raw).sectionReplay!==false)
     Object.defineProperty(data,'sectionReplay',{value:true});
@@ -563,30 +573,34 @@ window.SaveFiles=(()=>{
  }
  function slotInfo(n){
   if(!Number.isInteger(n)||n<1||n>4)throw Error('Invalid slot number.');
-  let raw,data=null;
-  try{raw=localStorage.getItem(cfg.key+'-slot-'+n);}catch{}
+  let raw,data=null,current;
+  try{raw=localStorage.getItem(cfg.key+'-slot-'+n);current=localStorage.getItem(cfg.key);}catch{}
   if(raw!=null)try{data=decode(raw);}catch{}
   const status=raw===undefined?'Storage unavailable':raw===null?'Empty':data?cfg.scenes[data.scene].name:'Unreadable';
   const chapter=data?'Ch. '+savedChapter(data.quest)+' · ':'';
-  return {n,raw,data,label:'Slot '+n+' · '+chapter+status};
+  return {n,raw,data,current,label:'Slot '+n+' · '+chapter+status};
  }
  function readSlot(n){return slotInfo(n).data;}
  function reviewedSlot(n,review){
   const slot=slotInfo(n);
+  if(slot.raw===undefined)throw Error(warning);
   if(review&&slot.raw!==review.raw)throw Error('Slot changed. Open it again to review.');
   return slot;
  }
  function saveSlot(n,review){
   if(!cfg.safeToCapture())throw Error('Finish the current scene before saving.');
-  reviewedSlot(n,review);
-  if(!cfg.capture())throw Error(warning);
-  const data=latest();
+  const slot=reviewedSlot(n,review);
+  // A separate slot can preserve this tab even if the shared checkpoint moved.
+  if(!cfg.capture()&&!conflict)throw Error(warning);
+  const data=latest('retry');
   if(!data)throw Error('Checkpoint unavailable. Slot unchanged.');
+  reviewedSlot(n,slot);
   try{localStorage.setItem(cfg.key+'-slot-'+n,JSON.stringify(data));}
   catch{throw Error('Could not write slot '+n+'. Check browser storage or export your save.');}
  }
  async function loadSlot(n,review){
   const slot=reviewedSlot(n,review);
+  if(review&&review.current!==slot.current)throw Error('Checkpoint changed. Open the slot again to review.');
   if(!slot.data)throw Error('Slot '+n+' is unavailable.');
   await activate(slot.data,{slot});
  }
@@ -606,6 +620,7 @@ window.SaveFiles=(()=>{
   // Another tab may change a slot, checkpoint or recovery copy during a
   // chapter download. Review each value again before the first write.
   const before=checkpointSnapshot(backup);
+  if((temporary||keepExisting&&lastCheckpoint)&&otherCheckpoint(before[0]))throw Error(conflictMessage);
   const prepared=await cfg.prepare(data);
   if(prepared===null)throw Error('Load cancelled. Checkpoint unchanged.');
   if(!prepared)throw Error('Campaign artwork unavailable. Checkpoint unchanged.');
@@ -637,6 +652,7 @@ window.SaveFiles=(()=>{
    throw Error('Could not update the checkpoint. Check browser storage.');
   }
   temporary=null;
+  conflict=false;
   cfg.resume();
  }
  function exportSave(){try{if(cfg.safeToCapture())cfg.capture();const checkpoint=latest();if(!checkpoint)throw Error('Start a game and reach a checkpoint before exporting.');const blob=new Blob([encode(checkpoint)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hells-bubbies-'+checkpoint.scene+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Save exported. Import this file on your other device.');}catch(e){message(e.message);}}
@@ -652,6 +668,7 @@ window.SaveFiles=(()=>{
     !(data.quest.guapoAway&&id==='guapo')&&(id!=='reese'||data.quest.reeseJoined));
    const snapshot=checkpointSnapshot(cfg.key+'-before-import');
    const [stored,session,recovery]=snapshot;
+   if(session&&otherCheckpoint(stored))throw Error(conflictMessage);
    const current=session??stored;
    const warning=!current?'Use this save as your checkpoint?':
     !readableCheckpoint(current)?'Your current checkpoint cannot be read.\nImport this save in its place?':

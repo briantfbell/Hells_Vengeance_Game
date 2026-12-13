@@ -1123,9 +1123,12 @@ function reset(resume=false,selected=null,rallyKind=null,retry=false){
    if(retry)return retryUnavailable();
   });
  }
+ if(!resume&&selected&&!TitleScreen.confirmStart())return;
  if(!resume&&selected&&readSave()){
   try{
-   localStorage.setItem(SAVE+'-before-import',JSON.stringify(readSave()));
+   const previous=readSave('new');
+   if(!previous){document.querySelector('.intro-help').textContent='Continue to export this save, then reload the tab.';return;}
+   localStorage.setItem(SAVE+'-before-import',JSON.stringify(previous));
    $('save-restore').hidden=false;
   }catch{
    document.querySelector('.intro-help').textContent='New game cancelled. Free browser storage to keep your previous save.';
