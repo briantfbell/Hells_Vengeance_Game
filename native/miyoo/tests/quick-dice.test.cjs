@@ -72,7 +72,9 @@ test('ordinary combat only, with story, scripted, initiative and reduced-motion 
   assert.deepEqual(timing(),[.52,1.05]);
   await enterMine(app);
   await app.run("rollDice('Attack',20)");
-  assert.deepEqual(timing(),[.3,.63]);
+  assert.deepEqual(timing(),[.16,.49]);
+  await app.run("damage([2,6,0],'Damage')");
+  assert.deepEqual(timing(),[.26,.59]);
   assert.equal(await app.run("storyRoll('Story',17,5,'Fixed')"),22);
   assert.deepEqual(timing(),[.52,1.05]);
   for (const flag of ['scripted','reveal']) {
@@ -110,8 +112,34 @@ test('pause freezes an active roll, changing the option applies next roll, busy 
     await until(()=>!battle.busy,'one action complete');
     check(commands===1,'no second command');
     await rollDice('Next',20);
-    check(rollFx.duration===.63,'next roll uses the new option');
+    check(rollFx.duration===.49,'next roll uses the new option');
   })()`);
+});
+
+test('Continue with muted audio keeps the chosen pace and the same settled dice',async()=>{
+  const first=start({preferences:JSON.stringify({version:1,music:0,effects:0,reduced:false})});
+  selectQuickDice(first);key(first,4);
+  const saved=first.files();
+  assert.equal(saved.quickDice,'true');
+  for(const quickDice of ['true','false']){
+    const app=start({...saved,quickDice});
+    assert.equal(app.audioState.musicMuted,true);
+    assert.equal(app.audioState.effectsPercent,0);
+    await enterMine(app);
+    app.evaluate('Math.random=()=>.4');
+    for(const [sides,count,expected,line] of [[20,1,12,'9 + 3 = 12'],[6,2,9,'3 + 3 + 3 = 9']]){
+      const roll='rollDice("Test",'+sides+','+count+',3)';
+      assert.equal(await app.run(roll),expected);
+      const [tumble,duration]=app.evaluate('[rollFx.rollingFor,rollFx.duration]');
+      assert.equal(tumble,quickDice==='true'?(sides===20 ? .16 : .26):.52);
+      assert.equal(Math.round(1000*(duration-tumble)),quickDice==='true'?330:530);
+      app.evaluate('Native.scope();drawNativeRoll()');
+      const values=app.drawing().filter(c=>c.op==='text').map(c=>c.args[2]);
+      assert.ok(values.includes(line));
+      assert.equal(values.filter(v=>v===(sides===20?'9':'3')).length,count);
+    }
+    assert.equal(app.files().quickDice,quickDice);
+  }
 });
 
 test('Quick dice reports each enemy hit or miss at contact for at least the original hold',async()=>{
@@ -138,20 +166,25 @@ test('Quick dice reports each enemy hit or miss at contact for at least the orig
   }
 });
 
-test('the seeded two-chapter button replay keeps rolls, audio, HP and both saves identical', async () => {
+test('the seeded two-chapter button replay preserves rolls, cue order, HP and both saves', async () => {
   async function replay(quickDice) {
-    const app=start({quickDice});
+    const app=start({quickDice}),attacks=new Set();
+    app.context.markAttack=()=>attacks.add(app.soundEffects.length);
     app.evaluate(`const rolls=[], actualRoll=rollDice;
       rollDice=async (...args)=>{
+        if(args[1]===20&&!args[5]&&battle?.order?.length&&!battle.scripted&&!battle.reveal)markAttack();
         const total=await actualRoll(...args);
         rolls.push([rollFx.label,rollFx.values,total]);
         return total;
       };`);
     await app.run('(async()=>{await runChapterFourteenChecks();await runChapterFifteenChecks();})()');
     const {primary,backup}=app.files();
-    return {clock:app.evaluate('clock'), state:{primary,backup,sounds:app.soundEffects,rolls:app.evaluate('JSON.stringify({rolls,hp})')}};
+    return {clock:app.evaluate('clock'),attacks,state:{primary,backup,sounds:app.soundEffects,rolls:app.evaluate('JSON.stringify({rolls,hp})')}};
   }
   const normal=await replay('false'),quick=await replay('true');
   assert.ok(quick.clock<normal.clock);
-  assert.deepEqual(quick.state,normal.state);
+  assert.ok(normal.attacks.size>0);
+  assert.deepEqual(quick.attacks,normal.attacks);
+  const sounds=normal.state.sounds.map((cue,i)=>normal.attacks.has(i)?'dice-short':cue);
+  assert.deepEqual(quick.state,{...normal.state,sounds});
 });

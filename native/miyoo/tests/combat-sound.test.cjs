@@ -22,7 +22,7 @@ test('ordinary dice settle before the result and keep attack and damage distinct
   const plans=effectPlans(path.resolve(__dirname,'../../..'));
   const seconds=kind=>(pcm(plans[kind]).length-44)/44100;
   assert.ok(seconds('dice-short')<.08);
-  assert.ok(seconds('dice-pool')<.30);
+  assert.ok(seconds('dice-pool')<=.26);
   assert.notDeepEqual(pcm(plans['dice-pool']),pcm(plans.dice));
 
   for(const quickDice of ['false','true']){
@@ -36,7 +36,7 @@ test('ordinary dice settle before the result and keep attack and damage distinct
       await app.run("damage([2,6,0],'Damage')");
       await app.run("storyRoll('Fixed',17,2,'Story')");
       assert.deepEqual(app.soundEffects.slice(before),[
-        reduced?'dice-short':'dice','dice-result',
+        reduced||quickDice==='true'?'dice-short':'dice','dice-result',
         reduced?'dice-short':'dice-pool','dice-result',
         'dice','dice-result'
       ]);

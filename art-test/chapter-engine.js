@@ -29,13 +29,16 @@ function dieMarkup(sides,value){const i=[4,6,8,10,20].indexOf(sides);return '<di
 async function rollDice(label,sides,count=1,modifier=0,context='',fixed=null){
  const ordinary=!fixed&&battle?.order?.length&&!battle.scripted&&!battle.reveal;
  const quick=ordinary&&window.Handheld?.quickDice?.();
+ // The pool has a longer final bounce. Keep both cues clear of the result chime.
+ const quickD20=quick&&sides===20;
+ const tumble=reduce.matches?80:quickD20?160:quick?260:420;
  const token=epoch,values=fixed||Array.from({length:count},()=>dice(sides)),total=values.reduce((a,b)=>a+b,modifier),panel=$('dice-panel');
  panel.hidden=false;panel.classList.add('rolling');
- GameAudio.effect(!ordinary?'dice':reduce.matches?'dice-short':sides===20?'dice':'dice-pool');
+ GameAudio.effect(!ordinary?'dice':reduce.matches||quickD20?'dice-short':sides===20?'dice':'dice-pool');
  panel.dataset.rollSize=values.length===1?'single':values.length===2?'pair':'pool';$('dice-label').textContent=label;$('dice-result').textContent='Rolling…';
  const paint=vals=>{$('dice-tray').innerHTML=vals.map(v=>dieMarkup(sides,v)).join('');window.PresentationPolish?.paintDice();};paint(values);
  let tick=0;const timer=reduce.matches?null:setInterval(()=>{if(token!==epoch){clearInterval(timer);return;}paint(values.map((v,i)=>(v+ ++tick+i)%sides+1));},70);
- await delay(reduce.matches?80:quick?300:420);if(timer)clearInterval(timer);if(token!==epoch)throw CANCEL;
+ await delay(tumble);if(timer)clearInterval(timer);if(token!==epoch)throw CANCEL;
  paint(values);panel.classList.remove('rolling');GameAudio.effect('dice-result');$('dice-result').textContent=values.join(' + ')+(modifier?' '+(modifier>0?'+ ':'− ')+Math.abs(modifier):'')+' = '+total+(context?'\n'+context:'');
  await delay(reduce.matches?120:330);if(token!==epoch)throw CANCEL;return total;
 }

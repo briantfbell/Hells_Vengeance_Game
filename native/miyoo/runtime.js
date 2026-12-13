@@ -216,6 +216,9 @@ async function rollDice(
 ) {
   const ordinary = !fixed && battle?.order?.length && !battle.scripted && !battle.reveal;
   const quick = ordinary && window.NativeStorageMenu?.quickDice?.();
+  // The two-tap D20 and the lower pool cue both finish before the result.
+  const quickD20 = quick && sides === 20;
+  const quickMs = quickD20 ? 160 : 260;
   const values = fixed || Array.from({ length: count }, () => dice(sides)),
     total = values.reduce((a, b) => a + b, modifier);
   diceLine =
@@ -235,11 +238,11 @@ async function rollDice(
     modifier,
     context,
     start: clock,
-    rollingFor: reduce.matches ? 0.08 : quick ? 0.30 : 0.52,
-    duration: reduce.matches ? 0.20 : quick ? 0.63 : 1.05,
+    rollingFor: reduce.matches ? 0.08 : quick ? quickMs / 1000 : 0.52,
+    duration: reduce.matches ? 0.20 : quick ? (quickMs + 330) / 1000 : 1.05,
   };
   rollFx = effect;
-  GameAudio.effect(!ordinary ? "dice" : reduce.matches ? "dice-short" : sides === 20 ? "dice" : "dice-pool");
+  GameAudio.effect(!ordinary ? "dice" : reduce.matches || quickD20 ? "dice-short" : sides === 20 ? "dice" : "dice-pool");
   await delay(effect.rollingFor * 1000);
   GameAudio.effect("dice-result");
   await delay((effect.duration - effect.rollingFor) * 1000);
