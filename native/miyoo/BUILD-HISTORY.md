@@ -1,5 +1,15 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 98 • Light on the quay
+
+* The Kintargo card checks the real save result and gives the right next step after a failed write or a blocked read. The Continue prompt appears once.
+* Four and five enemy groups now show names such as Ranger 2 and Statue 5 with their full HP fractions. The five-opponent row has hand-drawn, full-height figures.
+* Quick dice shortens the tumble and keeps the 330 ms result. Normal speed, reduced motion, initiative and story rolls keep their timing.
+* Lantern light ripples on Kintargo’s harbor. The small hearth at the Uskwood Inn flickers until the rafters catch. Reduced motion retains the original stills.
+* Listen for the dragon over Pezzack and the ground shifting beneath Bellflower Barn. The breaking beams follow the elementals in full motion.
+* The party steps clear of the stair posts in Sethic’s cellar and leaves room to see Bob during the rescue. Characters loaded from an older save can walk out of the reserved space.
+* On desktop, independent maps load together. A retry can start immediately after a stalled download fails. Completed images stay available.
+
 ## Build 97 • On your feet
 
 * The field prompt updates before accepting a simultaneous turn and A near competing actions. Markers and controls step aside for scripted movement. The guard’s order and the thrall’s diversion stay visible.

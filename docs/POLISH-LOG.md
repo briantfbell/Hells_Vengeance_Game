@@ -457,3 +457,21 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. Windows SDL finished the party boat, Continue and Exit. Both saves and 556 of 649 frames matched v96. Reviewed the field marker changes, Dusk Square, the open gate, the Citadel roll and Malix’s spell. Peak assets reached 10,650,096 bytes. The two extra dice sounds account for the 14,642-byte increase. Packaging checked 600 declared assets.
 3. The [v95 public build](../native/miyoo/audits/ui-v95.md) passed 18 protected upgrade cases. Check v96 and v97 downloads, ARM screenshots, updates and save recovery. Physical Mini Plus display, controls, speaker, storage timing and suspend remain open.
 4. Prioritize stalled desktop map loading and recovery, the readability of four and five enemy names, lamp reflections at Kintargo, and missing sound during Pezzack and the barn collapse. Measure the longest battles before changing the pace.
+
+## 12 December 2026 • v98
+
+### The crossing
+
+* `2ba9837` and `31e7f2f` tie the [Kintargo card](docks-v98/README.md) to the actual checkpoint. Tested a full disk, a protected read failure, manual slot recovery, retries and backups. Guide checks exposed a stray line behind the map. The card now clears for all four menus.
+* `93bbe45` fits [enemy names and full HP](names-v98/README.md) above four or five opponents with hand-lettered figures. Across 734 crowded frames, 2,869 of 3,070 headers use the authored full or short name, up from 1,038. Only rows 23–44 changed during 20 paired D-pad selections.
+* `44359e4` shortens the tumble for [Quick dice](quick-v98/README.md). Six accelerated campaign replays retained all 2,299 results and both checkpoint files. A run fell from 4,896 to 4,629 simulated seconds. In Edge, 19 results held at least 330 ms.
+* `916305d` breaks the [harbor lamp reflections](quay-v98/README.md) across the water. `53e92f0` warms the [Uskwood hearth](hearth-v98/README.md) until the scripted blaze. Paired runs left reduced motion still. `c4fd58a` gives [Pezzack and the barn](fire-v98/README.md) distinct cues. Checked 120 mixes for clipping, 12 Edge replays and 73 paired SDL frames.
+* `843d04b` reserves space around [Bob in the cellar](cellar-v98/README.md). Fifteen approaches left him visible, including the pose where Reese covered 145 pixels. Checked 965 steps and 100 legacy positions in both editions.
+* `cb46dac` loads [desktop chapter maps](loading-v98/README.md) together and allows an immediate retry after a failed transfer. Compared 18 file sets and injected 12 failures and cancellations. Adding 65 ms per request saved about a second across three stages. The local difference was 5–8 ms.
+
+### Verification and priorities
+
+1. Passed 387 desktop and 642 native tests, 778 art frames, 3,789 controller checks, ten chapter ranges and 10,267 label checks across 74 battles. Browser checks covered 12,606 HUD, 1,775 guide and 2,304 inventory cases, plus shortcuts and changes of input.
+2. Two full Windows SDL runs reached the party boat, Continue and Exit. Both checkpoints matched v97. Compared 649 captures with 170 differences, then 649 identical frames after the menu correction. Inspected Kintargo, Sethic’s cellar, the Armory, the Uskwood Inn and Dinyar. Peak tracked assets reached 10,723,878 bytes. The three additional sound effects account for 73,782 bytes. Checked 603 declared assets.
+3. [v96](../native/miyoo/audits/ui-v96.md) and [v97](../native/miyoo/audits/ui-v97.md) passed public download and protected upgrade tests. Check v98 on ARM and from the public ZIP. Mini Plus display, speaker, D-pad, storage speed and suspend still need a device.
+4. First protect the newer checkpoint if an older browser tab fails to load it, and ensure Export captures the intended game. Use one tab until verified. Next check stale desktop scripts, the Remesiana pier boundary, continuity of the Egorian score and shared battle poses.
