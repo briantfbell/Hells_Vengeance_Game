@@ -93,7 +93,9 @@ window.SenaraWagon=(()=>{
   const current=battle,target=current.enemies[0];
   current.busy=true;
   paintBattle();
-  await animateAction(actor,target,'dismissal');
+  await animateAction(actor,target,'dismissal',true,null,{
+   title:command.name,start:'Jason · Dismissal\nHound archon'
+  });
   await storyRoll('Dismissal · Destination',5,0,'Spell misfires · Abaddon');
   if(battle!==current)return;
   $('dice-panel').hidden=true;

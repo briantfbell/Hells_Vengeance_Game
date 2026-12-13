@@ -126,9 +126,14 @@ window.SenaraDaggers=(()=>{
   const current=battle,target=livingEnemy();
   current.busy=true;
   paintBattle();
-  await animateAction(actor,target,'special',true);
-  if(current.daggerSpell!=='tentacles'){
-   log('Draymus casts Glitterdust\nGolden dust blinds the guild.');
+  const start='Draymus · '+spell.name;
+  const binding=current.daggerSpell==='tentacles';
+  const effect=binding?'The guild drops its weapons.':'Golden dust blinds the guild.';
+  await animateAction(actor,target,'special',true,()=>{
+   current.daggerStatus=binding?'BOUND':'BLINDED';
+  },{title:spell.name,start,result:start+'\n'+effect});
+  log('Draymus casts '+spell.name+'\n'+effect);
+  if(!binding){
    await storyRoll('Draymus · Initiative',17,0,'Draymus acts first');
    $('dice-panel').hidden=true;
    current.daggerSpell='tentacles';
@@ -137,7 +142,6 @@ window.SenaraDaggers=(()=>{
    canvas.focus({preventScroll:true});
    return;
   }
-  log('Draymus casts Black Tentacles\nThe guild drops its weapons.');
   await delay(reduce.matches?200:650);
   if(battle!==current)return;
   battle=null;
@@ -150,7 +154,7 @@ window.SenaraDaggers=(()=>{
    await say('jamal','I’ll bring Freya down. She can hear their offer herself.');
   });
  }
- const script={command,act:castSpell,opening:'Surprise round · Draymus has the opening.',enemyStatus:()=>battle.daggerSpell==='tentacles'?'BLINDED':'ON WATCH'};
+ const script={command,act:castSpell,opening:'Surprise round · Draymus has the opening.',enemyStatus:()=>battle.daggerStatus||(battle.daggerSpell==='tentacles'?'BLINDED':'ON WATCH')};
  function effect(g,a){
   if(battle?.kind!==kind||a.type!=='special')return false;
   const p=CombatArt.phase(a),amount=Math.max(0,(p-.22)/.78),binding=battle.daggerSpell==='tentacles';

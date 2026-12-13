@@ -673,7 +673,14 @@ test('Black Daggers route preserves the recorded spell order, surrender and tali
  await step('daggersStrike');
  assert.equal(w.battle.scripted,true);
  const events=[];
- w.animateAction=async()=>events.push(w.SenaraDaggers.command().name);
+ w.animateAction=async(actor,target,type,hit,impact,caption)=>{
+  const name=w.SenaraDaggers.command().name,binding=name==='Black Tentacles';
+  events.push(name);
+  assert.equal(caption.title,name);
+  assert.equal(w.battle.script.enemyStatus(),binding?'BLINDED':'ON WATCH');
+  impact();
+  assert.equal(w.battle.script.enemyStatus(),binding?'BOUND':'BLINDED');
+ };
  w.storyRoll=async(label,face)=>events.push(label+' '+face);
  w.log=msg=>events.push(msg.split('\n')[1]);
  await w.SenaraDaggers.castSpell('attack',{id:'draymus'});

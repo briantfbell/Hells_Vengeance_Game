@@ -530,7 +530,10 @@ function enemyLabelLayouts(){
  if(count>3)return battle.enemies.map(denseEnemyLabel);
  const sprites=enemyLabelSprites(),support=enemyLabelSupports(),overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
  sprites.push(...support.sprites);
- const specs=battle.enemies.map(e=>{const name=ascii(e.shortName||e.name),status=battle.script?.enemyStatus,values=[status?ascii(status(e)):String(e.hp).padStart(String(e.max).length,' ')+'/'+e.max+(e.resolve?' RES':'')],w=Math.max(60,...[name,...values].map(t=>t.length*11+5));return {e,name,fullName:name,values,w,h:40,bar:!status};});
+ // Reserve ON WATCH through BLINDED and BOUND so the Scout's label
+ // cannot jump across his sprite when the second spell lands.
+ const minWidth=battle.kind==='senara_daggers'?8*11+5:60;
+ const specs=battle.enemies.map(e=>{const name=ascii(e.shortName||e.name),status=battle.script?.enemyStatus,values=[status?ascii(status(e)):String(e.hp).padStart(String(e.max).length,' ')+'/'+e.max+(e.resolve?' RES':'')],w=Math.max(minWidth,...[name,...values].map(t=>t.length*11+5));return {e,name,fullName:name,values,w,h:40,bar:!status};});
  // Positions are shared by successive passes through an animation. Only
  // cache geometry. HP and scripted status text must stay live on every hit.
  const large=NativeArtParity.enlarged(battle.kind)?battlePosition(units.find(u=>u.id==='freya')||units[0]):null;
@@ -607,7 +610,7 @@ function enemyLabelLayouts(){
  if(!best){best=place();
   for(const maxChars of [11,10,9,8,7,6,5]){
    if(best)break;if(specs.every(s=>s.fullName.length<=maxChars))continue;
-   for(const s of specs){const raw=s.fullName,digits=raw.match(/\d+$/)?.[0]||'';s.name=raw.length>maxChars?raw.slice(0,Math.max(1,maxChars-digits.length-1))+'.'+digits:raw;s.w=Math.max(60,...[s.name,...s.values].map(t=>t.length*11+5));}
+   for(const s of specs){const raw=s.fullName,digits=raw.match(/\d+$/)?.[0]||'';s.name=raw.length>maxChars?raw.slice(0,Math.max(1,maxChars-digits.length-1))+'.'+digits:raw;s.w=Math.max(minWidth,...[s.name,...s.values].map(t=>t.length*11+5));}
    best=place();
   }
   if(!best)throw Error('No unobscured side-label layout for '+battle.kind);

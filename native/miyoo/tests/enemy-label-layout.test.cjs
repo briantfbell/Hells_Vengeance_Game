@@ -158,6 +158,13 @@ test('the actual three-member scripted Daggers fight preserves numeric-free side
  const next=frame(app);
  assert.equal(next.filter(call=>call.op==='text'&&call.args[2].trim()==='BLINDED').length,3);
  assert.ok(value(app,'enemyLabelLayouts()').every(row=>row.bar===null));
+ const boxes=labels=>labels.map(({x,y,w})=>[x,y,w]);
+ for(const status of ['ON WATCH','BLINDED','BOUND']){
+  app.evaluate('battle.daggerStatus='+JSON.stringify(status));
+  const labels=value(app,'enemyLabelLayouts()');
+  assert.deepEqual(boxes(labels),boxes(rows));
+  assert.deepEqual(labels.map(row=>row.values[0]),[status,status,status]);
+ }
 });
 
 test('initiative masks sparse names, status values, health gauges and target backings before combat begins',async()=>{

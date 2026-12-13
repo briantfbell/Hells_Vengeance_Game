@@ -301,13 +301,16 @@ window.FastnessArc = (() => {
 
  async function mend(enemy,ally,amount) {
   const restored = Math.min(amount,ally.max-ally.hp);
-  await animateAction(enemy,ally,'mend',true,()=>{
-   ally.hp+=restored;
-   flash(ally,'+'+restored,'#ead58d');
-  });
   const actorName = enemy.shortName || enemy.name;
   const allyName = ally.shortName || ally.name;
   const action = enemy===ally ? ' prays' : ' mends '+allyName;
+  const title = enemy===ally ? 'Battle prayer' : 'Mend';
+  const start = actorName+' · '+title+(enemy===ally?'':'\n'+allyName);
+  const result = start+(enemy===ally?'\n+':' +')+restored+' HP';
+  await animateAction(enemy,ally,'mend',true,()=>{
+   ally.hp+=restored;
+   flash(ally,'+'+restored,'#ead58d');
+  },{title,start,result});
   log(actorName+action+' · +'+restored+' HP');
  }
 

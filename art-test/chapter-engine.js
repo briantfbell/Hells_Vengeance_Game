@@ -553,7 +553,8 @@ async function animateAction(actor,target,type,hit=true,onImpact=null,caption=nu
  if(caption)action.message=caption.start;
  if(caption?.title){
   action.title=caption.title;
-  action.performer=actor.name||NAMES[actor.id];
+  action.performer=actor.shortName||actor.name||NAMES[actor.id];
+  if(caption.opening)action.opening=true;
  }
  const physical=type==='attack'||(type==='special'&&!['jason','draymus'].includes(actor.id));
  if(physical){
@@ -1368,8 +1369,14 @@ async function templeStoryStrike(){
  battle.busy=true;paintBattle();
  await storyRoll(enemy.name+' → J’Mal',20,STATS[enemy.id].atk,'Critical blow · J’Mal is knocked out of the fight');
  if(token!==epoch||!battle)return;
- await animateAction(enemy,target,'attack',true,()=>GameAudio.effect('hit'));if(token!==epoch||!battle)return;
- const lost=hp.jamal;hp.jamal=0;quest.templeWound=true;flash(target,'−'+lost,'#ee9a88');
+ const lost=hp.jamal;
+ await animateAction(enemy,target,'attack',true,()=>{
+  GameAudio.effect('hit');
+  hp.jamal=0;quest.templeWound=true;
+  if(lost)flash(target,'−'+lost,'#ee9a88');
+ },{title:'Critical blow',start:enemy.name+' · Critical blow\nJ’Mal',
+    result:enemy.name+' · Critical blow\nJ’Mal'+(lost?' −'+lost+' HP':'')+' · Down'});
+ if(token!==epoch||!battle)return;
  log(enemy.name+' catches J’Mal with a devastating strike. He collapses; the others must finish the fight.');paintParty();await delay(reduce.matches?120:650);
  while(battle&&battle.turn<units.length&&(hp[units[battle.turn].id]<=0||(battle.paralyzed===units[battle.turn].id&&battle.round===1)))battle.turn++;
  if(battle){planEnemyRound();battle.busy=false;paintBattle();}
@@ -1416,7 +1423,8 @@ function paintEnemyIntent(){
  heading.textContent='R'+battle.round+' · NOW '+(performer||turnName(current)||NAMES[activeUnit()?.id]||'Initiative');
  if(performer||current)heading.title=performer||current.name;
  panel.append(heading);
- if(battle.order){
+ // A scripted opening can remove the first actor before turn zero.
+ if(battle.order&&!battle.animation?.opening){
   const turn=Math.min(battle.turn,battle.order.length-1);
   const next=Initiative.next(battle.order,turn,units,battle.enemies,hp,battle.round,battle.paralyzed);
   const line=document.createElement('div');

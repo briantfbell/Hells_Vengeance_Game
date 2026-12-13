@@ -140,8 +140,12 @@ window.WhisperwoodGlade=(()=>{
   current.busy=true;
   paintBattle();
   if(stage===0){
-   await animateAction(current.enemies[1],actor,'attack',true);
-   await animateAction(actor,actor,'guard',true,()=>{current.enemies[2].hp=0;});
+   await animateAction(current.enemies[1],actor,'attack',true,null,{
+    title:'Counterattack',start:'Stone Giant · Counterattack\nFreya'
+   });
+   await animateAction(actor,actor,'guard',true,()=>{current.enemies[2].hp=0;},{
+    title:'Hold the line',start:'Freya covers the retreat.',result:'Freya covers the retreat.\nA unicorn falls.'
+   });
    log('Freya covers the retreat. A unicorn falls.');
    current.scriptActor='jamal';
   }else if(stage===1){

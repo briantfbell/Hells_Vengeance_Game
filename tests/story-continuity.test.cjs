@@ -659,6 +659,13 @@ test('combat intentions use compact names while retaining full target details',(
  assert.deepEqual(children.slice(0,2).map(n=>n.textContent),['R1 · NOW Cimri','NEXT Paladin']);
  assert.equal(w.battle.turn,order.length);
  assert.equal(w.battle.round,1);
+ // The first eligible actor can change during the opening spell.
+ w.battle.turn=0;
+ w.battle.animation={title:'Fatal spell',performer:'Malix',opening:true};
+ w.paintEnemyIntent();
+ assert.equal(children[0].textContent,'R1 · NOW Malix');
+ assert.ok(!children.some(row=>row.textContent.startsWith('NEXT ')));
+ assert.equal(w.battle.turn,0);
 });
 
 test('target navigation wraps, skips defeated enemies, and includes downed healing recipients',()=>{const w=world(),s=read('chapter-engine.js');w.battle={target:0,ally:'freya',enemies:[{hp:10},{hp:0},{hp:10}]};w.units=[{id:'freya'},{id:'jamal'},{id:'reese'}];w.hp.jamal=0;vm.runInContext(s.slice(s.indexOf('function cycleCombatTarget('),s.indexOf('function handleCombatKey(')),w);w.cycleCombatTarget('enemy',1);assert.equal(w.battle.target,2);w.cycleCombatTarget('enemy',1);assert.equal(w.battle.target,0);w.cycleCombatTarget('enemy',-1);assert.equal(w.battle.target,2);w.cycleCombatTarget('ally',1);assert.equal(w.battle.ally,'jamal');w.cycleCombatTarget('ally',-1);assert.equal(w.battle.ally,'freya');});
@@ -672,7 +679,7 @@ test('a confirm during the last step acts once on the requested point when the l
  vm.runInContext(read('game-input.js'),w);
  Object.assign(w,{ready:true,campaignLoading:false,introOpen:false,journeyOpen:false,levelOpen:false,briefingOpen:false,
   dialogOpen:false,taskBusy:false,battle:null,finished:()=>false,Handheld:{isOpen:()=>false},INTERACTION_RADIUS:56,
-  units:[leader],path:[[21,15]],trail:[],keys:new Set(),fx:[],cell:(x,y)=>[Math.floor(x/16),Math.floor(y/16)],
+  shownPrompt:target,units:[leader],path:[[21,15]],trail:[],keys:new Set(),fx:[],cell:(x,y)=>[Math.floor(x/16),Math.floor(y/16)],
   visiblePoints:()=>points,updateCitizens:()=>{},run:fn=>fn(),PresentationPolish:{banter:()=>interactions++}});
  vm.runInContext(s.slice(s.indexOf('function nearPoint('),s.indexOf('async function finishTempleEscape(')),w);
  vm.runInContext(s.slice(s.indexOf('function advance('),s.indexOf('function drawActor(')),w);
