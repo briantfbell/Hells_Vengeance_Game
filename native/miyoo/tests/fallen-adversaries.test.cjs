@@ -256,3 +256,32 @@ test('adversary artwork fits inside the two three-column combat rows and the six
  }
  assert.equal(rows,8);
 });
+
+test('Dusk Square keeps all active frames and uses three duplicate cells for the final gestures',()=>{
+ const app=createSession({primary:JSON.stringify(require('./fixtures/checkpoint-chapter5-v7.json'))});
+ app.evaluate('resume()');
+ const sheet='chapter-6-combat',atlas=manifest.extraAtlases.find(a=>a.name===sheet);
+ assert.deepEqual([atlas.w,atlas.h,atlas.entries.length],[384,512,12]);
+ for(const reduced of [false,true])for(const phase of [0,1,2,3]){
+  app.evaluate(`reduce.matches=${reduced};clock=${phase}*.52;floatingTexts=[];
+   battle={kind:'execution',enemies:['false_knight','rioter1','rioter2'].map(id=>({id,hp:10,max:10,name:id,idleOffset:0}))}`);
+  for(const [i,[col,row]] of [[2,3],[1,2],[1,3]].entries()){
+   const actor='battle.enemies['+i+']';
+   app.evaluate(`battle.animation={type:'attack',actor:${actor},target:units[0],start:performance.now()-500,duration:1000}`);
+   const up=draw(app,'drawCombatActor('+actor+')');
+   assert.equal(up.name,sheet);assert.equal(up.alpha,255);
+   assert.equal(up.frame.src,i?'longacre-authority-cast.png':'lore-creatures-v2.png');
+   assert.equal(up.frame.dx,!reduced&&i===0?[0,1,0,2][phase]*128:0);
+   const low=draw(app,actor+'.hp=0;drawCombatActor('+actor+')');
+   assert.equal(low.name,sheet);
+   assert.equal(low.frame.src,i?'subdued-v1.png':'angel-knight-braced-v1.png');
+   assert.deepEqual([low.frame.dx,low.frame.dy,low.alpha],[col*128,row*128,204]);
+   const pos=app.evaluate('battlePosition('+actor+')');
+   assert.deepEqual([low.x+64,low.y+128],[pos.x,pos.y]);
+   app.evaluate("battle.animation=null;floatingTexts=[];flash("+actor+",'-12');drawAction(enemyLabelLayouts())");
+   const text=app.drawing().find(d=>d.op==='text'&&d.args[2]==='-12');
+   const height=Math.round(low.frame.h*low.frame.height/low.frame.basis);
+   assert(text.args[1]+15<pos.y-1-height,'value clears the helmet and both heads');
+  }
+ }
+});

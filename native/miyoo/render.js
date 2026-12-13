@@ -1068,6 +1068,8 @@ function drawChapterNPC(u){
  if(u.id==='razelago'&&scene!=='ash_house'){drawChapterNPC({...u,id:'razelago_revealed'});return;}
  if(u.id==='razelago'){const g=nativeCanvas();g.globalAlpha=.4;g.fillStyle='#171a22';g.beginPath();g.ellipse(u.x,u.y-35,9,12,0,0,Math.PI*2);g.fill();g.fillRect(u.x-14,u.y-25,28,24);return;}
  const m=NATIVE_ART.npcScenes?.[scene]?.[u.id]||(u.id==='bellflower_boarder'&&scene==='egorian_bellflower_barn'?NATIVE_ART.bellflowerBarnAgent:NATIVE_ART.npcs[u.id]);
+ // Mirror the browser drawing offset without moving the guardian's footprint.
+ if(u.id==='krenshar')u={...u,x:u.x-10};
  if(u.id==='guard'){Native.blit('walking',u.x-32,u.y+40-64,0,320,64,64);return;}
  if(u.pose==='stocks'){Native.blit('chapter-4-props',Math.round(u.x-64),Math.round(u.y+40-128),0,0,128,128);return;}
  if(!m)return;

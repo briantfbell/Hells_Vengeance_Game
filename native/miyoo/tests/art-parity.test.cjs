@@ -15,6 +15,30 @@ function pngAlpha(file){
  return{w,h,opaque(x,y){const sx=Math.floor((x+.5)*w/640),sy=Math.floor((y+.5)*h/400);for(let yy=sy-2;yy<=sy+2;yy++)for(let xx=sx-2;xx<=sx+2;xx++)if(xx<0||yy<0||xx>=w||yy>=h||out[yy*w+xx]<250)return false;return true;}};
 }
 
+test('the Ash House guardian faces the arriving company in all three world frames',()=>{
+ const guardian=bundle.nativeArt.npcs.krenshar,atlas=bundle.assets.extraAtlases.find(a=>a.name===guardian.atlas);
+ const frames=atlas.entries.filter(e=>e.dy===guardian.row*64&&e.dx<192);
+ assert.equal(frames.length,3);
+ for(const [i,e]of frames.entries()){
+  assert.equal(e.flip,true);assert.equal(e.height,35);assert.equal(e.size,64);
+  assert.equal(e.anchorX,bundle.sandbox.COMBAT_IDLES.krenshar.frames[i].anchorX);
+ }
+ const model=bundle.sandbox.COMBAT_IDLES.krenshar;
+ const web={window:{},scene:'ash_house',LORE_CREATURE_IDLES:{krenshar:model},reduce:{},art:{[model.src]:{}}};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'art-test/presentation-polish.js'),'utf8'),web);
+ const a=session('checkpoint-chapter2-v5.json');
+ for(const reduced of [false,true]){
+  const transforms=[];
+  web.reduce.matches=reduced;
+  web.window.PresentationPolish.world({save(){},restore(){},drawImage(){},translate(x,y){transforms.push([x,y]);},scale(x,y){transforms.push([x,y]);}},.8);
+  assert.deepEqual(transforms,[[230,280],[-1,1]]);
+  a.evaluate('reduce.matches='+reduced+";Native.scope();drawChapterNPC(campaignNPCs().find(u=>u.id==='krenshar'))");
+  const call=a.drawing().find(c=>c.op==='blit'&&c.args[0]===guardian.atlas);
+  assert.equal(call.args[1]+32,230);assert.equal(call.args[2]+64,320);
+  assert.equal(a.evaluate("campaignNPCs().find(u=>u.id==='krenshar').x"),240);
+ }
+});
+
 test('parity metadata reuses bounded source church weapon crops, unarmed movement and a dedicated fallen Viggo frame',()=>{
  const source=fs.readFileSync(path.join(root,'art-test/church-cast.js'),'utf8');assert.equal(meta.sources['church-cast.js'],crypto.createHash('sha256').update(source).digest('hex'));
  for(const id of ['freya','jason','jamal'])for(const [height,bank]of Object.entries(meta.churchWeapons[id])){

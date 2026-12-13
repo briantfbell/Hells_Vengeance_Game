@@ -366,7 +366,7 @@ for (const [i, f] of diceFrames.entries()) {
 }
 // Bake the same independent poses as the desktop game into existing cells.
 // Combat uses a common foot baseline. Scripted scenes center on the ground.
-for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "SUBDUED", "FALLEN_ROAD", "FALLEN_WARDENS", "FALLEN_TWINS", "GRAY_MEN_RETREAT", "WHISPERWOOD_WEBS", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
+for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "SUBDUED", "FALLEN_ROAD", "FALLEN_WARDENS", "FALLEN_TWINS", "GRAY_MEN_RETREAT", "WHISPERWOOD_WEBS", "ANGEL_KNIGHT_BRACED", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
   vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
@@ -574,6 +574,17 @@ function rankPoses(id,row,col,count=1,atlas=ranks){
   }
   Object.assign(nativeArt.enemies[id],down);
   if(id==="heist_ranger")Object.assign(nativeArt.enemies.court_ranger,down);
+}
+// The rioters have a single standing frame each. Replace only duplicates
+// in those rows so the braced knight and both rioters cost no extra cells.
+const square=assets.extraAtlases.find(a=>a.name==="chapter-6-combat");
+for(const [id,owner,col] of [["rioter1","rioter1",1],["rioter2","rioter2",1],["false_knight","rioter2",2]]){
+  const actor=nativeArt.enemies[owner],row=actor.row,size=square.cellHeight;
+  const cell=square.entries.findIndex(e=>e.dy===row*size&&e.dx===col*size);
+  if(cell<0||actor.attackFrames||nativeArt.idleCycles[owner].some(f=>f!==0))throw Error("Review rioter poses for "+owner);
+  square.entries[cell]=sandbox.fallenCell(id,col*size,row*size,size,true);
+  Object.assign(nativeArt.enemies[id],{proneCell:size,proneRow:row,proneCol:col,
+    proneLift:size/2,proneAlpha:Math.round(defenderOpacity[id]*255)});
 }
 // Bob appears only on the field in camp. Senara already has his combat row.
 // Reuse the space in the camp atlas for the two spiders and the ettercap.

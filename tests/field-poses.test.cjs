@@ -227,3 +227,24 @@ test('field variants preserve the river fade and use clear, distinct placements 
  const noble=draw('egorian_noble',{x:480,y:208,pose:null,hp:0});
  assert(noble.top+noble.height<208);
 });
+
+test('the Angel Knight stays masked and both rioters can still flee after the charge',async()=>{
+ const {w,loads,draws}=harness(),helm='angel-knight-braced-v1.png';
+ await w.loadVoyageArt();assert(!loads.includes(helm));
+ await w.loadLongacreArt();assert(loads.includes(helm));
+ vm.runInNewContext(fragment('function drawCombatIdle(','// Pixel rows instead'),w);
+ Object.assign(w,{CORE:[],unarmedWeapon:()=>false,CombatArt:{actor:()=>false}});
+ w.battle={kind:'execution',enemies:['false_knight','rioter1','rioter2'].map(id=>Object.freeze({id,hp:0}))};
+ const cases=[[helm,80],['subdued-v1.png',56],['subdued-v1.png',64]];
+ for(const [i,u]of w.battle.enemies.entries()){
+  assert(w.drawCombatIdle(w.ctx,u,{x:300+140*i,y:180},0));
+  const f=draws.pop();
+  assert.deepEqual([f.src,f.width,f.top+f.height,f.alpha],[...cases[i],179,.8]);
+  assert.equal(f.left+f.width/2,300+140*i);
+  if(i){
+   const deputy=w.fallenPose(i===1?'deputy3':'deputy4',true);
+   assert.deepEqual(f.crop,[deputy.x,deputy.y,deputy.w,deputy.h]);
+  }
+  assert.equal(w.ctx.globalAlpha,1);
+ }
+});

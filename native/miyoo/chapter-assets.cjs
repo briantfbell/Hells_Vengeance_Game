@@ -21,6 +21,8 @@ exports.extend=function(root,sandbox,assets,nativeArt){
    let f=frames[col%frames.length];
    // The captain's extended arm crosses the left edge of a centered stance.
    if(id==='western_star_captain'&&col===1)f={...f,anchorX:f.x+f.w/2};
+   // As on desktop, the guardian watches the Ash House entrance to its right.
+   if(id==='krenshar')f={...f,flip:true};
    world.push({src,...f,basis:m?.maxHeight||f.h,dx:col*64,dy:row*64,size:64,height:['dog','krenshar'].includes(id)?35:55});
   }
   if(['western_star_captain','western_star_boarder'].includes(id)){

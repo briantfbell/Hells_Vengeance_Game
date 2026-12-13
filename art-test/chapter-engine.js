@@ -742,10 +742,11 @@ const FALLEN_COMPANY={
 const FALLEN_DEFENDERS={
  src:'fallen-defenders-v1.png',
  // Keep low, dark silhouettes readable against the combat floor.
- opacity:{whisper_spider:.8,whisper_ettercap:.8,gray_man:.8,loranReach:.8,lacallBrace:.8,barrow_druid:.8,western_star_boarder:.8,western_star_captain:.8,heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8,ovinnik:.8},
+ opacity:{false_knight:.8,rioter1:.8,rioter2:.8,whisper_spider:.8,whisper_ettercap:.8,gray_man:.8,loranReach:.8,lacallBrace:.8,barrow_druid:.8,western_star_boarder:.8,western_star_captain:.8,heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8,ovinnik:.8},
  combat:{kantaria_guard:90,fastness_paladin:94,fastness_cleric:92,
   fastness_mage:88,fastness_warpriest:94,lencia:92,
   armory_bo:76,armory_dent:76,heist_ranger:76,court_rhona:92,lamashtu_sentry:94,lamashtu_adept:94,egorian_bodyguard:90,efisio:90,
+  false_knight:80,rioter1:56,rioter2:64,
   whisper_spider:64,whisper_ettercap:82,
   gray_man:64,angel_bro:94,fastness_archon:66,barrow_druid:88,loranReach:90,lacallBrace:90,lacallFallen:94,
   western_star_boarder:90,western_star_captain:94,south_road_knight:68,arego_bearded_devil:94,
@@ -753,6 +754,8 @@ const FALLEN_DEFENDERS={
  variants:{
   heist_ranger:['rangerCloak','rangerBelt','rangerSlump'],lamashtu_sentry:['sentryProne','sentrySupine'],
   egorian_bodyguard:['guardBack','guardFold'],
+  // Both rioters wear the deputy costumes. They flee after the charge.
+  rioter1:['deputy3'],rioter2:['deputy4'],
   whisper_spider:['spiderFold','spiderRoll'],whisper_ettercap:['ettercapKneel'],
   gray_man:['grayLead','graySeated','grayBowed'],
   angel_bro:['angelSeated'],fastness_archon:['archonKneeling'],barrow_druid:['druidRest'],
@@ -782,6 +785,11 @@ const FALLEN_WARDENS={
  frames:{
   angelSeated:[74,217,651,442],archonKneeling:[876,191,438,458],druidRest:[1501,205,638,450]
  }
+};
+// The Angel Knight keeps the disguise until Freya's charge.
+const ANGEL_KNIGHT_BRACED={
+ src:'angel-knight-braced-v1.png',
+ frames:{false_knight:[55,42,1247,1036]}
 };
 // The two spiders and the ettercap are seen down only during the fight.
 const WHISPERWOOD_WEBS={
@@ -911,7 +919,7 @@ function fallenPose(id,combat,slot=0,collected=false,scripted=false){
  const group=FALLEN_ENCOUNTERS[id]||(!combat&&FALLEN_FIELD[id]);
  const variants=combat&&FALLEN_DEFENDERS.variants[id];
  const key=variants?variants[slot]:group?.poses?(collected?group.collected:group.poses)[slot]:id;
- const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY,SUBDUED,FALLEN_ROAD,FALLEN_WARDENS,FALLEN_TWINS,GRAY_MEN_RETREAT,WHISPERWOOD_WEBS].find(s=>s.frames[key]);
+ const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY,SUBDUED,FALLEN_ROAD,FALLEN_WARDENS,FALLEN_TWINS,GRAY_MEN_RETREAT,WHISPERWOOD_WEBS,ANGEL_KNIGHT_BRACED].find(s=>s.frames[key]);
  if(!sheet)return null;
  const [x,y,w,h,combatWidth]=sheet.frames[key];
  let width=combat?(combatWidth||FALLEN_DEFENDERS.combat[id]||80):id==='bob'?46:54;
@@ -3334,7 +3342,7 @@ async function loadLongacreArt(){
   'ghast_riley','mantis_master','celestial_wolf','accuser','armory_bo','armory_dent','heist_ranger'];
  const chapters=[window.NextArc,LastStand,DebtsRumors,PoliticalMovement,ChurchArc,ArmoryArc];
  await Promise.all([
-  loadFallenDefenders(),loadFallenSheet(FALLEN_PATROL),loadFallenSheet(FALLEN_ARMORY),loadFallenSheet(SUBDUED),loadFallenSheet(FALLEN_TWINS),
+  loadFallenDefenders(),loadFallenSheet(FALLEN_PATROL),loadFallenSheet(FALLEN_ARMORY),loadFallenSheet(SUBDUED),loadFallenSheet(FALLEN_TWINS),loadFallenSheet(ANGEL_KNIGHT_BRACED),
   ...chapters.map(chapter=>chapter.load(imageLoad)),
   loadCastArt(cast),
   (async()=>{art['reese-portrait']=await imageLoad('reese-early-portrait.png');})()

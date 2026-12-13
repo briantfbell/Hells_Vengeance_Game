@@ -1,5 +1,24 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const {createSession}=require('../test-node.cjs');const fixture=fs.readFileSync(path.join(__dirname,'fixtures/checkpoint-chapter5-v7.json'),'utf8');function start(){const a=createSession({primary:fixture});a.evaluate('resume()');return a;}
+test('Ash House paws and the Angel Knight sunburst occupy separate rows of the lore sheet',()=>{
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/assets.json'),'utf8'));
+ for(const [name,id] of [['chapter-2-world','krenshar'],['chapter-6-world','false_knight'],['chapter-6-combat','false_knight']]){
+  const atlas=manifest.extraAtlases.find(a=>a.name===name);
+  const frames=atlas.entries.filter(e=>e.src==='lore-creatures-v2.png');
+  assert.equal(frames.length,3);
+  for(const [i,f] of frames.entries()){
+   if(id==='krenshar'){
+    assert.equal(f.y+f.h,[429,431,432][i]);
+    assert.equal(f.basis,353);
+   }else{
+    assert.equal(f.y,[444,443,440][i]);
+    assert.equal(f.y+f.h,[965,966,967][i]);
+    assert.equal(f.basis,527);
+   }
+  }
+ }
+});
+
 test('complete Political Movement source and native button audit preserve original outcomes',async()=>{
  const original=fs.readFileSync(path.join(__dirname,'../../../art-test/political-movement.js'),'utf8'),compiled=fs.readFileSync(path.join(__dirname,'../build/campaign.js'),'utf8');assert.ok(compiled.includes(original.replace('return {drawWatch,drawArrest','return {nativeStage:()=>({mountedStart,gateRush,deputyArrival,arrestBeat,executionArrival,gateRushDuration}),drawWatch,drawArrest')));
  const a=start();await a.run('runChapterSixChecks()');assert.equal(a.evaluate('quest.chapter6Complete'),true);assert.equal(a.evaluate('quest.boExecuted'),true);assert.equal(a.evaluate('rollFx'),null);assert.equal(a.evaluate('units.length'),6);assert.equal(a.evaluate('errors.length'),0);
