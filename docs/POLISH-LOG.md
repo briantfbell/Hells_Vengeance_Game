@@ -475,3 +475,21 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. Two full Windows SDL runs reached the party boat, Continue and Exit. Both checkpoints matched v97. Compared 649 captures with 170 differences, then 649 identical frames after the menu correction. Inspected Kintargo, Sethic’s cellar, the Armory, the Uskwood Inn and Dinyar. Peak tracked assets reached 10,723,878 bytes. The three additional sound effects account for 73,782 bytes. Checked 603 declared assets.
 3. [v96](../native/miyoo/audits/ui-v96.md) and [v97](../native/miyoo/audits/ui-v97.md) passed public download and protected upgrade tests. Check v98 on ARM and from the public ZIP. Mini Plus display, speaker, D-pad, storage speed and suspend still need a device.
 4. First protect the newer checkpoint if an older browser tab fails to load it, and ensure Export captures the intended game. Use one tab until verified. Next check stale desktop scripts, the Remesiana pier boundary, continuity of the Egorian score and shared battle poses.
+
+## 12 December 2026 • v99
+
+### Back to the harbor
+
+* `1cd659d` identifies a [missing desktop script](DESKTOP_SCRIPT_LOADING.md) and offers Reload game. Cached Chapter Six movement code works in both directions across the pose rename. Edge passed eight missing-script recoveries and 13 revised combinations, including partial updates and offline copies.
+* `87674e4` protects [Continue and Export](CONTINUE_AND_EXPORT.md). A failed Load checkpoint in the older tab used to authorize an overwrite on exit. Reproduced it with two parties and verified the surviving position in a fresh third tab. Eight integrated Edge scenarios passed, including cancellation, denied reads, a competing write during loading and a dialogue export. This guards against observed changes. The browser cannot combine reads and writes in different tabs into one transaction.
+* `5a915c5` keeps the party on the [Remesiana pier](pier-v99/README.md). Compared 1,683 steps per edition, 385 restores and 612 route probes. Four paired SDL runs retained both save files. `94aba24` adds a [small swell](tide-v99/README.md) against the posts and steps. Fixed a one-pixel contact with the east post. All 160 revised frame pairs changed only over water.
+* `5f8dc5e` lets [Egorian’s score](city-v99/README.md) play across two returns to the salon. The harbor theme returns for Brado. The integrated SDL runs matched all 125 frames and both saves with two fewer loads, saving 2,095,720 bytes of WAV requests.
+* `742eea6` returns to the menu after a successful second [party-boat checkpoint](BANQUET_RECOVERY.md). With permanent simulated ENOSPC or EACCES, Windows SDL retained both files, stayed aboard and selected Cancel before a possible exit. Normal play and a single interrupted write reached the menu. The final cards and story are untouched.
+* `2b8a121` keeps [desktop target markers](targets-v99/README.md) clear of large enemies’ names and their neighbors. All 195 enemy positions passed at 16 phases. `a3ef527` distinguishes the [three Armory rangers](rangers-v99/README.md) by their hoods, collars and headband through turns, strikes and falls. Chapter 8 uses 36 KiB more tracked assets. Both saves matched at both motion settings.
+
+### Verification and priorities
+
+1. Passed 395 desktop and 649 native tests, 778 frame checks, 3,789 controller checks, ten chapter ranges and 10,267 label checks across 74 battles. Passed 12,606 browser HUD, 1,775 guide and 2,304 bag cases. Verified the manifest of 603 assets and rebuilt all 432 cached images after the change to the preparation script.
+2. Windows SDL reached the party boat, Continue and Exit with both checkpoints byte-identical to v98. Only six of 649 captures changed, two in the Armory and four in Remesiana. Peak tracked assets remained 10,723,878 bytes.
+3. [v97](../native/miyoo/audits/ui-v97.md) passed the public ZIP and upgrade checks. Verify v98 and v99 on ARM and from the public downloads. Test physical buttons, display, SD latency, sound and suspend when a handheld is connected.
+4. Prioritize the old MISS still visible during fast rolls, enemy labels spread across the gaps in sparse formations, failed volume saves, the repeated march and distinguishing pirates. Measure replay memory and check the contents of a portable desktop ZIP before publishing.

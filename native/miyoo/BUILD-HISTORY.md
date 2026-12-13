@@ -1,5 +1,14 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 99 • Back to the harbor
+
+* The Armory rangers keep distinct costumes when turning, striking and falling. The second ranger wears a teal hood. The third wears a rust scarf and headband.
+* The party lands between the crates and posts in Remesiana and follows the boards on both visits. A small swell moves beneath the market steps. Reduced motion keeps the water still.
+* Egorian’s theme carries through both returns to the salon. After Hinji, the Remesiana harbor theme returns for Brado’s errands in Westcrown.
+* After the last banquet, a successful save retry returns to the main menu. If storage remains unavailable the party stays aboard and you can retry from Pause. The original party-boat ending is unchanged.
+* On desktop, Continue checks the checkpoint again after the map loads. Export identifies the party and chapter, including the last safe checkpoint during dialogue.
+* A missing desktop script now offers Reload game. The two Chapter Six pose names work across a partial update. Desktop targeting brackets fit their own opponent and the diamond no longer obscures large enemies’ names.
+
 ## Build 98 • Light on the quay
 
 * The Kintargo card checks the real save result and gives the right next step after a failed write or a blocked read. The Continue prompt appears once.

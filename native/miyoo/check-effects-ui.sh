@@ -5,7 +5,7 @@ base="$PWD"
 toolchain=${1:-/home/brian/.cache/hells-vengeance/miyoomini-toolchain}
 emulator=${2:-/home/brian/.cache/hells-vengeance/qemu/usr/bin/qemu-arm}
 cp effects-ui-checks.js checks.js dist/App/HellsVengeance/
-effects_output="$base/build/effects-ui-checks-v98"
+effects_output="$base/build/effects-ui-checks-v99"
 mkdir -p "$effects_output"
 effects_saves=$(mktemp -d)
 cp tests/fixtures/checkpoint-chapter5-v7.json "$effects_saves/checkpoint.json"
