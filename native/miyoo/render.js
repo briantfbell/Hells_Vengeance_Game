@@ -62,7 +62,8 @@ function battlePosition(u) {
   const index = Math.max(0, battle?.enemies.indexOf(u) ?? 0),
     count = battle?.enemies.length || 1;
   return {
-    x: count === 1 ? 320 : 100 + (index * 440) / (count - 1),
+    // Three wide silhouettes need space for labels between them.
+    x: count === 1 ? 320 : count === 3 ? 82 + index*238 : 100 + (index * 440) / (count - 1),
     y: 160,
     height: nativeEnemyModel(u.id)?.displayHeight||(u.id==='bellflower_boarder'?72:110),
   };
@@ -483,15 +484,15 @@ function syncEnemyLabels(){
  enemyLabelBounds.clear();
  enemyLabelPlans.clear();
 }
-function enemyLabelSprites(){
+function enemyLabelSprites(steady=false){
  return battle.enemies.flatMap(e=>{
-  const base=nativeEnemyModel(e.id),m=battle.scripted&&base?.scripted||base||{atlas:'combatants',row:e.id==='viggo'?5:6,cell:128},cell=m.cell||128,v=battlePosition(e),pose=e.hp===0?{dx:0,dy:0}:actionPose(e);
+  const base=nativeEnemyModel(e.id),m=battle.scripted&&base?.scripted||base||{atlas:'combatants',row:e.id==='viggo'?5:6,cell:128},cell=m.cell||128,v=battlePosition(e),pose=steady||e.hp===0?{dx:0,dy:0}:actionPose(e);
   const rows=[{row:m.row,origin:cell}];if(m.attackRow!==undefined&&m.attackRow!==m.row)rows.push({row:m.attackRow,origin:cell});
-  if(m.proneRow!==undefined)rows.push({row:m.proneRow,atlas:m.proneAtlas,size:m.proneCell,frames:Math.max(3,m.proneCount||0),origin:(m.proneCell||cell)/2+(m.proneLift||0)});
-  return rows.map(({row,origin,atlas=m.atlas,size=cell,frames=3})=>{
+  if(m.proneRow!==undefined)rows.push({fixed:true,row:m.proneRow,atlas:m.proneAtlas,size:m.proneCell,frames:Math.max(3,m.proneCount||0),origin:(m.proneCell||cell)/2+(m.proneLift||0)});
+  return rows.map(({row,origin,fixed,atlas=m.atlas,size=cell,frames=3})=>{
    const key=[atlas,row,size].join(':');let b=enemyLabelBounds.get(key);
    if(!b){b=Native.spriteBounds(atlas,row,size,frames);enemyLabelBounds.set(key,b);}
-   return {e,key,x:Math.round(v.x+pose.dx-size/2),y:Math.round(v.y+pose.dy-origin),cell:size,b};
+   return {e,moving:steady&&!fixed,key,x:Math.round(v.x+pose.dx-size/2),y:Math.round(v.y+pose.dy-origin),cell:size,b};
   });
  });
 }
@@ -510,7 +511,8 @@ function enemyLabelSupports(){
  try{
   for(const s of nativeStories)s.api.drawSupport?.(nativeCanvas(0),clock);
   for(const [x,y,label]of NATIVE_ART.supportLabels?.[battle.kind]||[])text(x,y,label);
-  drawChurchSupport();
+  // Keep Kuribu's entrance free even before the first shot.
+  drawChurchSupport(true);
  }finally{Object.assign(Native,saved);}
  return {sprites,rects};
 }
@@ -556,12 +558,12 @@ function denseEnemyLabel(e,index,enemies){
  const w=Math.max(bar?bar.w:0,nw+sw),x=Math.round(center-w/2);
  return {side:false,x,y:24,w,h:20,name,fullName,values:[suffix],bar,start,valueX:start+nw,digits};
 }
-function enemyLabelLayouts(){
+function enemyLabelLayouts(steady=true){
  syncEnemyLabels();
  if(!battle)return [];
  const count=battle.enemies.length;
  if(count>3)return battle.enemies.map(denseEnemyLabel);
- const sprites=enemyLabelSprites(),support=enemyLabelSupports(),overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+ const sprites=enemyLabelSprites(steady),support=enemyLabelSupports(),overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
  sprites.push(...support.sprites);
  // Reserve ON WATCH through BLINDED and BOUND so the Scout's label
  // cannot jump across his sprite when the second spell lands.
@@ -571,8 +573,9 @@ function enemyLabelLayouts(){
  // cache geometry. HP and scripted status text must stay live on every hit.
  const large=NativeArtParity.enlarged(battle.kind)?battlePosition(units.find(u=>u.id==='freya')||units[0]):null;
  const partyBounds=large&&{x:large.x-90,y:large.y-145,w:180,h:145};
- const planKey=JSON.stringify([sprites.map(s=>[s.key,s.x,s.y]),specs.map(s=>[s.fullName,s.w,s.values[0].length]),support.rects,partyBounds]);
+ const planKey=JSON.stringify([steady,sprites.map(s=>[s.key,s.x,s.y]),specs.map(s=>[s.fullName,s.w,s.values[0].length]),support.rects,partyBounds]);
  const cached=enemyLabelPlans.get(planKey);
+ if(cached===false)return enemyLabelLayouts(false);
  let best=cached?.positions;
  // All readouts are 40px high. Scan the atlas rows once per band, even
  // when several enemies or several name lengths need the same space.
@@ -581,11 +584,20 @@ function enemyLabelLayouts(){
   if(bands[y])return bands[y];
   const occupied=[];
   for(const s of sprites){
-   const first=Math.max(0,Math.floor(y-4-s.y)),end=Math.min(s.cell,Math.ceil(y+h+4-s.y));
+   // A stride reaches 18 pixels. Reserve the moving silhouette across
+   // the full arc before considering a change to any name or position.
+   const stride=s.moving?18:0;
+   const first=Math.max(0,Math.floor(y-4-s.y-stride)),end=Math.min(s.cell,Math.ceil(y+h+4-s.y+(stride?2:0)));
    let l=640,r=-1;
    for(let py=first;py<end;py++){
     const a=s.b.rows[py*2],b=s.b.rows[py*2+1];
-    if(b>=a){l=Math.min(l,s.x+a-3);r=Math.max(r,s.x+b+4);}
+    if(b<a)continue;
+    // Every lunge moves down toward the party, at most 492px across
+    // per 122px down. Limit sideways reach by the rows left in this
+    // band. Only recoil lifts a sprite (two up and five to the right).
+    const move=stride?clamp((y+h+4-s.y-py)*5,0,stride):0;
+    l=Math.min(l,s.x+a-3-move);
+    r=Math.max(r,s.x+b+4+(stride?Math.max(5,move):0));
    }
    if(r>=l)occupied.push([l,r]);
   }
@@ -613,7 +625,8 @@ function enemyLabelLayouts(){
   }
   return items.sort((a,b)=>a.cost-b.cost).slice(0,72);
  });
- const clear=(a,b)=>a.x+a.w+4<=b.x||b.x+b.w+4<=a.x||a.y+a.h+4<=b.y||b.y+b.h+4<=a.y;
+ const gap=steady?12:4;
+ const clear=(a,b)=>a.x+a.w+gap<=b.x||b.x+b.w+gap<=a.x||a.y+a.h+4<=b.y||b.y+b.h+4<=a.y;
  if(candidates.some(list=>!list.length))return null;
  if(candidates.length===1)return [candidates[0][0]];
  if(candidates.length===2){for(const a of candidates[0])for(const b of candidates[1])if(clear(a,b))return [a,b];return null;}
@@ -641,6 +654,21 @@ function enemyLabelLayouts(){
  return result;
  }
  if(!best){best=place();
+  if(!best&&steady){
+   for(const spec of specs){
+    // Reuse the crowded row's glyphs before abbreviating any name.
+    // Reserve a full-width status string for the Scout's later spells.
+    spec.w=Math.max(spec.bar?50:minWidth,combatHeaderWidth(spec.name,8),...spec.values.map(t=>t.length*10));
+    spec.compact=true;
+   }
+   best=place();
+  }
+  if(!best&&steady){
+   // Retain the per-frame search for formations outside the campaign.
+   if(enemyLabelPlans.size>=48)enemyLabelPlans.delete(enemyLabelPlans.keys().next().value);
+   enemyLabelPlans.set(planKey,false);
+   return enemyLabelLayouts(false);
+  }
   for(const maxChars of [11,10,9,8,7,6,5]){
    if(best)break;if(specs.every(s=>s.fullName.length<=maxChars))continue;
    for(const s of specs){const raw=s.fullName,digits=raw.match(/\d+$/)?.[0]||'';s.name=raw.length>maxChars?raw.slice(0,Math.max(1,maxChars-digits.length-1))+'.'+digits:raw;s.w=Math.max(minWidth,...[s.name,...s.values].map(t=>t.length*11+5));}
@@ -648,13 +676,25 @@ function enemyLabelLayouts(){
   }
   if(!best)throw Error('No unobscured side-label layout for '+battle.kind);
   if(enemyLabelPlans.size>=48)enemyLabelPlans.delete(enemyLabelPlans.keys().next().value);
-  enemyLabelPlans.set(planKey,{positions:best,names:specs.map(s=>s.name)});
- }else specs.forEach((s,i)=>{s.name=cached.names[i];});
+  enemyLabelPlans.set(planKey,{positions:best,compact:!!specs[0].compact,names:specs.map(s=>s.name)});
+ }else specs.forEach((s,i)=>{s.name=cached.names[i];s.compact=cached.compact;});
 
- return specs.map((s,i)=>{const p=best[i];return {side:true,x:p.x,y:p.y,w:p.w,h:p.h,name:s.name,fullName:s.fullName,values:s.values,bar:s.bar?{x:p.x,y:p.y+36,w:Math.min(84,p.w)}:null};});
+ return specs.map((s,i)=>{const p=best[i];return {side:true,compact:!!s.compact,x:p.x,y:p.y,w:p.w,h:p.h,name:s.name,fullName:s.fullName,values:s.values,bar:s.bar?{x:p.x,y:p.y+36,w:Math.min(84,p.w)}:null};});
 }
 function drawEnemyLabel(e,row,selected){
- if(row.side){if(selected)box(row.x-3,row.y-3,row.w+6,row.h+6,'#633b42');text(row.x,row.y,row.name,UI.label,'#140c14');row.values.forEach((value,n)=>text(row.x,row.y+20+n*20,value,UI.value,'#140c14'));if(row.bar)drawCombatHPBar(row.bar.x+row.bar.w/2,row.bar.y,row.bar.w,e.hp,e.max,false,!!e.resolve);}
+ if(row.side){
+  if(selected)box(row.x-3,row.y-3,row.w+6,row.h+6,'#633b42');
+  if(row.compact)Native.text(row.x,row.y,row.name,UI.label,'#140c14',1,1,8);
+  else text(row.x,row.y,row.name,UI.label,'#140c14');
+  row.values.forEach((value,n)=>{
+   const y=row.y+20+n*20;
+   // The first space in a compact string is five pixels wide. Finish
+   // the leading digit cell so the slash never moves at 10 -> 9 HP.
+   if(row.compact&&value.length*11>row.w)Native.text(row.x+(value[0]===' '?5:0),y,value,UI.value,'#140c14',1,1,10);
+   else text(row.x,y,value,UI.value,'#140c14');
+  });
+  if(row.bar)drawCombatHPBar(row.bar.x+row.bar.w/2,row.bar.y,row.bar.w,e.hp,e.max,false,!!e.resolve);
+ }
  else {
   if(selected)box(row.x-3,row.y-1,row.w+6,17,'#633b42');
   Native.text(row.start,row.y,row.name,UI.label,'#140c14',1,1,row.digits);
@@ -1340,13 +1380,13 @@ function nativeCanvas(offsetY=40){
 window.CombatArt={phase:combatPresentationPhase};
 function drawChurchEffectsBeforeActors(){if(!quest.chapter7)return;if(!NativeSpellEffects.churchBreach(nativeCanvas(),clock))ChurchArc.effects(nativeCanvas(),clock);}
 function drawChurchProps(){if(!quest.chapter7)return;ChurchArc.drawAssassinStrike(nativeCanvas());}
-function drawChurchSupport(){
+function drawChurchSupport(measure=false){
  if(!battle?.kind.startsWith('church_'))return;
  const a=battle.animation;
  if(!a?.title)text(110,battleHeadingY(),'CIMRI FLANK',UI.label);
  if(a?.actor.id==='cimri')drawCombatActor(a.actor);
  else if(a?.target?.id==='cimri')drawCombatActor(a.target);
- if(a?.actor.id==='kuribu')Native.blit('chapter-7-combat-support',426,90-128,128,0,128,128);
+ if(a?.actor.id==='kuribu'||measure&&battle.kind==='church_sanctuary')Native.blit('chapter-7-combat-support',426,90-128,128,0,128,128);
  const rigid=battle.paralyzed&&ChurchArc.drawParalysis(nativeCanvas(0),clock);
  // Clear the forward tip of Freya’s naginata and Lacall’s target brackets.
  if(rigid)text(rigid.x-19,rigid.y-113,'PARALYZED','#b4dcff','#120d17');

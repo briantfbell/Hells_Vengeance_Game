@@ -34,10 +34,17 @@ app.context.Native.censusShouldSample=(kind,key)=>{const full=serial+'|'+kind+'|
 function labelBounds(row){
  return row.side?{x:row.x-3,y:row.y-3,w:row.w+6,h:row.h+6}:{x:row.x-3,y:row.y-1,w:row.w+6,h:row.h+2};
 }
+const sidePositions=new Map();
 app.context.Native.censusResult=raw=>{
  recording=false;const data=JSON.parse(raw),local=[];data.serial=serial;
  if(data.error)local.push({type:'layout',message:data.error});
  if(!data.pure)local.push({type:'mutation'});
+ if(data.layouts&&data.positions.length<=3){
+  const plan=JSON.stringify(data.layouts.map(r=>[r.name,r.x,r.y,r.w,r.h,r.bar]));
+  if(!sidePositions.has(serial))sidePositions.set(serial,plan);
+  if(plan!==sidePositions.get(serial))local.push({type:'side-label-moved',initial:sidePositions.get(serial),plan});
+  if(data.layouts.some(row=>row.name!==row.fullName))local.push({type:'abbreviated-side-label'});
+ }
  for(const [index,row]of (data.layouts||[]).entries()){
   if(row.side!==(data.positions.length<=3))local.push({type:'wrong-layout',index});
   const center=row.x+row.w/2,own=data.positions[index].x;for(const [other,position]of data.positions.entries()){if(other!==index&&Math.abs(center-own)>=Math.abs(center-position.x)-1e-7)local.push({type:'association',index,other,center,own,otherX:position.x,row});}

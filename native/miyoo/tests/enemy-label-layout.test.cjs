@@ -68,7 +68,15 @@ function sideReadouts(app,expectedNames,allowAbbreviation=false){
   assert.ok(name,'computed enemy name is actually rendered at its reserved position');
   assert.equal(name.args[3],colors[0],'enemy names keep the gold label style');
   for(const rendered of texts){
-   assert.ok(rendered.args[0]+rendered.args[2].length*11<=row.x+row.w+1,'every rendered label/value fits its reserved width');
+   const [x,,content,,,,,digits]=rendered.args;
+   // Measure the actual native painter selected for this call.
+   let width=0;
+   for(const [i,ch] of [...content].entries()){
+    if(!digits)width+=11;
+    else if(ch===' ')width+=content[i-1]===' '?digits:5;
+    else width+=/[0-9/]/.test(ch)?digits:10;
+   }
+   assert.ok(x+width<=row.x+row.w+1,'every rendered label/value fits its reserved width');
    assert.ok(rendered.args[1]+16<=row.y+row.h,'every rendered label/value fits its reserved height');
   }
   for(const text of row.values){
@@ -209,10 +217,31 @@ test('the original wide three-unicorn assault keeps readable distinct names, hea
  await app.run("(async()=>{await chapterInteract('gladeTrail');await chapterInteract('gladeAssault');})()");
  assert.equal(app.evaluate('battle.kind'),'whisperwood_unicorn_assault');
  app.evaluate('battle.reveal=null;');
- const result=sideReadouts(app,['Unicorn 1','Unicorn 2','Unicorn 3'],true);
+ const result=sideReadouts(app,['Unicorn 1','Unicorn 2','Unicorn 3']);
  assert.equal(new Set(result.rows.map(row=>row.name)).size,3,'numbered foes remain distinguishable');
  const details=value(app,'NativeCombatUI.inspectionRows()').map(row=>row.text).join(' ');for(const name of ['Unicorn 1','Unicorn 2','Unicorn 3'])assert.ok(details.includes(name),'full source names remain readable in combat details');
  assert.ok(result.rows.every(row=>row.bar&&row.values.join(' ').includes('23/23')));
+});
+
+test('the herd keeps three names and steady fractions through hits, lunges and a fall',async()=>{
+ const app=session('checkpoint-chapter43-v45.json');
+ await app.run("(async()=>{for(const id of ['farmLeaveSalon','farmSurveyPens','farmHogsFight'])await chapterInteract(id);})()");
+ app.evaluate('battle.reveal=null');
+ const names=['Hog 1','Hog 2','Hog 3'];
+ const geometry=rows=>rows.map(({x,y,w,name,bar})=>({x,y,w,name,bar}));
+ const initial=geometry(sideReadouts(app,names).rows);
+ for(const hp of [15,10,9,1,0]){
+  app.evaluate('battle.enemies[1].hp='+hp);
+  for(const phase of [0,.5,.76]){
+   app.evaluate('battle.animation={type:"attack",actor:battle.enemies[0],target:units[5],hit:true,start:performance.now()-'+phase*600+',duration:600}');
+   const {rows,calls}=sideReadouts(app,names);
+   assert.deepEqual(geometry(rows),initial);
+   const row=rows[1],display=String(hp).padStart(2,' ')+'/15';
+   const fraction=calls.find(c=>c.op==='text'&&c.args[1]===row.y+20&&c.args[2]===display&&contains(row,c.args[0],c.args[1]));
+   assert.equal(fraction.args[7],10);
+   assert.equal(fraction.args[0]+(hp<10?15:20),row.x+20,'slash aligns at single-digit health');
+  }
+ }
 });
 
 test('sprite row bounds preserve the authored three-frame silhouette and reject fractional, wrapping and out-of-atlas requests',()=>{
@@ -303,7 +332,8 @@ test('returning to the idle layout reuses only geometry, with live HP and a boun
  const first=value(app,'enemyLabelLayouts()');
  app.evaluate('const initialPlan=enemyLabelPlans.values().next().value;'+
   'battle.animation={type:"attack",actor:battle.enemies[1],target:units[0],hit:true,start:performance.now()-336,duration:600};enemyLabelLayouts()');
- assert.ok(app.evaluate('enemyLabelPlans.size')>1);
+ assert.equal(app.evaluate('enemyLabelPlans.size'),1,'striding uses the cached formation');
+ assert.deepEqual(value(app,'enemyLabelLayouts()'),first);
  app.evaluate('battle.animation=null;battle.enemies[0].hp=2');
  const idle=value(app,'enemyLabelLayouts()');
  assert.equal(app.evaluate('enemyLabelPlans.values().next().value===initialPlan'),true);
