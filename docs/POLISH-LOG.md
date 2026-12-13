@@ -1,5 +1,7 @@
 # A Campaign Reborn • Development log
 
+[Start with v107](PLAYTEST-v107.md) for both downloads, before-and-after comparisons and the next playtest priorities.
+
 ## 12 December 2026 • v77
 
 The campaign ends with El Guapo's party boat and the original final cards. The Tathlum material remains planning. No new ending has been established. The last published handheld reference is [v76](https://github.com/briantfbell/Hells_Vengeance_Game/releases/tag/miyoo-v76). The installed startup hook and theme do not need an update.
@@ -629,5 +631,14 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 1. Passed 442 desktop and 721 native Node tests, 496 replay entries, 778 sprite frames, 3,789 controller checks and ten independently loaded ranges. The geometry sweep covered 10,267 label associations over 74 starts. Also passed keyboard and touch routes, 12,606 combat layout checks, 1,775 guide cases, 2,304 inventory cases, strict ARM compilation and 612 asset checks.
 2. The final Windows SDL run reached the party boat, continued and exited. The save and backup matched v106. All 649 captures matched the run before the late write correction. With the same initiative timing, Riley’s hill was the only frame that changed from the earlier control. Verified all 75 combat backdrop loads. Tracked assets peaked at 10,859,718 bytes plus 3,686,400 for framebuffers.
 3. Running `node scripts/campaign-pressure.cjs 500` with injuries and remaining supplies carried forward produced the following completions. The first figure uses basic attacks. The second uses specials and healing below 45% HP. Supply through Fastness finished 363 and 492 times, Barrowood 500 and 500, Tathlum through Dark Rain 500 and 500, Dinyar through St. Ilnius 493 and 496. These are strategy samples from the same starting saves. Leave encounter values alone pending human feedback.
-4. Finish public ZIP and upgrade verification on both editions. Then stop general polish. The highest-value next evidence is a physical Mini Plus playthrough. Check cold boot, D-pad and face buttons, readable text, speaker balance, a manual save and restart, returning from sleep, and a crowded battle. Record chapter, location, lead and last input for any stall. Flag confusing prompts and long turns even if the story advances.
+4. Both public ZIPs and the upgrade checks passed. General polish stops here. The highest-value next evidence is a physical Mini Plus playthrough. Check cold boot, D-pad and face buttons, readable text, speaker balance, a manual save and restart, returning from sleep, and a crowded battle. Record chapter, location, lead and last input for any stall. Flag confusing prompts and long turns even if the story advances.
 5. The story still closes aboard El Guapo’s party boat. No published continuation was established. Defer optional spyglass and captive poses, the empty display case at Narikopolus Manor and the music reprise until the playtest identifies a need.
+
+### Published and ready for playtesting
+
+[Playtest guide, downloads and comparisons](PLAYTEST-v107.md) · [PC v107](pc-v107/README.md) · [Miyoo v106](../native/miyoo/audits/ui-v106.md) · [Miyoo v107](../native/miyoo/audits/ui-v107.md)
+
+* Both v107 releases use [4da5336](https://github.com/briantfbell/Hells_Vengeance_Game/commit/4da533682155023e4a06889495a3cbacb7e0023f). Fresh public downloads matched the tested bytes and their checksums. The 634 Miyoo entries and 517 PC entries passed verification. The v106 and v107 upgrade runs preserved all 20 protected files across 29 and 30 prior releases respectively.
+* One uninterrupted Edge route passed through all 66 chapters and 70 initiative screens in 8,168 keyboard presses. The title offered Continue in Chapter 66 and the saved party held the completion flag. The run used reduced motion and an accelerated browser clock. A separate offline test continued from a PC v105 export.
+* The [v107 ARM run](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/49075411837) passed ten chapter ranges and the focused checks under QEMU. Its 1,209 captures include the initiative dice, the hill objective and the original ending. Use the [device checklist](PLAYTEST-v107.md#what-to-play-next) for the next cycle. Physical hardware remains untested.
+* The combined `campaign-polish` history includes the commits from all 31 development branches. The public site still serves the original `main` branch. Stop here for player feedback.
