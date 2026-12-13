@@ -3976,7 +3976,7 @@ function imageLoad(src){
 }
 const loadedArtStages=new Set();
 // A hosted game may have to download an entire chapter again on a distant replay.
-const trimBackdrops=window.location?.protocol==='file:';
+const trimBackdrops=globalThis.location?.protocol==='file:';
 const imageSource=new WeakMap(),stageSources=new Map();
 let collectingArt=null,activeArtStage=0;
 let artworkCount=0,artworkStart=0;
