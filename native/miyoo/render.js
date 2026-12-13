@@ -1268,6 +1268,7 @@ function nativeMusicCue(){
     return scoredCue;
   }
   if(scene==="senara_graveyard"&&window.SenaraGraveyard?.hush?.())return "senara-hush";
+  if(scene==="egorian_feud_salon"&&quest.sethicFinanceComplete&&!quest.paleBallComplete)return "city";
   if(scene==="vyre_wish_room"&&window.VyreWish?.wishStarted?.())return "sanctuary";
   if(scene==="menador_pass"&&window.Menador?.twinsStory?.())return "remesiana";
   return NATIVE_ART.musicAliases?.[scene]||(NATIVE_ART.musicCues.includes(scene)?scene:"ambient");

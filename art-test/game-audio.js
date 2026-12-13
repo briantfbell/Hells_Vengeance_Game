@@ -43,8 +43,8 @@
   city:'longacre_jail longacre_cells longacre_armory scarlet_manor_approach scarlet_manor execution_manor kantaria_streets kantaria_market kantaria_patrol_lane kantaria_guild kantaria_manor kantaria_council senara_fex_villa egorian_bridge egorian_square egorian_manor egorian_court egorian_forge egorian_inquiry egorian_hotel_barato egorian_tailor_street egorian_efisio_apartment egorian_efisio_street egorian_sting_hall egorian_judicial_records egorian_loan_strongroom egorian_nicolo_lane egorian_migos_hideaway egorian_bellflower_barn egorian_sethic_mansion pezzack_egorian tathlum_orders egorian_westcrown_orders',
   lantern:'egorian_lantern_lane egorian_guard_lane egorian_lower_lane egorian_fountain',
   covenant:'egorian_discharge_square church_ruins burning_jail heist_aftermath egorian_excruciation arego_inferno_gate arego_malebolge_ledge egorian_pale_graveyard barrow_covenant',
-  western_star:'western_star_pezzack western_star_corentyn ballerina_deck egorian_bellflower_barge hinji_shipyard senara_waterfront senara_patrolled_quay senara_locked_quay westcrown_quay corentyn_quay longacre_north_docks smear_docks kantaria_docks kantaria_supply_wharf',
-  remesiana:'remesiana_return remesiana_rival_market',
+  western_star:'western_star_pezzack western_star_corentyn ballerina_deck egorian_bellflower_barge hinji_shipyard senara_waterfront senara_patrolled_quay senara_locked_quay corentyn_quay longacre_north_docks smear_docks kantaria_docks kantaria_supply_wharf',
+  remesiana:'remesiana_return remesiana_rival_market westcrown_quay',
   woodland:'whisperwood_trail whisperwood_road whisperwood_night_camp whisperwood_unicorn_glade arego_forest_approach barrow_grove ilnius_forest south_road_camp',
   cavern:'bathroom fungus_shelter supply_caves kantaria_mines lamashtu_grotto senara_sewers egorian_sethic_cellar nidal_giant_lair darkrain_skull_passage',
   pass:'menador_pass darkrain_pass darkrain_skull_slope frost_giant_yard molthune_remorhaz_slope dinyar_ridge',
@@ -996,6 +996,8 @@
   if(next==='combat'&&battle!==lastBattle){variant=(variant+1)%3;lastBattle=battle;}
   if(next!==mode){mode=next;failedCue='';}
   let selected=mode==='combat'?'combat-'+(variant+1):mode;
+  // Between the loan and the Pale, both trips to the salon continue the city phrase.
+  if(next==='egorian_feud_salon'&&typeof quest!=='undefined'&&quest?.sethicFinanceComplete&&!quest.paleBallComplete)selected='city';
   if(next==='vyre_wish_room'&&window.VyreWish?.wishStarted?.())selected='sanctuary';
   if(next==='menador_pass'&&window.Menador?.twinsStory?.())selected='remesiana';
   const path=failedCue!==selected&&window.MUSIC_TRACKS?.[selected];

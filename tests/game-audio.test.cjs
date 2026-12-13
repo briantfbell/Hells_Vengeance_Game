@@ -503,3 +503,58 @@ test('rapid Menador cards start the Remesiana phrase once and release it for the
   assert.equal(sources[2].bus.gain.value,.5);
   assert.equal(game.status().mode,'tathlum_orders');
 });
+
+test('the two Egorian returns keep the city voice until the Night of the Pale',()=>{
+  for(const hold of [.033,6]){
+    const {c,unlock,advance,sources}=browser();
+    c.quest={};
+    c.scene='egorian_loan_strongroom';
+    unlock();
+    advance(.3);
+    c.quest.sethicFinanceComplete=true;
+    for(const scene of ['egorian_feud_salon','egorian_nicolo_lane']){
+      c.scene=scene;
+      advance(hold);
+    }
+    assert.equal(sources.length,1);
+    assert.equal(sources[0].buffer.length,score('city').periodSamples);
+    c.battle={kind:'nicolo_gray_men'};
+    advance(.5);
+    c.battle=null;
+    advance(.2);
+    const resumed=sources.at(-1);
+    assert.equal(resumed.buffer,sources[0].buffer);
+    assert.ok(resumed.offset>0);
+    c.quest.nicoloRescueComplete=true;
+    c.scene='egorian_feud_salon';
+    advance(hold);
+    assert.equal(sources.at(-1),resumed);
+    c.scene='egorian_pale_graveyard';
+    advance(.25);
+    assert.equal(sources.at(-1).buffer.length,score('covenant').periodSamples);
+    c.quest.paleBallComplete=true;
+    c.scene='egorian_feud_salon';
+    advance(.25);
+    assert.equal(sources.at(-1).buffer.length,score('ambient').periodSamples);
+  }
+});
+
+test('Westcrown reprises the harbor music after Hinji and retains the water under Brado',()=>{
+  const {c,sources,unlock,advance,hide}=browser();
+  c.scene='hinji_shipyard';
+  unlock();
+  advance(.25);
+  assert.equal(sources[0].buffer.length,score('western_star').periodSamples);
+  c.scene='westcrown_quay';
+  advance(.033);
+  hide(true);
+  hide(false);
+  advance(.25);
+  const port=score('remesiana');
+  assert.ok(port.notes.some(n=>n.type==='surf'));
+  assert.equal(sources.length,2);
+  assert.deepEqual(sources[1].buffer.getChannelData(0),synth(port.notes,port.periodSamples));
+  c.scene='egorian_efisio_apartment';
+  advance(.033);
+  assert.equal(sources.at(-1).buffer.length,score('city').periodSamples);
+});
