@@ -68,6 +68,7 @@ const functions = [
   "fallenCombatSlot",
   "snowStep",
   "winterField",
+  "harborReflections",
   "walkingShadow",
   "walkingGlints",
   "showFieldMarker",

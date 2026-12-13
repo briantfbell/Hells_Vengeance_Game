@@ -2351,6 +2351,35 @@ function buildFlicker(){
   return {mask,x:x-16,y:y-24,index};
  });
 }
+// Broken reflections beneath Kintargo’s two quay lamps. Each stroke starts
+// on a painted highlight. A cool trough crosses it, then a shorter amber
+// crest catches the light a row away. Keep the rigging and stonework dry.
+function harborReflections(paint,t,top=0){
+ if(scene!=='street'||reduce.matches)return;
+ const tide=Math.floor(t*8)*.25;
+ function ripple(x,y,w,phase,row){
+  const drift=Math.round(Math.cos(phase)*3),lift=.5+.5*Math.sin(phase);
+  paint(x-w,y+top,2*w,1,'#052346',.54*lift);
+  const width=w+Math.round(3*lift),left=x-w+drift;
+  paint(left,y+top+row,width,1,'#ffb958',.59*lift);
+  if(lift>.35)paint(left+width+1,y+top+row*2,2,1,'#ffe8ac',.76*(lift-.35));
+ }
+ ripple(484,302,5,tide,-1);
+ ripple(485,309,6,tide-1.4,-1);
+ ripple(481,318,7,tide-3,1);
+ ripple(485,329,5,tide-4.8,-1);
+ ripple(487,334,8,tide-5.3,1);
+ ripple(483,345,5,tide-7.2,-1);
+ ripple(486,355,4,tide-8.7,1);
+ const wake=tide*1.17;
+ ripple(536,336,5,wake+1.1,-1);
+ ripple(535,343,5,wake-.4,1);
+ ripple(534,352,6,wake-2,-1);
+ ripple(535,358,4,wake-3,1);
+ ripple(535,365,6,wake-4.5,-1);
+ ripple(537,374,5,wake-6,1);
+ ripple(535,383,4,wake-7.7,-1);
+}
 function drawMapLights(t){
  if(reduce.matches||!flicker.length)return;
  ctx.save();
@@ -2424,7 +2453,10 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  DebtsRumors.drawChurchBreach(ctx);
  drawBellRope();window.PresentationPolish?.world(ctx,t);ChurchArc.effects?.(ctx,t);
  drawMapLights(t);
- if(scene==='street'&&!reduce.matches){for(let i=0;i<30;i++){const p=(t*.05+i*.177)%1,x=(i*71+t*(2+i%3))%640,y=30+p*90;rect(x,y,2,1,'#b8aa9044');}}
+ if(scene==='street'&&!reduce.matches){
+  ctx.save();harborReflections(paintScenePixel,t);ctx.restore();
+  for(let i=0;i<30;i++){const p=(t*.05+i*.177)%1,x=(i*71+t*(2+i%3))%640,y=30+p*90;rect(x,y,2,1,'#b8aa9044');}
+ }
  if(!$('journey').hidden&&$('journey').classList.contains('location-card'))return;
  if(showPaths){ctx.fillStyle='#83bdb23b';for(let y=0;y<25;y++)for(let x=0;x<40;x++)if(passable(x,y))ctx.fillRect(x*T+1,y*T+1,14,14);}
  if(path.length){ctx.fillStyle='#d9b86a77';path.forEach(([x,y])=>ctx.fillRect(x*T+7,y*T+7,2,2));}

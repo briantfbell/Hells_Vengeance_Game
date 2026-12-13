@@ -23,3 +23,44 @@ test('opening ambient animation pauses with the actual game clock while inventor
  const a=createSession();await a.run("(async()=>{initialize('freya');await dismiss();})()");a.evaluate('Port.render()');const dust=()=>a.drawing().filter(c=>c.op==='box'&&c.args[4]==='#b8aa90');const first=dust();assert.equal(first.length,30);a.evaluate('Port.tick(.5);Port.render()');assert.notDeepEqual(dust(),first);
  a.evaluate("openOverlay('inventory');Port.render()");const frozen=dust();a.evaluate('Port.tick(2);Port.render()');assert.deepEqual(dust(),frozen);assert.deepEqual(a.drawing().find(c=>c.op==='background').args,['street',40]);assert.equal(a.evaluate('errors.length'),0);
 });
+
+test('Kintargo reflections follow the painted waterline and freeze with the game clock',async()=>{
+ const a=createSession();
+ await a.run("(async()=>{initialize('freya');await dismiss();})()");
+ const engine=fs.readFileSync(path.join(__dirname,'../../../art-test/chapter-engine.js'),'utf8');
+ const src=engine.slice(engine.indexOf('function harborReflections('),engine.indexOf('function drawMapLights('));
+ const ctx={scene:'street',reduce:{matches:false},Math:Object.create(Math)};
+ ctx.Math.random=()=>{throw Error('Reflections must not consume game randomness');};
+ vm.runInNewContext(src,ctx);
+ const strokes=t=>{
+  const rows=[];
+  ctx.harborReflections((x,y,w,h,c,alpha)=>rows.push([x,y+40,w,h,c,Math.round(255*alpha)]),t);
+  return rows;
+ };
+ for(let i=0;i<256;i++){
+  const rows=strokes(i/8);
+  assert.ok(rows.length&&rows.length<=42);
+  assert.deepEqual(rows,strokes(i/8+.12));
+  for(const [x,y,w,h,,a]of rows){
+   assert.ok([x,y,w].every(Number.isInteger)&&h===1&&w>0&&a>=0&&a<=155);
+   assert.ok(x>=471&&x+w<=497&&y>=340&&y<=397||x>=524&&x+w<=547&&y>=374&&y<=424);
+  }
+ }
+ const drawn=()=>a.drawing().filter(c=>c.op==='box'&&['#052346','#ffb958','#ffe8ac'].includes(c.args[4])).map(c=>c.args);
+ for(const t of [0,.5,1.375,5.25]){
+  a.evaluate('clock='+t+';Port.render()');
+  assert.deepEqual(drawn(),strokes(t));
+ }
+ assert.notDeepEqual(strokes(0),strokes(.5));
+ a.evaluate("openOverlay('inventory');Port.render()");
+ const frozen=drawn();
+ assert.ok(frozen.length);
+ a.evaluate('Port.tick(2);Port.render()');
+ assert.deepEqual(drawn(),frozen);
+ a.evaluate('reduce.matches=true;Port.render()');
+ assert.deepEqual(drawn(),[]);
+ ctx.reduce.matches=true;
+ assert.deepEqual(strokes(0),[]);
+ ctx.reduce.matches=false;ctx.scene='tavern';
+ assert.deepEqual(strokes(0),[]);
+});

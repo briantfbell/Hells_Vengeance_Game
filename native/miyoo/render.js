@@ -323,6 +323,7 @@ function drawWorldBackdrop(){
  nativeWaterBeforeActors(scene,clock,40);
  nativeWaterChannelsBeforeActors(scene,clock,40);
  nativeMapLightsBeforeActors(scene,clock,40);
+ if(scene==='street')harborReflections(nativeScenePixel,clock,40);
 }
 function sortWorldActors(actors){return actors.sort((a,b)=>a.y-b.y||Number(!!a.party)-Number(!!b.party));}
 function openingWorldActors(){
