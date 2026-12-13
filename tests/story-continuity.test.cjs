@@ -1,5 +1,42 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..'),read=name=>fs.readFileSync(path.join(root,'art-test',name),'utf8');
+test('the altar reply stages the wounded man for all five leads without moving the tap target',()=>{
+ const w=world(),s=read('chapter-engine.js');
+ let time=0;
+ const altar={id:'aftermath',x:312,y:120};
+ Object.assign(w,{performance:{now:()=>time},scene:'temple',dialogOpen:false,epoch:1,reduce:{matches:false},
+  quest:{victory:true,templeWound:true},hp:{jamal:0},finished:()=>false,QuestGuide:{current:()=>({target:altar})}});
+ vm.runInContext(s.slice(s.indexOf('const FIELD_SPEAKERS='),s.indexOf('async function interact(')),w);
+ vm.runInContext(s.slice(s.indexOf('function fieldMarkerPosition('),s.indexOf('function approachPoint(')),w);
+ w.visiblePoints=()=>[altar];w.worldActorFootprints=()=>[];
+ for(const lead of w.OPENING_ROSTER)for(const [x,y] of [[296,152],[328,104],[344,136]]){
+  w.units=[lead,...w.OPENING_ROSTER.filter(id=>id!==lead)].map((id,i)=>({id,x,y:y+i*16,dir:'up'}));
+  w.trail=[[x,y]];w.dialogOpen=false;w.quest.burned=false;
+  const u=w.units[0],patient=w.units.find(u=>u.id==='jamal'),before=JSON.stringify(w.units);
+  const marker=w.fieldMarkerPosition(altar,[]);
+  assert.equal(w.pointerObject(marker.x,marker.y-2),altar);
+  if(Math.abs(x-312)<30)assert.ok(marker.y<=y-72);
+  const place=()=>w.units.map(u=>{const p=w.listeningPose(u);return [p.x,p.y];});
+  const stage=place();
+  assert.deepEqual(stage[0],[x,y]);
+  assert.equal(new Set(stage.map(String)).size,5);
+  assert.equal(w.listeningPose(patient).templeCel,0);
+  w.dialogOpen=true;w.quest.burned=true;
+  w.reduce.matches=false;time=0;w.faceDialogueSpeaker('jamal');
+  for(const [t,expected] of [[0,1],[100,2],[220,3],[839,3],[840,2],[970,1]]){
+   time=t;assert.equal(w.listeningPose(patient).templeCel,expected);
+   assert.deepEqual(place(),stage);
+  }
+  w.reduce.matches=true;
+  assert.equal(w.listeningPose(patient).templeCel,3);
+  w.faceDialogueSpeaker('freya');assert.equal(w.listeningPose(patient).templeCel,1);
+  assert.equal(JSON.stringify(w.units),before);
+  w.dialogOpen=false;w.trail.unshift([x,y+16]);
+  assert.equal(w.listeningPose(u),u);
+  w.hp.jamal=1;w.dialogOpen=true;assert.equal(w.listeningPose(patient),patient);w.hp.jamal=0;
+ }
+});
+
 test('the dusk checkpoint resumes combat without repeating Bo’s execution',async()=>{
  const w=world();
  w.scene='execution_square';

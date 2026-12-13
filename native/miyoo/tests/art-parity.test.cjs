@@ -240,6 +240,36 @@ test('patrol rests, planted feet, sleeve pixels and strike stay independent of t
  assert.deepEqual(guard(1),rest);
 });
 
+test('the four altar poses match the desktop drawing and stay anchored when J’Mal leads after a reload',async()=>{
+ const sheet=bmp(path.join(base,'dist/App/HellsVengeance/assets/temple-reply.bmp'));
+ assert.deepEqual([sheet.width,sheet.height],[256,32]);
+ const frames=bundle.sandbox.templeWoundPoses();assert.equal(frames.length,4);
+ frames.forEach((runs,i)=>{
+  const pixels=new Map();
+  for(const [x,y,w,c] of runs){
+   assert.ok(x>=-32&&x+w<=32&&y>=-32&&y<0);
+   for(let j=0;j<w;j++)pixels.set((y+32)*64+x+32+j,parseInt(c.slice(1),16));
+  }
+  for(let y=0;y<32;y++)for(let x=0;x<64;x++)
+   assert.equal(sheet.pixel(i*64+x,y),pixels.get(y*64+x)??0xff00ff);
+ });
+ const first=createSession();
+ await first.run("(async()=>{initialize('jamal');await dismiss()})()");
+ first.evaluate("Object.assign(quest,{briefed:true,victory:true,templeWound:true,ropeCut:true});hp.jamal=0;setScene('temple',296,152,'up');save(true)");
+ let primary=first.files().primary;
+ for(const prompt of ['scimitar','planted','burned']){
+  const a=createSession({primary});a.evaluate('resume()');
+  assert.equal(a.evaluate('units[0].id'),'jamal');
+  assert.equal(a.evaluate('hp.jamal'),0);
+  const calls=draw(a,'drawWorld()').filter(c=>c.op==='blit'&&c.args[0]==='temple-reply');
+  assert.equal(calls.length,1);assert.deepEqual(calls[0].args.slice(1,7),[264,160,0,0,64,32]);
+  await a.run('chapterInteract("aftermath",()=>1)');
+  assert.equal(a.evaluate('quest.'+prompt),true);
+  if(prompt==='burned')assert.equal(a.evaluate('quest.done&&hp.jamal===STATS.jamal.hp'),true);
+  primary=a.files().primary;
+ }
+});
+
 test('every Pale performance pose and guest cuff matches its desktop pixel runs',()=>{
  const {paleLootPoses,paleShowPoses,paleApplause}=bundle.sandbox;
  const sheet=bmp(path.join(base,'dist/App/HellsVengeance/assets/pale-stage.bmp'));

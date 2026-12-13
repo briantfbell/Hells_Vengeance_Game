@@ -2060,6 +2060,208 @@ function paleApplause(){
  }
  return paleApplause.frames=[hands(true,false),hands(true,true),hands(false,false),hands(false,true)];
 }
+// J’Mal is conscious enough to answer Freya, but cannot yet stand.
+// Keep the heels, supporting elbow and hem fixed as he lifts his head.
+function templeWoundPoses(){
+ if(templeWoundPoses.frames)return templeWoundPoses.frames;
+ const dye={
+  k:'#080709',n:'#111114',a:'#1b181a',b:'#31282a',c:'#554440',d:'#755a4c',e:'#9d7d60',f:'#c0a382',
+  h:'#391815',i:'#5c271c',j:'#893e24',l:'#b36435',y:'#f6c349',
+  s:'#16161a',t:'#252327',u:'#39383b',v:'#515053',w:'#746e67',m:'#9f917c',z:'#dbd0b3'
+ };
+ const ink=(x,y,...rows)=>stitch(dye,x,y,rows);
+ const at=(rows,x,y)=>rows.map(([a,b,w,c])=>[a+x,b+y,w,c]);
+ const rearLeg=ink(-4,-18,
+  '..........kkk',
+  '........knsutsk',
+  '......knstuvvutk',
+  '....knsttuvvusvtk',
+  '...ksttuuvtssnutk',
+  '..knstuutsnkkksukk',
+  '.knstttsnkk...kdbbk',
+  'knsttsnnk......kecbk',
+  'knsssskk.......kdcbakk',
+  '.knsnk..........kbecbk',
+  '...kk............kbddak',
+  '..................kcdckkk',
+  '...................kdcbcdkk',
+  '...................kcbdbbcbk',
+  '....................knnackkk',
+  '.....................kkkk');
+ const boot=ink(7,-10,
+  'knukk..............kk',
+  'kdbcbbkk..........kcek',
+  'kddcccddkbkkkk....kcdbk',
+  'kbcdebcbcddcbckkkkddcbk',
+  'ksbcdbbcdbbddbdddcdbcbk',
+  'ktacbcbcecbccbbbccbakk',
+  'kbabccccbbdabbbcbbak',
+  'kkbbaabaabbbababbbak',
+  '..kkkkkkkkkkkkkkkkkk');
+ const thigh=ink(-5,-12,
+  '.......kkkkn',
+  '....knsstuutsk',
+  '..knsttuvvvuutk',
+  '.kttuuvvuuuttuk',
+  'kttuuvuttsnuuk',
+  'knstuuttssnkk',
+  'ksssttssnkk',
+  'ksstssnnk',
+  'knsnnkk',
+  '.kkk');
+ const tail=ink(-18,-10,
+  '........knsntttsskknn',
+  '......knsttuuuvvutttsnk',
+  '....knsttstttuttttssnsk',
+  '..knstsstnnssstsstnnnsk',
+  '.kssttstsssnksnssssttnk',
+  'kttttstssssttttttssnnk',
+  'kntsttttuuuttssssnnnkk',
+  '.knnnnnstttssssnnnkk',
+  '...kkkkkkkkkkkkkk');
+ const belt=ink(-9,-12,
+  '...knbcbakk',
+  '..kbecbabbdk',
+  '..kddcbcebck',
+  '.kcbckdebdck',
+  '.kbcbdcbcbadk',
+  'kaceebdabcdck',
+  'knbdcbaabbak',
+  '.kdcbacbbkk',
+  'kdbcbaakk',
+  'kcbakkk',
+  '.kkk');
+ const coat=ink(-17,-19,
+  '....knssttuk',
+  '...ksuuuuustk',
+  '..ksnuvvsttstkk',
+  '.kntvvussnnctttk',
+  'knsttcbddbtbccbk',
+  'kstvkssncccdcbcck',
+  'knnsttsssdcbdecck',
+  '.kstuutuutcckbcak',
+  '.knnssttscbcbbak',
+  '..kttssncdcbbakk',
+  '...knstbcbakknk',
+  '...knsdcbaktknk',
+  '....knnskkknnk',
+  '.....kkkkkkkk');
+ const elbow=ink(-23,-15,
+  '........kskk',
+  '.......kutuk',
+  '......kutssk',
+  '.....kuvtunk',
+  '....kcbdcbk',
+  '...kdedbck',
+  '..kbddccbk',
+  '.kbcdbbak',
+  '.kcdbabakk',
+  'kdccdbbbbckk',
+  'kcdbcbcedccbk',
+  'knbaabcbbiijik',
+  '.kkbbakijlljik',
+  '...kkkkhhhihkk');
+ const shoulder=ink(-20,-19,
+  '...knuuvuk',
+  '..ksuwmzwtk',
+  '.ksvwmwmwutk',
+  'knutvvtvtuk',
+  'ktuvutsstnk',
+  'knstssunnk',
+  '.knnnnnnk',
+  '..kijihik',
+  '..khjihk',
+  '...khhk');
+ const hair=ink(-23,-21,
+  '.....kntsk',
+  '....ksuuttk',
+  '...knsuttsk',
+  '...knststnk',
+  '..knstttssk',
+  '.kntsssnk',
+  '.ktsntnk',
+  'kstnkk',
+  'knsnk',
+  '.ksk',
+  '..k');
+ const bowed=ink(-20,-25,
+  '....knnntkk',
+  '...knstuussk',
+  '..knsstnnnnsk',
+  'kkninijiilijik',
+  'klhiijljljjihk',
+  '.kjhhijjjjhkk',
+  '...klihikhhjk',
+  '...kmiijjjllik',
+  '....kihhhjjhk',
+  '.....kjjihhk',
+  '......khhkk');
+ const raised=ink(-17,-29,
+  '...knssnk',
+  '..ksuutsnsk',
+  '.kntstssnnnk',
+  'kksssihijik',
+  'klhijljljjik',
+  '.kmhiijlhihk',
+  'knshhijhyik',
+  'knsizhijjjk',
+  '.ksihijiiik',
+  '..knihihhk',
+  '...khhhkk');
+ const rest=ink(-10,-15,
+  '....kkk',
+  '..knuuuk',
+  '.ksvuwuvkk',
+  '.kstuuuuusk',
+  '..ksstutstk',
+  '...ksnddecbk',
+  '....kbccdccbk',
+  '.....kbcdbcabkk',
+  '......kbccbjljik',
+  '.......knajllijk',
+  '........kkijhkk',
+  '..........kkk');
+ const stretch=ink(-9,-17,
+  '..kkttukk',
+  '.ksvwmwvtk',
+  'knstuvuuutkk',
+  'kssttttusstk',
+  '.knnnntutttukk',
+  '...kkkndbcccdck',
+  '......kdcdeccbbckkk',
+  '.......kkbccdbbcijlik',
+  '.........kkbbbcjjljik',
+  '...........kkkkijhkk',
+  '................kk');
+ const answer=ink(-9,-25,
+  '.....................kk',
+  '....................kilk',
+  '.................kk.kijk',
+  '.................kjklljk',
+  '.................kjllijik',
+  '................khjljjjk',
+  '...............kbcihjik',
+  '..............kdecbikk',
+  '.............kdecbakk',
+  '.....kkk....kcdccbkk',
+  '...knuuvukkdcdbbkk',
+  '..ktuwzmuttbbadkk',
+  '.ktmzmwvutscdkk',
+  '.knvuvvutskkk',
+  '.ktuustttsk',
+  '..kkkntnnk');
+ const lips=ink(-10,-21,'ijik','chik');
+ const fold=ink(7,-11,'kssk','knnttkk','ksssstsk','nttsnnnsk');
+ const low=[...fold,...rearLeg,...tail,...thigh,...boot];
+ const floor=[...low,...coat,...belt,...elbow];
+ const high=[...low,...at(coat,1,-2),...belt,...elbow,...at(hair,1,-2),...at(shoulder,1,-1),...raised];
+ return templeWoundPoses.frames=[
+  [...floor,...hair,...shoulder,...bowed,...rest],
+  [...high,...at(rest,1,-1)],
+  [...high,...stretch],
+  [...high,...lips,...answer]
+ ];
+}
 // Build each little pose once. One draw per frame, even on a slow browser.
 function drawStoryCel(g,rows,x,y,left=false){
  const cache=drawStoryCel.cache??=new WeakMap();
@@ -3328,6 +3530,10 @@ function faceFieldSpeaker(p){
 // The NPC answering may be across the room from the interaction marker.
 // Narration and party replies retain the original conversation staging.
 function faceDialogueSpeaker(name){
+ if(scene==='temple'&&quest.victory){
+  templeListener.focus={token:epoch,leader:units[0],
+   reply:name==='jamal'&&quest.burned?performance.now():null};
+ }
  lineTurns.clear();
  if(!quest.chapter2||battle||!name||name==='Chronicle'||units.some(u=>u.id===name))return;
  turnListeners(lineTurns,worldActorFootprints().find(n=>n.id===name));
@@ -3342,7 +3548,43 @@ function turnListeners(turns,actor){
   turns.set(u,dir);
  }
 }
+// Keep the original leader at the interaction point. Viggo lies on the
+// open side of the altar, fixed for this visit even if the party moves.
+function templeListener(u){
+ if(!units.length||!quest.victory||!quest.templeWound||hp.jamal!==0||quest.chapter2||quest.done||battle)return;
+ const front=units[0];
+ let view=templeListener.view;
+ if(view?.front!==front||view.token!==epoch||dialogOpen&&view.tile!==trail[0]){
+  const right=front.x<312,gap=front.id==='jamal'?34:20;
+  const edge=right?Math.max(366,front.x+54+gap):Math.min(312,front.x-gap);
+  view=templeListener.view={front,token:epoch,edge,tile:trail[0]};
+ }
+ if(u.id==='viggo')return {...u,x:view.edge};
+ // Keep everyone in place between the three altar prompts. A new step
+ // gives control back to the normal walking formation.
+ if(!dialogOpen&&(front.step||view.tile!==trail[0]||Math.hypot(front.x-312,front.y-128)>=64))return;
+ const lead=front.id;
+ const low=lead==='jamal'?Math.max(218,front.y+60):218;
+ const place=u.id===lead?[front.x,front.y,view.edge>312?'right':'left']:
+  {jamal:[278,low,'right'],jason:[346,low+5,'left'],draymus:[230,201,'right'],guapo:[402,201,'left']}[u.id==='freya'?lead:u.id];
+ if(!place)return;
+ const [x,y,dir]=place,pose={...u,x,y,dir,step:null};
+ if(u.id==='jamal'){
+  let frame=quest.burned?1:0;
+  const cue=templeListener.focus;
+  if(quest.burned&&cue?.leader===front&&cue.token===epoch&&cue.reply!==null){
+   const t=performance.now()-cue.reply;
+   frame=reduce.matches?3:t<100?1:t<220?2:t<840?3:t<970?2:1;
+  }
+  pose.templeCel=frame;
+ }
+ return pose;
+}
 function listeningPose(u,holdToast=false){
+ if(scene==='temple'){
+  const pose=templeListener(u);
+  if(pose)return pose;
+ }
  if(!dialogOpen&&!holdToast)return u;
  if(dialogOpen&&scene==='egorian_pale_graveyard'){
   const view=window.PaleBall?.witness?.(u);
@@ -4689,7 +4931,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  if(!$('journey').hidden&&$('journey').classList.contains('location-card'))return;
  if(showPaths){ctx.fillStyle='#83bdb23b';for(let y=0;y<25;y++)for(let x=0;x<40;x++)if(passable(x,y))ctx.fillRect(x*T+1,y*T+1,14,14);}
  if(path.length){ctx.fillStyle='#d9b86a77';path.forEach(([x,y])=>ctx.fillRect(x*T+7,y*T+7,2,2));}
- let npcs=window.BarleybridgeScout?.npcs()||window.IlniusFountain?.npcs()||window.DinyarRecon?.npcs()||window.MolthuneCoffin?.npcs()||window.SkadiParley?.npcs()||window.DarkRain?.npcs()||window.TathlumHunt?.npcs()||window.Menador?.npcs()||window.BarrowCovenant?.npcs()||window.BarrowTrail?.npcs()||window.VyreWish?.npcs()||window.SethicMansion?.npcs()||window.BellflowerBarn?.npcs()||window.BellflowerBarge?.npcs()||window.Pezzack?.npcs()||window.Rachikan?.npcs()||window.Ballerina?.npcs()||window.HinjiTavern?.npcs()||window.Belde?.npcs()||window.PaleBall?.npcs()||window.NicoloArc?.npcs()||window.SethicLedgers?.npcs()||window.SethicFarm?.npcs()||window.EgorianFeud?.npcs()||window.EgorianSting?.npcs()||window.EfisioArc?.npcs()||window.Hinji?.npcs()||window.Westcrown?.npcs()||window.RemesianaMarket?.npcs()||window.EgorianFountain?.npcs()||window.EgorianDischarge?.npcs()||window.AregoExit?.npcs(t)||window.AregoReturn?.npcs(t)||window.AregoAmbush?.npcs(t)||window.InfernoGate?.npcs(t)||window.FortArego?.npcs()||window.SenaraGraveyard?.npcs()||window.SenaraWagon?.npcs()||window.WhisperwoodGlade?.npcs()||window.WhisperwoodCamp?.npcs()||window.SenaraCitadel?.npcs()||window.SenaraDaggers?.npcs()||window.SenaraCover?.npcs()||window.SenaraArrival?.npcs()||window.EgorianExecution?.npcs()||window.EgorianMort?.npcs()||window.EgorianTrial?.npcs()||window.EgorianNight?.npcs()||window.EgorianArrival?.npcs()||window.SouthRoad?.npcs()||window.KantariaAftermath?.npcs()||window.FastnessArc?.npcs()||window.SupplyArc?.npcs()||window.CovertArc?.npcs()||DisruptionArc.npcs()||KantariaArc.npcs()||CourtArc.npcs()||FortArc.npcs()||ArmoryArc.npcs()||ChurchArc.npcs()||PoliticalMovement.npcs()||DebtsRumors.npcs()||LastStand.npcs()||(quest.chapter3?window.NextArc.npcs():quest.chapter2?window.NextChapter.npcs():scene==='street'?[{id:'guard',x:472,y:184}]:scene==='tavern'?[{id:'cultist',x:264,y:120}]:battle?battle.enemies:quest.victory?[{id:'viggo',x:312,y:136,hp:0}]:[{id:'viggo',x:312,y:136}]);
+ let npcs=window.BarleybridgeScout?.npcs()||window.IlniusFountain?.npcs()||window.DinyarRecon?.npcs()||window.MolthuneCoffin?.npcs()||window.SkadiParley?.npcs()||window.DarkRain?.npcs()||window.TathlumHunt?.npcs()||window.Menador?.npcs()||window.BarrowCovenant?.npcs()||window.BarrowTrail?.npcs()||window.VyreWish?.npcs()||window.SethicMansion?.npcs()||window.BellflowerBarn?.npcs()||window.BellflowerBarge?.npcs()||window.Pezzack?.npcs()||window.Rachikan?.npcs()||window.Ballerina?.npcs()||window.HinjiTavern?.npcs()||window.Belde?.npcs()||window.PaleBall?.npcs()||window.NicoloArc?.npcs()||window.SethicLedgers?.npcs()||window.SethicFarm?.npcs()||window.EgorianFeud?.npcs()||window.EgorianSting?.npcs()||window.EfisioArc?.npcs()||window.Hinji?.npcs()||window.Westcrown?.npcs()||window.RemesianaMarket?.npcs()||window.EgorianFountain?.npcs()||window.EgorianDischarge?.npcs()||window.AregoExit?.npcs(t)||window.AregoReturn?.npcs(t)||window.AregoAmbush?.npcs(t)||window.InfernoGate?.npcs(t)||window.FortArego?.npcs()||window.SenaraGraveyard?.npcs()||window.SenaraWagon?.npcs()||window.WhisperwoodGlade?.npcs()||window.WhisperwoodCamp?.npcs()||window.SenaraCitadel?.npcs()||window.SenaraDaggers?.npcs()||window.SenaraCover?.npcs()||window.SenaraArrival?.npcs()||window.EgorianExecution?.npcs()||window.EgorianMort?.npcs()||window.EgorianTrial?.npcs()||window.EgorianNight?.npcs()||window.EgorianArrival?.npcs()||window.SouthRoad?.npcs()||window.KantariaAftermath?.npcs()||window.FastnessArc?.npcs()||window.SupplyArc?.npcs()||window.CovertArc?.npcs()||DisruptionArc.npcs()||KantariaArc.npcs()||CourtArc.npcs()||FortArc.npcs()||ArmoryArc.npcs()||ChurchArc.npcs()||PoliticalMovement.npcs()||DebtsRumors.npcs()||LastStand.npcs()||(quest.chapter3?window.NextArc.npcs():quest.chapter2?window.NextChapter.npcs():scene==='street'?[{id:'guard',x:472,y:184}]:scene==='tavern'?[{id:'cultist',x:264,y:120}]:battle?battle.enemies:quest.victory?[listeningPose({id:'viggo',x:312,y:136,hp:0})]:[{id:'viggo',x:312,y:136}]);
  const captivePoint=PresentationPolish.captivePoints()[0];
  if(captivePoint&&!npcs.some(n=>n.id==='riley'))npcs=npcs.concat({id:'riley',x:captivePoint.x,y:captivePoint.y});
   const freyaMounted=PoliticalMovement.mountedVisible()||LastStand.mountedFinish();
@@ -4706,7 +4948,9 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
    ctx.save();ctx.translate(pose.x,pose.y);ctx.globalAlpha=pose.opacity;
    if(pose.tilt){ctx.translate(u.x,u.y);ctx.rotate(pose.tilt);ctx.translate(-u.x,-u.y);}
   }
-  if(u.paleCel!==undefined){
+  if(u.templeCel!==undefined){
+   drawStoryCel(ctx,templeWoundPoses()[u.templeCel],u.x,u.y);
+  }else if(u.paleCel!==undefined){
    const poses=u.paleCel>=4?paleShowPoses():paleLootPoses();
    drawStoryCel(ctx,poses[u.paleCel%4],u.x,u.y+u.paleDrop);
   }else if(CORE.includes(u.id)&&u.pose!=='prone'){
@@ -4910,7 +5154,11 @@ function fieldDetour(actor,point,canStand){
 function fieldMarkerPosition(rawTarget,npcs,lift=0){
  const speaker=rawTarget.speaker||FIELD_SPEAKERS[rawTarget.id],actor=npcs.find(n=>n.id===speaker);
  const target=rawTarget.marker||(actor?{x:actor.x,y:actor.y-(actor.height||(speaker==='fex'?62:speaker==='corrine'?58:55))-12}:{x:rawTarget.x,y:rawTarget.y-53});
- return {x:target.x,y:Math.max(12,Math.min(387,target.y+lift-(rawTarget.id==='churchWatch'?32:0)))};
+ // Leave the active leader's head clear at the two upper altar rows.
+ // The same position is used for painting and pointer selection.
+ const atAltar=rawTarget.id==='aftermath'&&scene==='temple'&&units.length&&Math.abs(units[0].x-target.x)<30;
+ const y=atAltar?Math.min(target.y,units[0].y-72):target.y;
+ return {x:target.x,y:Math.max(12,Math.min(387,y+lift-(rawTarget.id==='churchWatch'?32:0)))};
 }
 function pointerObject(x,y){
  const points=visiblePoints(),guide=QuestGuide.current(),npcs=worldActorFootprints();

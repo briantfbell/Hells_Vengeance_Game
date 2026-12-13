@@ -82,6 +82,7 @@ const functions = [
   "faceDialogueSpeaker",
   "turnListeners",
   "listeningPose",
+  "templeListener",
   "fieldPeople",
   "fieldMarkerPosition", "fieldDetour",
   "walkingFormation",
@@ -512,6 +513,15 @@ for(const [row,height] of [110,104].entries()){
  });
 }
 assets.extraAtlases.push({name:'reclamation-combat-poses',w:100,h:136,cellHeight:68,entries:[],stitches:reclamation});
+vm.runInContext(slice(funcs.get("templeWoundPoses")),sandbox);
+const templeInk=[];
+sandbox.templeWoundPoses().forEach((runs,i)=>{
+ for(const [x,y,w,ink] of runs){
+  if(x< -32||x+w>32||y< -32||y>=0)throw Error('Temple pose exceeds its cell');
+  templeInk.push([i*64+32+x,32+y,w,ink]);
+ }
+});
+assets.extraAtlases.push({name:'temple-reply',w:256,h:32,cellHeight:32,entries:[],stitches:templeInk});
 vm.runInContext(slice(funcs.get("patrolSleeve")),sandbox);
 const sleeve=sandbox.patrolSleeve().map(([x,y,width,ink])=>{
  const col=52+x,row=63+y;

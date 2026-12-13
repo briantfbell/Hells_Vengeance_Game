@@ -368,7 +368,7 @@ function drawWorldBackdrop(){
 function sortWorldActors(actors){return actors.sort((a,b)=>a.y-b.y||Number(!!a.party)-Number(!!b.party));}
 function openingWorldActors(){
  const actors=units.map(u=>({...listeningPose(u),party:true}));
- if(scene==='temple')actors.push({id:'viggo',x:312,y:136,frame:2,hp:quest.victory?0:undefined});
+ if(scene==='temple')actors.push(listeningPose({id:'viggo',x:312,y:136,frame:2,hp:quest.victory?0:undefined}));
  if(scene==='street')actors.push({id:'guard',x:472,y:184,frame:0},...townsfolk());
  if(scene==='tavern')actors.push({id:'barkeep',x:264,y:120,frame:1});
  return sortWorldActors(actors);
@@ -390,7 +390,9 @@ function drawWorld() {
   drawNativeWorldAmbientBeforeActors(clock);
   if(quest.chapter2)drawChapterWorld();
   else for(const u of openingWorldActors()){
-    if(u.party){
+    if(u.templeCel!==undefined){
+      Native.blit('temple-reply',u.x-32,u.y+8,u.templeCel*64,0,64,32);
+    }else if(u.party){
       walkingShadow(u,scenes[scene]?.lights,nativeScenePixel,40);
       sprite(u.id,u.x,u.y+40,u.dir,u.step?u.anim:null);
     }
