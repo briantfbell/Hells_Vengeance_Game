@@ -25,6 +25,7 @@ static Sint16 tail[FADE_SAMPLES];
 static int fade_position=FADE_SAMPLES;
 static int score_rest;
 static int previous_gain=-1;
+static enum { EXIT_NONE, EXIT_FADE, EXIT_SILENT } exit_state;
 
 static int valid_pcm(const SDL_AudioSpec *spec,Uint32 length) {
     return length>0 && length%2==0 && spec->freq==22050 && spec->channels==1 && spec->format==AUDIO_S16LSB;
@@ -53,6 +54,7 @@ static void callback(void *unused,Uint8 *stream,int length) {
     (void)unused;
     memset(stream,0,length);
     callbacks++;
+    if(exit_state==EXIT_SILENT)return;
     if(score_length) {
         Sint16 *out=(Sint16 *)stream;
         int gain=music_muted?0:music_percent;
@@ -78,6 +80,13 @@ static void callback(void *unused,Uint8 *stream,int length) {
         voice->position+=count;
         if(voice->position>=voice->effect->length)voice->effect=NULL;
     }
+    if(exit_state==EXIT_FADE) {
+        /* Release the mixed output, including any effect already in flight. */
+        Sint16 *out=(Sint16 *)stream;
+        int count=length/2;
+        for(int i=0;i<count;i++)out[i]=(Sint16)(out[i]*(count-1-i)/count);
+        exit_state=EXIT_SILENT;
+    }
 }
 static int error(const char *operation) {
     int saved_errno=errno;const char *detail=SDL_GetError();
@@ -95,7 +104,7 @@ int hv_audio_open(void) {
     if(SDL_OpenAudio(&spec,NULL)!=0) {
         error("SDL_OpenAudio");SDL_FreeWAV(score);score=NULL;score_length=0;return 0;
     }
-    previous_gain=-1;
+    previous_gain=-1;exit_state=EXIT_NONE;
     ready=1;score_rest=0;score_position=0;failed_music=-1;field_cue=-1;last_error[0]=0;
     memset(tail,0,sizeof(tail));fade_position=audio_started?0:FADE_SAMPLES;
     snprintf(score_cue,sizeof(score_cue),"title");
@@ -108,6 +117,32 @@ void hv_audio_begin(void) {
     if(audio_started)return;
     audio_started=1;
     if(ready){fade_position=0;SDL_PauseAudio(0);}
+}
+/* Called with audio locked or paused. Do not start a fresh confirmation
+   just to cut it off, but let any playing effects fade with the score. */
+static int request_release(void) {
+    int audible=previous_gain>0;
+    for(int i=0;i<VOICES;i++)if(voices[i].effect) {
+        if(!voices[i].position)voices[i].effect=NULL;
+        else if(effects_percent)audible=1;
+    }
+    exit_state=audible?EXIT_FADE:EXIT_SILENT;
+    return audible;
+}
+void hv_audio_release(void) {
+    if(!ready||!audio_started||SDL_GetAudioStatus()!=SDL_AUDIO_PLAYING)return;
+    SDL_LockAudio();
+    int waiting=request_release();
+    SDL_UnlockAudio();
+    /* One 1024-frame period at 22050 Hz, with a little scheduling margin.
+       A stopped or suspended backend may never call the mixer again. */
+    Uint32 start=SDL_GetTicks();
+    while(waiting&&SDL_GetTicks()-start<50) {
+        SDL_Delay(2);
+        SDL_LockAudio();
+        waiting=exit_state==EXIT_FADE;
+        SDL_UnlockAudio();
+    }
 }
 void hv_audio_close(void) {
     if(ready)SDL_CloseAudio();

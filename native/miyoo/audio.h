@@ -10,6 +10,7 @@ typedef struct {
 } HVAudioStatus;
 int hv_audio_open(void);
 void hv_audio_begin(void);
+void hv_audio_release(void);
 void hv_audio_close(void);
 int hv_audio_music(const char *cue);
 int hv_audio_effect(const char *kind);

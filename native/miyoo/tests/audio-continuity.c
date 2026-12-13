@@ -97,6 +97,23 @@ int main(void) {
     for (int i = 0; i < 300; i++) CHECK(!hv_audio_music("absent-test-cue"));
     music_names[missing] = name;
     CHECK(hv_audio_music("ambient") && !score_position);
+    /* Exit during a chime. Continue both signals into one fading buffer,
+       leave a queued Back sound unheard and stay silent until restart. */
+    for(int i=0;i<5;i++)callback(NULL,(Uint8 *)out,sizeof(out));
+    CHECK(hv_audio_effect("confirm"));
+    callback(NULL,(Uint8 *)out,sizeof(out));
+    Sint16 mixed[1024];
+    const Effect *chime=&effects[effect_index("confirm")];
+    CHECK(score_position+sizeof(out)<=score_length && chime->length>=2*sizeof(out));
+    memcpy(mixed,score+score_position,sizeof(out));
+    SDL_MixAudio((Uint8 *)mixed,chime->data+sizeof(out),sizeof(out),SDL_MIX_MAXVOLUME);
+    CHECK(hv_audio_effect("back"));
+    CHECK(request_release());
+    callback(NULL,(Uint8 *)out,sizeof(out));
+    for(int i=0;i<1024;i++)CHECK(out[i]==mixed[i]*(1023-i)/1024);
+    CHECK(nonzero((Uint8 *)out,sizeof(out)));
+    callback(NULL,(Uint8 *)out,sizeof(out));
+    CHECK(!nonzero((Uint8 *)out,sizeof(out)));
     CHECK(hv_audio_music("combat-1"));
     CHECK(hv_audio_music("senara-hush"));
     CHECK(hv_audio_volume(0));
@@ -108,8 +125,16 @@ int main(void) {
     SDL_PauseAudio(1);
     callback(NULL,(Uint8 *)out,sizeof(out));
     for(int i=0;i<1024;i++)CHECK(out[i]==0);
+    CHECK(!request_release());
+    hv_audio_close();
+    CHECK(hv_audio_open() && hv_audio_volume(100));
+    hv_audio_begin();
+    SDL_PauseAudio(1);
+    callback(NULL,(Uint8 *)out,sizeof(out));
+    CHECK(nonzero((Uint8 *)out,sizeof(out)));
     hv_audio_close();
     SDL_Quit();
+    puts("PASS SDL player exit fades one mixed buffer and resets on reopen");
     puts("PASS SDL battle return, loop wrap, cache size, destination change and restart");
     return 0;
 }
