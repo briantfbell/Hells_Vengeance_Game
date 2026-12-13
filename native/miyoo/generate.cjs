@@ -64,6 +64,7 @@ const functions = [
   "hitTarget",
   "combatAC",
   "sneakCue",
+  "smokeDuration",
   "commandSummary",
   "commandCardSummary",
   "combatTargetInfo",

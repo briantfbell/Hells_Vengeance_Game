@@ -82,6 +82,7 @@ window.NativeCombatUI = (() => {
     const plans = battle?.enemies.filter(enemy => enemy.hp > 0) || [];
     if (plans.length) {
       add('label', ['CURRENT ENEMY PLANS']);
+      if (battle.smoke) add('value', wrap('Smoke -4 to hit this round' + (smokeDuration(battle.smoke) > 1 ? ' and next' : '')));
       plans.forEach(enemy => add('value', wrap(EnemyTactics.preview(enemy, NAMES))));
       add('text', ['']);
     }
@@ -195,9 +196,10 @@ window.NativeCombatUI = (() => {
       const next = Initiative.next(battle.order, battle.turn, units, battle.enemies, hp, battle.round, battle.paralyzed, hold);
       if (next || hold) {
         text(20, 334, 'NEXT', UI.label);
-        text(86, 334, next ? ascii(next.name).slice(0, hold ? 21 : 48) : 'End of round', UI.value);
+        text(86, 334, next ? ascii(next.name).slice(0, hold ? 21 : battle.smoke ? 36 : 48) : 'End of round', UI.value);
       }
       if (hold) text(328, 334, 'HOLD ONE ROUND', UI.label);
+      if (battle.smoke) text(492, 334, 'SMOKE -4 ' + smokeDuration(battle.smoke) + 'R', UI.value);
     }
   }
 

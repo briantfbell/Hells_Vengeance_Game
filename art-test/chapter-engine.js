@@ -3994,7 +3994,9 @@ function paintEnemyIntent(){
  const heading=document.createElement('strong');
  const current=battle.order?.[battle.turn];
  const performer=battle.animation?.title&&battle.animation.performer;
- heading.textContent='R'+battle.round+' · NOW '+(performer||turnName(current)||NAMES[activeUnit()?.id]||'Initiative');
+ const name=performer||turnName(current)||NAMES[activeUnit()?.id]||'Initiative';
+ const smoke=battle.smoke&&!battle.busy&&!performer&&activeUnit();
+ heading.textContent='R'+battle.round+(smoke?' '+name+' · SMOKE −4 '+smokeDuration(battle.smoke)+'R':' · NOW '+name);
  if(performer||current)heading.title=performer||current.name;
  panel.append(heading);
  // A scripted opening can remove the first actor before turn zero.
@@ -4102,6 +4104,10 @@ function sneakCue(action,id){
   : {label:' BASE',reason:'Target not hit this round'};
 }
 
+// The boarding hold ends before a second round can start.
+function smokeDuration(rounds=2){
+ return battle&&window.BellflowerBarge?.retreatReady(battle)?Math.min(1,rounds):rounds;
+}
 function commandSummary(action,id){
  const stat=STATS[id],skill=SPECIAL[id],hit='D20 '+signed(stat.atk+(action==='special'?(skill.bonus||0):0)),remaining=Math.max(0,skill.uses-uses[id]);
  if(action==='attack'){const move=(unarmedWeapon(id)||window.SouthRoad?.lance(id,battle?.kind)||Inventory.weapon(inventory,id)).move;return 'Attack | '+move+' · Hit '+hit+' vs AC · Damage '+rollSummary(unarmedWeapon(id)?.dmg||window.SouthRoad?.damageDice(id,battle?.kind,stat.dmg)||stat.dmg)+(stat.frostDice?' + 1D6 frost':'')+'.';}
@@ -4122,7 +4128,7 @@ function commandSummary(action,id){
  }
  if(action==='phase')return 'Phase | Mosswater Tunic · Avoid enemy attacks until next turn. ['+Inventory.giftCharges(quest,id)+'/5].';
  if(action==='maximize')return 'Maximize | Dragon Helm · Burning Hands deals full damage. Spends one spell use. ['+Inventory.giftCharges(quest,id)+'/3].';
- if(action==='smoke')return 'Smoke | Jamal throws a bomb · Enemies −4 to hit for 2 rounds · ['+(quest.smokeUsed?0:1)+'/1].';
+ if(action==='smoke')return 'Smoke | Enemies −4 to hit this round'+(smokeDuration()>1?' and next':'')+' · ['+(quest.smokeUsed?0:1)+'/1].';
 }
 function commandCardSummary(action,id){
  const stat=STATS[id],skill=SPECIAL[id],roll=d=>rollSummary(d).replaceAll(' ',''),hit='D20'+signed(stat.atk+(action==='special'?(skill.bonus||0):0)),left=Math.max(0,skill.uses-uses[id]),ally=NAMES[commandRecipient(action)];
@@ -4137,7 +4143,7 @@ function commandCardSummary(action,id){
  if(action==='special')return ({freya:'Challenge',jamal:'Sneak Attack',jason:'Burning Hands',draymus:skill.name==='Shocking Grasp'?'Shock Grasp':'Chill Touch',guapo:'Panache',reese:'Aimed Shot'})[id]+'\n'+roll(skill.dmg)+' ['+left+'/'+skill.uses+']';
  if(action==='guard')return 'AC '+combatAC(id)+' → '+(combatAC(id)+4)+'\nHalf damage';
  if(action==='potion'||action==='mend')return (ally==='El Guapo'?'Guapo':ally||(action==='mend'?'Mending':'Potion'))+' ['+(action==='mend'?mendUses:potions)+'/2]\n'+(action==='mend'?'2D8+3':'2D4+2')+' HP';
- return 'Foes: −4 hit\n2 turns ['+(quest.smokeUsed?0:1)+'/1]';
+ return 'Foes: −4 hit\n'+(smokeDuration()>1?'2 rounds':'1 round')+' ['+(quest.smokeUsed?0:1)+'/1]';
 }
 // Selection is read-only. Use the same current gear, intent and cover as the turn.
 function combatTargetInfo(c, actor) {
@@ -4434,7 +4440,7 @@ async function performActionImpl(action){
   log(caption.result);
  }
  else if(action==='phase'){await animateAction(actor,actor,'guard',true,null,{start:NAMES[actor.id]+' · Phase'});actor.ethereal=true;quest.mosswaterSpent=(quest.mosswaterSpent||0)+1;log('J’Mal phases until his next turn. ['+Inventory.giftCharges(quest,actor.id)+'/5].');}
- else if(action==='smoke'){await animateAction(actor,target,'smoke',true,null,{start:NAMES[actor.id]+' · Smoke bomb'});quest.smokeUsed=true;battle.smoke=2;log('Jamal throws a smoke bomb. Enemies take −4 to hit for two rounds. [0/1 remaining]');}
+ else if(action==='smoke'){await animateAction(actor,target,'smoke',true,null,{start:NAMES[actor.id]+' · Smoke bomb'});quest.smokeUsed=true;battle.smoke=2;log('J’Mal throws a smoke bomb. Enemies take −4 to hit this round'+(smokeDuration()>1?' and next':'')+'. [0/1 remaining]');}
  else{
   const maximized=action==='maximize';
   const skill=action==='special'||maximized?SPECIAL[actor.id]:null;if(skill)uses[actor.id]++;

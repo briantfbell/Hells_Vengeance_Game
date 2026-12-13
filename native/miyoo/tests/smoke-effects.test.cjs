@@ -82,6 +82,34 @@ test('smoke expands into layered soft source-colored plumes and wisps, then fade
   assert.deepEqual(a.drawing().at(-1).args.slice(0, 6), [2, 3, 4, 5, '#123456', 128], 'cloud drawing restores the caller alpha, paint, transform and clip');
 });
 
+test('the smoke readout follows round changes in Longacre even when several heroes act', async () => {
+  const a = await realJamalTurn();
+  const render = () => {
+    a.evaluate('Native.scope();Port.render()');
+    return a.drawing().filter(d => d.op === 'text').map(d => d.args);
+  };
+  assert.ok(render().some(r => r[2].includes('2 rounds [1/1]')));
+  await a.run('key(4)');
+  for (const expected of [2, 1, 1, 1, 1, 0]) {
+    await a.run("until(()=>!battle.busy&&!taskBusy&&!!activeUnit(),'next prompt')");
+    const before = a.evaluate('JSON.stringify([battle.turn,hp,quest.smokeUsed,smokeRngCalls])');
+    const cue = render().find(r => r[1] === 334 && r[2].startsWith('SMOKE'));
+    const detail = value(a, 'NativeCombatUI.inspectionRows().map(r=>r.text)').find(s => s.startsWith('Smoke -4'));
+    assert.equal(a.evaluate('battle.smoke'), expected);
+    if (expected) {
+      assert.equal(cue[2], 'SMOKE -4 ' + expected + 'R');
+      assert.ok(cue[0] + 11 * cue[2].length < 620);
+      assert.equal(detail, 'Smoke -4 to hit this round' + (expected === 2 ? ' and next' : ''));
+      assert.equal(a.evaluate('JSON.stringify([battle.turn,hp,quest.smokeUsed,smokeRngCalls])'), before);
+      await a.run("chooseAction('guard')");
+    } else {
+      assert.equal(cue, undefined);
+      assert.equal(detail, undefined);
+      assert.equal(a.evaluate('quest.smokeUsed'), true);
+    }
+  }
+});
+
 test('same-poll A cannot spend the smoke bomb on a newly selected cell', async () => {
   const a = await realJamalTurn();
   await a.run("selectCombatCommand(0)");

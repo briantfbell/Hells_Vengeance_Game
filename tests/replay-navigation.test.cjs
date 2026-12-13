@@ -224,6 +224,21 @@ test('desktop enemy feedback leaves the face clear and separates a quick second 
  }
 });
 
+test('the smoke readout counts rounds and never promises another one on the barge',()=>{
+ const world=campaign(),read=src=>vm.runInContext(src,world),panel=world.document.getElementById('enemy-intents');
+ const rows=[];
+ panel.replaceChildren=()=>{rows.length=0;};
+ panel.append=el=>rows.push(el.textContent);
+ const show=src=>{read(src+';paintEnemyIntent()');return rows.join('\n');};
+ read("units=[{id:'guapo'}];hp.guapo=20;battle={kind:'deputies',round:12,turn:0,smoke:2,enemies:[],order:[{side:'party',index:0,name:'El Guapo'}]}");
+ assert.match(show(''),/^R12 El Guapo · SMOKE −4 2R/);
+ assert.match(show('battle.smoke=1'),/SMOKE −4 1R/);
+ assert.doesNotMatch(show('battle.smoke=0'),/SMOKE/);
+ assert.match(show("battle.kind='bellflower_boarding';battle.round=1;battle.smoke=2"),/SMOKE −4 1R\nNEXT End of round\nHold one round/);
+ assert.doesNotMatch(read("commandSummary('smoke','jamal')"),/and next/);
+ assert.equal(read('battle.smoke'),2);
+});
+
 test('the boarding forecast shows the one-round hold and stops after the last eligible turn',()=>{
  const world=campaign(),read=src=>vm.runInContext(src,world),panel=world.document.getElementById('enemy-intents');
  const rows=[];
