@@ -10,7 +10,7 @@ window.CovertArc=(()=>{
  const r=(x,y,w,h)=>({x,y,w,h});
  function install(){
   for(const[id,name,image]of [['covert_briefing','The Uskwood · Quiet Knives','uskwood-inn-v1.png'],['kantaria_market','Kantaria · Market Unrest','kantaria-market-v1.png'],['kantaria_patrol_lane','Kantaria · The Patrol Route','kantaria-market-v1.png'],['kantaria_guild','Kantaria · Labor Guild','kantaria-guild-v1.png'],['kantaria_manor','Kantaria · Narikopolus Manor','kantaria-manor-v1.png'],['uskwood_last_night','The Uskwood · No Shelter Left','uskwood-inn-v1.png'],['fungus_shelter','Fungus Caves · A Cold Refuge','kantaria-caves-v1.png']]){
-   const s=structuredClone(scenes.uskwood_inn);s.name=name;s.image=image;s.points=[];s.blocks=[];s.spawn=[328,344];s.walk=[r(144,160,352,144),r(288,304,80,80)];s.lights=id==='fungus_shelter'?[[520,152],[144,144],[464,264]]:[[136,112],[504,112],[264,328],[368,328]];
+   const s=structuredClone(scenes.uskwood_inn);s.name=name;s.image=image;s.points=[];s.blocks=[];s.spawn=[328,344];s.walk=[r(144,160,352,144),r(288,304,80,80)];s.lights=id==='fungus_shelter'?[[561,135]]:[[136,112],[504,112],[264,328],[368,328]];
    if(id==='kantaria_market'||id==='kantaria_patrol_lane')s.walk=[r(288,304,64,80),r(144,128,352,192)];
    if(id==='kantaria_guild'){
     s.walk=[r(280,288,80,96),r(128,144,384,160),r(208,128,288,32)];

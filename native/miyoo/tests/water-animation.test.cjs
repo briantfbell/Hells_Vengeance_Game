@@ -17,6 +17,22 @@ test('Kintargo illuminates the street and the sources of both animated harbor re
    ['quay',481,237],['ship',536,313],['arched window',486,47]]){
   assert.ok(lights.some(([cx,cy])=>Math.abs(x-cx)<=3&&Math.abs(y-cy)<=4),place);
  }
+ checkLampPixels(mask,lights);
+});
+
+test('the shop, temple and armory sample the flames, and all three shelter visits share one lantern',()=>{
+ for(const [id,n] of [['tavern',12],['temple',14],['longacre_armory',2],['fungus_shelter',1]]){
+  const {mask,count}=b.nativeArt.mapLamps[id],{lights}=b.assets.nativeLightMasks[mask];
+  assert.equal(count,n,id);
+  checkLampPixels(mask,lights);
+ }
+ const cave=b.nativeArt.mapLamps.fungus_shelter.mask;
+ for(const id of ['supply_caves','supply_report'])assert.equal(b.nativeArt.mapLamps[id].mask,cave,id);
+ assert.deepEqual(Array.from(b.assets.nativeLightMasks[cave].lights[0]),[561,135]);
+});
+
+function checkLampPixels(mask,lights){
+ const count=lights.length;
  // When the native artwork has been baked, check every mask against its actual source pixels.
  const file=path.join(process.env.HV_PARITY_TEST_ASSET_DIR||path.join(base,'dist/App/HellsVengeance/assets'),mask+'.bin');
  if(!fs.existsSync(file))return;
@@ -32,7 +48,7 @@ test('Kintargo illuminates the street and the sources of both animated harbor re
   }
   assert.ok(gold>=7,'lit glass around '+x+','+y);
  });
-});
+}
 
 test('native ocean phases match the actual desktop background tile positions for every palette and speed',()=>{const original=sourceLayers(),h=nativeHarness();for(const [id,m]of Object.entries(b.nativeArt.waterScenes))for(const t of [.5,3,31.75,128.5]){const calls=[];original.background({save(){},restore(){},fillRect(){},drawImage(...args){calls.push(args);}},{background:{type:'ocean',palette:m.palette,speed:m.speed}},t,{width:640,height:400});const x=((calls[0][1]%256)+256)%256,y=((calls[0][2]%256)+256)%256;const native=h.paint('nativeWaterBeforeActors('+JSON.stringify(id)+','+t+',40)');if(x||y){assert.equal(native.length,1);assert.equal(native[0].op,'ocean');assert.deepEqual(native[0].args,[m.mask,x,y,...m.palette,40]);}else assert.equal(native.length,0);}});
 
