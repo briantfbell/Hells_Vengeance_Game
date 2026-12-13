@@ -1,5 +1,14 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 100 • The Pezzack ambush
+
+* At Pezzack, El Guapo raises a gloved hand, strikes unarmed and recovers. His action uses the original timing. Pezzack’s brigands and Rachikan’s pirates keep individual kerchiefs through attacks and falls.
+* Miyoo holds the names and health bars still during attacks in fights with up to three enemies. The full unicorn names fit. The wider spacing keeps the selected readout clear of the neighboring fighter.
+* Quick dice and Reduced motion retire the previous result when the next roll resolves. A brief minimum display time protects consecutive hits. Rolls, damage and battle timing are unchanged.
+* At Fort Estazano, keep the shared potion that the manticore opening would have wasted. J’Mal can still drink it in combat.
+* A low horn answers the opening phrase of the first battle march. Four bass phrases replace the repeated bar. The other marches and opening recording are unchanged.
+* Settings marks changes that could only be kept for this session. A successful Quick dice save leaves any failed audio settings marked. On desktop, Settings opens on Music and keeps the selected row after edits.
+
 ## Build 99 • Back to the harbor
 
 * The Armory rangers keep distinct costumes when turning, striking and falling. The second ranger wears a teal hood. The third wears a rust scarf and headband.

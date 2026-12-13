@@ -493,3 +493,22 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. Windows SDL reached the party boat, Continue and Exit with both checkpoints byte-identical to v98. Only six of 649 captures changed, two in the Armory and four in Remesiana. Peak tracked assets remained 10,723,878 bytes.
 3. [v97](../native/miyoo/audits/ui-v97.md) passed the public ZIP and upgrade checks. Verify v98 and v99 on ARM and from the public downloads. Test physical buttons, display, SD latency, sound and suspend when a handheld is connected.
 4. Prioritize the old MISS still visible during fast rolls, enemy labels spread across the gaps in sparse formations, failed volume saves, the repeated march and distinguishing pirates. Measure replay memory and check the contents of a portable desktop ZIP before publishing.
+
+## 12 December 2026 • v100
+
+### Knowing who acted
+
+* `a2194df` clears [old results](results-v100/README.md) as the next roll settles. In three paired campaign runs all 5,988 events and timestamps matched per pair. Stale figures at the end of a throw fell from 708 to zero in Reduced motion and from 380 to zero with Quick dice.
+* `371ab60` and `edc3d5b` reserve the [full stride](labels-v100/README.md) for sparse Miyoo fights. Across 2,904 frames, 278 side switches and 138 abbreviated names fell to zero. An additional spacing pass keeps three-enemy labels at least eight pixels clear of the midpoint between neighbors.
+* `0d11383` follows [each pirate](pirates-v100/README.md) across the courtyard, the attack and the fall. `5de6b8d` gives [El Guapo](pezzack-v100/README.md) a three-pose performance with empty hands at Pezzack. The boarding fight retains its costumes. The extra strips and new gloves fit the existing chapter peak.
+* `cb64d02` gives the [first battle march](march-v100/README.md) a horn answer and four bass phrases. Twenty-two Windows mixer checks found no clipping or extra buffer requirement.
+* `cfe7bc4` marks [temporary preferences](settings-v100/README.md) independently from Quick dice and keeps focus on the chosen row. Verified in Edge with full storage, denied storage and a successful retry. A Windows SDL build with simulated write failures retained both checkpoints.
+* `1ae4a27` preserves [J’Mal’s dose](tower-v100/README.md) before the manticore opening. Both versions won 32 paired encounters. The number of wins ending without potions fell from 31 to 13 under the same controller policy.
+* `3d8261c` builds the [offline PC package](PC-PACKAGE.md) from a frozen commit. In Edge, imported a Chapter 66 export from an earlier folder, reloaded, continued on the party boat and launched all five studios.
+
+### Verification and priorities
+
+1. Passed 402 desktop and 657 native tests, 778 sprite frame checks, 3,789 controller checks, ten chapter ranges and 10,267 label checks across 74 battles. Passed 12,606 browser HUD, 1,775 guide and 2,304 bag cases. Verified 603 assets, strict ARM compilation and the PC packager’s 20 rejection cases.
+2. Windows SDL reached both original cards, Continue and Exit with both saves byte-identical to v99. Of 649 captures, 97 changed. Only Pezzack and three Rachikan courtyard views had a changed pixel below row 174. Checked the new positions against Nicolo, Fex’s allies and the church support. Peak tracked assets remained 10,723,878 bytes.
+3. [v98](../native/miyoo/audits/ui-v98.md) and [v99](../native/miyoo/audits/ui-v99.md) passed public ZIP and protected upgrade checks. Verify the v100 ARM and offline PC packages from their public downloads. On a real handheld, check motion, label spacing, SD latency, audio, suspend and button feel.
+4. Next, check the transition into Guapo’s invitation, revisit memory after a long local replay session, review urban lighting and test keyboard and controller focus through nested panels. Preserve the full party-boat scene and both closing cards.
