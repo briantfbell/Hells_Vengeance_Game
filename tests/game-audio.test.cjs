@@ -619,3 +619,25 @@ test('turning a page is quieter than accepting a choice and still respects the d
   const ratio=energy(page)/energy(confirm);
   assert.ok(page.length/rate<.12&&ratio>.1&&ratio<.4);
 });
+
+test('low campfire and burning jail share one buffer with distinct entrances',()=>{
+  const {game,unlock,sources,hide}=browser();
+  unlock();
+  game.effect('camp-embers');
+  const camp=sources.at(-1);
+  assert.equal(camp.offset,.18);
+  assert.equal(camp.buffer.getChannelData(0)[camp.offset*rate],0);
+  game.effect('embers');
+  const jail=sources.at(-1);
+  assert.equal(jail.offset,0);
+  assert.equal(jail.buffer,camp.buffer);
+  assert.deepEqual(jail.buffer.getChannelData(0),synth(effectPlan('embers')));
+  const count=sources.length;
+  hide(true);
+  game.effect('camp-embers');
+  hide(false);
+  game.change('effects');
+  assert.equal(game.settings().effects,0);
+  game.effect('embers');
+  assert.equal(sources.length,count);
+});

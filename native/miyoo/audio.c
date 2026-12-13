@@ -6,11 +6,12 @@
 #include <errno.h>
 #include <string.h>
 
-static const char *effect_names[]={"dice","dice-pool","dice-short","dice-result","confirm","page","hit","sweep-hit","point-hit","hammer-hit","miss","heal","fire","spell","shock","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","cloud","chain","crossbow","splinter","glass","ripple","basin","leaves","alarm","pin","heave","breath","timbers","growl","spines","default"};
+static const char *effect_names[]={"dice","dice-pool","dice-short","dice-result","confirm","page","hit","sweep-hit","point-hit","hammer-hit","miss","heal","fire","spell","shock","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","cloud","chain","crossbow","splinter","glass","ripple","basin","leaves","alarm","pin","heave","breath","timbers","growl","spines","embers","default"};
 enum { EFFECT_COUNT=sizeof(effect_names)/sizeof(effect_names[0]), VOICES=4, FADE_SAMPLES=4096 };
 typedef struct { Uint8 *data; Uint32 length; int failed; } Effect;
 typedef struct { const Effect *effect; Uint32 position; } Voice;
 static Effect effects[EFFECT_COUNT];
+static Effect camp_embers; /* Borrows a suffix of the jail fire WAV. */
 static Voice voices[VOICES];
 static Uint8 *score;
 static Uint32 score_length,score_position,callbacks,effect_plays;
@@ -159,6 +160,7 @@ void hv_audio_close(void) {
     hv_audio_trim_field();
     score=NULL;
     score_length=0;
+    camp_embers=(Effect){0};
     for(int i=0;i<EFFECT_COUNT;i++){if(effects[i].data)SDL_FreeWAV(effects[i].data);effects[i]=(Effect){0};}
     memset(voices,0,sizeof(voices));
 }
@@ -235,7 +237,8 @@ static int is_advance_sound(const Effect *effect) {
 }
 int hv_audio_effect(const char *kind) {
     if(!ready)return 0;
-    int index=effect_index(kind);
+    int camp=!strcmp(kind,"camp-embers");
+    int index=effect_index(camp?"embers":kind);
     Effect *effect=&effects[index];
     if(effect->failed)return 0;
     if(!effect->data) {
@@ -264,6 +267,13 @@ int hv_audio_effect(const char *kind) {
                (!is_advance_sound(voices[chosen].effect)||voices[slot].position>voices[chosen].position))chosen=slot;
         }
         next_voice=chosen;
+    }
+    /* Start 180 ms into the wood crackle. Keep the playback cursor at zero
+       until the first callback so a pending cue stays silent on exit. */
+    const Uint32 start=180*22050/1000*2;
+    if(camp&&effect->length>start){
+        camp_embers=(Effect){effect->data+start,effect->length-start,0};
+        effect=&camp_embers;
     }
     voices[next_voice]=(Voice){effect,0};next_voice=(next_voice+1)%VOICES;effect_plays++;
     SDL_UnlockAudio();

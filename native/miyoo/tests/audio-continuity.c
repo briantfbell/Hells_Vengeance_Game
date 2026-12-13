@@ -1,5 +1,5 @@
 /* Compile instead of audio.c and run beside the staged assets with SDL's
- * dummy audio driver. The paused callback reads only the real score WAVs. */
+ * dummy audio driver. The paused callback reads the staged music and effect WAVs. */
 #include "../audio.c"
 #undef main
 #define CHECK(test) do { if (!(test)) { fprintf(stderr, "Failed %s at %d\n", #test, __LINE__); return 1; } } while (0)
@@ -141,7 +141,25 @@ int main(void) {
     SDL_PauseAudio(1);
     callback(NULL,(Uint8 *)out,sizeof(out));
     for(int i=0;i<1024;i++)CHECK(out[i]==0);
+    /* The camp starts at 180 ms in the jail WAV. Compare every sample,
+       including the final partial block. Loading the full cue uses no more PCM. */
+    const size_t base=hv_audio_bytes();
+    for(int camp=1;camp>=0;camp--){
+        CHECK(hv_audio_effect(camp?"camp-embers":"embers"));
+        const Effect *fire=&effects[effect_index("embers")];
+        Uint32 first=camp?180*22050/1000*2:0;
+        CHECK(fire->data && fire->length>first && hv_audio_bytes()==base+fire->length);
+        for(Uint32 at=first;at<fire->length;at+=sizeof(out)){
+            Uint32 bytes=fire->length-at;
+            if(bytes>sizeof(out))bytes=sizeof(out);
+            callback(NULL,(Uint8 *)out,sizeof(out));
+            CHECK(!memcmp(out,fire->data+at,bytes));
+            CHECK(!nonzero((Uint8 *)out+bytes,sizeof(out)-bytes));
+        }
+    }
+    CHECK(hv_audio_effect("camp-embers"));
     CHECK(!request_release());
+    puts("PASS SDL camp and jail share one WAV, start at exact offsets and cancel pending sound on exit");
     hv_audio_close();
     CHECK(hv_audio_open() && hv_audio_volume(100));
     hv_audio_begin();

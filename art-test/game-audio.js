@@ -808,6 +808,27 @@
     play('pad',51,.086,.49,.067,-1);
     break;
 
+   case 'embers':
+    // The flaring wood dies away before the smaller fire starts at 180 ms.
+    play('gust',0,0,.176,.18);
+    play('surf',0,.019,.151,.072);
+    play('air',0,.024,.141,.033);
+    play('gust',0,.18,.494,.213);
+    play('surf',0,.185,.441,.088);
+    play('air',0,.193,.36,.024);
+    for(const [t,g] of [
+     [.026,.032],[.079,.087],[.086,.032],[.118,.022],[.204,.032],[.24,.024],[.286,.106],
+     [.293,.055],[.323,.029],[.429,.051],[.458,.029],[.528,.043],[.577,.025]
+    ]){
+     play('grain',0,t,.021,g*1.14);
+     play('air',0,t+.001,.044,g*.55);
+    }
+    play('wood',74,.08,.022,.041);
+    play('wood',66,.287,.037,.058);
+    play('drum',62,.287,.065,.04,-22);
+    play('wood',76,.43,.021,.03);
+    play('wood',70,.529,.022,.034);
+    break;
    case 'leaves':
     // The rustle crests as the battle fades. Taper the tiny leaf sounds
     // before the last gust falls away.
@@ -949,12 +970,16 @@
  function effect(kind){
   if(!context||context.state!=='running'||document.hidden||settings.muted||volume('effects')===0)return;
   lastEffect=kind;
+  // The low campfire enters after the flare at the jail windows.
+  const camp=kind==='camp-embers';
+  if(camp)kind='embers';
   if(!sounds.has(kind))sounds.set(kind,buffer(synth(effectPlan(kind))));
   const source=context.createBufferSource();
   source.buffer=sounds.get(kind);
   source.connect(effectsGain);
   source.onended=()=>source.disconnect();
-  source.start();
+  if(camp)source.start(0,.18);
+  else source.start();
  }
  function stop(voice){
   if(!voice)return;

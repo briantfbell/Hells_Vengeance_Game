@@ -3517,6 +3517,19 @@ async function fail(text,kind=null){
 }
 function stepUnit(u,gx,gy){if(!passable(gx,gy))return false;const tx=gx*T+8,ty=gy*T+8,dx=tx-u.x,dy=ty-u.y;u.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';u.step={sx:u.x,sy:u.y,tx,ty,p:0};return true;}
 
+const heardFire=new WeakSet();
+function fireStep(s){
+ // One approach per visit. A restored position and idle frames are silent.
+ if(heardFire.has(units))return;
+ const camp=scene==='whisperwood_night_camp';
+ if(camp ? quest.whisperwoodWatchSet : quest.porchCleared||quest.cimriRecovered)return;
+ const x=camp?150:448,y=camp?216:154;
+ if(Math.hypot(s.sx-x,s.sy-y)>140&&Math.hypot(s.tx-x,s.ty-y)<=140){
+  heardFire.add(units);
+  GameAudio.effect(camp?'camp-embers':'embers');
+ }
+}
+
 // Record actual departures from snow, never the synthetic follower trail
 // used to set up a new formation. Reseeding the party leaves no old tracks.
 const snowTracks=new WeakMap();
@@ -3588,6 +3601,7 @@ function advance(u,dt,speed){
  u.anim=(phase+.5)/10;
  if(s.p>=1){
   if(scene==='frost_giant_yard'||scene==='molthune_remorhaz_slope')snowStep(s);
+  if((scene==='whisperwood_night_camp'||scene==='burning_jail')&&u===units[0])fireStep(s);
   u.x=s.tx;u.y=s.ty;u.step=null;return true;
  }
  return false;
