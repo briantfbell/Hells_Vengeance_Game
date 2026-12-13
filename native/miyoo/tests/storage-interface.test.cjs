@@ -31,6 +31,67 @@ function home(a){if(a.evaluate('!!overlay'))key(a,8);key(a,8);key(a,7);assert.eq
 function slots(a,index=0){home(a);for(let i=0;i<3;i++)key(a,1);key(a,4);assert.equal(a.evaluate('overlay.kind'),'save-slots');for(let i=0;i<index;i++)key(a,1);}
 function walkLeft(a){if(a.evaluate('!!overlay'))key(a,8);key(a,2);a.evaluate('Port.tick(.2);Port.tick(.04)');}
 
+test('a failed checkpoint read is neither a fresh start nor permission to boot an older backup',()=>{
+ const backup=fixture('checkpoint-chapter65-v67.json');
+ for (const error of [()=>null,()=>{throw Error('read failure');}]){
+  const a=createSession({primary:raw,backup}),io=a.context.Native,read=io.readSave,files=a.files();
+  io.readSave=n=>n?read(n):error();
+  a.evaluate('Port.startBoot()');key(a,4);
+  assert.equal(a.evaluate('mode'),'boot');
+  assert.match(a.evaluate('bootCheckpointHint'),/read failed/);
+  assert.deepEqual(a.files(),files);
+  io.readSave=read;key(a,4);
+  assert.equal(a.evaluate('scene'),JSON.parse(raw).scene);
+  assert.equal(a.evaluate('noticeText()'),'');
+  const b=createSession({primary:raw,backup});
+  b.context.Native.readSave=error;
+  for(const button of [4,1,4,4])key(b,button);
+  assert.equal(b.evaluate('mode'),'selection');
+  assert.match(b.evaluate('noticeText()'),/New Game cancelled/);
+  assert.deepEqual(b.files(),files);
+ }
+});
+
+test('a temporarily unreadable slot never looks empty, writes unreviewed or claims an unverified save',()=>{
+ const stored=fixture('checkpoint-chapter65-v67.json'),a=start({slots:{1:stored}});
+ const io=a.context.Native,read=io.readSlot,files=a.files();
+ io.readSlot=n=>n===1?null:read(n);
+ slots(a);key(a,6);
+ assert.equal(a.evaluate('overlay.entries[0].unavailable'),true);
+ assert.match(a.evaluate('noticeText()'),/read failed/);
+ assert.deepEqual(a.files(),files);
+ key(a,4);
+ assert.match(a.evaluate('noticeText()'),/Try again/);
+ io.readSlot=read;key(a,4);
+ assert.equal(a.evaluate('overlay.kind'),'slot-load-confirm');
+ assert.equal(a.evaluate('noticeText()'),'');
+ key(a,5);
+ assert.equal(a.evaluate('overlay.entries[0].raw'),stored);
+ assert.equal(a.evaluate('overlay.entries[0].unavailable'),false);
+ assert.deepEqual(a.files(),files);
+ key(a,6);
+ assert.equal(a.evaluate('overlay.kind'),'slot-confirm');
+ key(a,1);
+ const write=io.writeSlot;
+ io.writeSlot=(n,s)=>{const ok=write(n,s);io.readSlot=()=>null;return ok;};
+ key(a,4);
+ assert.equal(a.files().slotBackups[1],stored);
+ assert.match(a.evaluate('noticeText()'),/Could not verify Slot 1/);
+ assert.doesNotMatch(a.evaluate('noticeText()'),/Saved to/);
+});
+
+test('a committed slot opens the reviewed chapter even if the next read would fail',()=>{
+ const stored=fixture('checkpoint-chapter65-v67.json'),a=start({slots:{1:stored}});
+ const io=a.context.Native,write=io.writeSave;
+ slots(a);key(a,4);key(a,1);
+ io.writeSave=raw=>{const ok=write(raw);io.readSave=()=>null;return ok;};
+ key(a,4);
+ assert.equal(a.files().primary,stored);
+ assert.equal(a.evaluate('scene'),JSON.parse(stored).scene);
+ assert.equal(a.evaluate('overlay'),null);
+ assert.equal(a.evaluate('noticeText()'),'Loaded Slot 1.');
+});
+
 test('every party member and saved HP share one cell in the review, including legacy checkpoints',()=>{
  const a=start({slots:{1:raw}});slots(a);key(a,4);
  assert.equal(a.evaluate('overlay.kind'),'slot-load-confirm');

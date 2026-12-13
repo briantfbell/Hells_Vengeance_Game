@@ -1,6 +1,6 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 95 protects Retry after a checkpoint read failure, keeps slot feedback clear, improves dialogue breaks, and brings all six companions together for the final toast.
+Build 95 protects unreadable saves during startup, manual saves and Retry, improves dialogue breaks, and brings all six companions together for the final toast.
 
 ## Install or update
 

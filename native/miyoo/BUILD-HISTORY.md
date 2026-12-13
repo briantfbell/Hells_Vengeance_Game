@@ -2,6 +2,7 @@
 
 ## Build 95 • Retry, the Whisperwood and the final toast
 
+* The launcher and save menu now distinguish a failed read from a free slot or damaged file. New Game and manual saves stop when the current file is unreadable. A confirmed slot load opens the chapter you reviewed.
 * Retry and Rally protect the original checkpoint if a read fails after defeat. Handheld players can use a manual slot while autosave is paused. Desktop players get a warning if another tab has moved to a different chapter.
 * Save previews keep names and HP together. A slot receipt clears when the selection changes, and its result stays visible alongside a checkpoint warning.
 * Four-line conversations and journey cards favor page turns between sentences. All dialogue, page counts and control timing are preserved.

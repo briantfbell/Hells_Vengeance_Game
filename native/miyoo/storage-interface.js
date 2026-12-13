@@ -96,20 +96,20 @@ window.NativeStorageMenu = (() => {
   function currentRaw() {
     for (let n = 0; n < 2; n++) {
       let raw = '';
-      try { raw = Native.readSave(n); } catch {}
-      if (validateSave(raw)) return raw;
+      try { raw = Native.readSave(n); } catch { return null; }
+      if (raw === null || validateSave(raw)) return raw;
     }
     return '';
   }
   function readPrevious() {
     let raw = '';
-    try { if (typeof Native.readPrevious === 'function') raw = Native.readPrevious(); } catch {}
-    return preview(raw);
+    try { if (typeof Native.readPrevious === 'function') raw = Native.readPrevious(); } catch { raw = null; }
+    return {...preview(raw), unavailable: raw === null};
   }
   function readSlot(ordinal) {
     let raw = '';
-    try { if (typeof Native.readSlot === 'function') raw = Native.readSlot(ordinal); } catch {}
-    return {ordinal, ...preview(raw)};
+    try { if (typeof Native.readSlot === 'function') raw = Native.readSlot(ordinal); } catch { raw = null; }
+    return {ordinal, ...preview(raw), unavailable: raw === null};
   }
   const readSlots = () => [1, 2, 3, 4].map(readSlot);
   function writeSlot(ordinal, raw) {
@@ -123,6 +123,10 @@ window.NativeStorageMenu = (() => {
     // The receipt belongs to this selection. A load or replacement prompt
     // must never inherit a different slot's success message.
     if (Number.isFinite(noticeUntil)) noticeUntil = 0;
+    if (o.entries[ordinal - 1].raw !== raw) {
+      o.receipt = {text: 'Could not verify Slot ' + ordinal + '. Read it again.', until: wallClock + 4};
+      return;
+    }
     o.receipt = {text: 'Saved to Slot ' + ordinal + '.', until: wallClock + 4};
     GameAudio.effect('saved');
   }
@@ -131,25 +135,38 @@ window.NativeStorageMenu = (() => {
     const ordinal = o.index + 1, raw = JSON.stringify(capture());
     if (!validateSave(raw)) { tell('The current state cannot be saved yet.'); return; }
     const existing = readSlot(ordinal);
+    if (Number.isFinite(noticeUntil)) noticeUntil = 0;
+    o.entries[o.index] = existing;
+    if (existing.unavailable) {
+      o.receipt = {text: 'Slot read failed. Nothing replaced.', until: wallClock + 4};
+      return;
+    }
     if (existing.raw) overlay = {kind: 'slot-confirm', index: 0, ordinal, raw, existing, epoch, from: o};
     else saveSlot(o, ordinal, raw);
   }
   function requestLoad(o) {
     if (!loadAllowed()) { tell('Finish the scene or battle before loading.'); return; }
     const existing = readSlot(o.index + 1);
-    if (!existing.raw) { tell('This slot has no valid save.'); o.entries = readSlots(); return; }
+    if (Number.isFinite(noticeUntil)) noticeUntil = 0;
+    // Back from a successful retry should also show the freshly read slot.
+    o.entries[o.index] = existing;
+    if (!existing.raw) {
+      o.receipt = {text: existing.unavailable ? 'Slot read failed. Try again.' : 'This slot has no valid save.', until: wallClock + 4};
+      return;
+    }
     overlay = {kind: 'slot-load-confirm', index: 0, existing, epoch, from: o};
   }
   function requestPrevious(o) {
     if (!loadAllowed()) { tell('Finish the scene or battle before loading.'); return; }
     const existing = readPrevious();
     o.previous = existing;
-    if (!existing.raw) { tell('No previous campaign is saved.'); return; }
+    if (!existing.raw) { tell(existing.unavailable ? 'Campaign read failed. Try again.' : 'No previous campaign is saved.'); return; }
     overlay = {kind: 'previous-confirm', index: 0, existing, epoch, from: o};
   }
   function requestNewGame(id) {
     if (!OPENING_ROSTER.includes(id) || mode !== 'selection' || !canReplaceCheckpoint()) return false;
     const raw = currentRaw();
+    if (raw === null) { tell('Checkpoint read failed. New Game cancelled.'); return false; }
     if (!raw) return initialize(id);
     overlay = {kind: 'new-game-confirm', index: 0, id, existing: preview(raw), epoch, fromMode: mode, fromSelection: selection};
     return true;
@@ -183,7 +200,11 @@ window.NativeStorageMenu = (() => {
     if (!written) { setCheckpointError('Load failed. Check saved checkpoints before retrying.'); return; }
     retryReadBlocked = false;
     clearCheckpointError();
-    resume();
+    // Load precisely the reviewed and committed bytes. A fresh read could
+    // pick a different backup after a successful write.
+    const committed = JSON.parse(latest.raw);
+    if (bootSession) rememberBootCheckpoint(committed, false);
+    resume(null, committed);
     tell(o.kind === 'previous-confirm' ? 'Previous campaign restored.' : 'Loaded Slot ' + latest.ordinal + '.');
   }
   function backFromHome(o) { overlay = o.from || {kind: 'pause', index: 0, page: 0}; }
@@ -303,7 +324,7 @@ window.NativeStorageMenu = (() => {
       const rows = [
         ['Music', percent(preferences.music)], ['Effects', percent(preferences.effects)],
         ['Reduced motion', preferences.reduced ? 'On' : 'Off'], ['Save slots', '4 manual slots'],
-        ['Previous campaign', previous.raw ? 'Chapter ' + previous.chapter : 'None saved'],
+        ['Previous campaign', previous.unavailable ? 'Read failed' : previous.raw ? 'Chapter ' + previous.chapter : 'None saved'],
         ['Quick dice', quickDice ? 'On' : 'Off'], ['Back', 'Pause menu']
       ];
       rows.forEach(([label, value], i) => {
@@ -323,11 +344,11 @@ window.NativeStorageMenu = (() => {
         const y = top + 59 + i * 63;
         if (i === o.index) { box(24, y - 4, 592, 57, UI.selected); box(24, y - 4, 3, 57, UI.border); }
         text(36, y, 'Slot ' + entry.ordinal, UI.label);
-        text(152, y, entry.raw ? uiTitle(scenes[entry.scene].name, 40) : 'Empty', UI.value);
+        text(152, y, entry.unavailable ? 'Read failed' : entry.raw ? uiTitle(scenes[entry.scene].name, 40) : 'Empty', UI.value);
         if (entry.raw) {
           labelValue(36, y + 18, 'Chapter: ', entry.chapter + ' - ' + entry.title, 52);
           labelValue(36, y + 36, 'Lead: ', NAMES[entry.lead] + ' | ' + entry.condition, 52);
-        } else text(36, y + 24, 'X: Save the current campaign here', UI.text);
+        } else text(36, y + 24, entry.unavailable ? 'A: Try reading this slot again' : 'X: Save the current campaign here', UI.text);
       });
       // Keep a persistent checkpoint warning and a separate slot result legible together.
       const feedback = checkpointError && o.receipt && wallClock < o.receipt.until && o.receipt.text;

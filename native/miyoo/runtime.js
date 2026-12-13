@@ -988,7 +988,16 @@ function readSave(announce = true, status = null) {
   let found = false;
   for (let n = 0; n < 2; n++) {
     let raw;
-    try { raw = Native.readSave(n); } catch { raw = ""; }
+    try { raw = Native.readSave(n); } catch { raw = null; }
+    // Only a missing or damaged file permits fallback to an older campaign.
+    if (raw === null) {
+      if (status) status.unavailable = true;
+      if (bootSession) {
+        bootCheckpointAvailable = false;
+        bootCheckpointHint = "Checkpoint read failed. Press A to retry.";
+      }
+      return null;
+    }
     if (status && n === 0) status.primaryReadable = !!raw;
     if (raw) found = true;
     if (validateSave(raw)) {
@@ -1064,7 +1073,18 @@ function platformQuit() {
   held = 0;
   if (mode === "game") save();
 }
-function resume(rallyKind = null, s = readSave()) {
+function resume(rallyKind = null, s) {
+  if (s === undefined) {
+    const status = {}, failed = "Checkpoint read failed. Try again.";
+    if (notice === failed) noticeUntil = 0;
+    s = readSave(true, status);
+    if (status.unavailable) {
+      if (mode === "boot") return;
+      notice = failed;
+      noticeUntil = wallClock + 5;
+      return;
+    }
+  }
   if (!s) {
     if (mode === "boot") {
       mode = "selection";

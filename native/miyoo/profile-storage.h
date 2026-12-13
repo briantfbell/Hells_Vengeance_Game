@@ -23,16 +23,21 @@ static int profile_preferences_valid(const char *raw) {
     return valid;
 }
 
-static char *profile_read_file(const char *path, size_t maximum) {
+// A missing or provably malformed file can be replaced. A failed read gives
+// no such assurance, even if the directory still permits rename().
+static char *profile_read_file(const char *path, size_t maximum, int *failed) {
+    *failed = 1;
     FILE *file = fopen(path, "rb");
-    if (!file) return NULL;
+    if (!file) { *failed = errno != ENOENT; return NULL; }
     if (fseek(file, 0, SEEK_END) != 0) { fclose(file); return NULL; }
     long length = ftell(file);
-    if (length < 0 || (size_t)length > maximum || fseek(file, 0, SEEK_SET) != 0) { fclose(file); return NULL; }
+    if (length >= 0 && (size_t)length > maximum) { *failed = fclose(file) != 0; return NULL; }
+    if (length < 0 || fseek(file, 0, SEEK_SET) != 0) { fclose(file); return NULL; }
     char *raw = malloc((size_t)length + 1);
     if (!raw) { fclose(file); return NULL; }
-    int ok = fread(raw, 1, (size_t)length, file) == (size_t)length;
+    int ok = fread(raw, 1, (size_t)length, file) == (size_t)length && !ferror(file);
     if (fclose(file) != 0) ok = 0;
+    *failed = !ok;
     if (!ok || memchr(raw, 0, (size_t)length)) { free(raw); return NULL; }
     raw[length] = 0;
     return raw;
@@ -47,11 +52,12 @@ static int profile_paths(const char *name, char *primary, size_t primary_size,
     return a >= 0 && (size_t)a < primary_size && b >= 0 && (size_t)b < backup_size && t >= 0 && (size_t)t < temporary_size;
 }
 
-static char *profile_read_valid(const char *primary, const char *backup, size_t maximum, HVProfileValidator valid) {
-    char *raw = profile_read_file(primary, maximum);
-    if (raw && valid(raw)) return raw;
+static char *profile_read_valid(const char *primary, const char *backup, size_t maximum, HVProfileValidator valid, int *failed) {
+    int ignored;
+    char *raw = profile_read_file(primary, maximum, failed ? failed : &ignored);
+    if ((failed && *failed) || (raw && valid(raw))) return raw;
     free(raw);
-    raw = profile_read_file(backup, maximum);
+    raw = profile_read_file(backup, maximum, failed ? failed : &ignored);
     if (raw && valid(raw)) return raw;
     free(raw);
     return NULL;
@@ -67,7 +73,9 @@ static int profile_atomic_write(const char *primary, const char *backup, const c
     if (fflush(file) != 0 || fsync(fileno(file)) != 0) ok = 0;
     if (fclose(file) != 0) ok = 0;
     if (!ok) { unlink(temporary); return 0; }
-    char *previous = profile_read_file(primary, maximum);
+    int failed;
+    char *previous = profile_read_file(primary, maximum, &failed);
+    if (failed) { unlink(temporary); return 0; }
     int previous_valid = previous && valid(previous);
     free(previous);
     // A corrupt primary must never replace its still-valid recovery backup.
@@ -93,8 +101,10 @@ static JSValue native_read_slot(JSContext *c, JSValueConst self, int argc, JSVal
     char name[24], primary[1100], backup[1108], temporary[1108];
     snprintf(name, sizeof(name), "slot-%d.json", ordinal);
     char *raw = NULL;
+    int failed = 1;
     if (profile_paths(name, primary, sizeof(primary), backup, sizeof(backup), temporary, sizeof(temporary)))
-        raw = profile_read_valid(primary, backup, SAVE_LIMIT, validate);
+        raw = profile_read_valid(primary, backup, SAVE_LIMIT, validate, &failed);
+    if (failed) return JS_NULL;
     JSValue result = JS_NewString(c, raw ? raw : "");
     free(raw);
     return result;
@@ -122,7 +132,7 @@ static JSValue native_read_preferences(JSContext *c, JSValueConst self, int argc
     if (argc != 0) return JS_ThrowTypeError(c, "Preferences read takes no arguments");
     char primary[1100], backup[1108], temporary[1108], *raw = NULL;
     if (profile_paths("preferences.json", primary, sizeof(primary), backup, sizeof(backup), temporary, sizeof(temporary)))
-        raw = profile_read_valid(primary, backup, HV_PREFERENCES_LIMIT, profile_preferences_valid);
+        raw = profile_read_valid(primary, backup, HV_PREFERENCES_LIMIT, profile_preferences_valid, NULL);
     JSValue result = JS_NewString(c, raw ? raw : "");
     free(raw);
     return result;
@@ -151,7 +161,7 @@ static JSValue native_read_quick_dice(JSContext *c, JSValueConst self, int argc,
     if (argc != 0) return JS_ThrowTypeError(c, "Quick dice read takes no arguments");
     char primary[1100], backup[1108], temporary[1108], *raw = NULL;
     if (profile_paths("quick-dice.json", primary, sizeof(primary), backup, sizeof(backup), temporary, sizeof(temporary)))
-        raw = profile_read_valid(primary, backup, HV_QUICK_DICE_LIMIT, profile_quick_dice_valid);
+        raw = profile_read_valid(primary, backup, HV_QUICK_DICE_LIMIT, profile_quick_dice_valid, NULL);
     JSValue result = JS_NewBool(c, raw && !strcmp(raw, "true"));
     free(raw);
     return result;
@@ -172,8 +182,10 @@ static JSValue native_read_previous(JSContext *c, JSValueConst self, int argc, J
     (void)self; (void)argv;
     if (argc != 0) return JS_ThrowTypeError(c, "Previous campaign read takes no arguments");
     char primary[1100], backup[1108], temporary[1108], *raw = NULL;
+    int failed = 1;
     if (profile_paths("previous-campaign.json", primary, sizeof(primary), backup, sizeof(backup), temporary, sizeof(temporary)))
-        raw = profile_read_valid(primary, backup, SAVE_LIMIT, validate);
+        raw = profile_read_valid(primary, backup, SAVE_LIMIT, validate, &failed);
+    if (failed) return JS_NULL;
     JSValue result = JS_NewString(c, raw ? raw : "");
     free(raw);
     return result;

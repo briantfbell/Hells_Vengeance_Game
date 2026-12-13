@@ -307,7 +307,9 @@ static JSValue native_crop(JSContext *c,JSValueConst self,int argc,JSValueConst 
 static JSValue native_read(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
     (void)self;
     const char *path = argc && number(c, argv[0]) ? backup_path : save_path;
-    char *raw = profile_read_file(path, SAVE_LIMIT);
+    int failed;
+    char *raw = profile_read_file(path, SAVE_LIMIT, &failed);
+    if (failed) return JS_NULL;
     JSValue result = JS_NewString(c, raw ? raw : "");
     free(raw);
     return result;

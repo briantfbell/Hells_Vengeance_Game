@@ -68,6 +68,30 @@ try {
   fs.writeFileSync(checkpoint, padded + ' ');
   fs.writeFileSync(checkpoint + '.bak', completed + '\0junk');
   run('--reject-save');
+  if (process.platform !== 'win32') {
+    // A private self-link produces ELOOP even when the test runs as root.
+    // The writable directory would allow an unsafe rename over that link.
+    const slot = path.join(saves, 'slot-1.json');
+    fs.unlinkSync(checkpoint);
+    fs.writeFileSync(checkpoint + '.bak', earlier);
+    fs.writeFileSync(slot + '.bak', completed);
+    for (const file of [slot, checkpoint]) fs.symlinkSync(path.basename(file), file);
+    fs.writeFileSync(path.join(app, 'checks.js'), [
+      'const good = Native.readSave(1);',
+      'if (Native.readSave(0) !== null || readSave() !== null) throw Error("Failed checkpoint appeared usable");',
+      'if (Native.readSlot(1) !== null) throw Error("Failed slot appeared usable");',
+      'if (Native.writeSave(good) || Native.writeSlot(1, good)) throw Error("Replaced unreadable save");',
+      'globalThis.TestDone = true;',
+    ].join('\n'));
+    run('--self-test');
+    for (const file of [slot, checkpoint]) {
+      assert.ok(fs.lstatSync(file).isSymbolicLink());
+      assert.equal(fs.existsSync(file + '.tmp'), false);
+    }
+    assert.equal(fs.readFileSync(checkpoint + '.bak', 'utf8'), earlier);
+    assert.equal(fs.readFileSync(slot + '.bak', 'utf8'), completed);
+    console.log('PASS unreadable primary and manual slot resist replacement and retain both backups');
+  }
   console.log('PASS native checkpoint recovery, 64 KiB boundary and legacy slot migration');
 } finally {
   if (path.dirname(fs.realpathSync(app)) === temp) {
