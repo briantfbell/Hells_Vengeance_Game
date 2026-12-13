@@ -1280,6 +1280,7 @@ function showFieldMarker(p){
  // Keep the route available while the party waits. Clear the horses' path
  // only during the two scripted rides, including their held dialogue poses.
  if(p.id==='bolgartStocks'&&LastStand.mountedFinish()||p.id==='executionStart'&&PoliticalMovement.mountedCharge())return false;
+ if(p.id==='gateDisturbance'&&PoliticalMovement.gateActive())return false;
  return !dialogOpen||p.id!==speakerMarker.id||units[0]!==speakerMarker.leader;
 }
 function faceFieldSpeaker(p){
@@ -2401,7 +2402,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  if(captivePoint&&!npcs.some(n=>n.id==='riley'))npcs=npcs.concat({id:'riley',x:captivePoint.x,y:captivePoint.y});
   const freyaMounted=PoliticalMovement.mountedVisible()||LastStand.mountedFinish();
   const partyDrawables=units.filter(u=>(!battle||hp[u.id]>0)&&!(freyaMounted&&u.id==='freya'));
-  const drawables=[...partyDrawables.map(u=>listeningPose(window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u)),...npcs,...townsfolk()].map(u=>DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(NextArc.compactPose(NextArc.sermonPose(PoliticalMovement.executionPose(ChurchArc.ritualPose(FortArc.scoutPose(u)))))))));
+  const drawables=[...partyDrawables.map(u=>listeningPose(window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u)),...npcs,...townsfolk()].map(u=>DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(NextArc.compactPose(NextArc.sermonPose(PoliticalMovement.fieldPose(ChurchArc.ritualPose(FortArc.scoutPose(u)))))))));
   const foregroundY=scenes[scene]?.foregroundY;
   if(foregroundY!=null)drawables.push({y:foregroundY,foreground:true});
   drawables.sort((a,b)=>a.y-b.y);

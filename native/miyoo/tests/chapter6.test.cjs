@@ -53,3 +53,36 @@ test('initiative pages retain every roll for encounters with more than ten parti
  const a=start();a.evaluate(`battle={reveal:true,order:Array.from({length:12},(_,i)=>({side:'party',index:i%units.length,name:'Test '+i,die:12,modifier:2,total:14,tie:i})),revealStartedAt:0};`);
  a.evaluate('combatKey(1)');assert.equal(a.evaluate('battle.revealPage'),1);a.evaluate('combatKey(0)');assert.equal(a.evaluate('battle.revealPage'),0);assert.equal(a.evaluate('battle.order.length'),12);
 });
+
+test('open gate shows one J’Mal, standing through the warning and prone before initiative',async()=>{
+ for(const reduced of [false,true]){
+  const a=start(),seen=new Set();
+  a.context.observeGate=(fallen,row,col,hp)=>{
+   const shots=a.drawing().filter(c=>c.op==='blit').map(c=>c.args);
+   assert.equal(shots.filter(b=>b[0]==='walking'&&b[4]===row*64).length,fallen?0:1);
+   const prone=shots.filter(b=>b[0]==='party-prone-world'&&b[3]===col*64);
+   assert.equal(prone.length,fallen?1:0);
+   if(fallen)assert.equal(prone[0][7],255);
+   assert.ok(hp>0);
+   seen.add(fallen);
+  };
+  await a.run(`(async()=>{
+   let seed=48271;Math.random=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};
+   reduce.matches=${reduced};
+   await chapterInteract('movementRoad');
+   const oldPause=pause;
+   pause=async()=>{await oldPause();
+    const rush=PoliticalMovement.nativeStage().gateRush;
+    if(!rush||!dialog)return;
+    check(!showFieldMarker(point('gateDisturbance')),'no diamond in the rush');
+    Port.render();
+    observeGate(!!rush.fallen,NATIVE_ART.partyRows.jamal,CORE.indexOf('jamal'),hp.jamal);
+   };
+   await chapterInteract('gateDisturbance');
+   check(battle.kind==='ovinnik'&&hp.jamal===0,'incapacitated at initiative');
+   await chapterFight('ovinnik');
+   check(!PoliticalMovement.gateActive()&&quest.ovinnikSubdued&&hp.jamal>0,'returns to his feet');
+  })()`);
+  assert.deepEqual([...seen],[false,true]);
+ }
+});

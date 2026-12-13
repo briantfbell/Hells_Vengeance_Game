@@ -1,7 +1,7 @@
 "use strict";
 window.PoliticalMovement=(()=>{
 
- const maps={},gateRushDuration=640;let mountedStart=0,gateRush=null,deputyArrival=null,arrestBeat=null,executionArrival=null;
+ const maps={},gateRushDuration=640;let mountedStart=0,gateIntro=null,gateRush=null,deputyArrival=null,arrestBeat=null,executionArrival=null;
  function install(){
   for(const [id,base,name,spawn]of [['gate_watch','longacre_jail','Chapter Six · The Open Gate',[328,312]],['church_watch','longacre_square','Longacre · The Church Standoff',[328,296]],['escape_jail','longacre_jail','Longacre · The Broken Jail',[328,312]],['gramel_gate','longacre_jail','The Gramel Residence',[328,312]],['execution_manor','scarlet_manor','Scarlet Manor · The Execution Order',[328,312]],['execution_square','longacre_square','Longacre · Dusk in the Square',[328,296]]]){maps[id]={...structuredClone(scenes[base]),name,spawn,points:[]};scenes[id]=maps[id];MAP_LAYERS[id]={foreground:id==='execution_square'?'execution-square-v1.png':scenes[base].image,background:{type:'solid',color:'#111820'}};}
   for(const id of ['gate_watch','escape_jail','gramel_gate']){maps[id].image='longacre-jail-open-v1.png';MAP_LAYERS[id].foreground=maps[id].image;MAP_LAYERS[id].openGatePatch=true;}maps.execution_square.image='execution-square-v1.png';maps.execution_square.blocks.push({x:240,y:176,w:160,h:64});
@@ -67,18 +67,29 @@ window.PoliticalMovement=(()=>{
   actors.push({id:'ovinnik',x:205+45*progress,y:164+90*progress,height:32});
   return actors;
  }
+ // Stage the conversation from the first line so every approach leaves
+ // a clear path from the open gate to J’Mal. The party keeps its actual tiles.
+ const gatePlaces={jamal:[217,255],freya:[285,267],draymus:[273,207],jason:[321,220],guapo:[360,235],reese:[334,279]};
+ function gateActive(){return scene==='gate_watch'&&(gateIntro===epoch||gateRush?.epoch===epoch);}
  async function investigateGate(){
+  const token=epoch;
+  gateIntro=token;
+  gateRush=null;
   await say('Chronicle','The western gate stands open. Bo and Dent Gramel, the retired artillery veterans who used to tend it, watch from the side of the yard.');
   await say('freya','The decree closed this gate. Who opened it?');
   await say('bo_gramel','Go on, ghost of the gate! Show them what you think of their orders!');
-  const token=epoch;
+  if(token!==epoch)return;
+  gateIntro=null;
   gateRush={epoch:token,start:performance.now()};
   await delay(reduce.matches?0:gateRushDuration);
   if(token!==epoch)return;
   await say('Chronicle','A tiny, catlike figure springs from the gateway and rushes J’Mal.');
   await rollDice('Draymus · Identify the creature',20,1,0,'Recorded story result',[1]);
   await say('draymus','I can’t place it. J’Mal, get back!');
+  if(token!==epoch)return;
+  gateRush.fallen=true;
   await say('Chronicle','The creature’s claws tear into J’Mal before he can retreat. He collapses, bleeding.');
+  if(token!==epoch)return;
   quest.gateOpened=true;
   gateRush=null;
   save();
@@ -193,7 +204,14 @@ window.PoliticalMovement=(()=>{
   }
   return actors;
  }
- function executionPose(unit){
+ function fieldPose(unit){
+  if(gateActive()&&gatePlaces[unit.id]){
+   const [x,y]=gatePlaces[unit.id],jamal=unit.id==='jamal';
+   // The prone frame is anchored at its right edge. Keep his head near
+   // the guardian and leave room for Dent at the other end.
+   if(jamal&&gateRush?.fallen)return {...unit,x:x+16,y,step:null,pose:'prone'};
+   return {...unit,x,y,dir:jamal&&gateIntro!==epoch?'right':'left',step:null};
+  }
   if(scene!=='execution_square'||!quest.executionPrepared||quest.executionResolved)return unit;
   const position={jason:[302,224],draymus:[352,224],jamal:[198,284]}[unit.id];
   return position?{...unit,x:position[0],y:position[1],dir:'down',step:null}:unit;
@@ -249,5 +267,5 @@ window.PoliticalMovement=(()=>{
  }
  function soloWatch(){return scene==='church_watch'&&quest.watchStarted&&!quest.jailbreakHeard;}
  function drawNPC(u){if(u.id!=='mounted_freya')return false;const m=MOVEMENT_FRAMES['mounted-freya-v1.png'][0],phase=!mountedStart?0:reduce.matches?1:Math.min(2,Math.floor((performance.now()-mountedStart)/650)),f=m.frames[phase],scale=100/m.maxHeight;PresentationPolish.draw(ctx,art.mounted,f,u.x+(f.x-f.anchorX)*scale,u.y-f.h*scale,f.w*scale,f.h*scale);return true;}
- return {drawWatch,drawArrest,executionPose,install,load,goal,points,target,npcs,crowd,afterBattle,interact,soloWatch,drawNPC,mountedCharge:()=>scene==='execution_square'&&!!mountedStart,mountedVisible:()=>!!mountedStart||(scene==='execution_square'&&quest.executionPrepared&&!quest.executionResolved)};
+ return {drawWatch,drawArrest,fieldPose,gateActive,install,load,goal,points,target,npcs,crowd,afterBattle,interact,soloWatch,drawNPC,mountedCharge:()=>scene==='execution_square'&&!!mountedStart,mountedVisible:()=>!!mountedStart||(scene==='execution_square'&&quest.executionPrepared&&!quest.executionResolved)};
 })();

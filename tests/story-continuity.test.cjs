@@ -803,3 +803,59 @@ test('the company turns toward the toast without changing the party’s heading 
  for(const u of units)assert.equal(w.listeningPose(u),u);
  assert.equal(w.showFieldMarker(p),true);
 });
+
+test('open-gate staging follows the ambush line for any leader and leaves the saved formation intact',async()=>{
+ for(const reduced of [false,true])for(const lead of world().CORE){
+  const w=world(),pm=w.PoliticalMovement;
+  w.quest={chapter5Complete:true,chapter6:true};
+  w.scene='gate_watch';w.epoch=7;w.reduce={matches:reduced};w.hp.jamal=19;
+  w.units=[lead,...w.CORE.filter(id=>id!==lead)].map((id,i)=>({id,x:200+i*16,y:208,dir:'up',step:{p:.6}}));
+  const original=structuredClone(w.units),jamal=w.units.find(u=>u.id==='jamal');
+  const poses=()=>w.units.map(pm.fieldPose);
+  const say=w.say;
+  let warned=false,fell=false;
+  w.say=async(name,text)=>{
+   await say(name,text);
+   const hero=pm.fieldPose(jamal);
+   assert(pm.gateActive());
+   assert.equal(w.hp.jamal,19);
+   assert(poses().every(u=>!u.step));
+   if(name==='draymus'){
+    const guardian=pm.npcs().find(u=>u.id==='ovinnik');
+    assert.equal(hero.dir,'right');
+    assert(guardian.x>hero.x&&guardian.x-hero.x<38&&Math.abs(guardian.y-hero.y)<4);
+    assert(poses().filter(u=>u.id!=='jamal').every(u=>u.x-guardian.x>30||Math.abs(u.y-guardian.y)>45));
+    warned=true;
+   }
+   if(text.includes('He collapses')){
+    assert(warned);
+    assert.deepEqual(poses().filter(u=>u.pose==='prone').map(u=>u.id),['jamal']);
+    fell=true;
+   }else assert.notEqual(hero.pose,'prone');
+  };
+  w.delay=async ms=>{assert.equal(ms,reduced?0:640);w.performance.now=()=>ms;};
+  w.rollDice=async()=>{};
+  const saves=[];
+  w.save=()=>{if(!w.battle)saves.push(w.hp.jamal);assert.deepEqual(w.units,original);assert(!pm.gateActive());};
+  w.startBattle=(_count,_shaken,config)=>w.battle=config;
+  await pm.interact('gateDisturbance');
+  assert(fell);
+  assert.deepEqual(saves,[19]);
+  assert.equal(w.battle.kind,'ovinnik');
+  assert.equal(w.hp.jamal,0);
+  assert.equal(pm.fieldPose(jamal),jamal);
+ }
+});
+
+test('leaving the open gate during the warning clears the rush and prevents a stale collapse',async()=>{
+ const w=world(),pm=w.PoliticalMovement,u={id:'jamal',x:112,y:112};
+ w.quest={chapter6:true};w.scene='gate_watch';w.hp.jamal=17;
+ w.epoch=3;w.reduce={matches:true};w.delay=w.rollDice=async()=>{};
+ w.say=async name=>{if(name==='draymus')w.epoch++;};
+ await pm.interact('gateDisturbance');
+ assert(!pm.gateActive());
+ assert.equal(pm.fieldPose(u),u);
+ assert(!pm.npcs().some(a=>a.id==='ovinnik'));
+ assert(!w.quest.gateOpened);
+ assert.equal(w.hp.jamal,17);
+});

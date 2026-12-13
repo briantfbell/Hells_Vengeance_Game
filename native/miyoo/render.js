@@ -370,7 +370,7 @@ function drawWorld() {
     text(626 - aid.length * 11, 9, aid, '#9de0ca');
   }
   box(0, 440, 640, 40, "#17131e");
-  if(LastStand.mountedFinish()||PoliticalMovement.mountedCharge())return;
+  if(LastStand.mountedFinish()||PoliticalMovement.mountedCharge()||PoliticalMovement.gateActive())return;
   if(p){text(12,443,'A:',UI.label);text(45,443,p.label,UI.text);}else text(12,443,objective(),UI.text);
   text(12, 460, "B+Pad Run  X Inventory  Y Party  SELECT Map  START Pause",UI.muted);
 }
@@ -1105,6 +1105,7 @@ function drawActor(g,u,height=55){
  g.imageSmoothingEnabled=false;g.fillStyle='#02060c66';g.fillRect(x-8,y-2,16,4);g.save();g.translate(x,y+2-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));if((u.dir==='left')!==!!f.flipX)g.scale(-1,1);g.globalAlpha*=u.opacity??(hp[u.id]===0?.38:1);g.drawImage(r.image,f.x,f.y,f.w,f.h,Math.round((f.x-f.anchorX)*r.scale),-r.h,r.w,r.h);g.restore();
 }
 function chapterActor(u,stage,airborne=false){
+ if(u.pose==='prone')return drawChapterNPC(u);
  const feast=window.SkadiParley?.feastPose(u,clock);if(feast){const m=NATIVE_ART.skadiFeastJamal;if(!m||u.id!=='jamal'||!Number.isFinite(feast.tilt)||Math.abs(feast.tilt)>.070001)throw Error('Unsupported native feast pose');const g=nativeCanvas();g.translate(u.x,u.y);g.rotate(feast.tilt);g.fillStyle='#02060c66';g.fillRect(-8,-2,16,4);const facing=Math.max(0,['up','down','left','right'].indexOf(u.dir||'down')),frame=clamp(Math.round((feast.tilt-m.angles[0])/(m.angles[1]-m.angles[0])),0,m.angles.length-1);Native.blit(m.atlas,Math.round(u.x-m.cell/2),Math.round(u.y+40-(m.cell-1-m.inset)),frame*m.cell,facing*m.cell,m.cell,m.cell,Math.round((u.opacity??(hp[u.id]===0?.38:1))*255));return;}
  let pose={...u},clip=null;
  const beat=stage.tanneryBeat,active=scene==='tannery'&&beat?.epoch===epoch&&!quest.scouted;
@@ -1150,7 +1151,7 @@ function drawChapterWorld(){
  const actors=[...units.map(u=>({...listeningPose(window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u),party:true})),...npcs,...townsfolk()].map(u=>{
   if(quest.chapter3)u=NextArc.compactPose(NextArc.sermonPose(u));
   u=DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(u)));
-  return FortArc.scoutPose(ChurchArc.ritualPose(PoliticalMovement.executionPose(u)));
+  return FortArc.scoutPose(ChurchArc.ritualPose(PoliticalMovement.fieldPose(u)));
  });
  const foregroundY=scenes[scene]?.foregroundY;
  if(foregroundY!=null)actors.push({y:foregroundY,foreground:true});
