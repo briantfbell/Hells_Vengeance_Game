@@ -877,6 +877,14 @@
     play('bell',81,.213,.248,.026);
     play('reed',62,.168,.268,.049);
     break;
+   case 'page':
+    // Brush a muted string. Keep the rising two-note chime for a decision.
+    play('air',0,.004,.069,.049);
+    play('wood',67,.005,.024,.011);
+    play('body',55,0,.093,.045,-3);
+    play('spinet',67,.002,.096,.038,-1.5);
+    play('bell',74,.014,.068,.023);
+    break;
    case 'confirm':
     play('bell',67,0,.127,.105);
     play('bell',74,.045,.14,.089);

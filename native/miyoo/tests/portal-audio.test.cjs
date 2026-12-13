@@ -12,7 +12,7 @@ function start(chapter,reduced){
   app.evaluate('reduce.matches='+reduced);
   return app;
 }
-const story=app=>app.soundEffects.filter(key=>key!=='confirm');
+const story=app=>app.soundEffects.filter(key=>key!=='confirm'&&key!=='page');
 
 test('Arego and Bellflower use the same four short samples in the browser and the package',()=>{
   let bytes=0;

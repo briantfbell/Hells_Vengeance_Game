@@ -9,6 +9,7 @@ async function start() {
 
 test('D-pad ignores unseen responses, selects visible responses, and preserves body and option back navigation', async () => {
   const app = await start(), state = app.evaluate('JSON.stringify(capture())');
+  app.soundEffects.length=0;
   app.evaluate("globalThis.qaAnswer=null;say('corrine',Array(70).fill('Read every question detail.').join(' '),['Leave the question.',Array(28).fill('Keep every answer detail.').join(' ')]).then(value=>qaAnswer=value)");
   await app.run(`(async()=>{
     const current=dialog;
@@ -27,6 +28,8 @@ test('D-pad ignores unseen responses, selects visible responses, and preserves b
     for(let i=0;i<100&&dialog===current;i++)await key(4);
     check(dialog===null&&qaAnswer===1,'A confirms the displayed response after its final page');
   })()`);
+  assert.deepEqual(app.soundEffects.filter(s=>s!=='page'&&s!=='back'),['confirm']);
+  assert.equal(app.soundEffects.at(-1),'confirm','only accepting the response gets the full chime');
   assert.equal(app.evaluate('JSON.stringify(capture())'), state);
   assert.equal(app.evaluate('errors.length'), 0);
 });
@@ -40,7 +43,7 @@ test('one SDL poll cannot bypass the final page of Corrine’s opening instructi
   app.soundEffects.length=0;
   tap(4);tap(4);tap(4);
   assert.equal(app.evaluate('dialog?.page'),1);
-  assert.deepEqual(app.soundEffects,['confirm']);
+  assert.deepEqual(app.soundEffects,['page']);
   frame();
   assert.ok(app.drawing().some(d=>d.op==='text'&&d.args[2].includes('Carry out the operation quietly.')));
   tap(4);
@@ -53,9 +56,12 @@ test('an illustrated journey turns once per frame in either direction and surviv
   app.evaluate("globalThis.qaDone=false;journeyCard('Kintargo',Array(110).fill('word').join(' '),()=>{},'transition-kintargo-safehouse-v1.png').then(()=>qaDone=true)");
   const tap=(...keys)=>{for(const b of keys)app.evaluate('Port.press('+b+');Port.release('+b+')');};
   const frame=()=>app.evaluate('Port.tick(.35);Port.render()');
+  app.soundEffects.length=0;
   frame();tap(4,4);assert.equal(app.evaluate('journey.page'),1);
+  assert.deepEqual(app.soundEffects,['page']);
   frame();tap(4);assert.equal(app.evaluate('journey.page'),2);
   frame();tap(5,5);assert.equal(app.evaluate('journey.page'),1);
+  assert.deepEqual(app.soundEffects,['page','page','back']);
   frame();tap(8);frame();tap(5,4);
   assert.equal(app.evaluate('!overlay&&journey.page===1&&!qaDone'),true);
   frame();tap(4);assert.equal(app.evaluate('journey.page'),2);
@@ -70,6 +76,7 @@ test('queued A taps cannot confirm an unseen response during a single SDL frame 
     for (const b of buttons) app.evaluate('Port.press('+b+');Port.release('+b+')');
   };
   const frame = () => app.evaluate('Port.tick(1/30);Port.render()');
+  app.soundEffects.length=0;
   tap(4,4);
   assert.equal(app.evaluate('dialog?.choosing && dialog.choice===0'),true,'two buffered taps reveal the choices without taking the first answer');
   frame();
@@ -78,6 +85,7 @@ test('queued A taps cannot confirm an unseen response during a single SDL frame 
   frame();
   tap(4,4,4,4);
   assert.equal(app.evaluate('dialog?.choicePage'),1,'one response page per frame');
+  assert.deepEqual(app.soundEffects,['page','page'],'revealing and reading a long answer');
   tap(8,7);
   frame();
   assert.equal(app.evaluate('overlay.kind'),'storage-home');

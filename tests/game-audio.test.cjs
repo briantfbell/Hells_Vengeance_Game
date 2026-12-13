@@ -223,12 +223,12 @@ test('interrupted music releases on the audio clock before its nodes disconnect'
   assert.ok(!sources[3].stopped);
 });
 
-test('alarm, portal and church sounds use the effects setting, respect mute and leave the score alone',()=>{
+test('page, alarm, portal and church sounds use the effects setting, respect mute and leave the score alone',()=>{
   const {c,game,sources,unlock,advance}=browser(JSON.stringify({version:2,music:50,effects:25,muted:true}));
   c.scene='arego_inferno_gate';
   unlock();
   advance(.25);
-  const scoreVoice=sources[0],names=['gate-draw','gate-seal','fold','recall','glass','splinter','fire','alarm'];
+  const scoreVoice=sources[0],names=['page','gate-draw','gate-seal','fold','recall','glass','splinter','fire','alarm'];
   for(const kind of names)game.effect(kind);
   assert.equal(sources.length,1);
   game.change('muted');
@@ -591,4 +591,31 @@ test('the Tathlum plan recalls the Covenant only from the cards until the party 
     assert.equal(sources.at(-1).buffer.length,score('guapo_party_boat').periodSamples);
     assert.equal(sources.at(-1).bus.gain.value,.5);
   }
+});
+
+test('turning a page is quieter than accepting a choice and still respects the dialog input guard',()=>{
+  const source=fs.readFileSync(require.resolve('../art-test/chapter-engine.js'),'utf8');
+  const finish=source.slice(source.indexOf('function finishDialog('),source.indexOf('function run(fn)'));
+  for(const choice of [false,true]){
+    const sounds=[],answers=[];
+    let now=179;
+    const context=vm.createContext({
+      dialogOpen:true,dialogOpenedAt:0,performance:{now:()=>now},dialogResolve:n=>answers.push(n),
+      GameAudio:{effect:key=>sounds.push(key)},keys:new Set(),canvas:{focus(){}},
+      $:id=>({hidden:id==='close'&&choice})
+    });
+    vm.runInContext(finish,context);
+    context.finishDialog();
+    assert.deepEqual(sounds,[]);
+    assert.deepEqual(answers,[]);
+    now=180;
+    context.finishDialog(choice?1:0);
+    context.finishDialog();
+    assert.deepEqual(sounds,[choice?'confirm':'page']);
+    assert.deepEqual(answers,[choice?1:0]);
+  }
+  const page=synth(effectPlan('page')),confirm=synth(effectPlan('confirm'));
+  const energy=samples=>samples.reduce((sum,x)=>sum+x*x,0);
+  const ratio=energy(page)/energy(confirm);
+  assert.ok(page.length/rate<.12&&ratio>.1&&ratio<.4);
 });

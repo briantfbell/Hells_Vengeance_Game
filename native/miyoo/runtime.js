@@ -369,16 +369,21 @@ function say(speaker, body, choices = null) {
   return waitForPanel(dialog);
 }
 function closeDialogue() {
-  if(dialog.choosing){
+  if (dialog.choosing) {
     const rows=wrap(dialog.choices[dialog.choice],dialoguePortrait(dialog.speakerId)?45:53);
-    if((dialog.choicePage+1)*TEXT_PAGE_LINES<rows.length){dialog.choicePage++;return;}
-  }else{
-  const last = (dialog.page + 1) * TEXT_PAGE_LINES >= dialog.lines.length;
-  if (!last) {
-    dialog.page++;
-    return;
-  }
-  if(dialog.choices?.length){dialog.choosing=true;dialog.choicePage=0;return;}
+    if ((dialog.choicePage+1)*TEXT_PAGE_LINES<rows.length) {
+      GameAudio.effect("page");
+      dialog.choicePage++;
+      return;
+    }
+    GameAudio.effect("confirm");
+  } else {
+    GameAudio.effect("page");
+    if ((dialog.page + 1) * TEXT_PAGE_LINES < dialog.lines.length) {
+      dialog.page++;
+      return;
+    }
+    if(dialog.choices?.length){dialog.choosing=true;dialog.choicePage=0;return;}
   }
   const current = dialog;
   dialog = null;
@@ -1356,10 +1361,12 @@ function dispatchPress(b) {
     if (b < 4) walkPriority = b;
   }
   // Field A confirms when the interaction starts. Field B is the run modifier.
-  if (b === 4 && !playing) {
+  // Only closeDialogue knows whether A accepts an answer or turns another page.
+  if (b === 4 && !playing && (overlay || !dialog)) {
     // Manual saves acknowledge the write only after it succeeds.
     const saving = overlay?.index === 1 && (overlay.kind === "pause" || overlay.kind === "slot-confirm");
-    if (!saving && overlay?.kind !== "controls" && overlay?.kind !== "details") GameAudio.effect("confirm");
+    if (!saving && overlay?.kind !== "controls" && overlay?.kind !== "details")
+      GameAudio.effect(!overlay && journey ? "page" : "confirm");
   } else if (b === 5) {
     const targeting = playing && battle && !battle.busy && !battle.reveal &&
       (battle.control?.mode === "enemy" || battle.control?.mode === "ally");

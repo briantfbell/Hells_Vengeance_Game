@@ -6,7 +6,7 @@
 #include <errno.h>
 #include <string.h>
 
-static const char *effect_names[]={"dice","dice-pool","dice-short","dice-result","confirm","hit","sweep-hit","point-hit","hammer-hit","miss","heal","fire","spell","shock","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","cloud","chain","crossbow","splinter","glass","ripple","basin","leaves","alarm","pin","heave","breath","timbers","growl","spines","default"};
+static const char *effect_names[]={"dice","dice-pool","dice-short","dice-result","confirm","page","hit","sweep-hit","point-hit","hammer-hit","miss","heal","fire","spell","shock","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","cloud","chain","crossbow","splinter","glass","ripple","basin","leaves","alarm","pin","heave","breath","timbers","growl","spines","default"};
 enum { EFFECT_COUNT=sizeof(effect_names)/sizeof(effect_names[0]), VOICES=4, FADE_SAMPLES=4096 };
 typedef struct { Uint8 *data; Uint32 length; int failed; } Effect;
 typedef struct { const Effect *effect; Uint32 position; } Voice;
@@ -211,6 +211,9 @@ static int effect_index(const char *kind) {
     for(int i=0;i<EFFECT_COUNT;i++)if(!strcmp(kind,effect_names[i]))return i;
     return EFFECT_COUNT-1;
 }
+static int is_advance_sound(const Effect *effect) {
+    return effect==&effects[effect_index("confirm")]||effect==&effects[effect_index("page")];
+}
 int hv_audio_effect(const char *kind) {
     if(!ready)return 0;
     int index=effect_index(kind);
@@ -222,15 +225,14 @@ int hv_audio_effect(const char *kind) {
         if(!valid_pcm(&spec,effect->length)){SDL_FreeWAV(effect->data);effect->data=NULL;effect->length=0;effect->failed=1;SDL_SetError("Expected nonempty 22050 Hz mono S16 PCM");return error(path);}
     }
     /* Advancing dialogue can immediately roll dice or play a story effect.
-       Replace only the last chime if it hasn't reached an SDL buffer yet. */
+       Replace only the last page or confirmation sound if it hasn't reached an SDL buffer yet. */
     int story=!strcmp(kind,"dice")||!strcmp(kind,"dice-pool")||!strcmp(kind,"dice-short")||
         !strcmp(kind,"hit")||!strcmp(kind,"spell")||!strcmp(kind,"shock")||!strcmp(kind,"fire")||!strcmp(kind,"splash")||
         !strcmp(kind,"splinter")||!strcmp(kind,"glass")||!strcmp(kind,"ripple")||!strcmp(kind,"growl")||!strcmp(kind,"leaves")||!strcmp(kind,"basin")||
         !strcmp(kind,"bolt")||!strcmp(kind,"cloud")||!strcmp(kind,"chain")||!strcmp(kind,"gate-draw")||!strcmp(kind,"gate-seal")||!strcmp(kind,"fold")||!strcmp(kind,"recall");
-    const Effect *confirm=&effects[effect_index("confirm")];
     SDL_LockAudio();
     int last=(next_voice+VOICES-1)%VOICES;
-    if(story&&voices[last].effect==confirm&&!voices[last].position)next_voice=last;
+    if(story&&!voices[last].position&&is_advance_sound(voices[last].effect))next_voice=last;
     else if(voices[next_voice].effect){
         /* A longer sound can outlive several text advances. Use an empty
            voice first. If all four are busy, retire an older chime for a
@@ -239,8 +241,8 @@ int hv_audio_effect(const char *kind) {
         for(int i=1;i<VOICES;i++){
             int slot=(next_voice+i)%VOICES;
             if(!voices[slot].effect){chosen=slot;break;}
-            if(effect==confirm&&voices[slot].effect==confirm&&
-               (voices[chosen].effect!=confirm||voices[slot].position>voices[chosen].position))chosen=slot;
+            if(is_advance_sound(effect)&&is_advance_sound(voices[slot].effect)&&
+               (!is_advance_sound(voices[chosen].effect)||voices[slot].position>voices[chosen].position))chosen=slot;
         }
         next_voice=chosen;
     }
@@ -342,29 +344,33 @@ int hv_audio_self_test(void) {
     }
     /* Compare one-buffer and boundary cases at the real 1024-frame size.
        The device is paused and the score muted during these callback probes. */
-    const Effect *chime=&effects[effect_index("confirm")];
     const Uint32 block=sizeof(stream)/2;
-    const char *tosses[]={"dice","dice-pool","dice-short"};
-    for(unsigned i=0;i<sizeof(tosses)/sizeof(tosses[0])&&okay;i++){
-        const Effect *roll=&effects[effect_index(tosses[i])];
-        if(chime->length<2*block||roll->length<block){okay=0;break;}
-        okay=hv_audio_effect("confirm")&&hv_audio_effect(tosses[i]);
+    const struct { const char *advance, *next; } pairs[]={
+        {"confirm","dice"},{"confirm","dice-pool"},{"confirm","dice-short"},
+        {"page","dice"},{"page","splash"}
+    };
+    for(unsigned i=0;i<sizeof(pairs)/sizeof(pairs[0])&&okay;i++){
+        const Effect *chime=&effects[effect_index(pairs[i].advance)];
+        const Effect *next=&effects[effect_index(pairs[i].next)];
+        if(chime->length<2*block||next->length<block){okay=0;break;}
+        okay=hv_audio_effect(pairs[i].advance)&&hv_audio_effect(pairs[i].next);
         callback(NULL,stream,block);
-        okay=okay&&!memcmp(stream,roll->data,block);
+        okay=okay&&!memcmp(stream,next->data,block);
         memset(voices,0,sizeof(voices));
-        okay=okay&&hv_audio_effect("confirm");
+        okay=okay&&hv_audio_effect(pairs[i].advance);
         callback(NULL,stream,block);
         okay=okay&&!memcmp(stream,chime->data,block);
-        okay=okay&&hv_audio_effect(tosses[i]);
+        okay=okay&&hv_audio_effect(pairs[i].next);
         callback(NULL,stream,block);
         memcpy(stream+block,chime->data+block,block);
-        SDL_MixAudio(stream+block,roll->data,block,SDL_MIX_MAXVOLUME);
+        SDL_MixAudio(stream+block,next->data,block,SDL_MIX_MAXVOLUME);
         okay=okay&&!memcmp(stream,stream+block,block);
         memset(voices,0,sizeof(voices));
     }
     fprintf(stderr,"%s SDL pending confirmation, single chime and next-buffer dice mix\n",okay?"PASS":"FAIL");
     /* Four quick confirmations must leave the second splash drop intact.
        Space the chimes two callbacks apart, then saturate all four voices. */
+    const Effect *chime=&effects[effect_index("confirm")];
     const Effect *splash=&effects[effect_index("splash")];
     if(splash->length<11*block||chime->length<3*block||chime->length>4*block)okay=0;
     for(int burst=0;burst<=1&&okay;burst++){

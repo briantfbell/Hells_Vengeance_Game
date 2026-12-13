@@ -65,9 +65,9 @@ test('manual slot write, cancellation, confirmed replacement and write failure h
  assert.equal(a.files().slots[2],undefined);
 });
 
-test('the native save and back sounds match the authored samples and start and end in silence',()=>{
+test('the native page, save and back sounds match the authored samples and start and end in silence',()=>{
  const plans=effectPlans(path.resolve(__dirname,'../../..'));
- for(const name of ['back','saved']){
+ for(const name of ['page','back','saved']){
   const samples=fs.readFileSync(path.join(__dirname,'../dist/App/HellsVengeance/assets/sfx',name+'.wav'));
   assert.deepEqual(samples,pcm(plans[name]));
   assert.equal(samples.readInt16LE(44),0);

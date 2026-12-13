@@ -2148,7 +2148,11 @@ function renderBattle(t){
  $('prompt').hidden=true;
  markCombatPreview(control);
 }
-function finishDialog(value=0){if(!dialogOpen||performance.now()-dialogOpenedAt<180)return;GameAudio.effect('confirm');const resolve=dialogResolve;dialogResolve=null;dialogOpen=false;$('dialog').hidden=true;keys.clear();canvas.focus({preventScroll:true});if(resolve)resolve(value);}
+function finishDialog(value=0){
+ if(!dialogOpen||performance.now()-dialogOpenedAt<180)return;
+ GameAudio.effect($('close').hidden?'confirm':'page');
+ const resolve=dialogResolve;dialogResolve=null;dialogOpen=false;$('dialog').hidden=true;keys.clear();canvas.focus({preventScroll:true});if(resolve)resolve(value);
+}
 function run(fn){if(taskBusy||battle?.busy)return;taskBusy=true;const token=epoch;Promise.resolve().then(fn).catch(e=>{if(e!==CANCEL){console.error(e);$('status').textContent='The scene could not continue. Restart from the checkpoint.';}}).finally(()=>{if(token===epoch){taskBusy=false;if(battle?.pendingInit)beginInitiative();if(!journeyOpen)$('journey').hidden=true;updateObjective();}});}
 const ROSTER=[...CORE,'bruce'];
 const BIOS={
