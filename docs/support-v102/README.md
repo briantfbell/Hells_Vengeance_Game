@@ -19,3 +19,11 @@ Each complete campaign simulation included 1,439 actions and 2,299 rolls. These 
 | Reduced motion | 30 | 15 | 7 |
 
 All 15 remaining overlaps were 400 ms old or younger. Commands, event times, rolls, HP, sound counts and both saves matched per pair. Windows SDL also completed Chapter 7 with both motion settings, the same primary and backup bytes, and peak tracked assets of 9,695,852 bytes. Browser and native regressions check the fresh figure directly.
+
+## The Inferno Gate
+
+The devils wound Reese before he takes the talisman. The previous damage figure was still visible as he jumped. This made crossing the gate look like another hit. The jump now shows his 18 remaining HP without the earlier −12.
+
+| Windows SDL v101 | Windows SDL v102 |
+| --- | --- |
+| ![Old damage on the gate crossing](reese-before.png) | ![Clear gate crossing](reese-after.png) |

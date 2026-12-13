@@ -1,5 +1,12 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 102 • The flank and the feint
+
+* Cimri steps out of formation to flank her target at the church. She braces against the archer. Rhona and Cimri exchange blows at Longacre Jail, and Cimri keeps her olive sash during the rescue. Reduced motion uses still poses.
+* J’Mal’s Sneak Attack shows +1D6 against a foe already hit this round and BASE against other targets. A previous damage number clears when the next hit lands, once it has had 400 ms on screen.
+* At Fort Estazano the whistle stays silent. The manticore growls and the spine volley rattles. Claw swipes keep their existing cue.
+* A quieter pluck marks dialogue pages and travel cards. Accepting an answer keeps the two-note chime. Music, settings, saves, dice and the party-boat ending are unchanged.
+
 ## Build 101 • By lantern light
 
 * The Tathlum journal shows all three notes and their headings on one screen. Its map list shows the journal and all ten destinations. Up from the journal reaches the archive. Leaving a map returns to its row.

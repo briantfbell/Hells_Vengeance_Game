@@ -529,3 +529,19 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. Full Windows SDL replay reached both closing cards, Continue and Exit. Both checkpoint files matched v100. Twelve of the 649 captures changed. Checked the journal, armory, cold refuge and Kintargo in context. Peak tracked assets remained 10,723,878 bytes.
 3. Verified all 515 files of the [public PC v100 download](pc-v100/README.md). In a separate offline Edge lighting audit, local canvas read restrictions silently removed field flicker, title highlights and regional battle colors. Restore these without asking players to change browser security. Keep hosted play and Reduced motion intact.
 4. Finish public ARM and protected upgrade checks. Test the lamps, reading pace, SD latency, audio, suspend and rapid presses on physical hardware when available. Next, revisit Cimri at the church and Rhona at the jail, the Fort Estazano creature sounds and the early chapters’ remaining light placements.
+
+## 12 December 2026 • v102
+
+### The flank and the feint
+
+* `e62fce7` restores [lighting from a local PC folder](offline-v101/README.md) with a baked sheet. The [PC v101 download](pc-v101/README.md) includes the fix. Verified 517 files and imported a v100 save. [Miyoo v101](../native/miyoo/audits/ui-v101.md) passed 24 protected upgrades and a public download check.
+* `9186df2` and `168c7fe` give [Cimri a directional attack and a brace](cimri-v102/README.md). Checked 756 combinations of actor poses and 12,740 placements of the strike marks. `8367e47` stages the [jail duel](jail-v102/README.md). `f85b062` carries the [same costume into the rescue](rescue-v102/README.md). The earlier jailbreak stays intact.
+* `a470863` clears [stale combat numbers](support-v102/README.md) after a 400 ms minimum. `3b517fb` shows [Sneak Attack eligibility](sneak-v102/README.md) for the selected foe. In 4,680 simulations, 1,828 charges went to attacks with no extra die and the same dice as Attack. The display left the underlying results unchanged.
+* `1a1c949` gives the [manticore at Fort Estazano](manticore-v102/README.md) a growl and a three-part rattle. `8c2ae66` separates [page turns from decisions](dialogue-v102/README.md). The four full simulations each kept all 79 answer cues. None of 44 additional native mixes clipped.
+
+### Verification and priorities
+
+1. Passed 417 desktop and 675 native tests, 778 sprite frame checks, 3,789 controller checks, ten campaign ranges and 10,267 label checks across 74 encounters. Passed 12,606 browser HUD, 1,775 guide and 2,304 bag cases. Strict ARM compilation and all 607 declared asset checks passed.
+2. The full Windows SDL run reached the party boat, Continue and Exit. Both checkpoints matched v101. Of 649 frames, ten changed. Six show J’Mal’s skill status, three cover the church or jail and one clears Reese’s prior −12 at the Inferno Gate. Peak tracked assets reached 10,772,302 bytes. Chapters 7 and 8 passed separately with ordinary and reduced motion.
+3. Finish native ARM, protected upgrades and public download checks. On hardware check speaker balance, rapid presses, cold launches, sleep and SD stalls. Inspect the opening bell-rope loop, the light on Longacre’s pews and Kantaria’s repeated inns, and the cost of reading the same field music again after battle.
+4. Revisit the guard’s idle motion and Rhona’s departure. The current shot puts Cimri at her feet during the carry line. Party members can partly obscure the dropped figure. Preserve the existing footprints, saves and interaction timing.

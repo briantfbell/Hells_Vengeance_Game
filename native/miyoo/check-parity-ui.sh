@@ -5,7 +5,7 @@ base="$PWD"
 toolchain=${1:-/home/brian/.cache/hells-vengeance/miyoomini-toolchain}
 emulator=${2:-/home/brian/.cache/hells-vengeance/qemu/usr/bin/qemu-arm}
 cp parity-ui-checks.js checks.js dist/App/HellsVengeance/
-parity_output="$base/build/parity-ui-checks-v101"
+parity_output="$base/build/parity-ui-checks-v102"
 run_profile() {
  profile=$1
  fixture=$2
