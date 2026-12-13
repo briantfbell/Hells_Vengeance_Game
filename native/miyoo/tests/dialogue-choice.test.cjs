@@ -31,6 +31,38 @@ test('D-pad ignores unseen responses, selects visible responses, and preserves b
   assert.equal(app.evaluate('errors.length'), 0);
 });
 
+test('one SDL poll cannot bypass the final page of Corrine’s opening instructions',async()=>{
+  const app=createSession();
+  await app.run("(async()=>{initialize('freya');for(let n=0;n<30&&!dialog?.speaker.includes('Corrine');n++)await key(4);})()");
+  const tap=b=>app.evaluate('Port.press('+b+');Port.release('+b+')');
+  const frame=()=>app.evaluate('Port.tick(.12);Port.render()');
+  frame();assert.equal(app.evaluate("dialog?.speaker.includes('Corrine')&&dialog.page===0"),true);
+  app.soundEffects.length=0;
+  tap(4);tap(4);tap(4);
+  assert.equal(app.evaluate('dialog?.page'),1);
+  assert.deepEqual(app.soundEffects,['confirm']);
+  frame();
+  assert.ok(app.drawing().some(d=>d.op==='text'&&d.args[2].includes('Carry out the operation quietly.')));
+  tap(4);
+  await app.run("until(()=>dialog?.speaker==='Freya','reply after the displayed briefing')");
+  assert.equal(app.evaluate('errors.length'),0);
+});
+
+test('an illustrated journey turns once per frame in either direction and survives Pause',async()=>{
+  const app=await start();
+  app.evaluate("globalThis.qaDone=false;journeyCard('Kintargo',Array(110).fill('word').join(' '),()=>{},'transition-kintargo-safehouse-v1.png').then(()=>qaDone=true)");
+  const tap=(...keys)=>{for(const b of keys)app.evaluate('Port.press('+b+');Port.release('+b+')');};
+  const frame=()=>app.evaluate('Port.tick(.35);Port.render()');
+  frame();tap(4,4);assert.equal(app.evaluate('journey.page'),1);
+  frame();tap(4);assert.equal(app.evaluate('journey.page'),2);
+  frame();tap(5,5);assert.equal(app.evaluate('journey.page'),1);
+  frame();tap(8);frame();tap(5,4);
+  assert.equal(app.evaluate('!overlay&&journey.page===1&&!qaDone'),true);
+  frame();tap(4);assert.equal(app.evaluate('journey.page'),2);
+  await app.run("(async()=>{while(journey)await key(4);})()");
+  assert.equal(app.evaluate('qaDone'),true);
+});
+
 test('queued A taps cannot confirm an unseen response during a single SDL frame or behind Settings', async () => {
   const app = await start();
   app.evaluate("globalThis.qaAnswer=null;say('freya','Your answer?', ['First.',Array(18).fill('Read every line.').join(' ')]).then(v=>qaAnswer=v)");

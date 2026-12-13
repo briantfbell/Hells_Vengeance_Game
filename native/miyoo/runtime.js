@@ -1333,6 +1333,13 @@ function press(b) {
   dispatchPress(b);
 }
 function dispatchPress(b) {
+  // All taps in an SDL poll arrive before the next frame. Let each page
+  // of the story appear before another A or B can turn it again.
+  const panel = !overlay && (dialog || journey);
+  if (panel && !panel.choosing && (b === 4 || (b === 5 && panel.page > 0))) {
+    if (panel.awaitingFrame) return;
+    panel.awaitingFrame = true;
+  }
   // SDL drains all queued taps before the next frame. Never confirm a response
   // on the same frame that reveals it, changes the selection or turns its page.
   if (b === 4 && !overlay && dialog?.choosing && !dialog.responseReady) return;
@@ -1664,6 +1671,8 @@ function tick(dt) {
   }
   wallClock += dt;
   const frozen = overlay || mode !== "game";
+  const panel = dialog || journey;
+  if (panel) panel.awaitingFrame = !!frozen;
   if (dialog?.choosing) dialog.responseReady = !frozen;
   const control = battle?.control;
   if (control?.commandMoved && !frozen && !dialog && !journey) control.commandMoved = false;

@@ -108,8 +108,8 @@ test("dialogue, responses and illustrated journeys retain all text in one fixed 
  const expected=app.evaluate('dialog.lines.join(" ")'),seen=[];let pages=0;
  while(app.evaluate('!!dialog')){
   const l=app.evaluate('textPanelLayout(dialog.speaker,dialog.lines,dialog.page)');assert.equal(l.height,116);assert.equal(l.y,356);assert.ok(l.body.length<=3);seen.push(...l.body);pages++;
-  if(pages===2){app.evaluate('Port.press(5);Port.release(5)');assert.equal(app.evaluate('dialog.page'),0);app.evaluate('Port.press(4);Port.release(4)');}
-  app.evaluate('Port.press(4);Port.release(4)');
+  if(pages===2){await app.run('key(5)');assert.equal(app.evaluate('dialog.page'),0);await app.run('key(4)');}
+  await app.run('key(4)');
  }
  assert.ok(pages>1);assert.equal(seen.join(' '),expected);
  const choices=['Leave the shopkeeper alone','Ask about the cellar',Array(36).fill('Threaten the shopkeeper. Tell me, or burn with it.').join(' ')];
