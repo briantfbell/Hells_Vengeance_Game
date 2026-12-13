@@ -35,6 +35,7 @@ let mode = "title",
   notice = "",
   noticeUntil = 0,
   checkpointError = "",
+  pendingFinalMenu = null,
   clock = 0,
   wallClock = 0,
   held = 0,
@@ -260,7 +261,12 @@ function run(fn) {
       if (token === epoch) {
         taskBusy = false;
         if (battle?.pendingInit) beginInitiative();
-        if (!battle && !dialog && !journey) save();
+        const destination = pendingFinalMenu;
+        pendingFinalMenu = null;
+        if (!battle && !dialog && !journey) {
+          const saved = save();
+          if (destination && saved) mode = destination;
+        }
       }
     });
 }
@@ -582,6 +588,7 @@ function resetCampaignInteraction() {
   nativeBattleFormation = null;
   pending = pending.filter((p) => p.test);
   overlay = dialog = journey = battle = null;
+  pendingFinalMenu = null;
   // Extracted campaign actions use these flags even after the native panel is gone.
   briefingOpen = dialogOpen = journeyOpen = taskBusy = false;
 }
@@ -1293,8 +1300,13 @@ function cycleMusic(direction=1){
 }
 window.TitleScreen={show(menu=false){
  held=0;keys.clear();path=[];overlay=null;selection=0;
- if(quest.guapoBanquetComplete&&!save(true))throw Error('Final campaign checkpoint could not be saved');
- mode=menu?'menu':'title';
+ const destination=menu?'menu':'title';
+ if(quest.guapoBanquetComplete&&!save(true)){
+  // The normal end-of-scene save will try again. Stay aboard if storage is still unavailable.
+  if(taskBusy)pendingFinalMenu=destination;
+  return;
+ }
+ mode=destination;
 }};
 function startBoot() {
   bootSession = true;

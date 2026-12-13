@@ -8,6 +8,50 @@ test('unchanged final source completes scouting, three plan cards, interactive m
  const compiled=fs.readFileSync(path.join(__dirname,'../build/campaign.js'),'utf8'),provenance=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/provenance.json'),'utf8'));
  for(const name of ['barleybridge-scout.js','chapter-map-preview.js']){const source=fs.readFileSync(path.join(__dirname,'../../../art-test',name),'utf8');assert.ok(compiled.includes(source));assert.equal(provenance.inputs['art-test/'+name],crypto.createHash('sha256').update(source).digest('hex'));}
 });
+test('the banquet leaves for Main menu only after a successful final checkpoint',async()=>{
+ const route=start();
+ await plans(route);
+ await route.run("chapterInteract('guapoInvite')");
+ const before=route.files(),stock=route.evaluate('JSON.stringify({inventory,hp,potions,uses,mendUses})');
+ for(const fault of ['first write','full','unreadable']){
+  const a=createSession(before),host=a.context.Native;
+  a.evaluate('resume()');
+  const write=host.writeSave,read=host.readSave;
+  let attempts=0;
+  host.writeSave=raw=>{
+   attempts++;
+   return fault==='first write'&&attempts===2&&write(raw);
+  };
+  if(fault==='unreadable'){
+   host.readSave=()=>null;
+   a.evaluate('retryReadBlocked=true;setCheckpointError("Read failed. Autosave paused. START then Y for slots.")');
+  }
+  await a.run("chapterInteract('guapoBanquet')");
+  assert.equal(a.evaluate('errors.length'),0);
+  assert.equal(a.evaluate('JSON.stringify({inventory,hp,potions,uses,mendUses})'),stock);
+  assert.equal(a.evaluate('quest.guapoBanquetComplete'),true);
+  assert.equal(attempts,fault==='unreadable'?0:2);
+  if(fault!=='first write'){
+   assert.deepEqual(a.files(),before);
+   assert.equal(a.evaluate('mode'),'game');
+   assert.match(a.evaluate('noticeText()'),fault==='full'?/Save failed/:/Read failed/);
+   await a.run('(async()=>{for(const b of [8,0,0,4])await key(b);})()');
+   assert.equal(a.evaluate('overlay.kind'),'unsaved-confirm');
+   assert.equal(a.evaluate('overlay.index'),0);
+   await a.run('key(5)');
+   host.writeSave=write;host.readSave=read;
+   await a.run('key(4)');
+  }
+  assert.equal(a.evaluate('mode'),'menu');
+  assert.equal(a.evaluate('checkpointError'),'');
+  assert.doesNotMatch(a.evaluate('noticeText()'),/Scene error/);
+  assert.equal(JSON.parse(a.files().primary).quest.guapoBanquetComplete,true);
+  assert.equal(a.files().backup,before.primary);
+  await a.run('key(4)');
+  assert.equal(a.evaluate("mode==='game'&&scene==='guapo_party_boat'&&quest.guapoBanquetComplete"),true);
+ }
+});
+
 test('typed source flags and locations preserve partial scouting, plan-review and final checkpoints',async()=>{
  let a=start();assert.equal(await a.run("BarleybridgeScout.interact('guapoBanquet')"),false);await plans(a);assert.equal(a.evaluate('save(true)'),true);a=start(a.files().primary);assert.equal(a.evaluate("BarleybridgeScout.target().id==='guapoInvite'&&units.length===1"),true);
  await a.run("chapterInteract('guapoInvite')");assert.equal(a.evaluate('save(true)'),true);const before=a.files().primary,b=start(before);assert.equal(b.evaluate("scene==='guapo_party_boat'&&units.length===6&&BarleybridgeScout.target().id==='guapoBanquet'"),true);await b.run("chapterInteract('guapoBanquet')");assert.equal(b.evaluate("mode==='menu'&&readSave().quest.guapoBanquetComplete"),true);const complete=JSON.parse(b.files().primary);
