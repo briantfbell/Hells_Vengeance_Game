@@ -1013,6 +1013,11 @@
   // Between the loan and the Pale, both trips to the salon continue the city phrase.
   if(next==='egorian_feud_salon'&&typeof quest!=='undefined'&&quest?.sethicFinanceComplete&&!quest.paleBallComplete)selected='city';
   if(next==='vyre_wish_room'&&window.VyreWish?.wishStarted?.())selected='sanctuary';
+  // Keep the Covenant theme from the first plan card through El Guapo's invitation.
+  if(next==='barleybridge_approach'&&typeof quest!=='undefined'&&quest?.barleybridgeScoutComplete){
+   const reviewing=typeof journeyOpen!=='undefined'&&journeyOpen;
+   if(reviewing||quest.barleybridgePlanReviewed)selected='covenant';
+  }
   if(next==='menador_pass'&&window.Menador?.twinsStory?.())selected='remesiana';
   const path=failedCue!==selected&&window.MUSIC_TRACKS?.[selected];
   let cue=path?selected:aliases[selected]||selected;

@@ -108,3 +108,41 @@ test('the closing pages hold all six guests in the same poses until the banquet 
   assert.equal(a.evaluate("BarleybridgeScout.target().id"),'guapoBanquet');
  }
 });
+
+test('the Covenant theme runs from the three Tathlum cards through maps and invitation, then the boat takes over',async()=>{
+ const a=start();
+ await a.run("(async()=>{for(const id of ['barleybridgeCutaway','barleybridgeBridge','barleybridgeGate','barleybridgeReport'])await chapterInteract(id);})()");
+ assert.equal(a.evaluate('nativeMusicCue()'),'ambient');
+ const review=async app=>app.run("(async()=>{await walkNear('barleybridgePlan');await key(4);await until(()=>!!journey,'plan card');})()");
+ await review(a);
+ assert.equal(a.evaluate('nativeMusicCue()'),'covenant');
+ a.evaluate('resume()');
+ assert.equal(a.evaluate('nativeMusicCue()'),'ambient','interrupted review returns to scouting');
+ const b=start(a.files().primary);
+ await review(b);
+ for(const place of ['Barleybridge','Warlock Island','Egorian']){
+  const title='Tathlum Plan · '+place;
+  assert.equal(b.evaluate('journey.title'),title);
+  for(let page=0;page<5&&b.evaluate('journey?.title')===title;page++){
+   assert.equal(b.evaluate('nativeMusicCue()'),'covenant');
+   await b.run('key(4)');
+  }
+  assert.notEqual(b.evaluate('journey?.title'),title);
+ }
+ await b.run('chapterDismiss()');
+ assert.equal(b.evaluate('quest.barleybridgePlanReviewed'),true);
+ const c=start(b.files().primary);
+ assert.equal(c.evaluate('nativeMusicCue()'),'covenant');
+ await c.run('(async()=>{await key(9);await key(4);await key(1);await key(4);})()');
+ assert.equal(c.evaluate('overlay.kind'),'planmap');
+ assert.equal(c.evaluate('nativeMusicCue()'),'covenant');
+ await c.run("(async()=>{await key(5);await key(5);await key(5);await walkNear('guapoInvite');await key(4);await until(()=>!!dialog,'invitation');})()");
+ assert.equal(c.evaluate('nativeMusicCue()'),'covenant');
+ await c.run("(async()=>{await key(4);await until(()=>scene==='guapo_party_boat','party boards');})()");
+ assert.equal(c.evaluate('nativeMusicCue()'),'guapo_party_boat');
+ await c.run("chapterDismiss()");
+ await c.run("chapterInteract('guapoBanquet')");
+ assert.equal(c.evaluate('nativeMusicCue()'),'title');
+ await c.run('key(4)');
+ assert.equal(c.evaluate('nativeMusicCue()'),'guapo_party_boat');
+});

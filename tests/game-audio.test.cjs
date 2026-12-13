@@ -558,3 +558,37 @@ test('Westcrown reprises the harbor music after Hinji and retains the water unde
   advance(.033);
   assert.equal(sources.at(-1).buffer.length,score('city').periodSamples);
 });
+
+test('the Tathlum plan recalls the Covenant only from the cards until the party boards',()=>{
+  for(const hold of [.033,7]){
+    const {c,sources,unlock,advance,hide}=browser();
+    c.scene='barleybridge_approach';
+    c.quest={barleybridgeReached:true};
+    c.journeyOpen=true;
+    unlock();
+    advance(.3);
+    c.journeyOpen=false;
+    c.quest.barleybridgeScoutComplete=true;
+    advance(.3);
+    assert.equal(sources.length,1);
+    assert.equal(sources[0].buffer.length,score('ambient').periodSamples);
+    c.journeyOpen=true;
+    for(let i=0;i<3;i++)advance(hold);
+    assert.equal(sources.length,2);
+    const plans=sources[1],cue=score('covenant');
+    assert.deepEqual(plans.buffer.getChannelData(0),synth(cue.notes,cue.periodSamples));
+    c.journeyOpen=false;
+    c.quest.barleybridgePlanReviewed=true;
+    hide(true);hide(false);
+    advance(hold);
+    assert.equal(sources.at(-1),plans,'keep one voice through the invitation');
+    c.scene='guapo_party_boat';
+    c.journeyOpen=true;
+    advance(hold);
+    advance(.24);
+    assert.equal(sources.length,3);
+    assert.ok(plans.stopped);
+    assert.equal(sources.at(-1).buffer.length,score('guapo_party_boat').periodSamples);
+    assert.equal(sources.at(-1).bus.gain.value,.5);
+  }
+});
