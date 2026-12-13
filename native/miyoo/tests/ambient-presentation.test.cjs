@@ -100,3 +100,37 @@ test('the six Uskwood visits share one small hearth until the rafters catch',()=
  assert.deepEqual(backdrop('uskwood_last_night',false,true),[]);
  assert.deepEqual(backdrop('hardship_hall'),[]);
 });
+
+test('the market tide follows the same stone steps and piles on both visits',()=>{
+ const a=createSession({primary:fs.readFileSync(path.join(__dirname,'fixtures/checkpoint-chapter37-v39.json'),'utf8')});
+ a.evaluate('resume()');
+ const src=fs.readFileSync(path.join(__dirname,'../../../art-test/chapter-engine.js'),'utf8');
+ const ctx={scene:'remesiana',reduce:{matches:false}};
+ vm.runInNewContext(src.slice(src.indexOf('function remesianaTide('),src.indexOf('function drawMapLights(')),ctx);
+ const waves=t=>{
+  const calls=[];
+  ctx.remesianaTide((x,y,w,h,c,alpha)=>calls.push([x,y+40,w,h,c,Math.round(255*alpha)]),t);
+  return calls;
+ };
+ const tones=new Set(waves(0).concat(waves(2.5)).map(c=>c[4]));
+ const actual=()=>a.drawing().filter(c=>c.op==='box'&&tones.has(c.args[4])&&c.args[1]>329&&c.args[1]<440).map(c=>c.args);
+ for(let i=0;i<40;i++){
+  const t=i/8,calls=waves(t);
+  assert.ok(calls.length>30&&calls.length<=72);
+  assert.deepEqual(calls,waves(t+.12));
+  for(const [x,y,w,h,,alpha] of calls){
+   assert.ok(x>=46&&x+w<=640&&y>=331&&y+h<=424&&w>0&&h<=2);
+   assert.ok(alpha>=0&&alpha<=180);
+   if(x>=614)assert.ok(y>=412,'east pile stays above its reflection');
+  }
+  a.evaluate('clock='+t+';Port.render()');
+  assert.deepEqual(actual(),calls);
+ }
+ assert.notDeepEqual(waves(0),waves(2.5));
+ a.evaluate('reduce.matches=true;Port.render()');
+ assert.deepEqual(actual(),[]);
+ ctx.reduce.matches=true;
+ assert.deepEqual(waves(0),[]);
+ ctx.reduce.matches=false;ctx.scene='western_star';
+ assert.deepEqual(waves(0),[]);
+});

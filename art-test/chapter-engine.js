@@ -2467,6 +2467,47 @@ function harborReflections(paint,t,top=0){
  ripple(537,374,5,wake-6,1);
  ripple(535,383,4,wake-7.7,-1);
 }
+// Small swells reach the market steps from the left and wrap around
+// the pilings. Centers and depths follow the painted waterline.
+function remesianaTide(paint,t,top=0){
+ if(reduce.matches||scene!=='remesiana'&&scene!=='remesiana_return')return;
+ const tick=Math.floor(t*8),phase=tick*Math.PI/20;
+ function wash(x,y,width,lag){
+  const p=phase-lag,light=Math.max(0,Math.sin(p)),lean=Math.round(Math.cos(p)*2);
+  const left=x-(width>>1);
+  y+=top;
+  paint(left,y,width,2,'#061220',.58);
+  paint(left+1+lean,y+2,width-1,1,'#081823',.43);
+  paint(left+4-lean,y+4,width-6,1,'#071823',.23);
+  if(!light)return;
+  const edge=left-1+lean,run=3+Math.round((width-3)*light*.58);
+  paint(edge,y+1,run,1,'#69a5a8',.59*light);
+  paint(edge+run+1,y,3,1,'#447788',.65*light);
+  paint(edge-3,y+4,3,1,'#508397',.39*light);
+  if(light>.68)paint(edge+2,y+1,3,1,'#a9c4b6',(light-.68)*1.6);
+ }
+ wash(68,291,29,.2);
+ wash(137,304,23,1.9);
+ wash(217,304,20,3.1);
+ wash(297,306,21,4.2);
+ wash(396,310,13,6.5);
+ wash(463,315,13,7.4);
+ wash(511,348,15,8.2);
+ wash(551,379,12,9.3);
+ wash(627,372,14,10.2);
+ // Broken bands of sunlit stone reflected below the last step.
+ const p=phase-2.4,glint=.5+.5*Math.sin(p),dx=Math.round(Math.cos(p)*3);
+ paint(154,302+top,48,2,'#081624',.6);
+ paint(156+dx,303+top,12,1,'#c39059',.15+.3*glint);
+ paint(171+dx,303+top,15,1,'#deb166',.15+.36*glint);
+ paint(179+dx,303+top,3,1,'#ffdb92',.48*glint);
+ paint(189+dx,304+top,10,1,'#875e4e',.29);
+ paint(161-dx,306+top,14,1,'#deb473',.12+.34*glint);
+ paint(177-dx,306+top,6,1,'#bb885a',.4*glint);
+ paint(155+dx,309+top,8,1,'#9f7954',.16+.2*glint);
+ paint(171+dx,312+top,8,1,'#bb9161',.3*(1-glint));
+ paint(163-dx,311+top,4,1,'#75a6af',.44*glint);
+}
 function drawMapLights(t){
  if(reduce.matches||!flicker.length)return;
  ctx.save();
@@ -2542,6 +2583,9 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  drawMapLights(t);
  if(scenes[scene]?.image==='uskwood-inn-v1.png'){
   ctx.save();uskwoodHearth(paintScenePixel,t);ctx.restore();
+ }
+ if(scene==='remesiana'||scene==='remesiana_return'){
+  ctx.save();remesianaTide(paintScenePixel,t);ctx.restore();
  }
  if(scene==='street'&&!reduce.matches){
   ctx.save();harborReflections(paintScenePixel,t);ctx.restore();
