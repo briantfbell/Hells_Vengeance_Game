@@ -188,3 +188,26 @@ test('the seeded two-chapter button replay preserves rolls, cue order, HP and bo
   const sounds=normal.state.sounds.map((cue,i)=>normal.attacks.has(i)?'dice-short':cue);
   assert.deepEqual(quick.state,{...normal.state,sounds});
 });
+
+test('the next ordinary throw clears old results while recent hits retain 400 ms',async()=>{
+ for(const [quick,reduced,settle] of [[false,false,.52],[true,false,.16],[false,true,.08]]){
+  const app=start({quickDice:String(quick)});
+  await enterMine(app);
+  app.evaluate('reduce.matches='+reduced);
+  await app.run(`(async()=>{
+   floatingTexts=[];
+   flash(units[0],'MISS');
+   const first=floatingTexts[0];
+   await delay(250);
+   flash(units[0],'-5');
+   const second=floatingTexts[1];
+   const now=clock;
+   await rollDice('Next turn',20);
+   globalThis.timing=[first.start,first.until,second.start,second.until,now,second.second];
+  })()`);
+  const [a,b,c,d,now,separate]=app.evaluate('timing');
+  assert.ok(separate);
+  assert.ok(Math.abs(b-Math.min(a+.85,Math.max(a+.4,now+settle)))<1e-5);
+  assert.ok(Math.abs(d-Math.max(c+.4,now+settle))<1e-5);
+ }
+});

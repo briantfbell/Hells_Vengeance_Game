@@ -242,6 +242,10 @@ async function rollDice(
     rollingFor: reduce.matches ? 0.08 : quick ? quickMs / 1000 : 0.52,
     duration: reduce.matches ? 0.20 : quick ? (quickMs + 330) / 1000 : 1.05,
   };
+  // A result belongs to its own turn. Keep at least 400 ms for a quick
+  // follow-up and clear the rest as the next ordinary dice settle.
+  if (ordinary) for (const f of floatingTexts)
+    f.until = Math.min(f.until, Math.max(f.start + .4, clock + effect.rollingFor));
   rollFx = effect;
   GameAudio.effect(!ordinary ? "dice" : reduce.matches || quickD20 ? "dice-short" : sides === 20 ? "dice" : "dice-pool");
   await delay(effect.rollingFor * 1000);

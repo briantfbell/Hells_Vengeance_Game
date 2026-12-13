@@ -39,6 +39,9 @@ async function rollDice(label,sides,count=1,modifier=0,context='',fixed=null){
  const paint=vals=>{$('dice-tray').innerHTML=vals.map(v=>dieMarkup(sides,v)).join('');window.PresentationPolish?.paintDice();};paint(values);
  let tick=0;const timer=reduce.matches?null:setInterval(()=>{if(token!==epoch){clearInterval(timer);return;}paint(values.map((v,i)=>(v+ ++tick+i)%sides+1));},70);
  await delay(tumble);if(timer)clearInterval(timer);if(token!==epoch)throw CANCEL;
+ // Don't carry a previous hit or MISS into the next ordinary result.
+ // Keep the original age for the rising text and its first 400 ms.
+ if(ordinary)for(const f of fx)f.superseded=true;
  paint(values);panel.classList.remove('rolling');GameAudio.effect('dice-result');$('dice-result').textContent=values.join(' + ')+(modifier?' '+(modifier>0?'+ ':'− ')+Math.abs(modifier):'')+' = '+total+(context?'\n'+context:'');
  await delay(reduce.matches?120:330);if(token!==epoch)throw CANCEL;return total;
 }
@@ -2451,7 +2454,7 @@ function followTrail(f,i){
 }
 function update(dt){if(campaignLoading||Handheld.isOpen()||$('save-import-dialog').open)return;if(ready&&!introOpen&&!journeyOpen&&!levelOpen&&!briefingOpen&&!dialogOpen&&!taskBusy&&!battle)updateCitizens(dt,null,path.length>0);
  for(const u of units){u.flash=Math.max(0,(u.flash||0)-dt);u.lunge=Math.max(0,(u.lunge||0)-dt);}for(const e of battle?.enemies||[]){e.flash=Math.max(0,(e.flash||0)-dt);e.lunge=Math.max(0,(e.lunge||0)-dt);}
- fx=fx.filter(f=>(f.life-=dt)>0);if(!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle)return;
+ fx=fx.filter(f=>(f.life-=dt)>(f.superseded ? .5 : 0));if(!ready||introOpen||journeyOpen||levelOpen||dialogOpen||taskBusy||battle)return;
  const u=units[0],speed=keys.has('run')?8:5;
  // Carry the fraction of a frame left after a tile into the next tile.
  let remaining=dt;

@@ -18,7 +18,7 @@ function browser(files = new Map(), denied = false) {
       getItem(k){ if (denied) throw Error('blocked'); return files.get(k); },
       setItem(k,v){ if (denied) throw Error('blocked'); files.set(k,v); }
     },
-    $:element, battle:{order:[{}]}, epoch:1, reduce:{matches:false}, CANCEL:Symbol('cancel'),
+    $:element, fx:[], battle:{order:[{}]}, epoch:1, reduce:{matches:false}, CANCEL:Symbol('cancel'),
     dice:sides=>{ events.push('d'+sides); return 4; },
     GameAudio:{effect:name=>events.push(name)},
     delay:async ms=>events.push(ms),
@@ -143,4 +143,25 @@ test('restarting during a quick tumble cancels the pending result', async () => 
   page.epoch++;
   await assert.rejects(result,error=>error===page.CANCEL);
   assert.deepEqual(events,['d20','dice-short',160]);
+});
+
+test('the next settled roll retires older results and leaves a fresh impact readable',async()=>{
+ const {page}=browser();
+ // Exercise the actual countdown with the browser's world clock.
+ const tick=engine.match(/fx=fx\.filter\([^;]+;/)[0];
+ const step=dt=>vm.runInContext('(()=>{const dt='+dt+';'+tick+'})()',page);
+ page.fx=[{text:'MISS',life:.2},{text:'-3',life:.9}];
+ await page.rollDice('Next turn',20);
+ step(.02);
+ assert.equal(page.fx.length,1);
+ assert.equal(page.fx[0].text,'-3');
+ assert.ok(Math.abs(page.fx[0].life-.88)<.0001,'rise keeps its original phase');
+ step(.36);
+ assert.equal(page.fx.length,1);
+ step(.03);
+ assert.equal(page.fx.length,0);
+ page.fx.push({life:.3});
+ await page.storyRoll('Story',17,2,'Success');
+ step(.01);
+ assert.equal(page.fx.length,1,'story rolls leave the ordinary timer alone');
 });
