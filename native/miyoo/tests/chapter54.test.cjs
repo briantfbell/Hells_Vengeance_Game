@@ -17,6 +17,33 @@ test('actual source draw calls preserve mirrored clipped elementals, three small
  await a.run('chapterDismiss()');assert.equal(a.evaluate('quest.bellflowerBarnLeveled&&!quest.bellflowerBarnComplete&&!battle'),true);a.evaluate('Port.render()');assert.equal(a.drawing().filter(d=>d.op==='box'&&['#aaa18f','#776d62'].includes(d.args[4])).length,13);assert.equal(a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})'),resources);assert.equal(a.evaluate('save(true)'),true);const b=start(a.files().primary);assert.equal(b.evaluate("BellflowerBarn.mapImage().nativeScene==='bellflower-barn-ruined'&&BellflowerBarn.target().id==='bellflowerBarnAftermath'&&units.length===5"),true);assert.equal(a.evaluate('errors.length'),0);
  const assets=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/assets.json'),'utf8')),atlas=assets.extraAtlases.find(a=>a.name==='chapter-54-earth-world');assert.equal(atlas.entries.length,34);assert.ok(atlas.w*atlas.h*3<2700000);assert.equal(atlas.entries.filter(e=>e.flipLocal).length,17);assert.equal(assets.mapLayers['bellflower-barn-ruined'].foreground,'bellflower-barn-ruined-v1.png');assert.equal(assets.extraAtlases.find(a=>a.name==='chapter-53-world-64').entries[0].height,39,'barge rescuer scale remains intact');
 });
+test('all elemental tilts fit one cell and stay planted at the original screen pivot',async()=>{
+ const a=start(),im=a.evaluate("art['bellflower-earth-elemental-v1.png']");
+ const assets=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/assets.json'),'utf8'));
+ const atlas=assets.extraAtlases.find(t=>t.name===im.nativeTransformAtlas);
+ for(const f of atlas.entries){
+  assert.equal(f.rotateInset,im.nativeRotateInset);
+  const angle=f.rotate*Math.PI/180;
+  for(const x of [-f.targetWidth/2,f.targetWidth/2])for(const y of [-Math.round(f.height),0]){
+   const left=f.size/2+x*Math.cos(angle)-y*Math.sin(angle);
+   const top=atlas.cellHeight-1-f.rotateInset+x*Math.sin(angle)+y*Math.cos(angle);
+   assert.ok(left>=0&&left<=f.size&&top>=0&&top<=atlas.cellHeight,'tilted source bounds stay inside the cell');
+  }
+ }
+ await scout(a);await beginSiege(a);
+ for(const t of [.2,.57,.85,1.07]){
+  at(a,t);
+  const calls=a.drawing().filter(d=>d.op==='blit'&&d.args[0]===atlas.name);
+  assert.equal(calls.length,2);
+  const lift=Math.max(0,1-t/.48)*34,hit=t>.76?Math.sin((t-.76)*16)*(2.5-t)*3:0;
+  for(const [i,{args}]of calls.entries()){
+   const ground=40+[177,175][i];
+   assert.equal(args[2]+atlas.cellHeight-1-im.nativeRotateInset,ground+Math.round(lift+hit));
+   assert.equal(args[2]+args[6],ground+5,'source emergence and impact clip at the ground');
+  }
+ }
+});
+
 test('scouting gate, cancelled epoch and reduced-motion completion keep original health and location rules',async()=>{
  let a=start();await a.run("chapterInteract('bellflowerBarnLead')");assert.equal(await a.run("BellflowerBarn.interact('bellflowerBarnSummon')"),false);assert.equal(await a.run("BellflowerBarn.interact('bellflowerBarnAftermath')"),false);await a.run("chapterInteract('bellflowerBarnScout')");assert.equal(a.evaluate('save(true)'),true);const saved=a.files().primary;await beginSiege(a);at(a,.3);a.evaluate('resume();Port.render()');assert.equal(a.evaluate("!quest.bellflowerBarnLeveled&&BellflowerBarn.npcs().length===0&&BellflowerBarn.mapImage().nativeScene==='egorian_bellflower_barn'"),true);assert.equal(a.drawing().filter(d=>d.op==='blit'&&d.args[0]==='chapter-54-earth-world').length,0);
  a=start(saved);a.evaluate('reduce.matches=true');const resources=a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})');await a.run("chapterInteract('bellflowerBarnSummon')");assert.equal(a.evaluate("quest.bellflowerBarnLeveled&&!quest.bellflowerBarnComplete&&BellflowerBarn.npcs().length===0&&BellflowerBarn.mapImage().nativeScene==='bellflower-barn-ruined'"),true);await a.run("chapterInteract('bellflowerBarnAftermath')");assert.equal(a.evaluate('quest.bellflowerBarnComplete'),true);assert.equal(a.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})'),resources);assert.equal(a.evaluate('save(true)'),true);const s=JSON.parse(a.files().primary);for(const key of ['bellflowerBarnReached','bellflowerBarnScouted','bellflowerBarnLeveled','bellflowerBarnComplete'])delete s.quest[key];assert.equal(a.evaluate('validateSave('+JSON.stringify(JSON.stringify(s))+')'),false,'barn location requires arrival');assert.equal(a.evaluate('errors.length'),0);
