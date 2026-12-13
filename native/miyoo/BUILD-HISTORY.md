@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 103 • Light in Longacre and the return from battle
+
+* Light follows the painted lamps in Longacre and Kantaria. Three visits have new hearth animation. Reduced motion keeps the still artwork.
+* At the Silver Star, leaving the bell rope intact now points the way to the stairs. The rope remains available until the fight. The alarm stays settled after Viggo falls.
+* Kantaria patrols keep their feet planted while waiting. Only the acting guard takes a swing. The street patrol gives the party more room to pass.
+* At Longacre Jail, Rhona carries Cimri out in her arms. Companions give them room during dialogue and resume their walk afterward.
+* The Miyoo can keep the field music in memory through a battle. This avoided 65 of 73 return reads in a Windows replay. It releases the music under memory pressure.
+
 ## Build 102 • The flank and the feint
 
 * Cimri steps out of formation to flank her target at the church. She braces against the archer. Rhona and Cimri exchange blows at Longacre Jail, and Cimri keeps her olive sash during the rescue. Reduced motion uses still poses.

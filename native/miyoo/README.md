@@ -1,11 +1,11 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 102 adds directional poses for Cimri, Rhona’s jail duel, a target cue for Sneak Attack, clearer damage timing and new sounds for page turns and the manticore.
+Build 103 aligns lamps, animates Longacre’s two hearths, clarifies the Silver Star stairs and stages the patrol and jail rescue. The native mixer can also resume field music after a fight without reading the file again.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v102.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v103.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 

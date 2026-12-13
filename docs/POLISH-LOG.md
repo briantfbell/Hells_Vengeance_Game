@@ -545,3 +545,20 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. The full Windows SDL run reached the party boat, Continue and Exit. Both checkpoints matched v101. Of 649 frames, ten changed. Six show J’Mal’s skill status, three cover the church or jail and one clears Reese’s prior −12 at the Inferno Gate. Peak tracked assets reached 10,772,302 bytes. Chapters 7 and 8 passed separately with ordinary and reduced motion.
 3. Finish native ARM, protected upgrades and public download checks. On hardware check speaker balance, rapid presses, cold launches, sleep and SD stalls. Inspect the opening bell-rope loop, the light on Longacre’s pews and Kantaria’s repeated inns, and the cost of reading the same field music again after battle.
 4. Revisit the guard’s idle motion and Rhona’s departure. The current shot puts Cimri at her feet during the carry line. Party members can partly obscure the dropped figure. Preserve the existing footprints, saves and interaction timing.
+
+## 12 December 2026 • v103
+
+### The rescue and the road home
+
+* [Miyoo v102](../native/miyoo/audits/ui-v102.md) passed 25 upgrade tests. The public ZIP, checksum and release tag matched the tested build.
+* `9781872` and `c719f8a` put [light on painted lamps](lamps-v103/README.md) in 18 rooms and keep earlier scenes optional in standalone chapter tests. In Windows SDL, 133 of 133 sampled light sources responded, up from 34. All 72 reduced-motion views were unchanged. Paired local and hosted Edge screenshots differed at 25 pixels by one channel level. `2fe26e1` adds [two original hearth animations](hearth-v103/README.md).
+* `00e795c` resolves [the Silver Star rope loop](silver-star-v103/README.md). Checked both ways back to the shop and all three encounter sizes. A gamepad run with 186 events reached the Western Star. Older saves can still need one decision at the rope.
+* `ee87d78` and `1fb9540` change [the patrol](patrol-v103/README.md) in 18 battles and on the street. Overlap fell from 385 pixels to eight. The two Chapter 11 runs kept all previously reachable tiles and identical checkpoints. `4514b08` stages [Rhona’s escape](carry-v103/README.md). A new shared cel fits inside the existing sheet. All 1,120 tested approaches left the carry and landing unobstructed.
+* `2cd9167` keeps [field music through battle](music-return-v103/README.md) when memory allows. The replay skipped 65 reads and 51,525,772 bytes. Sample comparisons at two volume and timing schedules matched. The median measured return with a simulated 120 ms read penalty fell from 127.59 ms to 5.92 ms. Actual SD timing needs a physical test.
+
+### Verification and priorities
+
+1. Passed 422 desktop and 686 native Node tests, 778 sprite frame checks, 3,789 controller checks, ten campaign ranges and 10,267 label checks across 74 encounters. Passed 12,606 browser HUD, 1,775 guide and 2,304 bag cases. Strict ARM compilation and all 605 declared asset checks passed.
+2. The Windows SDL run finished all 66 chapters, Continue and Exit. The two checkpoints matched v102 byte for byte. Compared all 649 captures. Seventy changed, including firelight, the revised guard poses and their street spacing. Reviewed the broken church, burning jail and Citadel Dinyar in the integrated build. Peak tracked assets stayed at 10,772,302 bytes.
+3. Finish ARM runs, protected upgrades and public download verification. Still check SD timing on battle exits, cold and resumed starts, button rollover, speaker balance and suspend on a physical handheld.
+4. Revisit the difference between the two title screens. Verify the church diamonds follow available actions and the Chapter 3 detours point to present characters. Listen for quiet gaps at the jail and the Whisperwood watch. Review the Chapter 47 crowd and J’Mal’s movement during the search.
