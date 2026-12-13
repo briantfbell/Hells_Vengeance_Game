@@ -2306,6 +2306,192 @@ function templeWoundPoses(){
   [...high,...lips,...answer]
  ];
 }
+// The shopkeeper lets the far corner give him away. Keep the hem, belt
+// and boots planted as he turns, points out the danger, or cries out.
+function shopkeeperPoses(){
+ if(shopkeeperPoses.frames)return shopkeeperPoses.frames;
+ const dye={
+  k:'#08060d',a:'#15111d',b:'#211d2a',c:'#302b3c',d:'#443e52',e:'#605770',f:'#786977',
+  o:'#241317',h:'#482b21',i:'#694331',j:'#956347',m:'#c5916c',l:'#f3c5a0',
+  p:'#382831',s:'#817064',t:'#b4977b',u:'#d79f51',v:'#ffe2a5'
+ };
+ const ink=(x,y,...rows)=>stitch(dye,x,y,rows);
+ const coat=[
+  ...ink(-8,-12,
+    '...kkk......kkk',
+    '..kikok....koihk',
+    '..hillk....khhjk',
+    '..kohhk....kahhk',
+    '..kiohk....kokhk',
+    '..khokk....khhjk',
+    '..kiohk....koijk',
+    '..khihk....kohhk',
+    '.koihok....khiihk',
+    '.kijhok....kohijik',
+    'kijhok......kkhohk',
+    'kkkkk.........kkk'),
+  ...ink(-9,-35,
+    '...koihhiohojokkk',
+    '...khoakihkkookhk',
+    '...khihokihhkhbak',
+    '...kbokaiabkikaaak',
+    '...khhksajccaaikbk',
+    '...khikjbhcbbbohak',
+    '..kahoajbicbbbahak',
+    '..kbkaasbhkcccahok',
+    '..kbbkijakodbcakkk',
+    '..kcckohbobdbckak',
+    '..kbcakbchhcccabk',
+    '..kccahbcoikdcbbk',
+    '.kcccjibcohocbcbk',
+    '.kbcckobcohhcbcbk',
+    '.kbbccbbcohhaccak',
+    '.kbcccbcckphbkdbak',
+    'kacccccbckpibadcbk',
+    'kacdcccbckhjaaaack',
+    'kbcdbccbckhsabbaak',
+    'kbabcccbkkiskccakk',
+    'kkbbdccbohjskccabk',
+    '.kcbcbckhhjsiccabk',
+    '.kabccebhihtshcbak',
+    '.kbkabahjjtssjdkk',
+    '..kakikdisiijkak',
+    '..kkhkksakkkkbkk',
+    '...kkk.........k'),
+  ...ink(-9,-47,
+    '......kbbbbkk',
+    '....kaccddcbakkk',
+    '...kacdcbakabcckk',
+    '..kabcbbahjkbabck',
+    '.kbaabbcdasbccbkk',
+    '.kcccbkabhukbaack',
+    'kbccabccjjkaabbcak',
+    'kbbbkcccjoicabbcbk',
+    'kcbcabhcbiihcaacbk',
+    'kcbckadbcokbdbkcbk',
+    'kbabkcbcaadcbbkbak',
+    '.kkbkakabaakakack',
+    '...koijjihhujihok',
+    '....kkohhhikkakk')
+ ];
+ const arm=ink(5,-43,
+   'kkk',
+   'bbdk',
+   'accck',
+   'abbdk',
+   'kbbcbk',
+   '.kabck',
+   '.kacdk',
+   '.kbcbk',
+   '..kak',
+   '..khk',
+   '..kik',
+   '..kok',
+   '..khkk',
+   '..kjik',
+   '..koik',
+   '..kjmk',
+   '...klk',
+   '...khk',
+   '....k');
+ const fold=ink(-11,-44,
+   '....kkack',
+   '...kcdbak',
+   '...kdccck',
+   '..kcdcbbk',
+   '..kcbcack',
+   '..kcbbaoik',
+   '.kbbcakkhjk',
+   '.kcacikjmlik',
+   'kbcbdohjmmiok',
+   'kabcdcbijhhk',
+   'kabbaccbohk',
+   '.kacbabkik',
+   '..kaakkhk',
+   '...kk');
+ const cowl=ink(-6,-56,
+   '.....bb',
+   '....bcdb',
+   '...acddck',
+   '...abcdcbk',
+   '..kcccbckk',
+   '..kbdbkhock',
+   '.kcbahjlhok',
+   '.kdbkhiijok',
+   '.kcbkotmok',
+   'kaabkihihkak',
+   'kbcbakhjhkabk',
+   'kccccaakkabck',
+   '.kabcbbhhkbkk',
+   '..kaabccdhjk',
+   '....kkabcck');
+ const turn=ink(-5,-56,
+   '......bb',
+   '.....bcdb',
+   '....kcddck',
+   '...kccddcck',
+   '..kccdcbabbk',
+   '..kcdcbbbkakk',
+   '.kcbcdcbkhiok',
+   '.kdbbdckklhk',
+   'kcbcdbakhjmlk',
+   'kabcdbakotjk',
+   'kbabccakohjk',
+   'kcbabbbakommk',
+   '.kcbbaccckok',
+   '..kabcccddbbk',
+   '.....kabbbkk');
+ const gesture=ink(5,-45,
+   '..........kh....',
+   '.........khjlkkk',
+   '..k...kkkhjmmllmk',
+   '.kckkkiijijmmmkk',
+   'kbcdbdcboijkhhkk',
+   'kabcbbbaokkkk',
+   'abccbbakk',
+   'kbacckk',
+   'kbbck',
+   '.kkk');
+ const hand=ink(3,-48,
+   '..kkk',
+   '.kllmk',
+   '.kmmllk',
+   '..kimmlk',
+   '...kijmk',
+   '...khijk',
+   '...koiihk',
+   '...kbhhhk',
+   '..kacdbck',
+   '.kabbdcbk',
+   'kaabbccak',
+   'kacdbcbk',
+   'kabbback',
+   'kabackk',
+   'kbbak',
+   '.kkk');
+ const cry=ink(-6,-56,
+   '.....bb',
+   '....bcdb',
+   '...acddck',
+   '...abcdcbk',
+   '..kcccbccck',
+   '..kcdabkhook',
+   '.kcbaomolhk',
+   '.kdbkhijhmk',
+   '.kcbkookkkk',
+   'kaabkohikak',
+   'kbcbakijhkabk',
+   'kccccaakabcck',
+   '.kabcbbhhkbkk',
+   '..kaabccdhjk',
+   '....kkabcck');
+ return shopkeeperPoses.frames=[
+  [...coat,...arm,...cowl,...fold],
+  [...coat,...arm,...turn,...fold],
+  [...coat,...gesture,...turn,...fold],
+  [...coat,...cry,...hand,...fold]
+ ];
+}
 // Build each little pose once. One draw per frame, even on a slow browser.
 function drawStoryCel(g,rows,x,y,left=false){
  const cache=drawStoryCel.cache??=new WeakMap();
@@ -3571,6 +3757,31 @@ function faceFieldSpeaker(p){
  if(actor){speakerMarker.id=p.id;speakerMarker.leader=units[0];}
  turnListeners(fieldTurns,actor);
 }
+// Give the near side of the counter room for the shopkeeper's hands.
+// Spread crowded rows and leave headroom under his boots. Only the
+// presentation changes, and only while the exchange is active.
+function shopkeeperListeners(){
+ const views=new Map();
+ for(const side of [-1,1]){
+  const row=units.filter(u=>(u.x<264?-1:1)===side).sort((a,b)=>side*(a.x-b.x));
+  for(const u of row){
+   let x=u.x;
+   if(u.y<168)x=side===1?Math.max(x,300):Math.min(x,238);
+   for(const v of views.values()){
+    if(Math.abs(v.y-u.y)<56&&Math.abs(v.x-x)<30)x=v.x+side*30;
+   }
+   if(x!==u.x)views.set(u,{...u,x,dir:side===1?'left':'right',step:null});
+   else if(Math.abs(x-264)<=16&&u.y<175)views.set(u,{...u,y:175,step:null});
+  }
+ }
+ return views;
+}
+function shopkeeperCel(){
+ const cue=shopkeeperCel.cue;
+ if(!cue||cue.token!==epoch||scene!=='tavern')return;
+ return !reduce.matches&&performance.now()-cue.start<110?cue.prev:cue.cel;
+}
+
 // The NPC answering may be across the room from the interaction marker.
 // Narration and party replies retain the original conversation staging.
 function faceDialogueSpeaker(name){
@@ -3625,6 +3836,10 @@ function templeListener(u){
  return pose;
 }
 function listeningPose(u,holdToast=false){
+ if(scene==='tavern'&&shopkeeperCel.cue?.token===epoch){
+  const view=shopkeeperCel.cue.views.get(u);
+  if(view)return view;
+ }
  if(scene==='temple'){
   const pose=templeListener(u);
   if(pose)return pose;
@@ -3677,7 +3892,39 @@ async function interact(requestedId=null){
   if(p.id==='upstairs'){await travel('tavern',536,152,'down');}
   if(p.id==='guard'){await say('Dottari Guard',quest.burned?'The Western Star sails on the tide. Nobody is checking papers tonight.':'Fires on the north bank. Every Dottari in the city is up there. Keep off the streets.');if(!quest.burned)await say('Dottari Guard','...Unless you are who I think you are. Then I saw nothing.');}
   if(p.id==='ship'){if(!quest.burned){await say('Chronicle','The temple is unfinished business. Complete the operation beneath the Silver Star first.');return;}if(!quest.done)await finishTempleEscape();}
-  if(p.id==='barkeep'){await say('Shopkeeper','We are closed. The fires. Go home.');const choice=await say(null,'The shopkeeper waits.',['[Leave the shopkeeper alone]','[Ask about the cellar]','[Threaten the shopkeeper] Tell me, or burn with it.']);if(choice===0){await say('Shopkeeper','...Please.');}if(choice===1){await say(lead,{freya:'Tell me what is beneath this shop.',jamal:'So, what are you keeping in the cellar?',jason:'What lies beneath this establishment?',draymus:'What exactly is down in your cellar?',guapo:'What have you got down in the cellar?'}[lead]);await say('Shopkeeper','There is no cellar.');await say(null,'His eyes go to the far corner of the room.');quest.stairsKnown=true;}if(choice===2){if(quest.victory){await say('Shopkeeper','...Please.');return;}if(quest.ropeCut||quest.bell){await say('Shopkeeper','I already told you everything.');return;}const mod={freya:4,jamal:1,jason:3,draymus:2,guapo:3}[lead],total=await rollDice('Intimidation',20,1,mod,'DC 10');await say('Intimidation',total>=10?'Success. The shopkeeper gives way.':'Failed. The shopkeeper reaches for the alarm.');if(total>=10){quest.ropeCut=true;await say('Shopkeeper','The bell rope. By the stairs in the corner. Cut it or they will hear you coming.');await say(null,'You cut the rope. Whatever is below will not be warned.');}else{quest.bell=true;GameAudio.effect('alarm');await say(null,'He screams. Somewhere beneath the floor, a bell answers.');}}save();}
+  if(p.id==='barkeep'){
+   const cue=shopkeeperCel.cue={token:epoch,cel:0,prev:0,start:performance.now(),views:shopkeeperListeners()};
+   const react=cel=>{cue.prev=cue.cel;cue.cel=cel;cue.start=performance.now();};
+   try{
+    await say('Shopkeeper','We are closed. The fires. Go home.');
+    const choice=await say(null,'The shopkeeper waits.',['[Leave the shopkeeper alone]','[Ask about the cellar]','[Threaten the shopkeeper] Tell me, or burn with it.']);
+    if(choice===0)await say('Shopkeeper','...Please.');
+    if(choice===1){
+     await say(lead,{freya:'Tell me what is beneath this shop.',jamal:'So, what are you keeping in the cellar?',jason:'What lies beneath this establishment?',draymus:'What exactly is down in your cellar?',guapo:'What have you got down in the cellar?'}[lead]);
+     await say('Shopkeeper','There is no cellar.');
+     react(1);
+     await say(null,'His eyes go to the far corner of the room.');
+     quest.stairsKnown=true;
+    }
+    if(choice===2){
+     if(quest.victory){await say('Shopkeeper','...Please.');return;}
+     if(quest.ropeCut||quest.bell){await say('Shopkeeper','I already told you everything.');return;}
+     const mod={freya:4,jamal:1,jason:3,draymus:2,guapo:3}[lead],total=await rollDice('Intimidation',20,1,mod,'DC 10');
+     react(total>=10?1:2);
+     await say('Intimidation',total>=10?'Success. The shopkeeper gives way.':'Failed. The shopkeeper reaches for the alarm.');
+     if(total>=10){
+      quest.ropeCut=true;react(2);
+      await say('Shopkeeper','The bell rope. By the stairs in the corner. Cut it or they will hear you coming.');
+      react(1);
+      await say(null,'You cut the rope. Whatever is below will not be warned.');
+     }else{
+      quest.bell=true;react(3);GameAudio.effect('alarm');
+      await say(null,'He screams. Somewhere beneath the floor, a bell answers.');
+     }
+    }
+    save();
+   }finally{if(shopkeeperCel.cue===cue)shopkeeperCel.cue=null;}
+  }
   if(p.id==='rope'){if(quest.victory){await say(null,quest.ropeCut?'The severed bell rope hangs loose.':'The bell rope hangs still. All is quiet below.');return;}if(quest.ropeCut){await say(null,'The severed bell rope hangs loose. Below, the chanting continues.');}else if(quest.bell){await say(null,'The bell has already sounded. Whoever is below knows you are coming.');}else{await say(null,'A bell rope, by the cellar stairs.');const c=await say(null,'Cut the rope before descending?',['[Cut the bell rope]','[Leave the rope intact]']);if(c===0){quest.ropeCut=true;await say(null,'You cut the rope. Whatever is below will not be warned.');save();}else if(!quest.stairsKnown){quest.stairsKnown=true;save();}}}
   if(p.id==='stairs'){await say('jason','The incense leads here. This is the entrance.');await say(null,'Jason finds the concealed way beneath the shop. Chanting rises from the hidden temple of Sarenrae.');quest.stairsKnown=true;await travel('temple',312,312);if(!quest.victory)await say(null,'A hidden temple. Candles, an altar, and a man in robes'+(quest.ropeCut?' still absorbed in prayer.':' who has heard you coming.'));}
   if(p.id==='altar')await encounter();
@@ -4981,7 +5228,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  if(!$('journey').hidden&&$('journey').classList.contains('location-card'))return;
  if(showPaths){ctx.fillStyle='#83bdb23b';for(let y=0;y<25;y++)for(let x=0;x<40;x++)if(passable(x,y))ctx.fillRect(x*T+1,y*T+1,14,14);}
  if(path.length){ctx.fillStyle='#d9b86a77';path.forEach(([x,y])=>ctx.fillRect(x*T+7,y*T+7,2,2));}
- let npcs=window.BarleybridgeScout?.npcs()||window.IlniusFountain?.npcs()||window.DinyarRecon?.npcs()||window.MolthuneCoffin?.npcs()||window.SkadiParley?.npcs()||window.DarkRain?.npcs()||window.TathlumHunt?.npcs()||window.Menador?.npcs()||window.BarrowCovenant?.npcs()||window.BarrowTrail?.npcs()||window.VyreWish?.npcs()||window.SethicMansion?.npcs()||window.BellflowerBarn?.npcs()||window.BellflowerBarge?.npcs()||window.Pezzack?.npcs()||window.Rachikan?.npcs()||window.Ballerina?.npcs()||window.HinjiTavern?.npcs()||window.Belde?.npcs()||window.PaleBall?.npcs()||window.NicoloArc?.npcs()||window.SethicLedgers?.npcs()||window.SethicFarm?.npcs()||window.EgorianFeud?.npcs()||window.EgorianSting?.npcs()||window.EfisioArc?.npcs()||window.Hinji?.npcs()||window.Westcrown?.npcs()||window.RemesianaMarket?.npcs()||window.EgorianFountain?.npcs()||window.EgorianDischarge?.npcs()||window.AregoExit?.npcs(t)||window.AregoReturn?.npcs(t)||window.AregoAmbush?.npcs(t)||window.InfernoGate?.npcs(t)||window.FortArego?.npcs()||window.SenaraGraveyard?.npcs()||window.SenaraWagon?.npcs()||window.WhisperwoodGlade?.npcs()||window.WhisperwoodCamp?.npcs()||window.SenaraCitadel?.npcs()||window.SenaraDaggers?.npcs()||window.SenaraCover?.npcs()||window.SenaraArrival?.npcs()||window.EgorianExecution?.npcs()||window.EgorianMort?.npcs()||window.EgorianTrial?.npcs()||window.EgorianNight?.npcs()||window.EgorianArrival?.npcs()||window.SouthRoad?.npcs()||window.KantariaAftermath?.npcs()||window.FastnessArc?.npcs()||window.SupplyArc?.npcs()||window.CovertArc?.npcs()||DisruptionArc.npcs()||KantariaArc.npcs()||CourtArc.npcs()||FortArc.npcs()||ArmoryArc.npcs()||ChurchArc.npcs()||PoliticalMovement.npcs()||DebtsRumors.npcs()||LastStand.npcs()||(quest.chapter3?window.NextArc.npcs():quest.chapter2?window.NextChapter.npcs():scene==='street'?[{id:'guard',x:472,y:184}]:scene==='tavern'?[{id:'cultist',x:264,y:120}]:battle?battle.enemies:quest.victory?[listeningPose({id:'viggo',x:312,y:136,hp:0})]:[{id:'viggo',x:312,y:136}]);
+ let npcs=window.BarleybridgeScout?.npcs()||window.IlniusFountain?.npcs()||window.DinyarRecon?.npcs()||window.MolthuneCoffin?.npcs()||window.SkadiParley?.npcs()||window.DarkRain?.npcs()||window.TathlumHunt?.npcs()||window.Menador?.npcs()||window.BarrowCovenant?.npcs()||window.BarrowTrail?.npcs()||window.VyreWish?.npcs()||window.SethicMansion?.npcs()||window.BellflowerBarn?.npcs()||window.BellflowerBarge?.npcs()||window.Pezzack?.npcs()||window.Rachikan?.npcs()||window.Ballerina?.npcs()||window.HinjiTavern?.npcs()||window.Belde?.npcs()||window.PaleBall?.npcs()||window.NicoloArc?.npcs()||window.SethicLedgers?.npcs()||window.SethicFarm?.npcs()||window.EgorianFeud?.npcs()||window.EgorianSting?.npcs()||window.EfisioArc?.npcs()||window.Hinji?.npcs()||window.Westcrown?.npcs()||window.RemesianaMarket?.npcs()||window.EgorianFountain?.npcs()||window.EgorianDischarge?.npcs()||window.AregoExit?.npcs(t)||window.AregoReturn?.npcs(t)||window.AregoAmbush?.npcs(t)||window.InfernoGate?.npcs(t)||window.FortArego?.npcs()||window.SenaraGraveyard?.npcs()||window.SenaraWagon?.npcs()||window.WhisperwoodGlade?.npcs()||window.WhisperwoodCamp?.npcs()||window.SenaraCitadel?.npcs()||window.SenaraDaggers?.npcs()||window.SenaraCover?.npcs()||window.SenaraArrival?.npcs()||window.EgorianExecution?.npcs()||window.EgorianMort?.npcs()||window.EgorianTrial?.npcs()||window.EgorianNight?.npcs()||window.EgorianArrival?.npcs()||window.SouthRoad?.npcs()||window.KantariaAftermath?.npcs()||window.FastnessArc?.npcs()||window.SupplyArc?.npcs()||window.CovertArc?.npcs()||DisruptionArc.npcs()||KantariaArc.npcs()||CourtArc.npcs()||FortArc.npcs()||ArmoryArc.npcs()||ChurchArc.npcs()||PoliticalMovement.npcs()||DebtsRumors.npcs()||LastStand.npcs()||(quest.chapter3?window.NextArc.npcs():quest.chapter2?window.NextChapter.npcs():scene==='street'?[{id:'guard',x:472,y:184}]:scene==='tavern'?[{id:'cultist',x:264,y:120,shopCel:shopkeeperCel()}]:battle?battle.enemies:quest.victory?[listeningPose({id:'viggo',x:312,y:136,hp:0})]:[{id:'viggo',x:312,y:136}]);
  const captivePoint=PresentationPolish.captivePoints()[0];
  if(captivePoint&&!npcs.some(n=>n.id==='riley'))npcs=npcs.concat({id:'riley',x:captivePoint.x,y:captivePoint.y});
   const freyaMounted=PoliticalMovement.mountedVisible()||LastStand.mountedFinish();
@@ -4998,7 +5245,9 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
    ctx.save();ctx.translate(pose.x,pose.y);ctx.globalAlpha=pose.opacity;
    if(pose.tilt){ctx.translate(u.x,u.y);ctx.rotate(pose.tilt);ctx.translate(-u.x,-u.y);}
   }
-  if(u.templeCel!==undefined){
+  if(u.shopCel!==undefined){
+   drawStoryCel(ctx,shopkeeperPoses()[u.shopCel],u.x,u.y);
+  }else if(u.templeCel!==undefined){
    drawStoryCel(ctx,templeWoundPoses()[u.templeCel],u.x,u.y);
   }else if(u.paleCel!==undefined){
    const poses=u.paleCel>=4?paleShowPoses():paleLootPoses();

@@ -240,6 +240,45 @@ test('patrol rests, planted feet, sleeve pixels and strike stay independent of t
  assert.deepEqual(guard(1),rest);
 });
 
+test('shopkeeper gestures follow the choice without changing the alarm, the rope or the next conversation',async()=>{
+ const sheet=bmp(path.join(base,'dist/App/HellsVengeance/assets/silver-star-shopkeeper.bmp'));
+ assert.deepEqual([sheet.width,sheet.height],[144,56]);
+ const poses=bundle.sandbox.shopkeeperPoses();assert.equal(poses.length,4);
+ poses.forEach((runs,i)=>{
+  const pixels=new Map();
+  for(const [x,y,w,c] of runs){
+   assert.ok(x>=-12&&x+w<=24&&y>=-56&&y<0);
+   for(let j=0;j<w;j++)pixels.set((y+56)*36+x+12+j,parseInt(c.slice(1),16));
+  }
+  for(let y=0;y<56;y++)for(let x=0;x<36;x++)
+   assert.equal(sheet.pixel(i*36+x,y),pixels.get(y*36+x)??0xff00ff);
+ });
+ for(const [choice,roll,expected] of [[0,0,'000'],[1,0,'00001'],[2,.99,'00121'],[2,0,'0023']]){
+  const a=createSession();
+  await a.run("(async()=>{initialize('freya');await dismiss();await chapterInteract('silver')})()");
+  a.evaluate(`
+   reduce.matches=true;Math.random=()=>${roll};
+   const replies=[],oldShopSay=say;
+   say=function(...args){
+    const r=oldShopSay(...args);
+    if(shopkeeperCel.cue)replies.push(openingWorldActors().find(u=>u.id==='barkeep').shopCel);
+    return r;
+   };
+  `);
+  await a.run("chapterInteract('barkeep',()=>"+choice+")");
+  assert.equal(a.evaluate("replies.join('')"),expected);
+  assert.equal(a.evaluate('!!quest.stairsKnown'),choice===1);
+  assert.equal(a.evaluate('quest.ropeCut'),choice===2&&roll>0);
+  assert.equal(a.evaluate('quest.bell'),choice===2&&roll===0);
+  assert.equal(a.evaluate('shopkeeperCel()'),undefined);
+  if(choice===2){
+   a.evaluate('replies.length=0');await a.run("chapterInteract('barkeep',()=>2)");
+   assert.equal(a.evaluate("replies.join('')"),'000');
+   assert.equal(a.evaluate('shopkeeperCel()'),undefined);
+  }
+ }
+});
+
 test('the four altar poses match the desktop drawing and stay anchored when J’Mal leads after a reload',async()=>{
  const sheet=bmp(path.join(base,'dist/App/HellsVengeance/assets/temple-reply.bmp'));
  assert.deepEqual([sheet.width,sheet.height],[256,32]);

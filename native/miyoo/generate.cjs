@@ -83,6 +83,7 @@ const functions = [
   "turnListeners",
   "listeningPose",
   "templeListener",
+  "shopkeeperCel", "shopkeeperListeners",
   "fieldPeople",
   "fieldMarkerPosition", "fieldDetour",
   "walkingFormation",
@@ -523,6 +524,15 @@ for(const [row,height] of [110,104].entries()){
  });
 }
 assets.extraAtlases.push({name:'reclamation-combat-poses',w:100,h:136,cellHeight:68,entries:[],stitches:reclamation});
+vm.runInContext(slice(funcs.get("shopkeeperPoses")),sandbox);
+const shopInk=[];
+sandbox.shopkeeperPoses().forEach((runs,i)=>{
+ for(const [x,y,w,ink] of runs){
+  if(x< -12||x+w>24||y< -56||y>=0)throw Error('Shopkeeper pose exceeds its cell');
+  shopInk.push([i*36+12+x,56+y,w,ink]);
+ }
+});
+assets.extraAtlases.push({name:'silver-star-shopkeeper',w:144,h:56,cellHeight:56,entries:[],stitches:shopInk});
 vm.runInContext(slice(funcs.get("templeWoundPoses")),sandbox);
 const templeInk=[];
 sandbox.templeWoundPoses().forEach((runs,i)=>{

@@ -1,5 +1,28 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..'),read=name=>fs.readFileSync(path.join(root,'art-test',name),'utf8');
+test('the shopkeeper has room for his warning without moving the interaction tile or changing the party',()=>{
+ const w=world(),s=read('chapter-engine.js');
+ let time=0;
+ Object.assign(w,{performance:{now:()=>time},scene:'tavern',epoch:2,dialogOpen:true,reduce:{matches:false}});
+ vm.runInContext(s.slice(s.indexOf('const FIELD_SPEAKERS='),s.indexOf('async function interact(')),w);
+ for(const x of [264,280,312]){
+  w.units=[{id:'freya',x,y:120,dir:'up'},{id:'jamal',x:x+32,y:136,dir:'up'},{id:'jason',x:264,y:168,dir:'up'}];
+  const before=JSON.stringify(w.units);
+  w.shopkeeperCel.cue={token:2,views:w.shopkeeperListeners(),cel:2,prev:1,start:0};
+  const [front,second,back]=w.units.map(u=>w.listeningPose(u));
+  assert.equal(front.x,Math.max(300,x));
+  assert.ok(second.x-front.x>=30);assert.equal(back.y,175);
+  if(x===312)assert.equal(front,w.units[0]);
+  time=0;assert.equal(w.shopkeeperCel(),1);
+  time=110;assert.equal(w.shopkeeperCel(),2);
+  time=0;w.reduce.matches=true;assert.equal(w.shopkeeperCel(),2);
+  w.reduce.matches=false;w.epoch++;
+  assert.equal(w.shopkeeperCel(),undefined);assert.equal(w.listeningPose(w.units[0]),w.units[0]);
+  w.epoch--;w.shopkeeperCel.cue=null;assert.equal(w.shopkeeperCel(),undefined);
+  assert.equal(JSON.stringify(w.units),before);
+ }
+});
+
 test('the altar reply stages the wounded man for all five leads without moving the tap target',()=>{
  const w=world(),s=read('chapter-engine.js');
  let time=0;

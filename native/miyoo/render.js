@@ -370,7 +370,7 @@ function openingWorldActors(){
  const actors=units.map(u=>({...listeningPose(u),party:true}));
  if(scene==='temple')actors.push(listeningPose({id:'viggo',x:312,y:136,frame:2,hp:quest.victory?0:undefined}));
  if(scene==='street')actors.push({id:'guard',x:472,y:184,frame:0},...townsfolk());
- if(scene==='tavern')actors.push({id:'barkeep',x:264,y:120,frame:1});
+ if(scene==='tavern')actors.push({id:'barkeep',x:264,y:120,frame:1,shopCel:shopkeeperCel()});
  return sortWorldActors(actors);
 }
 function drawWorld() {
@@ -390,7 +390,9 @@ function drawWorld() {
   drawNativeWorldAmbientBeforeActors(clock);
   if(quest.chapter2)drawChapterWorld();
   else for(const u of openingWorldActors()){
-    if(u.templeCel!==undefined){
+    if(u.shopCel!==undefined){
+      Native.blit('silver-star-shopkeeper',u.x-12,u.y-16,u.shopCel*36,0,36,56);
+    }else if(u.templeCel!==undefined){
       Native.blit('temple-reply',u.x-32,u.y+8,u.templeCel*64,0,64,32);
     }else if(u.party){
       walkingShadow(u,scenes[scene]?.lights,nativeScenePixel,40);
