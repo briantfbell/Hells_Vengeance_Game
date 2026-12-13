@@ -58,6 +58,9 @@ function createSession(initial = {}) {
   function ordinal(n){if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>4)throw new RangeError('Save slot must be 1..4');return n;}
   function validProfile(raw,prefs=false){return typeof raw==='string'&&!raw.includes('\0')&&Buffer.byteLength(raw,'utf8')<=(prefs?4096:65536)&&vm.runInContext(prefs?'validatePreferences':'validateSave',context)(raw);}
 
+  function rotateProfile(current,backup,next,prefs=false){
+    return validProfile(current,prefs) && (current!==next || !validProfile(backup,prefs));
+  }
   const Native = {
     box(...args) {
       drawing.push({ op: "box", args });
@@ -124,25 +127,25 @@ function createSession(initial = {}) {
       return n ? backup : primary;
     },
     readSlot(n){ordinal(n);return validProfile(slots[n])?slots[n]:validProfile(slotBackups[n])?slotBackups[n]:'';},
-    writeSlot(n,raw){ordinal(n);if(!validProfile(raw))return false;if(validProfile(slots[n]))slotBackups[n]=slots[n];slots[n]=raw;return true;},
+    writeSlot(n,raw){ordinal(n);if(!validProfile(raw))return false;if(rotateProfile(slots[n],slotBackups[n],raw))slotBackups[n]=slots[n];slots[n]=raw;return true;},
     readPrevious(...args){if(args.length)throw TypeError('Previous campaign read takes no arguments');return validProfile(previous)?previous:validProfile(previousBackup)?previousBackup:'';},
-    writePrevious(raw,...args){if(args.length||!validProfile(raw))return false;if(validProfile(previous))previousBackup=previous;previous=raw;return true;},
+    writePrevious(raw,...args){if(args.length||!validProfile(raw))return false;if(rotateProfile(previous,previousBackup,raw))previousBackup=previous;previous=raw;return true;},
     readQuickDice(){
       if(arguments.length)throw TypeError('Quick dice read takes no arguments');
       return (quickDice==='true'||quickDice==='false'?quickDice:quickDiceBackup)==='true';
     },
     writeQuickDice(value){
       if(arguments.length!==1||typeof value!=='boolean')return false;
-      if(quickDice==='true'||quickDice==='false')quickDiceBackup=quickDice;
+      if(['true','false'].includes(quickDice)&&(quickDice!==String(value)||!['true','false'].includes(quickDiceBackup)))quickDiceBackup=quickDice;
       quickDice=String(value);
       return true;
     },
     readPreferences(){return validProfile(preferences,true)?preferences:validProfile(preferencesBackup,true)?preferencesBackup:'';},
-    writePreferences(raw){if(!validProfile(raw,true))return false;if(validProfile(preferences,true))preferencesBackup=preferences;preferences=raw;return true;},
+    writePreferences(raw){if(!validProfile(raw,true))return false;if(rotateProfile(preferences,preferencesBackup,raw,true))preferencesBackup=preferences;preferences=raw;return true;},
     effectsVolume(value){if(![0,25,50,75,100].includes(value))throw RangeError('Effects level');audioState.effectsPercent=value;},
     writeSave(s) {
       if (!validProfile(s)) return false;
-      if (primary && vm.runInContext("validateSave", context)(primary))
+      if (rotateProfile(primary,backup,s))
         backup = primary;
       primary = s;
       return true;

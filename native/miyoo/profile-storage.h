@@ -76,10 +76,18 @@ static int profile_atomic_write(const char *primary, const char *backup, const c
     int failed;
     char *previous = profile_read_file(primary, maximum, &failed);
     if (failed) { unlink(temporary); return 0; }
-    int previous_valid = previous && valid(previous);
+    int rotate = previous && valid(previous);
+    if (rotate && !strcmp(previous, raw)) {
+        // A retry after a directory sync error can find the new bytes already
+        // installed. Keep the prior generation if it is still recoverable.
+        char *prior = profile_read_file(backup, maximum, &failed);
+        if (prior && valid(prior)) rotate = 0;
+        free(prior);
+    }
     free(previous);
+    if (failed) { unlink(temporary); return 0; }
     // A corrupt primary must never replace its still-valid recovery backup.
-    if (previous_valid && rename(primary, backup) != 0) { unlink(temporary); return 0; }
+    if (rotate && rename(primary, backup) != 0) { unlink(temporary); return 0; }
     if (rename(temporary, primary) != 0) { unlink(temporary); return 0; }
     int directory = open(save_dir, O_RDONLY | O_DIRECTORY);
     if (directory < 0) return 0;

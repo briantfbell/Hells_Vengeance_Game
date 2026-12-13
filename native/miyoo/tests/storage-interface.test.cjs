@@ -247,6 +247,27 @@ test('real battle and narrative busy states lock manual save/load while settings
  const b=start({slots:{1:raw}});b.evaluate('run(()=>say("Chronicle","A real pending dialogue"))');await b.run("until(()=>!!dialog,'source dialogue opens')");const bPrimary=b.files().primary;slots(b);key(b,6);key(b,4);assert.equal(b.files().primary,bPrimary);assert.equal(b.context.Native.readSlot(1),raw);assert.equal(b.evaluate('!!dialog'),true);assert.equal(a.evaluate('errors.length'),0);assert.equal(b.evaluate('errors.length'),0);
 });
 
+test('retrying an unconfirmed slot load keeps the earlier campaign in recovery',()=>{
+ const boat=fixture('checkpoint-chapter66-v68.json');
+ const a=start({primary:boat,slots:{1:raw}});
+ const io=a.context.Native,write=io.writeSave,scene=a.evaluate('scene');
+ slots(a);key(a,4);key(a,1);
+ io.writeSave=bytes=>{assert.ok(write(bytes));return false;};
+ key(a,4);
+ assert.equal(a.evaluate('scene'),scene);
+ assert.equal(a.files().primary,raw);
+ assert.equal(a.files().backup,boat);
+ assert.match(a.evaluate('noticeText()'),/checkpoint may have changed/);
+ fits(a);
+ assert.match(a.drawing().filter(d=>d.op==='text').map(d=>d.args[2]).join(' '),/Cancel cannot undo a write already on the SD card/);
+ io.writeSave=write;
+ key(a,4);
+ assert.equal(a.evaluate('scene'),JSON.parse(raw).scene);
+ assert.equal(a.files().primary,raw);
+ assert.equal(a.files().backup,boat);
+ assert.equal(a.evaluate('checkpointError'),'');
+});
+
 test('failed slot/preference/current-checkpoint writes report failure and preserve the prior campaign and slot',()=>{
  const a=start({slots:{1:raw}}),primary=a.files().primary,before=val(a,'capture()');a.context.Native.writeSlot=()=>false;slots(a);key(a,6);key(a,1);key(a,4);assert.equal(a.context.Native.readSlot(1),raw);assert.equal(a.files().primary,primary);assert.match(a.evaluate('notice'),/failed/i);
  a.context.Native.writeSave=()=>false;key(a,4);key(a,1);key(a,4);assert.equal(a.files().primary,primary);assert.deepEqual(val(a,'capture()'),before);assert.match(a.evaluate('notice'),/Load failed/);

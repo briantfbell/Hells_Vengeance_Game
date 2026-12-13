@@ -209,7 +209,12 @@ window.NativeStorageMenu = (() => {
     }
     let written = false;
     try { written = Native.writeSave(latest.raw); } catch {}
-    if (!written) { setCheckpointError('Load failed. Check saved checkpoints before retrying.'); return; }
+    if (!written) {
+      // Directory sync can fail after the new checkpoint is already visible.
+      o.message = 'Retry to finish loading. Cancel cannot undo a write already on the SD card.';
+      setCheckpointError('Load failed. The checkpoint may have changed.');
+      return;
+    }
     retryReadBlocked = false;
     clearCheckpointError();
     // Load precisely the reviewed and committed bytes. A fresh read could

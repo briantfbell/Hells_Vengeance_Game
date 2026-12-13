@@ -29,6 +29,9 @@ try {
   }
   fs.writeFileSync(checkpoint, earlier + '\0torn write');
   fs.writeFileSync(checkpoint + '.bak', completed);
+  fs.writeFileSync(path.join(saves, 'slot-2.json'), earlier);
+  fs.writeFileSync(path.join(saves, 'slot-3.json'), earlier);
+  fs.writeFileSync(path.join(saves, 'slot-3.json.bak'), 'broken');
   fs.writeFileSync(path.join(saves, 'slot-4.json'), legacy);
   fs.writeFileSync(path.join(app, 'checks.js'), [
     'const good = Native.readSave(1);',
@@ -39,6 +42,11 @@ try {
     '}',
     'if (!Native.writeSave(exact) || Native.readSave(0) !== exact) throw Error("64 KiB boundary");',
     'if (Native.readSave(1) !== good) throw Error("Damaged primary replaced healthy backup");',
+    'const older = Native.readSlot(2);',
+    'for (const n of [2, 3]) if (!Native.writeSlot(n, older)) throw Error("Repeat slot write failed");',
+    'if (!Native.writeSave(older) || Native.readSave(1) !== exact) throw Error("New checkpoint did not rotate");',
+    'if (!Native.writeSave(older) || Native.readSave(1) !== exact) throw Error("Retry discarded prior progress");',
+    'if (!Native.writeSave(good) || Native.readSave(1) !== older || !Native.writeSave(exact)) throw Error("Normal rotation after retry");',
     'globalThis.TestDone = true;',
   ].join('\n'));
 
@@ -50,6 +58,10 @@ try {
     assert.equal(result.status, 0, result.stderr);
   }
   run('--self-test');
+  for (const n of [2, 3]) {
+    assert.equal(fs.readFileSync(path.join(saves, 'slot-' + n + '.json.bak'), 'utf8'), earlier,
+      'an identical save must create a backup if it is absent or damaged');
+  }
   assert.equal(fs.readFileSync(checkpoint, 'utf8'), padded);
   assert.equal(fs.readFileSync(checkpoint + '.bak', 'utf8'), completed);
   assert.equal(fs.existsSync(checkpoint + '.tmp'), false);
