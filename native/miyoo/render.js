@@ -1154,6 +1154,8 @@ function drawNativeNotice(){
 
 /* Presentation adapter: original chapter timing and poses, prebaked source artwork. */
 function drawChapterNPC(u){
+ if(u.jailCarried)return;
+ if(u.pose==='prone'&&u.jailShift)u={...u,x:u.x+u.jailShift};
  if(u.jailCel!==undefined&&u.pose!=='prone'){
   const i=u.jailCel;
   Native.blit('longacre-duel',u.x+(u.jailShift||0)-32,u.y+40-64,i%4*64,Math.floor(i/4)*64,64,64);

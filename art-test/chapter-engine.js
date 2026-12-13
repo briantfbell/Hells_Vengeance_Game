@@ -1337,10 +1337,156 @@ function rhonaPoses(){
   '.......kbddbk',
   '........kbcek',
   '.........kcbk');
+ // Rhona carries Cimri across both arms. The pose faces left in the
+ // jail. Draw the passenger as seen, then reflect into Rhona's sheet.
+ const cradle=(x,y,...rows)=>stitch({...dye,
+  N:'#171519',S:'#252327',L:'#393435',R:'#5b5050',
+  o:'#242418',w:'#404125',T:'#626235',z:'#939053',Y:'#c5ba68'
+ },x,y,rows).map(([a,b,w,c])=>[-a-w,b,w,c]);
+ const knees=cradle(-3,-34,
+  '................kkk',
+  '...............kRLNkk',
+  '............kkkLLSLLNk',
+  '...........kLRLSSSLLSk',
+  '.........kkLRLSSNSNLLSk',
+  '.......kNRLLSSNSNkNSLSNk',
+  '.....kkLRLSSNSNSk.kNSLSSk',
+  '...knLLRSSNNSSNk...kNSLSSk',
+  '..kLSLLSSNSNkNk.....kcbddck',
+  '.kSRLSSLSSNkSkk.....kdbbbbk',
+  'kSLLRSLLSNNNNk.......kcbbcdk',
+  'kSRLLSSSSNNNk.........kbddcck',
+  'kLLLLSSLSNNk..........kbcbdck',
+  'kSLSLSNNNNk............kbcbcdk',
+  'kSSSNNNkk...............kcbcck',
+  '.kNNkkk..................kceccckk',
+  '..kk......................kdbbdeek',
+  '...........................kbbbcck',
+  '............................kkkkk');
+ const boots=cradle(-3,-32,
+  '..............kkk',
+  '............kNRRLkk',
+  '...........kLRLLSLSk',
+  '.........kkSRLLSLRLSk',
+  '........kSLRLLSSSLRLSk',
+  '.......kSRLLSNNNSLLLSk',
+  '......kSLLLSNNkkNSLLLSk',
+  '....kkSRLLSSNNk.kNSLLSSk',
+  '...kLSRLSLSNNk...kNSLSSk',
+  '..kSRLLSSLSSNk...kcdeecbk',
+  '.kLSLLSRLLSNk.....kdcbbck',
+  'kSLLRLSLLNNk......kbcddcbk',
+  'kSRLSSLSNNk........kbcbbck',
+  'kSLSSSSNNk.........kdecdcbk',
+  '.kSSNSNkk...........kcbccdk',
+  '..kkkkk.............kbdeccbk',
+  '.....................kccbbck',
+  '......................kdcbbck',
+  '......................kccdedcck',
+  '.......................kccbdddek',
+  '........................kbbbbbck',
+  '.........................kkkkkk');
+ const tunic=cradle(-17,-36,
+  '...kkkk',
+  '..kfebckk',
+  '.kdeefddbk',
+  '.kcbbccdcbkk',
+  'kGhibbeefdbck',
+  'khhhGbcddbccbkk',
+  'kbGacdebbceeedckk',
+  'kbcddcbcedbbcecdck',
+  '.kbcdbceeccbbbcbbck',
+  '..kbcbdddccbddbcdbk',
+  '...kccdbbcbccceeebbk',
+  '....kbddcccbcbcbcbck',
+  '......kceeedcbbbbcbk',
+  '.......kkbccddcbbdk',
+  '.........kbcbbcccbk',
+  '..........kkbccbbk',
+  '............kkkkk');
+ const head=cradle(-26,-42,
+  '.....kkkk',
+  '...kNSSLLNk',
+  '..kSLRLLSSNk',
+  '.kSLRLSNNhhk',
+  '.kSLLSNhjijik',
+  'kNLSNSGiijiik',
+  'kSSSNNhiabkjk',
+  'kNSNNSGhhiijk',
+  'kNSNShGihhGhk',
+  'kSNNSNGhijik',
+  'kSNNNkGGhhk',
+  'kNNNSk.kGGk',
+  '.kNSk...kk',
+  '.kSNk',
+  'kNNk',
+  'kNk',
+  'kk');
+ const sash=cradle(-10,-31,
+  '...........YzT',
+  '..........zYTww',
+  '..........TzwTw',
+  '.........zTTwo',
+  '........zTzTww',
+  '........TYTww',
+  '.......wzTTzw',
+  '.......TzTww',
+  '......wTzzTo',
+  '......ozYTww',
+  '......wTzTww',
+  '......oTTzo',
+  '.....owTzwTo',
+  '....owzTTwwo',
+  '...ozYTwoww',
+  '...wTTwooTw',
+  '..ozTwwowT',
+  '.ozYTwoow',
+  'ozTTwo',
+  'wTww',
+  'owo',
+  'oo');
+ const sling=cradle(-18,-32,
+  '....knsllk',
+  '...kbccdedk',
+  '..kbddcbcbk',
+  '..kbcdecdck',
+  '.kceebbbbkk',
+  '.kcbbccdck',
+  '.kcdebbck',
+  '.kbcddcbk',
+  'kkcbbbck',
+  'kdbddcbk',
+  'kccbdbk',
+  'kebbcbk',
+  'kdbcck',
+  'kcbbck',
+  '.kcdck',
+  '.kbbak',
+  '.kdeek',
+  '.kGihk',
+  '.khiik',
+  '.khibk',
+  '.kGGk',
+  '..kk');
+ const clasped=cradle(-14,-28,
+  '.........kk.............kk',
+  '.......kdek............keek',
+  '......kfdckk...........kcdfkk',
+  '.....kdeekdk..........kdecdeek',
+  '....kfcdecak..........kedcfdbk',
+  '.kkedcedcbk..........kceccedbk',
+  'kdfecddcbk...........kbcbdcbck',
+  'kbedbcbck.............kdcdbcck',
+  '.kbddcck...............keedcbk',
+  '..kccbk.................kkccdk',
+  '...kkk....................kkk');
+ const carry=[...tail,...lining,...stance,...mantle,...clasp,...at(knot,2,0),
+  ...knees,...boots,...tunic,...head,...sash,...sling,...clasped];
  return rhonaPoses.frames=[
   [...tail,...lining,...stance,...at(axe,17,-29),...ready,...mantle,...clasp,...knot,...other],
   [...at(tail,-3,1),...lining,...stance,...at(axe,24,-35),...reach,...at(mantle,2,2),...at(clasp,2,2),...at(knot,5,2),...at(other,0,-1)],
-  [...tail,...lining,...stance,...at(axe,15,-22),...turn,...mantle,...knot,...other]
+  [...tail,...lining,...stance,...at(axe,15,-22),...turn,...mantle,...knot,...other],
+  carry
  ];
 }
 // Build each little pose once. One draw per frame, even on a slow browser.
@@ -2633,6 +2779,10 @@ function listeningPose(u,holdToast=false){
   const watch=point('watchJailDuel');
   if(watch&&interactionDistance(u.x,u.y,watch)<INTERACTION_RADIUS)return {...u,y:240,dir:'up',step:null};
  }
+ if(dialogOpen&&scene==='burning_jail'&&quest.jailDuelSeen&&units.length>1){
+  const watch=window.ArmoryArc?.rescueWitness?.(u);
+  if(watch)return watch;
+ }
  // A conversation can pause a follower halfway through a stride. Plant
  // both feet for the panel and keep the real step intact for the next tick.
  if(u.step)return !u.pose&&Number.isFinite(u.step.p)&&units.indexOf(u)>0?{...u,step:null}:u;
@@ -3588,8 +3738,10 @@ function drawActor(g,u,height=55){
  g.drawImage(im,f.x,f.y,f.w,f.h,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));g.restore();
 }
 function drawNPC(u){
+ if(u.jailCarried)return;
+ if(u.pose==='prone'&&u.jailShift)u={...u,x:u.x+u.jailShift};
  if(u.jailCel!==undefined&&u.pose!=='prone'){
-  const i=u.jailCel,rows=i>=4?cimriPoses()[i-4]:rhonaPoses()[i===3?2:i];
+  const i=u.jailCel,rows=i>=4?cimriPoses()[i-4]:rhonaPoses()[i];
   drawStoryCel(ctx,rows,u.x+(u.jailShift||0),u.y,i>=3);
   return;
  }

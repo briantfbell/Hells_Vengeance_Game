@@ -9,7 +9,7 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  assets.extraAtlases.push({name:'chapter-8-world',w:192,h:(ids.length+1)*64,cellHeight:64,entries:world},{name:'chapter-8-combat',w:384,h:512,cellHeight:128,entries:combat});
  // Jail-only cels. Rhona turns toward her niece after the exchange.
  const rhona=sandbox.rhonaPoses(),stitches=[];
- [...rhona,rhona[2],...sandbox.cimriPoses()].forEach((rows,slot)=>sandbox.storyCell(stitches,slot,rows,slot>=3));
+ [...rhona,...sandbox.cimriPoses()].forEach((rows,slot)=>sandbox.storyCell(stitches,slot,rows,slot>=3));
  assets.extraAtlases.push({name:'longacre-duel',w:256,h:128,cellHeight:64,entries:[],stitches});
  // Only the burning jail and the recovery at Ash House use this outfit.
  // Stamp the trim at build time. Keep the earlier jailbreak cel intact.

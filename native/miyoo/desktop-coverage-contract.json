@@ -675,6 +675,7 @@
             "mapImage",
             "npcs",
             "points",
+            "rescueWitness",
             "resolvePorchFlight",
             "roster",
             "target"

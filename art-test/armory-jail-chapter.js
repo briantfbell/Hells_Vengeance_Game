@@ -45,8 +45,10 @@ window.ArmoryArc=(()=>{
  }
  function jailActors(){
   if(!quest.porchCleared)return [{id:'porch_guard',x:416,y:200},{id:'porch_guard',x:464,y:208}];
-  if(quest.cimriRecovered||quest.rhonaFledJail)return [{id:'cimri',x:444,y:220,pose:'prone'}];
-  if(quest.jailDuelSeen)return [{id:'rhona',x:444,y:214,jailCel:3},{id:'cimri',x:438,y:210,pose:'prone'}];
+  // Keep both original footprints. The prone cel anchors at the boots,
+  // so its centre lands two pixels east of Rhona after the drop.
+  if(quest.cimriRecovered||quest.rhonaFledJail)return [{id:'cimri',x:444,y:220,pose:'prone',jailShift:29}];
+  if(quest.jailDuelSeen)return [{id:'rhona',x:444,y:214,jailCel:3},{id:'cimri',x:438,y:210,pose:'prone',jailCarried:true}];
   // Keep both footprints on the original approach tiles. The figures
   // open their stance around the doorway while Guapo watches.
   const active=jailBeat?.epoch===epoch;
@@ -60,6 +62,31 @@ window.ArmoryArc=(()=>{
    }
   }
   return [{id:'rhona',x:435,y:176,jailCel:rhona,jailShift:-7},{id:'cimri',x:463,y:183,jailCel:4+cimri,jailShift:7}];
+ }
+ // The rescue and the landing share one sightline. Keep the west
+ // side together, with room for one witness at the stairs. Anyone
+ // still in the way watches from the front, in their original order.
+ function rescueWitness(u){
+  let shift=0,down=0,side=null;
+  for(const p of units){
+   if(p.y>=248)continue;
+   if(p.x<432){
+    shift=Math.max(shift,p.x-390);
+    down=Math.max(down,200-p.y);
+   }else if(!side||p.y<side.y)side=p;
+  }
+  const west=p=>p.x<432&&p.x-shift<=410;
+  if(west(u)){
+   if(shift||(u.x>406&&u.y<284))return {...u,x:Math.min(406,u.x-shift),y:u.y+down,dir:'right',step:null};
+  }else if(units.some(p=>!west(p)&&p.x<488&&p.y<284)){
+   if(u===side)return {...u,x:490,y:232,dir:'left',step:null};
+   const front=units.filter(p=>p!==side&&!west(p)).sort((a,b)=>a.x-b.x);
+   let x=400;
+   for(let i=0;i<front.length;i++){
+    x=Math.max(x+32,Math.min(front[i].x,528-32*(front.length-1-i)));
+    if(front[i]===u)return {...u,x,y:Math.max(284,u.y),dir:'up',step:null};
+   }
+  }
  }
  async function watchJailDuel(){
   jailBeat={epoch,at:performance.now()};
@@ -351,5 +378,5 @@ window.ArmoryArc=(()=>{
   }
   g.restore();
  }
- return {install,load,mapImage,roster,goal,points,target,npcs,interact,afterBattle,resolvePorchFlight,effect,effects,chain};
+ return {install,load,mapImage,roster,goal,points,target,npcs,interact,afterBattle,resolvePorchFlight,effect,effects,chain,rescueWitness};
 })();

@@ -113,3 +113,43 @@ test('jail cels clear the witness while his walk tile and the rescue pose stay i
  a.evaluate(`quest.rhonaFledJail=true;Native.scope('world');for(const u of ArmoryArc.npcs())drawChapterNPC(u);`);
  assert.deepEqual(duel(),[]);
 });
+
+test('the carry cel draws once, then the two layers land together beneath the doorway',()=>{
+ const a=start();
+ a.evaluate(`Object.assign(quest,{chapter8:true,jailReached:true,porchCleared:true,jailDuelSeen:true});
+  setScene('burning_jail',344,264,'right');`);
+ for(const low of [false,true])for(const fled of [false,true]){
+  a.evaluate('reduce.matches='+low+';quest.rhonaFledJail='+fled);
+  const before=a.evaluate('JSON.stringify(capture())');
+  a.evaluate("Native.scope('world');for(const u of ArmoryArc.npcs())drawChapterNPC(u)");
+  const calls=a.drawing().filter(d=>d.op==='blit').map(d=>d.args.slice(0,7));
+  assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+  if(!fled)assert.deepEqual(calls,[['longacre-duel',412,190,192,0,64,64]]);
+  else{
+   assert.deepEqual(calls.map(c=>c.slice(0,3)),[['chapter-6-world',414,228],['cimri-rescue',414,228]]);
+   assert.equal(a.evaluate('ArmoryArc.npcs()[0].x'),444);
+  }
+ }
+});
+
+test('the four rescue witnesses have a clear view from either approach',()=>{
+ const a=start();
+ a.evaluate(`Object.assign(quest,{chapter8:true,jailReached:true,porchCleared:true,jailDuelSeen:true});
+  setScene('burning_jail',344,264,'right');`);
+ for(const low of [false,true])for(const path of ['0033333330','3333333000']){
+  a.evaluate("reduce.matches="+low+";dialogOpen=false;setScene('burning_jail',344,264,'right')");
+  a.evaluate('for(const d of "'+path+'"){Port.press(+d);Port.tick(.2);Port.release(+d)}');
+  assert.equal(a.evaluate("nearPoint()?.id"),"rescueCimri");
+  assert.equal(a.evaluate("units.length"),4);
+  assert.ok(a.evaluate("units.some(u=>u.x>410&&u.x<488&&u.y<284)"));
+  const before=a.evaluate("JSON.stringify(units)");
+  a.evaluate('dialogOpen=true');
+  assert.ok(a.evaluate(`units.every(u=>{
+   const p=listeningPose(u);
+   return p.x<=406||p.x>=490||p.y>=284;
+  })`));
+  assert.equal(a.evaluate('JSON.stringify(units)'),before);
+  a.evaluate('dialogOpen=false');
+  assert.ok(a.evaluate('units.every(u=>listeningPose(u)===u)'));
+ }
+});

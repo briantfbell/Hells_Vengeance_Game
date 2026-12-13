@@ -218,3 +218,57 @@ test('the Longacre duel uses distinct poses with fixed interaction tiles before 
   assert.deepEqual(Array.from(arc.npcs(),u=>[u.id,u.pose,u.jailCel]),[['cimri','prone',undefined]]);
  }
 });
+
+test('Rhona carries Cimri in a single cel before the original rescue pose lands below the door',()=>{
+ const w=world(),s=read('chapter-engine.js');
+ w.scene='burning_jail';
+ Object.assign(w.quest,{chapter8:true,porchCleared:true,jailDuelSeen:true});
+ const part=(from,to)=>s.slice(s.indexOf(from),s.indexOf(to,s.indexOf(from)+1));
+ vm.runInContext(part('function rhonaPoses()','// Build each little pose')+
+  part('function stitch(','// The field lineup')+part('function drawNPC(','const reduce=matchMedia('),w);
+ const drawn=[];
+ w.ctx={save(){},restore(){},globalAlpha:1};
+ w.FALLEN_COMPANY={frames:{cimri:true}};
+ w.drawFallenPose=(ctx,id,x,y)=>drawn.push({id,x,y});
+ w.drawStoryCel=(ctx,rows,x,y,left)=>drawn.push({rows,x,y,left});
+ const pair=w.ArmoryArc.npcs();
+ assert.deepEqual(Array.from(pair,p=>[p.x,p.y]),[[444,214],[438,210]]);
+ pair.forEach(w.drawNPC);
+ assert.equal(drawn.length,1);
+ assert.equal(w.rhonaPoses().length,4);
+ assert.equal(drawn[0].rows,w.rhonaPoses()[3]);
+ assert.deepEqual([drawn[0].x,drawn[0].y,drawn[0].left],[444,214,true]);
+ w.quest.rhonaFledJail=true;
+ const [fallen]=w.ArmoryArc.npcs();
+ assert.deepEqual([fallen.id,fallen.pose,fallen.x,fallen.y,fallen.jailShift],['cimri','prone',444,220,29]);
+ w.drawNPC(fallen);
+ assert.deepEqual(drawn[1],{id:'cimri',x:473,y:220});
+ assert.equal(fallen.x,444);
+ assert.equal(w.ArmoryArc.target().id,'douseJail');
+});
+
+test('listeners beside the door leave the carry and landing clear without changing walk positions',()=>{
+ const w=world(),source=read('chapter-engine.js');
+ vm.runInContext(source.slice(source.indexOf('function listeningPose('),source.indexOf('async function interact(')),w);
+ w.lineTurns=new Map();w.fieldTurns=new Map();
+ w.scene='burning_jail';w.quest.jailDuelSeen=true;
+ for(const points of [
+  [[424,232],[376,232],[392,264],[344,248]],
+  [[456,216],[440,264],[488,248],[408,264]],
+  [[440,184],[408,200],[424,232],[360,200]],
+  [[456,232],[488,232],[472,184],[408,232]]
+ ]){
+  w.units=points.map(([x,y],i)=>({id:['freya','jamal','jason','guapo'][i],x,y,dir:'down'}));
+  const before=structuredClone(w.units);
+  w.dialogOpen=true;
+  for(const fled of [false,true]){
+   w.quest.rhonaFledJail=fled;
+   const listeners=w.units.map(u=>w.listeningPose(u));
+   for(const p of listeners)assert.ok(p.x<=406||p.x>=490||p.y>=284);
+   assert.equal(new Set(listeners.map(p=>p.x+','+p.y)).size,4);
+   assert.deepEqual(w.units,before);
+  }
+  w.dialogOpen=false;
+  for(const u of w.units)assert.equal(w.listeningPose(u),u);
+ }
+});
