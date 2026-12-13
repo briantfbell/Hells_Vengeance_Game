@@ -13,8 +13,9 @@ function draw(app,code,trim=false){
  if(trim){
   assert.equal(calls.length,2,code);
   const [atlas,,,sx,sy,w,h,alpha]=calls.pop().args;
-  assert.equal(atlas,'chapter-8-combat');assert.equal(w,32);assert.equal(h,32);
-  assert.equal(sy,512);assert.ok(sx>=0&&sx<=224&&sx%32===0);
+  const family=app.evaluate("NATIVE_ART.trims[battle.kind]");
+  assert.deepEqual([atlas,w,h,sy],[family.atlas,family.w,family.h,family.sy]);
+  assert.ok(sx>=0&&sx+w<=384&&sx%w===0);
   assert.equal(alpha,calls[0].args[7]);
  }
  assert.equal(calls.length,1,code);
@@ -123,7 +124,8 @@ test('four dismounted knights, two guards and the Western Star crew stay inside 
   const b=app.context.Native.spriteBounds(atlas,row,size,width/size);
   assert(b.left>0&&b.top>0&&b.right<size&&b.bottom<size);
   return ids.map((id,i)=>{
-   const actor='battle.enemies['+i+']',low=draw(app,'drawCombatActor('+actor+')');
+   const actor='battle.enemies['+i+']',trim=kind==='western_star_pezzack_ambush'&&i>0;
+   const low=draw(app,'drawCombatActor('+actor+')',trim);
    assert.equal(low.name,atlas);
    assert.equal(low.w,size);
    assert.equal(low.frame.dy,row*size);
@@ -135,7 +137,7 @@ test('four dismounted knights, two guards and the Western Star crew stay inside 
    const bounds=app.evaluate('enemyLabelSprites().find(s=>s.e==='+actor+'&&s.key.startsWith("'+atlas+':"))');
    assert.equal(bounds.y,low.y);
    assert.equal(bounds.b.top,b.top,'include the fourth knight at full height');
-   const standing=draw(app,actor+'.hp=1;drawCombatActor('+actor+')');
+   const standing=draw(app,actor+'.hp=1;drawCombatActor('+actor+')',trim);
    assert.notEqual(standing.name,atlas);assert.equal(standing.alpha,255);
    return low.frame.dx/size;
   });

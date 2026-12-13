@@ -10,7 +10,7 @@ function fragment(a,b){
 function harness(){
  const draws=[],stack=[],loads=[];
  const ctx={
-  globalAlpha:1,imageSmoothingEnabled:true,mirror:false,tx:0,
+  globalAlpha:1,imageSmoothingEnabled:true,mirror:false,tx:0,fillRect(){},
   save(){stack.push([this.globalAlpha,this.imageSmoothingEnabled,this.mirror,this.tx]);},
   restore(){[this.globalAlpha,this.imageSmoothingEnabled,this.mirror,this.tx]=stack.pop();},
   scale(x){this.mirror=x===-1;},translate(x){this.tx=x;},
@@ -271,5 +271,34 @@ test('Armory trim follows each head turn without changing the Court uniform',()=
    if(!heist||i===2)assert.equal(dyes.size,0);
    else assert.ok(dyes.has(i===3?'#536b59':'#c46335'));
   }
+ }
+});
+
+test('kerchief colours follow stable crew order across the two coasts and both field poses',()=>{
+ const {w}=harness();
+ Object.assign(w,{CORE:[],LORE_CAST:{},COMBAT_IDLES:{},FUTURE_NPCS:{},DIALOGUE_FACE_CROPS:{},STATS:{},NAMES:{},
+  MAP_LAYERS:{},JOURNEYS:{},scenes:{ballerina_deck:{points:[]}},quest:{},hp:{},reduce:{matches:false},
+  unarmedWeapon:()=>false,CombatArt:{actor:()=>false},actionPose:()=>({dx:0,dy:0,tilt:0})});
+ vm.runInNewContext(fs.readFileSync('art-test/rachikan.js','utf8')+fragment('function drawCombatIdle(','// Pixel rows instead'),w);
+ w.Rachikan.install();
+ const m=w.COMBAT_IDLES.western_star_boarder=w.Rachikan.pirateModel;
+ w.art[m.src]={};w.art['fallen-wilds-v1.png']={};
+ const dye=new Set();
+ w.ctx.fillRect=function(){dye.add(this.fillStyle);};w.ctx.rotate=()=>{};
+ const check=(fn,colour)=>{dye.clear();fn();if(colour)assert(dye.has(colour),colour);else assert.equal(dye.size,0);};
+ const watch=[null,'#589085','#bd9555','#e3c495'];
+ for(const [kind,colours] of [['rachikan_raid',watch],['western_star_pezzack_ambush',[null,'#768aa2','#b97276']],['western_star_boarding',[null,null,null]]]){
+  const id=kind==='rachikan_raid'?'rachikan_pirate':'western_star_boarder';
+  w.battle={kind,enemies:colours.map(()=>({id,hp:10}))};
+  for(const [i,u] of w.battle.enemies.entries()){
+   const draw=()=>assert(w.drawCombatIdle(w.ctx,u,{x:320,y:180,height:96},0));
+   check(draw,colours[i]);u.hp=0;check(draw,colours[i]);
+  }
+ }
+ w.battle=null;w.scene='rachikan_ruins';
+ w.PoliticalMovement.drawNPC=()=>false;w.NextArc.drawNPC=()=>true;
+ for(const won of [false,true]){
+  w.quest.rachikanRaidWon=won;
+  for(const u of w.Rachikan.npcs().reverse())check(()=>w.drawNPC(u),watch[u.fallenSlot]);
  }
 });

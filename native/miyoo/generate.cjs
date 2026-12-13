@@ -474,26 +474,6 @@ code += require("./last-stand-assets.cjs").extend(root,sandbox,assets,nativeArt)
 code += require("./political-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./church-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./armory-assets.cjs").extend(root,sandbox,assets,nativeArt);
-// The last supplied profile was mirrored relative to the rest of this
-// row. Turn it back so the pouch stays put when the head turns left.
-const heistRow=nativeArt.enemies.heist_ranger;
-const armory=assets.extraAtlases.find(a=>a.name===heistRow.atlas);
-armory.entries.find(e=>e.dy===heistRow.row*128&&e.dx===256).flip=true;
-// Bake all six moving and both resting costume details into a dedicated
-// 32px strip below this chapter's actors. Keep the same three combat cells.
-const trim=vm.runInContext("("+slice(funcs.get("armoryTrim"))+")()",sandbox);
-const stampY=armory.h;
-armory.h+=32;
-armory.stitches=[];
-nativeArt.armoryTrim=trim.map((poses,style)=>poses.map((runs,phase)=>{
-  const x=Math.min(...runs.map(r=>r[0])),y=Math.min(...runs.map(r=>r[1]));
-  const sx=(style*4+phase)*32;
-  for(const [a,b,w,colour] of runs){
-    if(a-x+w>32||b-y>=32||sx+32>armory.w)throw Error("Armory costume exceeds stamp cell");
-    armory.stitches.push([sx+a-x,stampY+b-y,w,colour]);
-  }
-  return {x,y,sx,sy:stampY};
-}));
 code += require("./fort-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./court-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./kantaria-assets.cjs").extend(root,sandbox,assets,nativeArt);
@@ -556,6 +536,35 @@ code += require("./execution-pikes-assets.cjs").extend(root,sandbox,assets,nativ
 code += require("./dialogue-parity.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./parity-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./dialogue-portraits.cjs").extend(root,sandbox,assets,nativeArt);
+// Each family has its own strip under the corresponding chapter atlas.
+// Build from the desktop folds, charging only for occupied cells.
+const trimSource=["stitch","armoryTrim","pirateTrim","costumeTrims"].map(k=>slice(funcs.get(k))).join("\n");
+const families=vm.runInContext(trimSource+"\ncostumeTrims()",sandbox);
+nativeArt.trims={};
+for(const [scene,{id,turn,slots,world,minHeight=0}] of Object.entries(families)){
+  const model=(world?nativeArt.npcs:nativeArt.enemies)[id];
+  const atlas=assets.extraAtlases.find(a=>a.name===model.atlas);
+  // The Armory's third profile needs a matching pouch side during the glance.
+  const cell=model.cell||128;
+  if(turn!==undefined)atlas.entries.find(e=>e.dy===model.row*cell&&e.dx===turn*cell).flip=true;
+  const size=world?16:32,sy=atlas.h;
+  let sx=0;
+  atlas.h+=minHeight;
+  atlas.stitches??=[];
+  const stamps=slots.map(poses=>poses&&poses.map(runs=>{
+    if(!runs)return null;
+    const x=Math.min(...runs.map(r=>r[0])),y=Math.min(...runs.map(r=>r[1]));
+    for(const [a,b,w,colour] of runs){
+      if(a-x+w>size||b-y>=size||sx+size>atlas.w)throw Error(scene+" costume exceeds stamp cell");
+      atlas.stitches.push([sx+a-x,sy+b-y,w,colour]);
+      atlas.h=Math.max(atlas.h,sy+b-y+1);
+    }
+    const stamp={x,y,sx};
+    sx+=size;
+    return stamp;
+  }));
+  nativeArt.trims[scene]={id,atlas:atlas.name,w:size,h:atlas.h-sy,sy,slots:stamps};
+}
 // A mirrored pair and a single opponent fit each measured three-cell row.
 // Keep the Court escape, the Archon's retreat and Oppian's stagger on their feet.
 const defenderAtlas={name:"fallen-defenders",w:288,h:288,cellHeight:96,entries:[]};

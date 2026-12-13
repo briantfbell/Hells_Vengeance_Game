@@ -656,17 +656,18 @@ function drawCombatIdle(g,u,v,t){
  }else if(v.x===50){
   v={...v,x:v.x+6};
  }else if(v.x===595&&u.id==='ilnius_archon_statue')v={...v,x:v.x-2};
+ const family=costumeTrims()[battle?.kind],dressed=family?.id===u.id;
+ const trim=dressed&&family.slots[battle.enemies.indexOf(u)];
  if(u.hp===0){
   const id=fallenCombatId(u.id,battle.kind);
-  if(id==='viggo'||FALLEN_ENCOUNTERS[id]||FALLEN_DEFENDERS.combat[id]){drawCombatFallen(g,u,v,id);return true;}
+  if(id==='viggo'||FALLEN_ENCOUNTERS[id]||FALLEN_DEFENDERS.combat[id]){drawCombatFallen(g,u,v,id,trim?.[3]);return true;}
  }
  if(unarmedWeapon(u.id)){const {dx,dy}=actionPose(u);drawActor(g,{...u,x:v.x+dx,y:v.y+dy,dir:'up',step:null},v.height);return true;}if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);
- const ranger=u.id==='heist_ranger'&&battle?.kind==='armory_heist';
- const turn=ranger&&phase===2;
+ const turn=dressed&&phase===family.turn;
  if(m.flipX||v.faceLeft||turn)g.scale(-1,1);if(hp[u.id]===0||u.hp===0)g.globalAlpha=.25;else if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;(window.PresentationPolish?.draw||function(g,im,f,...d){g.drawImage(im,f.x,f.y,f.w,f.h,...d)})(g,im,f,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));
- if(ranger){
+ if(trim){
   if(turn)g.scale(-1,1);
-  drawRangerTrim(g,u,phase,v.height/110);
+  drawTrim(g,trim[phase],v.height/110);
  }
  g.restore();return true;
 }
@@ -679,20 +680,6 @@ function armoryTrim(){
   k:'#100d0e',a:'#141d1b',b:'#1e2b28',c:'#293c37',d:'#3a5146',e:'#536b59',f:'#78876b',
   g:'#74462b',h:'#c08b45',i:'#f6d694',r:'#301516',s:'#57201b',t:'#782c20',v:'#9c4127',w:'#c46335'
  };
- // Turn the individual folds into solid strips once at startup.
- function stitch(x,y,rows,mirror=false){
-  const spans=[];
-  for(let j=0;j<rows.length;j++){
-   const row=rows[j];
-   for(let i=0;i<row.length;){
-    let end=i+1;while(row[end]===row[i])end++;
-    const colour=dye[row[i]];
-    if(colour)spans.push([mirror?x-end:x+i,y+j,end-i,colour]);
-    i=end;
-   }
-  }
-  return spans;
- }
  const hood=[
   '..........kkkkkk',
   '........kkbcccbbkkk',
@@ -747,7 +734,7 @@ function armoryTrim(){
   '........aabbbba',
   '...........aaa'
  ];
- const mantle=stitch(-13,-89,[
+ const mantle=stitch(dye,-13,-89,[
   '.abc.................abc',
   '..bbdca............acdcba',
   '...bdddcb........abcddba',
@@ -755,7 +742,7 @@ function armoryTrim(){
   '.....aabccddddddcbbaa',
   '........abbccccba',
   '..........aaabba'
- ]).concat(stitch(3,-87,['.kkk','khhgk','kighk','kgggk','.kkk']));
+ ]).concat(stitch(dye,3,-87,['.kkk','khhgk','kighk','kgggk','.kkk']));
  const scarf=[
   '....................kk',
   '..ksr.............ksvvsk',
@@ -768,7 +755,7 @@ function armoryTrim(){
   '.........krrrssrrktvsrrk',
   '............krrkkkssrrk'
  ];
- const ends=stitch(5,-86,[
+ const ends=stitch(dye,5,-86,[
   '..rttsr',
   '.kvggrtk',
   '.khivsrk',
@@ -784,7 +771,7 @@ function armoryTrim(){
   '.......k'
  ]);
  const brow=[
-  stitch(-11,-105,[
+  stitch(dye,-11,-105,[
    '...........rrrrrr',
    '......rrssvtvwvttsk',
    '...rrstvwvtssstrrsk',
@@ -794,7 +781,7 @@ function armoryTrim(){
    '.trt',
    '.s.r'
   ]),
-  stitch(-10,-104,[
+  stitch(dye,-10,-104,[
    '.............rrrrr',
    '...........rstvwvtsk',
    '........rsttwttssssrk',
@@ -806,7 +793,7 @@ function armoryTrim(){
    '.sskr',
    '.rk.r'
   ]),
-  stitch(-9,-103,[
+  stitch(dye,-9,-103,[
    '...rrrsrr',
    '.rstvwvvtsrr',
    '.rssttvwwttsr',
@@ -815,7 +802,7 @@ function armoryTrim(){
    '...........rrsttssrr',
    '..............rrsstr'
   ]),
-  stitch(26,-26,[
+  stitch(dye,26,-26,[
    '..rsr',
    '...svs',
    '....rvt',
@@ -829,8 +816,8 @@ function armoryTrim(){
   ])
  ];
  return armoryTrim.rows=[
-  [stitch(-13,-110,hood).concat(mantle),stitch(-14,-109,turned).concat(mantle),
-   stitch(17,-108,turned,true).concat(mantle),stitch(-36,-22,[
+  [stitch(dye,-13,-110,hood).concat(mantle),stitch(dye,-14,-109,turned).concat(mantle),
+   stitch(dye,17,-108,turned,true).concat(mantle),stitch(dye,-36,-22,[
     '.....kkkkkkkk',
     '...kkcddeedcbkk',
     '..kbddddccddccbk',
@@ -842,9 +829,9 @@ function armoryTrim(){
     'kbbak...........ba',
     'kbbak',
     'kak'
-   ]).concat(stitch(-22,-21,['..abcb','..acecb','.acddb','abcbba','abbka','aakghk','..khgk','..ak','..a']))],
-  [stitch(-12,-90,scarf).concat(ends,brow[0]),stitch(-12,-89,scarf).concat(ends,brow[1]),
-   stitch(-12,-88,scarf).concat(ends,brow[2]),stitch(13,-21,[
+   ]).concat(stitch(dye,-22,-21,['..abcb','..acecb','.acddb','abcbba','abbka','aakghk','..khgk','..ak','..a']))],
+  [stitch(dye,-12,-90,scarf).concat(ends,brow[0]),stitch(dye,-12,-89,scarf).concat(ends,brow[1]),
+   stitch(dye,-12,-88,scarf).concat(ends,brow[2]),stitch(dye,13,-21,[
     '...krrk',
     '..kstvsk',
     '.ktvssstk',
@@ -857,10 +844,196 @@ function armoryTrim(){
    ]).concat(brow[3])]
  ];
 }
+// Turn the individual folds into solid strips once at startup.
+function stitch(dye,x,y,rows,mirror=false){
+ const spans=[];
+ for(let j=0;j<rows.length;j++){
+  const row=rows[j];
+  for(let i=0;i<row.length;){
+   let end=i+1;while(row[end]===row[i])end++;
+   const colour=dye[row[i]];
+   if(colour)spans.push([mirror?x-end:x+i,y+j,end-i,colour]);
+   i=end;
+  }
+ }
+ return spans;
+}
+// The field lineup and battle lineup share the same order. The four pirates
+// have three combat falls (1 repeats for 4), but four distinct field falls.
+// Keep the original knots, folds and tie ends at both display sizes.
+function pirateTrim(){
+ const sea=['#142024','#1a3235','#26504e','#35706b','#589085','#91b9a1','#f9d78d'];
+ const gold=['#332010','#52311a','#785026','#9e7236','#bd9555','#edcb84','#fff3c9'];
+ const thread=['#271416','#493033','#765143','#a67c5e','#bfa082','#e3c495','#f4dbb4'];
+ const slate=['#181927','#1f2941','#334863','#4d627d','#768aa2','#adc2c2','#dcd6c1'];
+ const wine=['#22181f','#452939','#6b3e54','#8a5560','#b97276','#e39b8e','#f4bd96'];
+ // The idle, forward step and recovery are the same cut on both coasts.
+ const ready=[-11,-106,[
+  '......2221111',
+  '....244433211',
+  '...345544333111',
+  '..3445433233211',
+  '.234444433211211',
+  '.334433333221111',
+  '2344433322332101.......122',
+  '2333333333222110.....2343321',
+  '1233322222121101.231233222212',
+  '012222221111101101112311...12',
+  '..................120',
+  '....................122',
+  '.....................2342',
+  '......................2332',
+  '......................2132',
+  '.......................1.12',
+  '...........................1'
+ ]];
+ const step=[-10,-98,[
+  '.......1122211........134432',
+  '.....244443221......244321',
+  '...135554443311.....3322',
+  '..13554433433211....211231.2',
+  '..345544322232101..2213444321',
+  '.244434433322211.211134443334432',
+  '.344444443332210.1212321.2333321',
+  '234444433222110.1100.........1',
+  '23333332222110211',
+  '133333332211.211',
+  '122222211111'
+ ]];
+ const settle=[-11,-109,[
+  '.......111',
+  '....233333221',
+  '...24444433321',
+  '..344545444321',
+  '.23544333233211',
+  '1344443443222111',
+  '1344443333222111',
+  '233343333333211.......2332',
+  '123322222222110..22133342321',
+  '0233333322222121..21234311232',
+  '..................12.1.....12',
+  '...................1121.....1',
+  '....................12321....1',
+  '.....................2332',
+  '.....................1321',
+  '......................231',
+  '.........................2'
+ ]];
+ const supine=[28,-13,[
+  '.11',
+  '.2342',
+  '..3444',
+  '..23443',
+  '...54331',
+  '...44443',
+  '...33433',
+  '...34323',
+  '...23222',
+  '...22222',
+  '...12220',
+  '...111212342',
+  '.....01212332',
+  '....22443223443',
+  '.....2344322101',
+  '.....2332321',
+  '....2.11.2432',
+  '.........1431',
+  '.........131'
+ ]];
+ const side=[-41,-15,[
+  '............2332',
+  '...........3444432',
+  '..........133312311',
+  '..........43213432',
+  '....24442.2121231',
+  '...444332111.1',
+  '..4554431231',
+  '.45543443211',
+  '.45534533211',
+  '3444543221.12',
+  '34555323222232',
+  '3444322211.2441',
+  '2444321221123431',
+  '24332321..12344',
+  '23232221...3344',
+  '1221221....3241',
+  '.222122....3241',
+  '..211......3221',
+  '...........321',
+  '...........32',
+  '...........22'
+ ]];
+ // Pirate 4 keeps the red cloth with a faded linen stripe.
+ const front=[-39,-11,['...54','....54','.....43','.....34','......3']];
+ const tinyReady=[-6,-52,[
+  '...3432',
+  '..454331',
+  '.4544312',
+  '144333221...21',
+  '133343321123321',
+  '..........12',
+  '...........131',
+  '............13'
+ ]];
+ const tinySettle=[-5,-53,['..34332','.4544332','35443221','23443321..232','112221..122..1','..........21','...........22','...........12']];
+ const tinyBack=[17,-9,['.1','..34','.3443','..344','..132','..122','..231','..211232','...233132','...2332','..12..32','......12']];
+ const tinySide=[-26,-10,[
+  '........4431',
+  '.......43221',
+  '...23312221',
+  '..4434211',
+  '.4543432',
+  '144433122',
+  '1443322.32',
+  '2432342243',
+  '222121.133',
+  '12322...43',
+  '.221....32',
+  '........3',
+  '.......13'
+ ]];
+ const reach=[18,-7,['.54','.34','..34','..34','...3']];
+ function cloth(dye,pose,offset=0){
+  const [x,y,rows]=pose;
+  const moving=pose===ready||pose===step||pose===settle;
+  if(dye===thread){
+   if(moving)return stitch(dye,x,y+(pose===step?7:6),['.4....4....3','2323333222211','4555544443321']);
+   if(pose===tinyReady||pose===tinySettle)return stitch(dye,x+1,y+3,['4543321']);
+  }
+  // A woven edge for one wrap, diagonal folds for the other.
+  const lined=dye===sea||dye===slate;
+  const hem=pose===step?9:8;
+  const art=moving?rows.map((r,j)=>r.replace(/\d/g,(k,x)=>{
+   if(x>=16)return k;
+   if(lined)return j===hem?+k+2:j===hem-2&&x%6===4?5:k;
+   if((x+j)%6===0)return Math.min(5,+k+1);
+   return (x+j)%6===1?Math.max(0,+k-2):k;
+  })):rows;
+  return stitch(dye,x,y+offset,art);
+ }
+ const combat=(dye,rest,dy)=>[ready,step,settle].map(p=>cloth(dye,p)).concat([cloth(dye,rest,dy)]);
+ const field=(dye,rest)=>[cloth(dye,tinyReady),null,cloth(dye,tinySettle),cloth(dye,rest)];
+ return {
+  ruins:[null,combat(sea,supine),combat(gold,side),combat(thread,front)],
+  watch:[null,field(sea,tinyBack),field(gold,tinySide),field(thread,reach)],
+  // Pezzack uses the same 37px fallen crop aligned to the heels.
+  brigands:[null,combat(slate,supine,-19),combat(wine,side,-19)]
+ };
+}
 
-
-function drawRangerTrim(g,u,phase,scale,x=0,y=0){
- const trim=armoryTrim()[fallenCombatSlot(u,3)]?.[phase];
+// One declaration for the browser and the native atlas bake. Slots use
+// original formation order, independent of which fallen poses are shared.
+function costumeTrims(){
+ if(costumeTrims.data)return costumeTrims.data;
+ const [hood,scarf]=armoryTrim(),sea=pirateTrim();
+ return costumeTrims.data={
+  armory_heist:{id:'heist_ranger',turn:2,minHeight:32,slots:[null,null,null,hood,scarf]},
+  western_star_pezzack_ambush:{id:'western_star_boarder',slots:sea.brigands},
+  rachikan_raid:{id:'rachikan_pirate',slots:sea.ruins},
+  rachikan_ruins:{id:'rachikan_pirate',world:true,slots:sea.watch}
+ };
+}
+function drawTrim(g,trim,scale,x=0,y=0){
  if(!trim)return;
  for(const [a,b,w,colour] of trim){
   const left=Math.round(a*scale),top=Math.round(b*scale);
@@ -1236,13 +1409,14 @@ function fallenCombatId(id,kind){
  // The Court uses the same ranger costume as the armory.
  return id==='court_ranger'?'heist_ranger':id;
 }
-function drawCombatFallen(g,u,v,id=u.id){
+function drawCombatFallen(g,u,v,id=u.id,trim){
  const group=FALLEN_ENCOUNTERS[id];
  const slot=group?fallenCombatSlot(u,Math.min(3,group.poses.length)):
   FALLEN_DEFENDERS.combat[id]?fallenCombatSlot(u,FALLEN_DEFENDERS.variants[id]?.length||2):0;
  drawFallenPose(g,id,v.x,v.y,true,slot);
- if(u.id==='heist_ranger'&&battle?.kind==='armory_heist'){
-  g.save();g.globalAlpha=FALLEN_DEFENDERS.opacity[id];drawRangerTrim(g,u,3,1,v.x,v.y-1);g.restore();
+ if(trim){
+  g.save();g.globalAlpha=FALLEN_DEFENDERS.opacity[id]??.25;
+  drawTrim(g,trim,1,v.x,v.y-(group?0:1));g.restore();
  }
 }
 function drawTargetBrackets(t=0,target=battle.enemies[battle.target]){
@@ -2566,10 +2740,15 @@ function drawActor(g,u,height=55){
 }
 function drawNPC(u){
  if(window.TathlumHunt?.drawPatrol(ctx,u))return;
+ const family=u.fallenSlot!==undefined&&window.costumeTrims?.()[scene];
+ const trim=family?.id===u.id&&family.slots[u.fallenSlot];
  if(u.pose==='prone'||u.hp!==undefined&&u.hp<=0){
   ctx.save();ctx.globalAlpha*=u.opacity??(u.pose==='prone'||FALLEN_FIELD[u.id]?1:.65);
   const key=u.id==='sethic'&&scene==='barrow_covenant'?'sethicAltar':u.id;
-  if(FALLEN_COMPANY.frames[key]||FALLEN_DEFENDERS.frames[key]||FALLEN_ENCOUNTERS[key]||FALLEN_FIELD[key])drawFallenPose(ctx,key,u.x,u.y,false,u.fallenSlot);
+  if(FALLEN_COMPANY.frames[key]||FALLEN_DEFENDERS.frames[key]||FALLEN_ENCOUNTERS[key]||FALLEN_FIELD[key]){
+   drawFallenPose(ctx,key,u.x,u.y,false,u.fallenSlot);
+   if(trim)drawTrim(ctx,trim[3],1,u.x,u.y);
+  }
   else{
    ctx.translate(u.x,u.y);ctx.rotate(-Math.PI/2);
    drawNPC({...u,x:0,y:0,hp:undefined,pose:null});
@@ -2589,7 +2768,15 @@ function drawNPC(u){
  if(u.id==='tathlum_cave_giant'&&u.opacity<1){
   ctx.save();ctx.globalAlpha*=u.opacity;window.NextArc.drawNPC(u);ctx.restore();return;
  }
- if(window.NextArc.drawNPC(u))return;
+ if(window.NextArc.drawNPC(u)){
+  if(trim){
+   // The desktop NPC uses the crop center. Field stamps use the foot anchor.
+   const f=FUTURE_NPCS[u.id].frame;
+   const dx=Math.round((f.anchorX-f.x-f.w/2)*u.height/f.h);
+   ctx.save();drawTrim(ctx,trim[0],1,u.x+dx,u.y);ctx.restore();
+  }
+  return;
+ }
  if(window.NextChapter.drawNPC(u))return;
  if(u.id==='guard'){const im=art.guard;ctx.drawImage(im,u.x-17,u.y-54,34,56);return;}
  const f=window.CHAPTER_NPCS[u.id],im=art.npcs;if(!f||!im)return;const scale=55/f.h;ctx.save();

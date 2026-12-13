@@ -9,7 +9,8 @@ function session(){
 }
 function selected(app,expression){
  app.evaluate('Native.scope();'+expression);
- return app.drawing().filter(d=>d.op==='blit').map(d=>{
+ const trim=app.evaluate('NATIVE_ART.trims[scene]');
+ return app.drawing().filter(d=>d.op==='blit'&&!(trim&&d.args[0]===trim.atlas&&d.args[4]===trim.sy)).map(d=>{
   const [atlas,,,dx,dy]=d.args;
   const entries=atlas==='combatants'?manifest.combat:manifest.extraAtlases.find(a=>a.name===atlas).entries;
   const crop=entries.find(e=>e.dx===dx&&e.dy===dy);
