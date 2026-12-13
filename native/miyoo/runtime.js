@@ -46,6 +46,7 @@ let bootSession = false,
   bootCheckpointHint = "";
 let pending = [],
   lastSave = "",
+  savedAtDocks = false,
   retryReadBlocked = false,
   lastLog = "",
   diceLine = "",
@@ -548,9 +549,9 @@ async function campaignInteraction(p){
  GameAudio.effect("confirm");
  faceFieldSpeaker(p);
  if(p.id==="rileyBanter"){await PresentationPolish.banter();return;}
- if(p.id==="nativeNextChapter"){await say("Chronicle","Chapter "+nativeStories[nativeStories.length-1].chapter+" is complete. Your checkpoint is saved for the next chapter.");return;}
+ if(p.id==="nativeNextChapter"){await say("Chronicle","Chapter "+nativeStories[nativeStories.length-1].chapter+" is complete.");return;}
  if(await nativeStoryInteract(p.id))return;
- if(p.id==="chapterThirteen"){await say("Chronicle","Chapter Twelve is complete. Your checkpoint is saved for the next chapter.");return;}
+ if(p.id==="chapterThirteen"){await say("Chronicle","Chapter Twelve is complete.");return;}
  if(await DisruptionArc.interact(p.id))return;
  if(await KantariaArc.interact(p.id))return;
  if(await CourtArc.interact(p.id))return;
@@ -1024,6 +1025,12 @@ function readSave(announce = true, status = null) {
   }
   return null;
 }
+// Remember which checkpoint the card can confirm without rereading storage
+// or parsing the save on every frame. Failed and deferred writes leave it alone.
+function rememberCheckpoint(raw) {
+  lastSave = raw;
+  savedAtDocks = !!quest.done && !quest.chapter2;
+}
 // A matching backup cannot vouch for a primary that disappeared during a
 // retry. This also applies to a slot load, which replaces the primary directly.
 function canReplaceCheckpoint() {
@@ -1044,7 +1051,7 @@ function tryCheckpoint(force = false) {
   let ok = false;
   try { ok = Native.writeSave(raw); } catch {}
   if (ok) {
-    lastSave = raw;
+    rememberCheckpoint(raw);
     retryReadBlocked = false;
     if (bootSession) rememberBootCheckpoint({scene, quest}, false);
     clearCheckpointError();
@@ -1116,7 +1123,7 @@ function applyCheckpoint(s) {
   applyProgression();
   seedParty(s.position.x, s.position.y);
   mode = "game";
-  lastSave = JSON.stringify(s);
+  rememberCheckpoint(JSON.stringify(s));
 }
 function beginInitiative() {
   battle.pendingInit = false;
@@ -1384,7 +1391,8 @@ function dispatchPress(b) {
         notice = saved
           ? "Checkpoint saved"
           : "Finish the scene or battle before saving";
-        noticeUntil = wallClock + 4;
+        // The Kintargo card already carries the successful receipt.
+        noticeUntil = saved && savedAtDocks ? 0 : wallClock + 4;
         overlay = null;
       }
       if (index === 2) resume();

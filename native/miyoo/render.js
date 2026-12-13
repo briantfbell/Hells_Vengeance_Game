@@ -366,6 +366,10 @@ function drawWorld() {
   drawMapHeader();
   if(dialog||currentRoll()||journey||overlay)return;
   box(0, 440, 640, 40, "#17131e");
+  if (quest.done && !quest.chapter2) {
+    if (!taskBusy) text(56,453,"X Inventory   Y Party   SELECT Map   START Pause",UI.muted);
+    return;
+  }
   if (taskBusy) {
     // These two scenes use the objective line as a caption during the action.
     const stage = scene === 'hinji_tavern' ? HinjiTavern.nativeStage().escort
@@ -1041,10 +1045,16 @@ function render() {
     else drawWorld();
     if (dialog) drawDialogue();
     else if (!battle && currentRoll()) drawRoll();
-    if (quest.done&&!quest.chapter2&&!dialog&&!journey) {
-      panel(20,130,600,205);text(36,147,"KINTARGO COMPLETE");
-      linesAt(36,190,wrap("Your checkpoint is saved. The Western Star awaits. Continue the voyage through Pezzack, Corentyn and Longacre.",50));
-      text(36,298,"A: Continue to Chapter Two   START: Pause");
+    if (quest.done && !quest.chapter2 && !taskBusy && !dialog && !journey) {
+      panel(32,140,576,194);
+      text(52,158,"KINTARGO COMPLETE");
+      const saved = savedAtDocks && !checkpointError;
+      const status = saved ? "Checkpoint saved" : "Checkpoint not saved";
+      text(588-status.length*11,158,status,saved ? UI.value : "#ffab92");
+      box(52,183,536,1,"#654836");
+      linesAt(52,201,["The Western Star awaits.", "Sail through Pezzack and Corentyn to Longacre."]);
+      if (!saved) text(52,257,retryReadBlocked ? "START, then Y for manual save slots." : "Retry with START, then Save checkpoint.", "#ffca9c");
+      text(52,297,"A: Continue to Chapter Two");
     }
   }
   if (overlay) drawOverlay();
