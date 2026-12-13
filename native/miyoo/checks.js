@@ -815,7 +815,9 @@ async function runChapterFiftyTwoChecks(){
 
 async function holdBellflowerRound(dismissAfter=true){
  check(battle?.kind==='bellflower_boarding','original Bellflower boarding encounter');const encounter=battle;
- await checkInitiative('bellflower-boarding');snapshot('bellflower-boarding-combat');
+ // The recovery tests can rejoin after the opening has already played.
+ if(battle.reveal)await checkInitiative('bellflower-boarding');
+ snapshot('bellflower-boarding-combat');
  for(let count=0;count<16&&battle;count++){await until(()=>!battle||!battle.busy,'Bellflower guard turn');if(battle)await chooseAction('guard');}
  check(!battle&&quest.bellflowerHeld&&encounter.round===1,'original first-round hold triggers retreat');
  check(encounter.enemies.length===4&&encounter.enemies.every(e=>e.hp===19),'all four Bellflower rescuers remain alive after guarding');
@@ -922,7 +924,9 @@ async function runChapterFiftySevenChecks(){
 
 async function fightCovenantChecks(){
  check(battle?.kind==='barrow_malix','original rogue Asmodean encounter');const encounter=battle;
- await checkInitiative('covenant-malix');snapshot('covenant-malix-combat');
+ // The recovery tests can rejoin after the opening has already played.
+ if(battle.reveal)await checkInitiative('covenant-malix');
+ snapshot('covenant-malix-combat');
  for(let count=0;count<150&&battle;count++){
   await until(()=>!battle||!battle.busy,'Covenant combat turn');if(!battle)break;const actor=activeUnit();if(!actor){await pause();continue;}
   const lowest=units.filter(u=>u.id!=='jason').map(u=>u.id).sort((a,b)=>hp[a]/STATS[a].hp-hp[b]/STATS[b].hp)[0];
