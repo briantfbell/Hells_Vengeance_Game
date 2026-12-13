@@ -31,6 +31,31 @@ function home(a){if(a.evaluate('!!overlay'))key(a,8);key(a,8);key(a,7);assert.eq
 function slots(a,index=0){home(a);for(let i=0;i<3;i++)key(a,1);key(a,4);assert.equal(a.evaluate('overlay.kind'),'save-slots');for(let i=0;i<index;i++)key(a,1);}
 function walkLeft(a){if(a.evaluate('!!overlay'))key(a,8);key(a,2);a.evaluate('Port.tick(.2);Port.tick(.04)');}
 
+test('a slot receipt stays on its row and never labels the next decision',()=>{
+ for(const next of [0,1,2,3,4,5,6,7,8,10]){
+  const a=start({slots:{1:raw}});
+  slots(a,3);key(a,6);
+  assert.equal(a.evaluate('noticeText()'),'Saved to Slot 4.');
+  a.evaluate('Port.tick(1);Port.render()');
+  assert.ok(a.drawing().some(c=>c.op==='text'&&c.args[2]==='Saved to Slot 4.'));
+  const files=a.files();key(a,next);
+  if(next===1){key(a,4);assert.equal(a.evaluate('overlay.kind'),'slot-load-confirm');}
+  assert.deepEqual(a.files(),files);
+  assert.equal(a.evaluate('noticeText()'),'',String(next));
+  a.evaluate('Port.render()');
+  assert.ok(!a.drawing().some(c=>c.op==='text'&&c.args[2]==='Saved to Slot 4.'));
+ }
+});
+
+test('moving after a failed write keeps the error visible',()=>{
+ const a=start();slots(a);
+ a.context.Native.writeSlot=()=>false;
+ key(a,6);key(a,1);
+ assert.match(a.evaluate('noticeText()'),/Slot save failed/);
+ a.evaluate('setCheckpointError()');key(a,1);
+ assert.match(a.evaluate('noticeText()'),/Save failed/);
+});
+
 test('Back, Y or a change of direction in the same frame veto a pending replacement',()=>{
  const other=fixture('checkpoint-chapter42-v44.json');
  for(const b of [5,7,2]){

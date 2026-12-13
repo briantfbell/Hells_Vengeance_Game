@@ -113,7 +113,10 @@ window.NativeStorageMenu = (() => {
     if (!free() || !validateSave(raw)) { tell('Finish the scene or battle before saving.'); return; }
     if (!writeSlot(ordinal, raw)) { tell('Slot save failed. Check free space and launch.log.'); return; }
     o.entries = readSlots();
-    tell('Saved to Slot ' + ordinal + '.');
+    // The receipt belongs to this selection. A load or replacement prompt
+    // must never inherit a different slot's success message.
+    if (Number.isFinite(noticeUntil)) noticeUntil = 0;
+    o.receipt = {text: 'Saved to Slot ' + ordinal + '.', until: wallClock + 4};
     GameAudio.effect('saved');
   }
   function requestSave(o) {
@@ -190,6 +193,7 @@ window.NativeStorageMenu = (() => {
       else if ((b === 2 || b === 3 || b === 4) && o.index === 5) toggleQuickDice();
       else if (b === 4 && o.index === 6) backFromHome(o);
     } else if (o.kind === 'save-slots') {
+      if (b <= 7) o.receipt = null;
       o.index = clamp(o.index, 0, 3);
       if (b === 5 || b === 7) overlay = o.from;
       else if (b < 4) o.index = (o.index + (b === 0 || b === 2 ? -1 : 1) + 4) % 4;

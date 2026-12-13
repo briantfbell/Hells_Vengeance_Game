@@ -149,7 +149,9 @@ function installNativeBattleMotion() {
 function paintParty() { restoreNativeBattleFormation(); }
 
 function noticeText() {
-  return checkpointError || (wallClock < noticeUntil ? notice : "");
+  const receipt = overlay?.receipt;
+  return checkpointError || (wallClock < noticeUntil ? notice : "") ||
+    (receipt && wallClock < receipt.until ? receipt.text : "");
 }
 function setCheckpointError(message = "Save failed. Check free space and launch.log.") {
   checkpointError = message;
