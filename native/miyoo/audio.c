@@ -6,7 +6,7 @@
 #include <errno.h>
 #include <string.h>
 
-static const char *effect_names[]={"dice","dice-result","confirm","hit","sweep-hit","point-hit","hammer-hit","miss","heal","fire","spell","shock","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","cloud","chain","crossbow","splinter","glass","ripple","basin","leaves","alarm","pin","default"};
+static const char *effect_names[]={"dice","dice-pool","dice-short","dice-result","confirm","hit","sweep-hit","point-hit","hammer-hit","miss","heal","fire","spell","shock","swing","bow","bow-short","miss-tail","splash","gate-draw","gate-seal","fold","recall","back","saved","bolt","cloud","chain","crossbow","splinter","glass","ripple","basin","leaves","alarm","pin","default"};
 enum { EFFECT_COUNT=sizeof(effect_names)/sizeof(effect_names[0]), VOICES=4, FADE_SAMPLES=4096 };
 typedef struct { Uint8 *data; Uint32 length; int failed; } Effect;
 typedef struct { const Effect *effect; Uint32 position; } Voice;
@@ -223,7 +223,8 @@ int hv_audio_effect(const char *kind) {
     }
     /* Advancing dialogue can immediately roll dice or play a story effect.
        Replace only the last chime if it hasn't reached an SDL buffer yet. */
-    int story=!strcmp(kind,"dice")||!strcmp(kind,"hit")||!strcmp(kind,"spell")||!strcmp(kind,"shock")||!strcmp(kind,"fire")||!strcmp(kind,"splash")||
+    int story=!strcmp(kind,"dice")||!strcmp(kind,"dice-pool")||!strcmp(kind,"dice-short")||
+        !strcmp(kind,"hit")||!strcmp(kind,"spell")||!strcmp(kind,"shock")||!strcmp(kind,"fire")||!strcmp(kind,"splash")||
         !strcmp(kind,"splinter")||!strcmp(kind,"glass")||!strcmp(kind,"ripple")||!strcmp(kind,"leaves")||!strcmp(kind,"basin")||
         !strcmp(kind,"bolt")||!strcmp(kind,"cloud")||!strcmp(kind,"chain")||!strcmp(kind,"gate-draw")||!strcmp(kind,"gate-seal")||!strcmp(kind,"fold")||!strcmp(kind,"recall");
     const Effect *confirm=&effects[effect_index("confirm")];
@@ -341,18 +342,20 @@ int hv_audio_self_test(void) {
     }
     /* Compare one-buffer and boundary cases at the real 1024-frame size.
        The device is paused and the score muted during these callback probes. */
-    const Effect *chime=&effects[effect_index("confirm")], *roll=&effects[effect_index("dice")];
+    const Effect *chime=&effects[effect_index("confirm")];
     const Uint32 block=sizeof(stream)/2;
-    if(chime->length<2*block||roll->length<block)okay=0;
-    if(okay){
-        okay=hv_audio_effect("confirm")&&hv_audio_effect("dice");
+    const char *tosses[]={"dice","dice-pool","dice-short"};
+    for(unsigned i=0;i<sizeof(tosses)/sizeof(tosses[0])&&okay;i++){
+        const Effect *roll=&effects[effect_index(tosses[i])];
+        if(chime->length<2*block||roll->length<block){okay=0;break;}
+        okay=hv_audio_effect("confirm")&&hv_audio_effect(tosses[i]);
         callback(NULL,stream,block);
         okay=okay&&!memcmp(stream,roll->data,block);
         memset(voices,0,sizeof(voices));
         okay=okay&&hv_audio_effect("confirm");
         callback(NULL,stream,block);
         okay=okay&&!memcmp(stream,chime->data,block);
-        okay=okay&&hv_audio_effect("dice");
+        okay=okay&&hv_audio_effect(tosses[i]);
         callback(NULL,stream,block);
         memcpy(stream+block,chime->data+block,block);
         SDL_MixAudio(stream+block,roll->data,block,SDL_MIX_MAXVOLUME);

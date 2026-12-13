@@ -51,15 +51,22 @@ test('desktop Quick dice uses one independent opt-in key and handles unavailable
 
 test('desktop only shortens the ordinary in-battle tumble and preserves the visible result and sound order', async () => {
   const {page,events,element} = browser();
-  async function ordinary(tumble,hold=330) {
+  async function ordinary(tumble,hold=330,toss='dice') {
     events.length=0;
     assert.equal(await page.rollDice('Damage',6,2,3),11);
-    assert.deepEqual(events,['d6','d6','dice',tumble,'dice-result',hold]);
+    assert.deepEqual(events,['d6','d6',toss,tumble,'dice-result',hold]);
     assert.equal(element('dice-result').textContent,'4 + 4 + 3 = 11');
   }
-  await ordinary(420);
+  async function attack(tumble,hold,toss) {
+    events.length=0;
+    assert.equal(await page.rollDice('Attack',20),4);
+    assert.deepEqual(events,['d20',toss,tumble,'dice-result',hold]);
+  }
+  await attack(420,330,'dice');
+  await ordinary(420,330,'dice-pool');
   page.Handheld.toggleQuickDice();
-  await ordinary(300);
+  await attack(300,330,'dice');
+  await ordinary(300,330,'dice-pool');
   events.length=0;
   assert.equal(await page.storyRoll('Fixed',17,5,'Story'),22);
   assert.deepEqual(events,['dice',420,'dice-result',330]);
@@ -69,9 +76,14 @@ test('desktop only shortens the ordinary in-battle tumble and preserves the visi
   }
   page.battle={order:[{}]};
   page.reduce.matches=true;
-  await ordinary(80,120);
+  events.length=0;
+  assert.equal(await page.storyRoll('Fixed',17,5,'Story'),22);
+  assert.deepEqual(events,['dice',80,'dice-result',120]);
+  await attack(80,120,'dice-short');
+  await ordinary(80,120,'dice-short');
   page.Handheld.toggleQuickDice();
-  await ordinary(80,120);
+  await attack(80,120,'dice-short');
+  await ordinary(80,120,'dice-short');
 });
 
 test('Quick dice shows the hostile result at impact and keeps the full animation and result hold',async()=>{
@@ -112,8 +124,9 @@ test('Quick dice shows the hostile result at impact and keeps the full animation
     assert.equal(fast.time-fast.report,228);
     assert.deepEqual(fast.sounds,normal.sounds);
     assert.equal((await strike({hit,reduced:true})).time,rolls*200+120+220);
-    assert.deepEqual(await strike({hit,scripted:true}),normal);
-    assert.deepEqual(await strike({hit,prelude:true}),normal);
+    const story={...normal,sounds:normal.sounds.map(k=>k==='dice-pool'?'dice':k)};
+    assert.deepEqual(await strike({hit,scripted:true}),story);
+    assert.deepEqual(await strike({hit,prelude:true}),story);
   }
   // Toggling while the d20 turns affects the damage roll. A change while
   // the last die turns takes effect on the following roll.

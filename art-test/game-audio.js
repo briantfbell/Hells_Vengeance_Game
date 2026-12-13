@@ -455,6 +455,20 @@
    case 'dice':
     [84,77,88,79].forEach((pitch,i)=>play('wood',pitch,[0,.054,.126,.216][i],.06,.188-i*.019));
     break;
+   case 'dice-short':
+    // Land both taps before reduced motion reveals the result at 80 ms.
+    play('wood',84,0,.035,.162);
+    play('wood',77,.035,.037,.124);
+    break;
+   case 'dice-pool':
+    // Lower knocks for damage and healing, with a last bounce before Quick dice settles.
+    play('wood',75,0,.062,.136);
+    play('wood',67,.041,.074,.121);
+    play('wood',62,.169,.072,.112);
+    play('body',57,.003,.125,.092,-5);
+    play('body',62,.041,.128,.063,-4);
+    play('pluck',71,.171,.089,.057,-5);
+    break;
    case 'dice-result':
     play('body',57,0,.118,.205,-13);
     play('bell',74,.019,.18,.083);

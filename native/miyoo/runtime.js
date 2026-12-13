@@ -213,7 +213,8 @@ async function rollDice(
   context = "",
   fixed = null,
 ) {
-  const quick = !fixed && battle?.order?.length && !battle.scripted && !battle.reveal && window.NativeStorageMenu?.quickDice?.();
+  const ordinary = !fixed && battle?.order?.length && !battle.scripted && !battle.reveal;
+  const quick = ordinary && window.NativeStorageMenu?.quickDice?.();
   const values = fixed || Array.from({ length: count }, () => dice(sides)),
     total = values.reduce((a, b) => a + b, modifier);
   diceLine =
@@ -237,7 +238,7 @@ async function rollDice(
     duration: reduce.matches ? 0.20 : quick ? 0.63 : 1.05,
   };
   rollFx = effect;
-  GameAudio.effect("dice");
+  GameAudio.effect(!ordinary ? "dice" : reduce.matches ? "dice-short" : sides === 20 ? "dice" : "dice-pool");
   await delay(effect.rollingFor * 1000);
   GameAudio.effect("dice-result");
   await delay((effect.duration - effect.rollingFor) * 1000);
