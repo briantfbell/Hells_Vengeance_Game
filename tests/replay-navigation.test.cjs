@@ -1770,6 +1770,52 @@ test('keyboard navigation in the enemy dropdown cannot activate Guard',()=>{
  assert.equal(run('battle.control.mode'),'enemy','explicit combat shortcut remains active');
 });
 
+test('steering after the toolbar puts Enter back on the visible field',()=>{
+ const events={}, {w,doc,$}=desktopMenu(events),field=$('game');
+ Object.assign(field,{tagName:'CANVAS',focus(){doc.activeElement=field;},scrollIntoView(){w.scrollY=0;}});
+ const toolbar={tagName:'BUTTON',id:'reset'};
+ const press=(key,target=doc.activeElement)=>{
+  let handled=false;
+  events.keydown({key,target,preventDefault(){handled=true;}});
+  events.keyup({key});
+  return handled;
+ };
+ let count=0;
+ w.interact=()=>count++;
+ for(const [key,fromPad] of [['ArrowLeft',false],['a',false],['ArrowLeft',true]]){
+  vm.runInContext("scene='street';quest={briefed:true};lead='freya';seedParty(312,248)",w);
+  doc.activeElement=toolbar;w.scrollY=560;
+  assert.equal(press(key,fromPad?field:toolbar),true);
+  assert.equal(vm.runInContext('units[0].step.tx',w),296);
+  assert.equal(doc.activeElement,field);
+  assert.equal(w.scrollY,0);
+  press('Enter');
+ }
+ assert.equal(count,3);
+ doc.activeElement=toolbar;
+ assert.equal(press('Enter'),false,'deliberate button activation still works');
+ assert.equal(press(' '),false);
+ assert.equal(press('e'),true,'E belongs to the field, even after a click');
+ assert.equal(count,4);
+ for(const target of [{id:'section-search',tagName:'INPUT'},{id:'section-replay',tagName:'SELECT'}]){
+  doc.activeElement=target;
+  for(const key of ['ArrowLeft','a','e','Enter'])assert.equal(press(key),false);
+  assert.equal(doc.activeElement,target);
+ }
+ assert.equal(count,4);
+});
+
+test('opening Pause below the field brings all of its controls back into view',()=>{
+ const events={}, {w,doc,$}=desktopMenu(events);
+ w.scrollY=560;
+ $('game').scrollIntoView=()=>{w.scrollY=0;};
+ events.keydown({key:'p',target:{tagName:'BUTTON'},preventDefault(){}});
+ assert.equal(w.scrollY,0);
+ assert.equal(doc.activeElement.textContent,'Resume');
+ events.keydown({key:'ArrowRight',target:doc.activeElement,preventDefault(){}});
+ assert.equal(doc.activeElement.textContent,'Party & equipment');
+});
+
 test('held directions stop at an overlay boundary and fresh inventory navigation still repeats',()=>{
  const events={},menu=desktopMenu(events),{w,doc,$}=menu;
  const down=(key,repeat=false)=>events.keydown({key,repeat,target:{tagName:'CANVAS'},preventDefault(){}});

@@ -60,7 +60,11 @@ window.Handheld=(()=>{
  function partyMembers(){return quest.reeseJoined?CORE:OPENING_ROSTER;}
  function activeMember(){return Math.max(0,partyMembers().indexOf(units[0]?.id??lead));}
  function close(){open=false;$('pause-panel').hidden=true;keys.clear();canvas.focus({preventScroll:true});}
- function show(requested='home'){if(!ready||introOpen||dialogOpen||taskBusy||journeyOpen||levelOpen||battle?.busy)return;open=true;view=requested;if(view==='character')member=activeMember();if(view==='inventory'){page=0;itemId=null;}frozen=performance.now()/1000;releaseWalkInput();paint();}
+ function show(requested='home'){if(!ready||introOpen||dialogOpen||taskBusy||journeyOpen||levelOpen||battle?.busy)return;open=true;view=requested;if(view==='character')member=activeMember();if(view==='inventory'){page=0;itemId=null;}frozen=performance.now()/1000;releaseWalkInput();
+  // The game can be above the viewport after using the PC toolbar.
+  if(window.scrollY>0)canvas.scrollIntoView({block:'nearest'});
+  paint();
+ }
  function navigationHint(){
   if(view==='home'&&$('save-status').dataset.temporary==='true')return 'Saving in this tab only. Export your save before closing.';
   return GameInput.movementLabel()+' · Select   '+GameInput.confirmLabel()+' · Confirm   '+GameInput.backLabel()+' · Back';}

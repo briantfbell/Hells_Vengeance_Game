@@ -4812,14 +4812,28 @@ document.addEventListener('keydown',e=>{
  const menu=dialogOpen&&$('choices').children.length?$('choices'):battle&&!battle.busy?$('actions'):null;
  if(menu&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const buttons=Array.from(menu.querySelectorAll('button')).filter(b=>!b.disabled),index=buttons.indexOf(document.activeElement),delta={ArrowUp:-2,ArrowDown:2,ArrowLeft:-1,ArrowRight:1}[e.key];buttons[index<0?0:(index+delta+buttons.length*2)%buttons.length]?.focus();return;}
  if(dialogOpen){if(['Escape','Enter',' '].includes(e.key)&&!$('close').hidden){e.preventDefault();finishDialog();}if(/^[1-9]$/.test(e.key)){const b=$('choices').children[Number(e.key)-1];if(b){e.preventDefault();b.click();}}if(e.key==='Tab'){e.preventDefault();const focusable=Array.from($('dialog').querySelectorAll('button')).filter(b=>!b.hidden);const index=focusable.indexOf(document.activeElement),next=(index+(e.shiftKey?-1:1)+focusable.length)%focusable.length;focusable[next]?.focus({preventScroll:true});}return;}
- if(KEY[e.key]){e.preventDefault();if(!e.repeat&&!battle&&!taskBusy){keys.add(KEY[e.key]);beginWalkTap(KEY[e.key]);}}
- else if(['e','E','Enter',' '].includes(e.key)&&(e.target.tagName!=='BUTTON'||e.target===$('prompt'))){
+ if(KEY[e.key]){
+  e.preventDefault();
+  if(!e.repeat&&!battle&&!taskBusy){
+   const d=KEY[e.key];
+   if(DIR[d])focusFieldInput();
+   keys.add(d);beginWalkTap(d);
+  }
+ }
+ else if(['e','E'].includes(e.key)||['Enter',' '].includes(e.key)&&(e.target.tagName!=='BUTTON'||e.target===$('prompt'))){
   // Match the passive footer while a click route passes other interactions.
-  e.preventDefault();if(!e.repeat&&!path.length)interact();
+  e.preventDefault();
+  if(!e.repeat&&!path.length&&!battle&&!taskBusy){focusFieldInput();interact();}
  }
  else if(battle&&/^[1-9]$/.test(e.key)){const b=$('actions').children[Number(e.key)-1];if(b&&!b.disabled)b.click();}
 });
 document.addEventListener('keyup',e=>{keys.delete(KEY[e.key]);loadingKeys.delete(e.key);directionOwners.delete(e.code||e.key);});window.addEventListener('blur',releaseWalkInput);document.addEventListener('visibilitychange',()=>{releaseWalkInput();last=0;});
+// A field command takes control back from the toolbar. Otherwise Enter
+// can still activate Load checkpoint or Restart after the party moves.
+function focusFieldInput(){
+ if(document.activeElement!==canvas)canvas.focus({preventScroll:true});
+ if(window.scrollY>0)canvas.scrollIntoView({block:'nearest'});
+}
 function releaseWalkInput(){
  shownSaveAction=null;
  directionOwners.clear();
