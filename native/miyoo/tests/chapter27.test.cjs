@@ -29,3 +29,32 @@ test('D-pad and SELECT distinguish both Whisperwood spiders by their field numbe
  assert.equal(a.evaluate('battle.turn'), turn);
  assert.equal(a.evaluate('battle.target'), 1);
 });
+
+test('fallen spiders and the kneeling ettercap use the last camp row, leaving Bob on the field',async()=>{
+ const a=start();
+ await a.run(`(async()=>{
+  for(const id of ['whisperwoodMakeCamp','whisperwoodWatch','whisperwoodWebs'])await chapterInteract(id);
+ })()`);
+ const saved=a.files().primary;
+ a.evaluate('battle.reveal=null');
+ const atlas='chapter-27-combat-128';
+ const frame=i=>{
+  a.evaluate('Native.scope();drawCombatActor(battle.enemies['+i+'])');
+  return a.drawing().filter(c=>c.op==='blit').map(c=>c.args);
+ };
+ for(const i of [2,1,0]){
+  const [x,y]=Array.from(a.evaluate('(()=>{const p=battlePosition(battle.enemies['+i+']);return [p.x,p.y];})()'));
+  const active=frame(i)[0];
+  assert.equal(active[0],atlas);assert.equal(active[4],i===2?128:0);
+  a.evaluate('battle.enemies['+i+'].hp=0');
+  for(const reduced of [false,true]){
+   a.evaluate('reduce.matches='+reduced);
+   assert.deepEqual(frame(i),[[atlas,x-64,y-128,i*128,512,128,128,204]]);
+  }
+ }
+ const box=a.context.Native.spriteBounds(atlas,4,128,3);
+ assert.ok(box.left>0&&box.top>0&&box.right<128&&box.bottom<128);
+ assert.equal(a.evaluate('NATIVE_ART.npcs.bob.atlas'),'chapter-27-world-64');
+ assert.equal(a.files().primary,saved);
+ assert.equal(a.evaluate('errors.length'),0);
+});

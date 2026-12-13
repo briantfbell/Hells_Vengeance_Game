@@ -366,7 +366,7 @@ for (const [i, f] of diceFrames.entries()) {
 }
 // Bake the same independent poses as the desktop game into existing cells.
 // Combat uses a common foot baseline. Scripted scenes center on the ground.
-for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "SUBDUED", "FALLEN_ROAD", "FALLEN_WARDENS", "FALLEN_TWINS", "GRAY_MEN_RETREAT", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
+for (const key of ["FALLEN_COMPANY", "FALLEN_DEFENDERS", "FALLEN_WILDS", "FALLEN_SANCTUARY", "FALLEN_GLADE", "FALLEN_ADVERSARIES", "FALLEN_PATROL", "FALLEN_CROSSINGS", "FALLEN_SHRINE", "FALLEN_ARMORY", "SUBDUED", "FALLEN_ROAD", "FALLEN_WARDENS", "FALLEN_TWINS", "GRAY_MEN_RETREAT", "WHISPERWOOD_WEBS", "FALLEN_FIELD", "FALLEN_ENCOUNTERS"]) {
   vm.runInContext("const " + slice(vars.get(key)) + ";", sandbox);
 }
 vm.runInContext(slice(funcs.get("fallenPose")), sandbox);
@@ -575,6 +575,13 @@ function rankPoses(id,row,col,count=1,atlas=ranks){
   Object.assign(nativeArt.enemies[id],down);
   if(id==="heist_ranger")Object.assign(nativeArt.enemies.court_ranger,down);
 }
+// Bob appears only on the field in camp. Senara already has his combat row.
+// Reuse the space in the camp atlas for the two spiders and the ettercap.
+const webs=assets.extraAtlases.find(a=>a.name===nativeArt.enemies.whisper_spider.atlas);
+const webRow=webs.h/webs.cellHeight;
+rankPoses("whisper_spider",webRow,0,2,webs);
+rankPoses("whisper_ettercap",webRow,2,1,webs);
+webs.h+=webs.cellHeight;
 rankPoses("gray_man",0,0,3,assets.extraAtlases.find(a=>a.name==="chapter-46-combat-nicolo-support"));
 rankPoses("heist_ranger",0,0,3);
 rankPoses("lamashtu_sentry",1,0,2);

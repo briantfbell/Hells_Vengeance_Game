@@ -67,6 +67,28 @@ test('the wounded leader and his two companions recover in separate poses during
  assert.equal(w.fallenPose('gray_man',false),null);
 });
 
+test('the web intruders fold at the same feet in any defeat order, below their damage readouts',()=>{
+ const src='whisperwood-webs-grounded-v1.png',calls=[];
+ const enemies=['whisper_spider','whisper_spider','whisper_ettercap'].map(id=>({id,hp:0}));
+ const g={save(){},restore(){},drawImage(im,...args){calls.push([im,...args,this.globalAlpha]);}};
+ const w={battle:{kind:'whisperwood_webs',enemies},art:{[src]:src},units:[],fx:[],battlePosition:u=>u.pos};w.window=w;
+ vm.runInNewContext(fragment('const FALLEN_COMPANY=','function drawTargetBrackets(')+
+  fragment('function drawCombatIdle(','// Pixel rows instead')+fragment('function flash(','function hitTarget('),w);
+ for(const i of [2,1,0]){
+  const u=enemies[i],x=300+i*140;
+  u.pos={x,y:180,height:i===2?102:61};
+  assert(w.drawCombatIdle(g,u,u.pos,1));
+  const [image,,,,,left,top,width,height,alpha]=calls.at(-1);
+  assert.equal(image,src);assert.equal(alpha,.8);
+  assert.equal(width,i===2?82:64);
+  assert.equal(left+width/2,x);assert.equal(top+height,179);
+  w.flash(u,-9);
+  assert(w.fx.at(-1).y+8<top);
+  assert.equal(w.fallenPose(u.id,false),null);
+ }
+ assert.equal(new Set(calls.map(row=>row[1])).size,3);
+});
+
 test('the Allamar brothers give ground before Lacall falls in the sanctuary',()=>{
  const src='fallen-allamar-twins-v1.png',calls=[];
  const g={save(){},restore(){},drawImage(im,...args){calls.push([im,...args,this.globalAlpha]);}};

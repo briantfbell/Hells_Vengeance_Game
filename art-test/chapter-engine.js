@@ -742,16 +742,18 @@ const FALLEN_COMPANY={
 const FALLEN_DEFENDERS={
  src:'fallen-defenders-v1.png',
  // Keep low, dark silhouettes readable against the combat floor.
- opacity:{gray_man:.8,loranReach:.8,lacallBrace:.8,barrow_druid:.8,western_star_boarder:.8,western_star_captain:.8,heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8,ovinnik:.8},
+ opacity:{whisper_spider:.8,whisper_ettercap:.8,gray_man:.8,loranReach:.8,lacallBrace:.8,barrow_druid:.8,western_star_boarder:.8,western_star_captain:.8,heist_ranger:.8,lamashtu_sentry:.8,lamashtu_adept:.8,ovinnik:.8},
  combat:{kantaria_guard:90,fastness_paladin:94,fastness_cleric:92,
   fastness_mage:88,fastness_warpriest:94,lencia:92,
   armory_bo:76,armory_dent:76,heist_ranger:76,court_rhona:92,lamashtu_sentry:94,lamashtu_adept:94,egorian_bodyguard:90,efisio:90,
+  whisper_spider:64,whisper_ettercap:82,
   gray_man:64,angel_bro:94,fastness_archon:66,barrow_druid:88,loranReach:90,lacallBrace:90,lacallFallen:94,
   western_star_boarder:90,western_star_captain:94,south_road_knight:68,arego_bearded_devil:94,
   deputy1:48,deputy2:66,deputy3:53,deputy4:60,jonas:78,jalila:58,bolgart:94,ovinnik:84,sethic:90},
  variants:{
   heist_ranger:['rangerCloak','rangerBelt','rangerSlump'],lamashtu_sentry:['sentryProne','sentrySupine'],
   egorian_bodyguard:['guardBack','guardFold'],
+  whisper_spider:['spiderFold','spiderRoll'],whisper_ettercap:['ettercapKneel'],
   gray_man:['grayLead','graySeated','grayBowed'],
   angel_bro:['angelSeated'],fastness_archon:['archonKneeling'],barrow_druid:['druidRest'],
   western_star_boarder:['pirateProne','pirateSupine','pirateSide'],
@@ -779,6 +781,13 @@ const FALLEN_WARDENS={
  src:'fallen-wardens-v1.png',
  frames:{
   angelSeated:[74,217,651,442],archonKneeling:[876,191,438,458],druidRest:[1501,205,638,450]
+ }
+};
+// The two spiders and the ettercap are seen down only during the fight.
+const WHISPERWOOD_WEBS={
+ src:'whisperwood-webs-grounded-v1.png',
+ frames:{
+  spiderFold:[96,358,560,318],spiderRoll:[795,297,571,379],ettercapKneel:[1459,270,663,406]
  }
 };
 // Nicolo wounds the first Gray Man. The three are beaten back and leave the lane.
@@ -902,7 +911,7 @@ function fallenPose(id,combat,slot=0,collected=false,scripted=false){
  const group=FALLEN_ENCOUNTERS[id]||(!combat&&FALLEN_FIELD[id]);
  const variants=combat&&FALLEN_DEFENDERS.variants[id];
  const key=variants?variants[slot]:group?.poses?(collected?group.collected:group.poses)[slot]:id;
- const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY,SUBDUED,FALLEN_ROAD,FALLEN_WARDENS,FALLEN_TWINS,GRAY_MEN_RETREAT].find(s=>s.frames[key]);
+ const sheet=[FALLEN_COMPANY,FALLEN_DEFENDERS,FALLEN_WILDS,FALLEN_SANCTUARY,FALLEN_GLADE,FALLEN_ADVERSARIES,FALLEN_PATROL,FALLEN_CROSSINGS,FALLEN_SHRINE,FALLEN_ARMORY,SUBDUED,FALLEN_ROAD,FALLEN_WARDENS,FALLEN_TWINS,GRAY_MEN_RETREAT,WHISPERWOOD_WEBS].find(s=>s.frames[key]);
  if(!sheet)return null;
  const [x,y,w,h,combatWidth]=sheet.frames[key];
  let width=combat?(combatWidth||FALLEN_DEFENDERS.combat[id]||80):id==='bob'?46:54;
@@ -1429,7 +1438,8 @@ function flash(target,value,color='#f0d5a0'){
   // tunic instead, leaving the contact effect and the defeated pose visible.
   const id=fallenCombatId(target.id,battle.kind);
   const prone=target.hp===0&&(id==='viggo'||FALLEN_ENCOUNTERS[id]||FALLEN_DEFENDERS.combat[id]);
-  y=prone?y+24:position.y-(position.height<90?14:24);
+  // The curled legs of a spider reach almost to the original head height.
+  y=prone?y+(id==='whisper_spider'?0:24):position.y-(position.height<90?14:24);
   // A support strike or heal can land while MISS is still rising.
   if(fx.some(f=>f.x===position.x&&f.y===y))y+=20;
  }
@@ -3345,7 +3355,7 @@ async function loadAregoArt(){
   await SenaraCover.load(imageLoad);
   await SenaraDaggers.load(imageLoad);
   await SenaraCitadel.load(imageLoad);
-  await WhisperwoodCamp.load(imageLoad);
+  await Promise.all([WhisperwoodCamp.load(imageLoad),loadFallenSheet(WHISPERWOOD_WEBS)]);
   await Promise.all([WhisperwoodGlade.load(imageLoad),loadFallenSheet(FALLEN_WILDS),loadFallenSheet(FALLEN_GLADE)]);
   await SenaraWagon.load(imageLoad);
   await SenaraGraveyard.load(imageLoad);
