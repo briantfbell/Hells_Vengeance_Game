@@ -1,6 +1,6 @@
 # One round on the Bellflower barge
 
-At the end of the boarding hold, the initiative display used to promise another attack from Rescuer 1. In 51 of 180 seeded trials the last eligible actor was a party member who could see that forecast. The rescue takes over at the round boundary.
+At the end of the boarding hold, the initiative display used to promise another attack from Rescuer 1. In 68 of 180 seeded trials, a player saw a forecast for a nonexistent second round. In 51, a party member could act in the last slot. In 17 more, every later actor had fallen. After the change, all 68 stopped at the round boundary. The rescue takes over at the round boundary.
 
 The deck now shows the immediate objective during the hold. Initiative still looks past anyone unable to act. If a later party member gets back up, their turn returns to the forecast. Only this scripted retreat stops the search at the end of the round. No attacks, rolls, damage or dialogue changed.
 

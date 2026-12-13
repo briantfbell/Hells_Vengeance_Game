@@ -56,6 +56,33 @@ test('party command, target and healing previews update without using actions or
   assert.equal(a.evaluate('commands()[battle.control.index][0]'),'potion');
 });
 
+test('target and Select agree on healing, lost openings and the surviving cleric',async()=>{
+  const a=await church();
+  await a.run('key(4)');
+  a.evaluate("Math.random=()=>{throw Error('preview rolled dice')};battle.kind='church_allamar';battle.round=2;"+
+   "battle.enemies=[{id:'allamar',name:'Allamar',hp:63,max:65}];battle.target=0;"+
+   "battle.enemies[0].intent={target:'freya',round:2,move:'Spiritual sword'}");
+  const check=(preview,detail)=>{
+   const before=a.evaluate('JSON.stringify([battle,hp])');
+   const line=frame(a).find(r=>r[2].startsWith('Plan'));
+   assert.match(line[2],preview);
+   assert.ok(line[0]+line[2].length*11<=632);
+   const full=a.evaluate("NativeCombatUI.inspectionRows().map(r=>r.text).join(' ')");
+   assert.match(full,detail);
+   assert.equal(a.evaluate('JSON.stringify([battle,hp])'),before);
+  };
+  check(/Heal \+ sword > Freya/,/up to 5 HP.*then Spiritual sword/);
+  a.evaluate("battle.kind='barrow_malix';battle.enemies=[1,2].map(i=>({id:'fastness_cleric',name:'Rogue Cleric '+i,hp:14,max:25,"+
+   "intent:{round:2,move:'Mace strike',target:'jason',canMend:true}}))");
+  check(/Mend or attack > Jason/,/Mend if an ally is wounded/);
+  a.evaluate('battle.enemies[1].hp=0');
+  check(/Mace strike > Jason/,/Rogue Cleric 1.*Mace strike/);
+  a.evaluate('hp.jason=0');
+  check(/Skip - Jason down/,/No attack while Jason is down/);
+  a.evaluate('hp.jason=1');
+  check(/Mace strike > Jason/,/Rogue Cleric 1.*Mace strike/);
+});
+
 test('Select describes the actual downed and full targets without changing focus or using stock',async()=>{
   const a=await church();
   a.evaluate('hp.jamal=0;hp.reese=STATS.reese.hp');

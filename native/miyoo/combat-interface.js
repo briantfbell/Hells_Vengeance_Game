@@ -83,7 +83,7 @@ window.NativeCombatUI = (() => {
     if (plans.length) {
       add('label', ['CURRENT ENEMY PLANS']);
       if (battle.smoke) add('value', wrap('Smoke -4 to hit this round' + (smokeDuration(battle.smoke) > 1 ? ' and next' : '')));
-      plans.forEach(enemy => add('value', wrap(EnemyTactics.preview(enemy, NAMES))));
+      plans.forEach(enemy => add('value', wrap(EnemyTactics.preview(enemy, NAMES, false, battle.enemies, hp))));
       add('text', ['']);
     }
     const conditions = units.flatMap(unit => battle?.script?.partyStatus?.(unit) ? wrap(NAMES[unit.id] + ' - ' + battle.script.partyStatus(unit)) : []);

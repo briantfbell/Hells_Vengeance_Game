@@ -3976,8 +3976,8 @@ function fitCombatLine(element, baseSize, minimumSize){
 }
 // Keep the target on screen in the five-enemy column. The title still
 // carries the full actor name, move and target for each line.
-function compactForecast(enemy){
- let line=EnemyTactics.preview(enemy,NAMES,true);
+function compactForecast(enemy,enemies,health){
+ let line=EnemyTactics.preview(enemy,NAMES,true,enemies,health);
  if(line.length>28)line=line.replace('Archbaron Fex ·','Fex ·')
   .replace('El Guapo','Guapo').replace(' or attack → ',' / hit → ')
   .replace('Repeating crossbow','Crossbow');
@@ -4017,8 +4017,8 @@ function paintEnemyIntent(){
  }
  for(const enemy of battle.enemies.filter(enemy=>enemy.hp>0)){
   const row=document.createElement('div');
-  row.textContent=compactForecast(enemy);
-  row.title=EnemyTactics.preview(enemy,NAMES);
+  row.textContent=compactForecast(enemy,battle.enemies,hp);
+  row.title=EnemyTactics.preview(enemy,NAMES,false,battle.enemies,hp);
   row.className=enemy.intent&&enemy.actedRound===enemy.intent.round?'spent':enemy.intent?.heavy?'heavy':'';
   panel.append(row);
   fitCombatLine(row,1.5625,1.1875);
@@ -4171,7 +4171,7 @@ function combatTargetInfo(c, actor) {
  const base = window.SouthRoad?.damageDice(id,battle.kind,dice) || dice;
  const extra = STATS[id].frostDice || (skill && id === 'jamal' && enemy.hitRound === battle.round);
  const damage = action === 'maximize' ? base[0]*base[1]+(base[2]||0) : rollSummary(base).replaceAll(' ','');
- const plan = EnemyTactics.preview(enemy,NAMES,true);
+ const plan = EnemyTactics.preview(enemy,NAMES,true,battle.enemies,hp);
  const stat = enemy.hp+'/'+enemy.max+(enemy.resolve?' R':' HP')+' · AC '+EnemyTactics.defense(enemy,battle.enemies,STATS);
  return {name:enemy.shortName || enemy.name, stat, move,
   effect:hit+' · '+damage+(extra?'+1D6 dmg':skill&&id==='jamal'?' · No bonus':' dmg'),

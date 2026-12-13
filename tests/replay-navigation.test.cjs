@@ -286,6 +286,39 @@ test('field hints follow the actual interaction, device and menu state',()=>{
  assert.ok(visible('pause-toggle')&&!visible('prompt')&&!visible('quest-task'));
 });
 
+test('live enemy plans distinguish a channel and strike, a lone cleric and a fallen target',()=>{
+ const world=campaign(),read=src=>vm.runInContext(src,world),panel=world.document.getElementById('enemy-intents');
+ const rows=[];
+ panel.replaceChildren=()=>{rows.length=0;};
+ panel.append=el=>rows.push(el);
+ read("units=[{id:'freya'}];hp={freya:20};battle={kind:'church_allamar',round:1,turn:0,target:0,"+
+  "enemies:[{id:'allamar',name:'Allamar',hp:63,max:65}]};planEnemyRound()");
+ const show=source=>{
+  read(source);
+  const before=read('JSON.stringify([battle,hp])');
+  read('paintEnemyIntent()');
+  const note=read("combatTargetInfo({mode:'enemy',action:'attack'},units[0]).note");
+  assert.equal(read('JSON.stringify([battle,hp])'),before);
+  return {text:rows[1].textContent,title:rows[1].title,note};
+ };
+ assert.match(show('').text,/Sword strike → Freya/);
+ const channel=show('battle.round=2;planEnemyRound()');
+ assert.match(channel.title,/up to 5 HP.*then Spiritual sword → Freya/);
+ assert.match(channel.text,/Heal \+ sword.*Freya/);
+ assert.match(channel.note,/Heal \+ sword → Freya/);
+ assert.match(show('battle.enemies[0].actedRound=2').text,/Done this round/);
+ read("battle.kind='barrow_malix';battle.enemies=[1,2].map(i=>({id:'fastness_cleric',name:'Rogue Cleric '+i,shortName:'Cleric '+i,hp:14,max:25}));planEnemyRound()");
+ assert.match(show('').note,/Mend or attack/);
+ const alone=show('battle.enemies[1].hp=0');
+ assert.match(alone.note,/Mace strike → Freya/);
+ assert.doesNotMatch(alone.title,/Mend/);
+ const down=show('hp.freya=0');
+ assert.match(down.title,/No attack while Freya is down/);
+ assert.match(down.note,/Skip · Freya down/);
+ assert.equal(show('hp.freya=1').text,alone.text);
+ assert.match(show('battle.enemies[1].hp=12;hp.freya=0').title,/Mend.*No attack/);
+});
+
 test('the field action button confirms its displayed target on release and ignores stale presses',()=>{
  const w=campaign(),read=src=>vm.runInContext(src,w),$=w.document.getElementById,button=$('prompt');
  const picks=[];

@@ -96,14 +96,23 @@ window.EnemyTactics=(()=>{
  }
  const damage=(value,guard,armor=0)=>{const through=Math.max(0,value-armor);return guard&&through>0?Math.max(1,Math.floor(through/2)):through;};
  const compactMoves={'Shield-led strike':'Shield strike','Silent Vigil aimed shot':'Aimed shot'};
- function preview(enemy,names,compact=false){
+ function preview(enemy,names,compact=false,enemies,hp){
   const intent=enemy.intent;
   if(!intent)return '';
   const label=((compact&&enemy.shortName)||enemy.name)+' · ';
   if(enemy.actedRound===intent.round)return label+'Done this round';
   const target=' → '+names[intent.target];
   const attack=((compact&&compactMoves[intent.move])||intent.move)+target;
-  if(intent.canMend)return label+(compact?'Mend or attack'+target:'Mend if an ally is wounded, else '+attack);
+  // Clerics can only help another living foe. Support can still resolve
+  // before the check for a fallen target, and a revival can restore a strike.
+  const mend=intent.canMend&&(!enemies||enemies.some(e=>e!==enemy&&e.hp>0));
+  if(hp?.[intent.target]===0){
+   const option=mend?'Mend':intent.battlePrayer?'Pray':'';
+   const condition=mend?'Mend if an ally is wounded. ':intent.battlePrayer?'Battle prayer at half HP or below. ':'';
+   return label+(compact?(option?option+'? ':'Skip · ')+names[intent.target]+' down':condition+'No attack while '+names[intent.target]+' is down.');
+  }
+  if(enemy.id==='allamar'&&intent.round%2===0)return label+(compact?'Heal + sword'+target:'Channel energy (self, up to 5 HP), then '+attack);
+  if(mend)return label+(compact?'Mend or attack'+target:'Mend if an ally is wounded, else '+attack);
   if(intent.battlePrayer)return label+(compact?'Pray or attack'+target:'Battle prayer at half HP or below, else '+attack);
   return label+attack;
  }
