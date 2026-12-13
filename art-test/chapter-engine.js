@@ -3692,6 +3692,8 @@ function nearPoint(x=units[0]?.step?.tx??units[0]?.x,y=units[0]?.step?.ty??units
  if(!units[0])return null;
  let chosen=null,best=INTERACTION_RADIUS;
  for(const p of visiblePoints()){
+  // Riley’s optional chat follows the story points. Keep his clue in reach.
+  if (p.id === 'rileyBanter' && chosen?.id === 'hillSearch') continue;
   const distance=interactionDistance(x,y,p);
   if(distance<best){best=distance;chosen=p;}
  }
@@ -3709,7 +3711,7 @@ const FIELD_SPEAKERS={
   cimriAccount: 'cimri', executionOrders: 'fex', arrestBo: 'bo_gramel',
   doctorTalk: 'gerya', ingoeTalk: 'ingoe', sermon: 'allamar',
   razelago: 'razelago', fexAudience: 'fex', jailDecree: 'rhona',
-  owner: 'owner', cimri: 'cimri', guard: 'guard', barkeep: 'cultist',
+  owner: 'owner', cimri: 'cimri', guard: 'guard', barkeep: 'cultist', hillSearch: 'riley',
   altar: 'viggo', supplies: 'farmer', courtDebrief: 'fex',
   uskwoodBriefing: 'loredana', guildEntry: 'guild_clerk',
   corrineArrival: 'corrine', supplyBrief: 'corrine', supplyReport: 'corrine',
@@ -5481,6 +5483,9 @@ function pointerObject(x,y){
   const d=Math.hypot(x-p.x,y-p.y);
   if(d<best){best=d;object=p;}
  }
+ // On the hill his chat point overlaps his coat. Let the speaker hit test
+ // handle his upper body and keep the point at his feet for optional chat.
+ if(object?.id==='rileyBanter'&&guide.target?.id==='hillSearch'&&Math.abs(x-object.x)<=10&&y<object.y-8)object=null;
  if(object)return object;
  if(quest.chapter2){
   // A speaker's face can sit over furniture or a wall. Keep direct hits on

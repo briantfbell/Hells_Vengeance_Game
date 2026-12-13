@@ -1404,6 +1404,19 @@ test('pointer routes end at the clicked interaction, including overlapping hit a
  assert.deepEqual(w.replaySections().flatMap(check).join('\n'),'');
 });
 
+test('Riley gives the hill clue in range and keeps his optional chat at his feet',()=>{
+ const w=campaign(),load=vm.runInContext('('+inspect+')',w),run=code=>vm.runInContext(code,w);
+ assert.deepEqual([...load(w.replaySections().find(s=>s.id==='hill'))],[]);
+ assert.equal(run('nearPoint(344,184).id'),'hillSearch');
+ assert.equal(run('nearPoint(376,184).id'),'rileyBanter');
+ assert.equal(run('pointerObject(328,120).id'),'hillSearch');
+ assert.equal(run('pointerObject(328,147).id'),'hillSearch');
+ assert.equal(run('pointerObject(328,163).id'),'rileyBanter');
+ run('quest.hillSpotShown=true');
+ assert.equal(run('nearPoint(344,184).id'),'rileyBanter');
+ assert.equal(run('pointerObject(328,147).id'),'rileyBanter');
+});
+
 test('conversation diamonds clear the actual speaker and still point to the original trigger',()=>{
  const w=campaign();
  function inspect(section,role,height){

@@ -546,6 +546,8 @@ function nearPoint(x = units[0]?.step?.tx ?? units[0]?.x, y = units[0]?.step?.ty
   if (!units[0]) return null;
   let nearest = null, best = INTERACTION_RADIUS;
   for (const p of visiblePoints()) {
+    // Riley’s optional chat follows the story points. Keep his clue in reach.
+    if (p.id === 'rileyBanter' && nearest?.id === 'hillSearch') continue;
     const distance = interactionDistance(x, y, p);
     if (distance < best) { nearest = p; best = distance; }
   }

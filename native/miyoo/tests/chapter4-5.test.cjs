@@ -29,6 +29,23 @@ test('mounted Freya keeps the complete source poses and faces the charge in each
   assert.equal(returning.x+clean(returning).w,reach.x+reach.w);
  }
 });
+test('A on the east side of Riley asks for the knight before the optional chat',async()=>{
+ const a=start();
+ a.evaluate("Object.assign(quest,{chapter4:true,bolgartSubdued:true,prisonersJailed:true,rileyCaptured:true,rileyQuestioned:true,churchDoorsRepaired:true});setScene('angel_hill',344,184)");
+ assert.equal(a.evaluate('nearPoint(376,184).id'),'rileyBanter');
+ assert.equal(a.evaluate('nearPoint().id'),'hillSearch');
+ await a.run('key(4)');
+ assert.equal(a.evaluate('dialog.speakerId'),'riley');
+ assert.match(a.evaluate("dialog.lines.join(' ')"),/clearing/);
+ await a.run('chapterDismiss()');
+ assert.equal(a.evaluate('quest.hillSpotShown'),true);
+ assert.equal(a.evaluate('nearPoint().id'),'rileyBanter');
+ await a.run('key(4)');
+ assert.equal(a.evaluate('dialog.choices.length'),5);
+ await a.run('chapterDismiss()');
+ assert.equal(a.evaluate('errors.length'),0);
+});
+
 test('Riley alternate questioning and both hill search orders preserve the original gate',async()=>{
  const a=start();await a.run(`(async()=>{quest.chapter4=true;quest.bolgartSubdued=true;quest.rileyCaptured=true;quest.prisonersJailed=true;setScene('longacre_cells',328,248);await chapterInteract('rileyQuestion',()=>1);check(quest.rileyQuestioned,'alternate Riley topic order completes');quest.churchEntered=true;quest.churchDoorsRepaired=true;setScene('angel_hill',328,248);await chapterInteract('hillSearch');await chapterInteract('hillRidge');check(!quest.hillSearched,'ridge alone insufficient');await chapterInteract('hillTree');check(quest.hillSearched,'both areas complete in reverse order');})()`);
  assert.equal(a.evaluate('errors.length'),0);
