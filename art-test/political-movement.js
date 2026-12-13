@@ -267,5 +267,6 @@ window.PoliticalMovement=(()=>{
  }
  function soloWatch(){return scene==='church_watch'&&quest.watchStarted&&!quest.jailbreakHeard;}
  function drawNPC(u){if(u.id!=='mounted_freya')return false;const m=MOVEMENT_FRAMES['mounted-freya-v1.png'][0],phase=!mountedStart?0:reduce.matches?1:Math.min(2,Math.floor((performance.now()-mountedStart)/650)),f=m.frames[phase],scale=100/m.maxHeight;PresentationPolish.draw(ctx,art.mounted,f,u.x+(f.x-f.anchorX)*scale,u.y-f.h*scale,f.w*scale,f.h*scale);return true;}
- return {drawWatch,drawArrest,fieldPose,gateActive,install,load,goal,points,target,npcs,crowd,afterBattle,interact,soloWatch,drawNPC,mountedCharge:()=>scene==='execution_square'&&!!mountedStart,mountedVisible:()=>!!mountedStart||(scene==='execution_square'&&quest.executionPrepared&&!quest.executionResolved)};
+ // Older cached desktop engines still ask for executionPose on every map.
+ return {drawWatch,drawArrest,executionPose:fieldPose,fieldPose,gateActive,install,load,goal,points,target,npcs,crowd,afterBattle,interact,soloWatch,drawNPC,mountedCharge:()=>scene==='execution_square'&&!!mountedStart,mountedVisible:()=>!!mountedStart||(scene==='execution_square'&&quest.executionPrepared&&!quest.executionResolved)};
 })();

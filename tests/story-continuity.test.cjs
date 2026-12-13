@@ -807,6 +807,25 @@ test('the company turns toward the toast without changing the party’s heading 
  assert.equal(w.showFieldMarker(p),true);
 });
 
+test('mixed desktop chapter six scripts keep the field, square staging and markers working',()=>{
+ const w=world(),s=read('chapter-engine.js'),pm=w.PoliticalMovement;
+ vm.runInContext(s.slice(s.indexOf('const FIELD_SPEAKERS='),s.indexOf('async function interact(')),w);
+ const actor=Object.freeze({id:'jason',x:312,y:248,dir:'up'});
+ Object.assign(w,{scene:'street',units:[actor],dialogOpen:true,taskBusy:false,quest:{}});
+ assert.equal(pm.executionPose,pm.fieldPose,'old engine with the current chapter');
+ assert.equal(pm.executionPose(actor),actor);
+ w.scene='execution_square';
+ w.quest={chapter6:true,executionPrepared:true};
+ const expected=pm.executionPose(actor);
+ assert.deepEqual([expected.x,expected.y],[302,224]);
+ w.PoliticalMovement={executionPose:pm.executionPose};
+ assert.deepEqual(w.politicalPose(actor),expected,'current engine with an older chapter');
+ for(const id of ['gateDisturbance','executionStart'])assert.equal(w.showFieldMarker({id}),true);
+ w.PoliticalMovement={...pm,gateActive:()=>true,mountedCharge:()=>true};
+ for(const id of ['gateDisturbance','executionStart'])assert.equal(w.showFieldMarker({id}),false);
+ assert.equal(w.showFieldMarker({id:'other'}),true);
+});
+
 test('open-gate staging follows the ambush line for any leader and leaves the saved formation intact',async()=>{
  for(const reduced of [false,true])for(const lead of world().CORE){
   const w=world(),pm=w.PoliticalMovement;

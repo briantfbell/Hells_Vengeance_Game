@@ -42,6 +42,43 @@ function loader(saved=null) {
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
+test('a failed startup script offers a full reload, independently of the title loader',async()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+  const head=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  for(const protocol of ['file:','https:']){
+    const {ctx,elements,requests}=loader();
+    let reloads=0,report,finish;
+    const location={protocol,search:'',reload(){reloads++;}};
+    const document={location,getElementById:ctx.$,addEventListener:(name,fn)=>{if(name==='DOMContentLoaded')finish=fn;}};
+    const window={
+      addEventListener(name,fn,capture){if(name==='error'&&capture)report=fn;},
+      removeEventListener(name,fn,capture){if(name==='error'&&capture&&report===fn)report=null;}
+    };
+    ctx.document=document;
+    Object.assign(ctx.$('loading'),{dataset:{}});
+    Object.assign(ctx.$('harbor'),{style:{}});
+    ctx.$('load-retry').hidden=true;
+    const start=()=>vm.runInNewContext(head,{window,document,location,URLSearchParams});
+    start();
+    for(const target of [window,{tagName:'LINK'},{tagName:'IMG',src:'art-test/title-card.png'},{tagName:'SCRIPT',src:''}])report({target});
+    assert.equal(elements['load-retry'].hidden,true);
+    finish();
+    assert.equal(report,null,'successful boot removes the temporary error listener');
+    start();
+    report({target:{tagName:'SCRIPT',src:'art-test/chapter-engine.js'}});
+    assert.equal(report,null);
+    assert.equal(elements.loadingCount.textContent,'chapter-engine.js');
+    assert.match(elements.loadingText.textContent,protocol==='file:'?/full ZIP.*art-test.*index.html/:/connection.*reload/);
+    assert.equal(elements['load-retry'].hidden,false);
+    assert.equal(reloads,0,'never reload automatically');
+    elements['load-retry'].onclick();
+    assert.equal(reloads,1,'button works if the engine itself was unavailable');
+    await ctx.load();
+    assert.equal(reloads,2,'a keyboard retry also reloads the missing script');
+    assert.deepEqual(requests,[]);
+  }
+});
+
 test('the title and roster can open during a slow map download while gameplay and imports wait', async () => {
   const { ctx, elements, hold, requests, loaded } = loader();
   const map = hold('kintargo-map.png');

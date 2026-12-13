@@ -1308,12 +1308,16 @@ const fieldTurns=new Map(),lineTurns=new Map();
 // Hide only the marker for the person being addressed. Other destinations
 // remain useful during a conversation, including multi-stop objectives.
 const speakerMarker={id:null,leader:null};
+// A cached chapter six script still supplies the square pose under its original name.
+function politicalPose(unit){
+ return (PoliticalMovement.fieldPose||PoliticalMovement.executionPose)(unit);
+}
 function showFieldMarker(p){
  // Scripted action owns the field between lines. During dialogue keep
  // other destinations visible, except during the staged rides and gate ambush.
  if(!dialogOpen&&taskBusy)return false;
- if(p.id==='bolgartStocks'&&LastStand.mountedFinish()||p.id==='executionStart'&&PoliticalMovement.mountedCharge())return false;
- if(p.id==='gateDisturbance'&&PoliticalMovement.gateActive())return false;
+ if(p.id==='bolgartStocks'&&LastStand.mountedFinish()||p.id==='executionStart'&&PoliticalMovement.mountedCharge?.())return false;
+ if(p.id==='gateDisturbance'&&PoliticalMovement.gateActive?.())return false;
  return !dialogOpen||p.id!==speakerMarker.id||units[0]!==speakerMarker.leader;
 }
 function faceFieldSpeaker(p){
@@ -2508,7 +2512,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  if(captivePoint&&!npcs.some(n=>n.id==='riley'))npcs=npcs.concat({id:'riley',x:captivePoint.x,y:captivePoint.y});
   const freyaMounted=PoliticalMovement.mountedVisible()||LastStand.mountedFinish();
   const partyDrawables=units.filter(u=>(!battle||hp[u.id]>0)&&!(freyaMounted&&u.id==='freya'));
-  const drawables=[...partyDrawables.map(u=>listeningPose(window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u)),...npcs,...townsfolk()].map(u=>DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(NextArc.compactPose(NextArc.sermonPose(PoliticalMovement.fieldPose(ChurchArc.ritualPose(FortArc.scoutPose(u)))))))));
+  const drawables=[...partyDrawables.map(u=>listeningPose(window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u)),...npcs,...townsfolk()].map(u=>DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(NextArc.compactPose(NextArc.sermonPose(politicalPose(ChurchArc.ritualPose(FortArc.scoutPose(u)))))))));
   const foregroundY=scenes[scene]?.foregroundY;
   if(foregroundY!=null)drawables.push({y:foregroundY,foreground:true});
   drawables.sort((a,b)=>a.y-b.y);
@@ -3684,6 +3688,8 @@ async function prepareCampaign(stage,selectOnly=false,cancellable=false,saved=nu
  }
 }
 async function load(){
+ // Retry a missing script by reloading the page, not just the artwork.
+ if($('loading').dataset?.scriptFailed)return document.location.reload();
  showLoading('Gathering the party…');
  try{
   await TitleScreen.load(imageLoad);
@@ -3735,4 +3741,6 @@ function introHelp(){return GameInput.hint(
  '← → Lead   ↑ ↓ Action   A Confirm   B Back',
  '← → Lead   ↑ ↓ Action   Enter Confirm   Esc Back');}
 refreshInputHints();
-TitleScreen.install();GameAudio.install();load();requestAnimationFrame(loop);
+if(!$('loading').dataset?.scriptFailed){
+ TitleScreen.install();GameAudio.install();load();requestAnimationFrame(loop);
+}
