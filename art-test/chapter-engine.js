@@ -1151,9 +1151,9 @@ function showIntro(){
  const selected=$('intro-start').disabled?$('intro-roster').children[introIndex]:$('intro-start');
  selected.focus({preventScroll:true});
 }
-function reset(resume=false,selected=null,rallyKind=null,retry=false){
+function reset(resume=false,selected=null,rallyKind=null,retry=false,pending=null){
  if(campaignLoading)return;
- const saved=resume?readSave(retry?"retry":"continue"):null;
+ let saved=resume?(pending||readSave(retry?"retry":"prepare")):null;
  if(resume&&!saved){
   if(retry)return retryUnavailable();
   $('save-file-status').textContent='No readable checkpoint. Load a slot or import a save.';
@@ -1163,9 +1163,23 @@ function reset(resume=false,selected=null,rallyKind=null,retry=false){
  const selecting=!resume&&!selected;
  if(!hasCampaignArt(stage,saved)&&!(selecting&&selectionReady)){
   return prepareCampaign(stage,selecting,resume&&introOpen,saved).then(loaded=>{
-   if(loaded)return reset(resume,selected,rallyKind,retry);
+   if(loaded)return reset(resume,selected,rallyKind,retry,retry?null:saved);
    if(retry)return retryUnavailable();
   });
+ }
+ // Failed or cancelled artwork must not grant this tab the right to overwrite another save.
+ if(resume&&!retry){
+  saved=SaveFiles.latest('continue',saved.checkpointBytes);
+  if(!saved){
+   const message='Checkpoint changed or unavailable. Please try loading again.';
+   $('save-file-status').textContent=message;
+   if(introOpen){
+    TitleScreen.show(true);
+    $('title-detail').hidden=false;
+    $('title-detail').textContent=message;
+   }
+   return;
+  }
  }
  if(!resume&&selected&&!TitleScreen.confirmStart())return;
  if(!resume&&selected&&readSave()){
@@ -3724,7 +3738,7 @@ async function load(){
 $('load-retry').onclick=load;
 function loop(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;update(dt);render(now/1000);if(!ready||campaignLoading)paintLoading(now);else markSaveReview();requestAnimationFrame(loop);}
 window.__chapter={state:()=>({title:TitleScreen.state(),ready,introOpen,briefingOpen,journeyOpen,levelOpen,progression:structuredClone(progression),scene,lead,quest:{...quest},hp:{...hp},potions,uses:{...uses},mendUses,interaction:nearPoint()?.id,guide:window.QuestGuide.current(),dialogOpen,taskBusy,party:units.map(u=>({id:u.id,x:u.x,y:u.y,dir:u.dir,moving:!!u.step})),pathLength:path.length,battle:battle?{round:battle.round,turn:battle.turn,actor:activeUnit()?.id,busy:battle.busy,enemies:battle.enemies.map(e=>({name:e.name,hp:e.hp})),smoke:battle.smoke}:null}),passable,findPath};
-window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsRumors.install();PoliticalMovement.install();ChurchArc.install();ArmoryArc.install();FortArc.install();CourtArc.install();KantariaArc.install();DisruptionArc.install();CovertArc.install();SupplyArc.install();FastnessArc.install();KantariaAftermath.install();SouthRoad.install();EgorianArrival.install();EgorianNight.install();EgorianTrial.install();EgorianMort.install();EgorianExecution.install();SenaraArrival.install();SenaraCover.install();SenaraDaggers.install();SenaraCitadel.install();WhisperwoodCamp.install();WhisperwoodGlade.install();SenaraWagon.install();SenaraGraveyard.install();FortArego.install();InfernoGate.install();AregoAmbush.install();AregoReturn.install();AregoExit.install();EgorianDischarge.install();EgorianFountain.install();RemesianaMarket.install();Hinji.install();Westcrown.install();EfisioArc.install();EgorianSting.install();EgorianFeud.install();SethicFarm.install();SethicLedgers.install();NicoloArc.install();PaleBall.install();Belde.install();HinjiTavern.install();Ballerina.install();Rachikan.install();Pezzack.install();BellflowerBarge.install();BellflowerBarn.install();SethicMansion.install();VyreWish.install();BarrowTrail.install();BarrowCovenant.install();Menador.install();TathlumHunt.install();DarkRain.install();SkadiParley.install();MolthuneCoffin.install();DinyarRecon.install();IlniusFountain.install();BarleybridgeScout.install();PresentationPolish.install();window.SaveFiles.install({scenes,core:CORE,stats:BASE_STATS,special:BASE_SPECIAL,names:NAMES,key:SAVE,replayBackup:REPLAY_BACKUP,capture:save,safeToCapture:replayAllowed,canImport:()=>ready&&!campaignLoading&&!battle&&!dialogOpen&&!taskBusy&&!journeyOpen&&!levelOpen,prepare:data=>prepareCampaign(artStage(data),false,true,data),resume:()=>reset(true)});installSectionReplay();Handheld.install();GameInput.install({
+window.NextChapter.install();window.NextArc.install();LastStand.install();DebtsRumors.install();PoliticalMovement.install();ChurchArc.install();ArmoryArc.install();FortArc.install();CourtArc.install();KantariaArc.install();DisruptionArc.install();CovertArc.install();SupplyArc.install();FastnessArc.install();KantariaAftermath.install();SouthRoad.install();EgorianArrival.install();EgorianNight.install();EgorianTrial.install();EgorianMort.install();EgorianExecution.install();SenaraArrival.install();SenaraCover.install();SenaraDaggers.install();SenaraCitadel.install();WhisperwoodCamp.install();WhisperwoodGlade.install();SenaraWagon.install();SenaraGraveyard.install();FortArego.install();InfernoGate.install();AregoAmbush.install();AregoReturn.install();AregoExit.install();EgorianDischarge.install();EgorianFountain.install();RemesianaMarket.install();Hinji.install();Westcrown.install();EfisioArc.install();EgorianSting.install();EgorianFeud.install();SethicFarm.install();SethicLedgers.install();NicoloArc.install();PaleBall.install();Belde.install();HinjiTavern.install();Ballerina.install();Rachikan.install();Pezzack.install();BellflowerBarge.install();BellflowerBarn.install();SethicMansion.install();VyreWish.install();BarrowTrail.install();BarrowCovenant.install();Menador.install();TathlumHunt.install();DarkRain.install();SkadiParley.install();MolthuneCoffin.install();DinyarRecon.install();IlniusFountain.install();BarleybridgeScout.install();PresentationPolish.install();window.SaveFiles.install({scenes,core:CORE,stats:BASE_STATS,special:BASE_SPECIAL,names:NAMES,key:SAVE,replayBackup:REPLAY_BACKUP,capture:save,safeToCapture:replayAllowed,inCampaign:()=>ready&&!introOpen,canImport:()=>ready&&!campaignLoading&&!battle&&!dialogOpen&&!taskBusy&&!journeyOpen&&!levelOpen,prepare:data=>prepareCampaign(artStage(data),false,true,data),resume:()=>reset(true)});installSectionReplay();Handheld.install();GameInput.install({
  context:()=>{
   if(!ready&&!$('load-retry').hidden)return 'retry';
   if(cancelCampaignLoad)return 'loading';

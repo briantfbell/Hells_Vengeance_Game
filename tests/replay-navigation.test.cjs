@@ -1006,6 +1006,43 @@ test('Retry never substitutes a changed or unreadable checkpoint for a defeated 
 });
 
 
+test('Continue takes ownership only after the exact checkpoint it prepared is ready',async()=>{
+ for(const mode of ['failed','cancelled','denied','changed','same scene','ready']){
+  const a=browserReplay(),w=a.world;
+  const source=a.section('ilnius-statues'),dest=a.section('fastness-summit');
+  a.values.set(a.key,JSON.stringify(source));
+  w.reset(true);
+  const raw=JSON.stringify(dest),beforeScene=a.run('scene');
+  a.values.set(a.key,raw);
+  const read=w.localStorage.getItem;
+  a.run('loadedArtStages.clear()');
+  w.prepareCampaign=async()=>{
+   assert.equal(a.files.latest('retry'),null,'preview alone cannot claim the other tab');
+   if(mode==='failed')return false;
+   if(mode==='cancelled')return null;
+   if(mode==='denied')w.localStorage.getItem=()=>{throw Error('Read denied');};
+   if(mode==='changed')a.values.set(a.key,JSON.stringify(a.section('armory-battle')));
+   if(mode==='same scene')a.values.set(a.key,JSON.stringify({...dest,potions:dest.potions?0:1}));
+   a.run('for(let i=0;i<12;i++)loadedArtStages.add(i)');
+   return true;
+  };
+  await w.reset(true);
+  w.localStorage.getItem=read;
+  if(mode==='ready'){
+   assert.equal(a.run('scene'),dest.scene);
+   assert.equal(a.files.latest('retry').scene,dest.scene);
+   assert.equal(w.save(),true);
+   continue;
+  }
+  const intact=a.values.get(a.key);
+  assert.equal(a.run('scene'),beforeScene,mode);
+  assert.equal(a.files.latest('retry'),null,mode);
+  assert.equal(w.save(),false,mode);
+  assert.equal(a.values.get(a.key),intact,mode);
+  assert.equal(a.files.latest('retry').scene,beforeScene,'the active party is still exportable');
+ }
+});
+
 test('Continue, slot load and import own a fresh retry even before the next successful write',async()=>{
  for(const origin of ['continue','slot','import']){
   const a=browserReplay(),w=a.world;

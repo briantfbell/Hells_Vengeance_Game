@@ -554,12 +554,16 @@ window.SaveFiles=(()=>{
   temporary=null;
   return true;
  }
- function latest(source){
+ function latest(source,expected){
   try{
-   const raw=temporary??localStorage.getItem(cfg.key);
+   // During dialogue the shared file may already belong to a different tab.
+   const raw=temporary??(source==='export'?lastCheckpoint:localStorage.getItem(cfg.key));
    // Merely previewing a different save must not make it this tab's retry point.
    if(!raw||(source==='retry'&&!temporary&&raw!==lastCheckpoint))return null;
+   if(expected!==undefined&&raw!==expected)return null;
    const data=decode(raw);
+   // Keep the exact candidate local to this load, outside campaign data.
+   if(source==='prepare')Object.defineProperty(data,'checkpointBytes',{value:raw});
    if(source==='new'&&temporary&&otherCheckpoint(localStorage.getItem(cfg.key)))return null;
    if((source==='continue'||source==='new')&&!temporary)lastCheckpoint=raw;
    // Older builds left no marker. Keep an existing legacy return point.
@@ -655,7 +659,19 @@ window.SaveFiles=(()=>{
   conflict=false;
   cfg.resume();
  }
- function exportSave(){try{if(cfg.safeToCapture())cfg.capture();const checkpoint=latest();if(!checkpoint)throw Error('Start a game and reach a checkpoint before exporting.');const blob=new Blob([encode(checkpoint)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hells-bubbies-'+checkpoint.scene+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Save exported. Import this file on your other device.');}catch(e){message(e.message);}}
+ function exportSave(){
+  try{
+   const capture=cfg.safeToCapture(),active=cfg.inCampaign?.()??capture;
+   if(capture)cfg.capture();
+   const checkpoint=latest(active?'export':undefined);
+   if(!checkpoint)throw Error('Start a game and reach a checkpoint before exporting.');
+   const blob=new Blob([encode(checkpoint)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download='hells-bubbies-'+checkpoint.scene+'-'+new Date().toISOString().slice(0,10)+'.json';
+   a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   const source=!active?'Continue checkpoint':capture?'Current party':'Last checkpoint in this tab';
+   message('Save exported. '+source+' · Ch. '+savedChapter(checkpoint.quest)+'.');
+  }catch(e){message(e.message);}
+ }
  async function preview(file){
   pending=null;
   try{

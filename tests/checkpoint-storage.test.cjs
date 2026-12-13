@@ -186,6 +186,37 @@ test('a busy game refuses a slot without writing a checkpoint',async()=>{
  assert.equal(resumed(),0);
 });
 
+test('dialogue exports the active party’s safe checkpoint, even after a failed load or blocked read',async()=>{
+ const {w,files,data,storage,values,nodes,config}=game();
+ let blob;
+ Object.assign(w,{Blob,URL:{createObjectURL:b=>{blob=b;return 'blob:test';},revokeObjectURL(){}},setTimeout:fn=>fn()});
+ w.document.createElement=()=>({click(){}});
+ config.safeToCapture=()=>false;
+ config.inCampaign=()=>true;
+ const party=JSON.stringify({...data,potions:1}),other=JSON.stringify({...data,lead:'jason',potions:0});
+ values.set('current',party);
+ files.latest('continue');
+ values.set('current',other);
+ const before=new Map(values),get=storage.getItem;
+ for(const denied of [false,true]){
+  storage.getItem=k=>{if(denied)throw Error('Unavailable');return get(k);};
+  blob=null;
+  files.exportSave();
+  assert.ok(blob);
+  const cp=files.decode(await blob.text());
+  assert.equal(cp.lead,'freya');
+  assert.equal(cp.potions,1);
+  assert.match(nodes['save-file-status'].textContent,/last checkpoint in this tab.*Ch\. 1/i);
+  assert.deepEqual(values,before);
+ }
+ storage.getItem=get;
+ config.inCampaign=()=>false;
+ files.exportSave();
+ assert.equal(files.decode(await blob.text()).lead,'jason');
+ assert.match(nodes['save-file-status'].textContent,/Continue checkpoint/);
+ assert.equal(files.latest('retry'),null,'title export does not adopt a different party');
+});
+
 test('export downloads the latest session checkpoint even when persistent storage is denied',async()=>{
  const {w,files,data,storage,nodes}=game();
  files.checkpoint(data);data.potions=1;storage.setItem=()=>{throw Error('Access denied');};
