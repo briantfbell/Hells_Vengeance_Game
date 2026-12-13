@@ -275,6 +275,42 @@ test('a click path keeps the footer passive until the last tile, including a red
  assert.deepEqual(picks,['rope']);
 });
 
+
+test('keyboard and controller confirm skip passing stairs on the way to the bell rope',()=>{
+ const listeners={},w=campaign(listeners),read=src=>vm.runInContext(src,w);
+ const press=key=>{
+  listeners.keydown({key,target:{tagName:'CANVAS'},preventDefault(){}});
+  listeners.keyup({key});
+ };
+ read("ready=true;introOpen=false;scene='tavern';quest={briefed:true};lead='freya'");
+ const routeTo=x=>{
+  for(let tick=0;tick<180;tick++){
+   w.update(1/30);
+   if(read('units[0].step?.tx')===x){w.updateFieldHUD();return;}
+  }
+  assert.fail('Did not reach '+x);
+ };
+ read('seedParty(312,280);approachPoint(584,59)');
+ routeTo(488);
+ assert.equal(read('nearPoint().id'),'stairs');
+ assert.ok(w.document.getElementById('prompt').disabled);
+ const remaining=read('path.length');
+ assert.ok(remaining>0);
+ for(const key of ['Enter','e','E',' ']){
+  press(key);
+  assert.equal(read('units[0].step.interaction'),undefined,key);
+  assert.equal(read('path.length'),remaining,key);
+ }
+ routeTo(568);
+ assert.equal(w.document.getElementById('prompt-text').textContent,'Examine bell rope');
+ press('Enter');
+ assert.equal(read('units[0].step.interaction'),'rope','a visible last-step prompt still queues immediately');
+ read('seedParty(312,280);approachPoint(584,59)');
+ routeTo(488);
+ press('ArrowDown');press('e');
+ assert.equal(read('units[0].step.interaction'),'stairs','manual steering hands control back immediately');
+});
+
 test('a short inventory reminder respects prompts, recovery, stock, new loads and small parties',()=>{
  const world=campaign(),$=world.document.getElementById;
  let clock=0;
