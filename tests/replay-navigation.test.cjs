@@ -1404,6 +1404,29 @@ test('tapping the other noble mid-walk redirects to that offer and still waits f
  assert.equal(run('pointerObject(120,160).id'),'feudHearSethic');
 });
 
+test('the isolated patrol leaves the old walkable tiles open and accepts the previous marker tap',()=>{
+ const w=campaign();
+ function checkPatrol(){
+  const s=replayCheckpoint(replaySections().find(r=>r.id==='kantaria-patrol'));
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=s);
+  applyProgression();seedParty(s.position.x,s.position.y);
+  const old=[[448,260],[464,284],[448,304]].map(([x,y])=>({x,y}));
+  const guards=worldActorFootprints(),p=QuestGuide.current().target;
+  let lost=0,opened=0;
+  for(let y=0;y<25;y++)for(let x=0;x<40;x++){
+   const was=passable(x,y,scene,old),now=passable(x,y);
+   if(was&&!now)lost++;
+   if(!was&&now)opened++;
+  }
+  const hit=[-2,0,2].every(lift=>{
+   const m=fieldMarkerPosition(p,guards,lift);
+   return pointerObject(m.x,m.y)?.id===p.id&&pointerObject(424,227+lift)?.id===p.id;
+  });
+  return [p.id,p.x,p.y,guards.length,lost,opened,hit,!!findPath([20,21],[26,17])];
+ }
+ assert.deepEqual(Array.from(vm.runInContext('('+checkPatrol+')()',w)),['kantariaPatrol',424,280,3,0,4,true,true]);
+});
+
 test('only an unambiguous visible speaker can claim an otherwise empty body tap',()=>{
  const w=campaign();
  function hit(id,x,y,cover){

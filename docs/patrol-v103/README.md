@@ -9,3 +9,13 @@ Only the acting guard sweeps forward. The 600 ms sequence lifts through 216 ms, 
 The campaign route included these guards in 18 of 74 fights. Windows SDL completed Chapter 11 in both motion modes and the campaign geometry check passed 10,267 label associations. In the isolated preview, the 40 × 44 sleeve increased peak Chapter 11 asset memory by 5,280 bytes to 9,192,430 bytes. Desktop caches only the poses drawn at each size.
 
 For the three-guard patrol, median elapsed time to draw one frame was 0.92 ms before and 0.99 ms after in Windows SDL and about 0.69 ms in both desktop Canvas runs. These are alternating local samples of 12 batches of 48 frames per version after warmup. They measure software rendering on Windows, without display sync or physical device testing.
+
+## On the street
+
+The patrol used to stand so close together that one guard hid the next. After the change in stance, the three guards still shared 385 opaque pixels, counted in pairs. Spacing them around the eastern stall brought that down to eight. The field diamond sits 12 pixels farther left to clear the nearest guard. Taps at either diamond position still work, including the top and bottom of its bob.
+
+| Windows SDL, earlier | Windows SDL, updated |
+| --- | --- |
+| ![Three overlapping guards](street-before.png) | ![The three guards are now distinct](street-after.png) |
+
+The interaction stays at (424, 280). A sweep of the entire movement grid on PC and Miyoo found no newly blocked tiles. Four became available. Paired Chapter 11 replays finished in both ordinary and reduced motion with identical main and backup saves.

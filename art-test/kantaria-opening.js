@@ -22,7 +22,9 @@ window.KantariaArc=(()=>{
   add('kantaria_streets','kantariaTowers',200,232,'Watch the tower patrols');
   add('kantaria_streets','kantariaManorIntel',328,152,'Check the route to Narikopolus Manor');
   add('kantaria_streets','kantariaAssessment',456,216,'Find the route to Hardship’s Hearth');
-  add('kantaria_streets','kantariaPatrol',424,280,'Intercept the isolated patrol');add('kantaria_streets','hardshipRoad',328,344,'[Approach Hardship’s Hearth]');
+  // Keep the interaction on the same tile. The diamond clears the first guard.
+  scenes.kantaria_streets.points.push({id:'kantariaPatrol',x:424,y:280,marker:{x:412,y:227},label:'Intercept the isolated patrol'});
+  add('kantaria_streets','hardshipRoad',328,344,'[Approach Hardship’s Hearth]');
   add('hardship_yard','hardshipObserve',328,280,'Watch the prison yard');
   add('hardship_yard','hardshipYardFight',328,216,'Clear the guards from the entrance');
   add('hardship_yard','hardshipEnter',328,152,'Enter the main building');
@@ -55,7 +57,7 @@ window.KantariaArc=(()=>{
  const target=()=>points()?.[0]||null;
  function npcs(){if(!quest.chapter11)return null;if(scene==='uskwood_inn')return [{id:'loredana',x:328,y:160}];if(scene==='uskwood_hideout')return [{id:'loredana',x:280,y:168},{id:'zara',x:376,y:168}];if(scene==='kantaria_streets'&&!quest.patrolsThinned){
    return quest.kantariaAssessed
-    ?[{id:'kantaria_guard',x:448,y:260},{id:'kantaria_guard',x:464,y:284},{id:'kantaria_guard',x:448,y:304}]
+    ?[{id:'kantaria_guard',x:442,y:263},{id:'kantaria_guard',x:476,y:276},{id:'kantaria_guard',x:445,y:311}]
     :[{id:'kantaria_guard',x:248,y:144},{id:'kantaria_guard',x:392,y:144}];
   }
   if(scene==='hardship_yard')return quest.prisonYardCleared?[]:yardGuards;if(scene==='hardship_hall'){
