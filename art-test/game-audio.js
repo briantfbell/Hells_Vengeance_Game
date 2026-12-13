@@ -339,6 +339,24 @@
    play('gust',0,6.1,6.3,.085);
    return {step,periodSamples:Math.round(motif.length*4*step*rate),notes};
   }
+  if(name==='cavern'){
+   // The pipe calls over the familiar bass. A lower reed answers after the rest.
+   for(let t=0;t<beats;t+=4){
+    play('pad',motif[t],t,4.6,.082);
+    play('pad',motif[t]+7,t+.15,4.25,.064);
+   }
+   const times=[0,1,2,3,4,5.33,6,7.5,8,9,10,11.5,12,13,14,15.33];
+   motif.forEach((p,j)=>play('pluck',p,times[j],2.5,j%4?.105:.132));
+   for(const [p,t,d] of [[57,.76,1.44],[62,2,2.68],[60,5.17,1.22],[58,6.05,1.04],[57,7,1.78],
+                         [63,9.81,1.29],[62,11,2.46],[58,13.27,1.34],[55,14.43,1.67]])
+    play(t<9?'pipe':'reed',p,t,d,t<9?.062:.081);
+   // Each drop has a softer, slightly flat reflection. Let the last one cross the downbeat.
+   for(const [p,i] of [[74,1.51],[65,4.21],[62,4.82],[70,8.66],[67,14.64]]){
+    play('bell',p,i,2.44,.042);
+    play('pipe',p-.03,i+.41,1.83,.016);
+   }
+   return {step,periodSamples:Math.round(beats*step*rate),notes};
+  }
   for(let i=0;i<beats;i++){
    const pitch=motif[i%motif.length];
    if(city){
@@ -454,9 +472,6 @@
   if(name==='woodland'){
    for(const start of [2.6,9.5,10.2])for(let i=0;i<3;i++)play('bell',97+i,start+i*.1,.09,.013,-1);
    for(let i=0;i<beats;i+=4)play('surf',0,i,4.5,.032);
-  }
-  if(name==='cavern'){
-   for(const start of [1.8,6.5,7.1,12.8])for(let i=0;i<3;i++)play('bell',86,start+i*.27,.48,.018/3**i,5);
   }
   if(name==='pass')for(const start of [0,5,11])play('gust',0,start,5.6,.108);
   if(name==='sanctuary')for(let i=0;i<beats;i+=4)play('bell',motif[i]+24,i+.4,5,.084);

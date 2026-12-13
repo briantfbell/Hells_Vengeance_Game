@@ -124,6 +124,26 @@ test('the two watches keep their length and take different rhythms at the gate a
   assert.ok(answer.gain<high.gain);
 });
 
+test('the cavern pipe and reed keep the bass and ring smoothly into the next phrase',()=>{
+  const {notes,step,periodSamples}=score('cavern');
+  assert.equal(periodSamples,Math.round(rate*12.48));
+  const part=type=>notes.filter(n=>n.type===type);
+  assert.deepEqual(part('pluck').map(n=>n.midi),[38,45,50,53,50,48,43,45,38,45,51,50,46,45,43,39]);
+  assert.ok(part('pipe').some(n=>n.when<step*8));
+  assert.ok(part('reed').length&&part('reed').every(n=>n.when>step*8));
+  assert.ok(part('bell').length&&part('bell').every(n=>!n.slide),'pitched drops without rising chirps');
+  assert.ok(part('pipe').some(n=>n.when+n.duration>periodSamples/rate),'late reflection');
+
+  // Compare the join with two consecutive phrases played straight through.
+  const loop=synth(notes,periodSamples);
+  const again=notes.map(n=>({...n,when:(Math.round(n.when*rate)+periodSamples)/rate}));
+  const straight=synth([...notes,...again]);
+  let error=0;
+  for(let i=periodSamples-1024;i<periodSamples+1024;i++)
+    error=Math.max(error,Math.abs(straight[i]-loop[i%periodSamples]));
+  assert.ok(error<1e-6,'loop seam '+error);
+});
+
 test('first battle march keeps its bass opening and high reply over four different bars',()=>{
   const {notes,step,periodSamples}=score('combat-1');
   assert.equal(step,.32);
