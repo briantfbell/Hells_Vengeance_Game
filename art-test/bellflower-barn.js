@@ -111,7 +111,20 @@ window.BellflowerBarn=(()=>{
     await say('Chronicle','The ground heaves as the company summons giant earth elementals.');
     const token=epoch;
     siege={epoch:token,at:performance.now()};
-    await delay(reduce.matches?850:collapseAt*1000);
+    // Leave the confirmation clear. The timbers give way as the ruined
+    // backdrop fades in. Reduced motion cuts straight to the ruins instead.
+    const reduced=reduce.matches;
+    const collapse=delay(reduced?850:collapseAt*1000);
+    const beams=reduced?null:delay(1100);
+    await delay(220);
+    if(token!==epoch)return false;
+    if(elapsed()<.76)GameAudio.effect('heave');
+    if(beams){
+     await beams;
+     if(token!==epoch)return false;
+     if(elapsed()<collapseAt)GameAudio.effect('timbers');
+    }
+    await collapse;
     if(token!==epoch)return false;
     quest.bellflowerBarnLeveled=true;
     save();

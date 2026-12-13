@@ -1788,7 +1788,10 @@ test('Bruce’s breath tracks his jaw, lights the manse and leaves the holding w
   w.Pezzack.effects(g,now/1000);
   return {marks,center:g.center};
  }
+ const sounds=[];
+ w.GameAudio={effect:kind=>sounds.push(kind)};
  w.delay=async duration=>{
+  if(duration===380)return;
   assert.equal(duration,1850);
   assert.equal(sample(480).marks.length,0);
   for(const ms of [550,630,810,930]){
@@ -1803,6 +1806,7 @@ test('Bruce’s breath tracks his jaw, lights the manse and leaves the holding w
   assert.deepEqual(sample(610),sample(890));
  };
  assert.equal(await w.Pezzack.interact('pezzackWatchDragon'),true);
+ assert.deepEqual(sounds,['breath']);
  assert.ok(!sample(2200).marks.some(([c])=>c==='#ffda4e'||c==='#b9edff'));
  assert.equal(w.Pezzack.npcs().length,3);
 });
@@ -1820,6 +1824,8 @@ test('Pezzack restores the burned manse and requires the prisoners and Strix bea
  w.delay=async()=>{};
  w.setScene=id=>w.scene=id;
  w.journeyCard=async(title,text,commit)=>{w.transcript.push({name:title,text});commit();};
+ const sounds=[];
+ w.GameAudio={effect:kind=>sounds.push(kind)};
  vm.runInContext(read('pezzack.js'),w);
  w.Pezzack.install();
  await w.Pezzack.load(async source=>source);
@@ -1828,6 +1834,7 @@ test('Pezzack restores the burned manse and requires the prisoners and Strix bea
  assert.equal(w.Pezzack.mapImage(),'pezzack-manse-v1.png');
  assert.equal(await w.Pezzack.interact('pezzackFreePrisoners'),false);
  await step('pezzackWatchDragon');
+ assert.deepEqual(sounds,['breath']);
  const capture=()=>w.SaveFiles.decode(w.SaveFiles.encode(checkpoint(w,{...replay('pezzack-escape'),scene:w.scene,quest:w.quest})));
  w.quest=capture().quest;
  assert.equal(w.Pezzack.mapImage(),'pezzack-manse-ruined-v1.png');
@@ -1909,6 +1916,8 @@ test('the Bellflower barn can only be leveled after scouting and reloads as ruin
  w.epoch=1;
  w.reduce={matches:true};
  w.delay=async()=>{};
+ const sounds=[];
+ w.GameAudio={effect:kind=>sounds.push(kind)};
  vm.runInContext(read('bellflower-barn.js'),w);
  w.BellflowerBarn.install();
  await w.BellflowerBarn.load(async source=>source);
@@ -1918,6 +1927,7 @@ test('the Bellflower barn can only be leveled after scouting and reloads as ruin
  assert.equal(await w.BellflowerBarn.interact('bellflowerBarnSummon'),false);
  await step('bellflowerBarnScout');
  await step('bellflowerBarnSummon');
+ assert.deepEqual(sounds,['heave']);
  const capture=()=>w.SaveFiles.decode(w.SaveFiles.encode(checkpoint(w,{...replay('bellflower-barn-ruins'),quest:w.quest})));
  w.quest=capture().quest;
  assert.equal(w.BellflowerBarn.mapImage(),'bellflower-barn-ruined-v1.png');

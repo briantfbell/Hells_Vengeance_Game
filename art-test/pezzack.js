@@ -215,7 +215,14 @@ window.Pezzack=(()=>{
     await say('jamal','Was that a sail over the rooftops? No. Too low.');
     const token=epoch;
     attack={epoch:token,at:performance.now()};
-    await delay(reduce.matches?950:1850);
+    // The intake builds for 120 ms before the jet appears at half a second.
+    // Keep the original timer independent of the sound and ignore stale callbacks.
+    const duration=reduce.matches?950:1850;
+    const landing=delay(duration);
+    await delay(380);
+    if(token!==epoch)return false;
+    if(performance.now()-attack.at<Math.min(duration,1020))GameAudio.effect('breath');
+    await landing;
     if(token!==epoch)return false;
     quest.pezzackManseBurned=true;
     save();

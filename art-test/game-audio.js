@@ -569,6 +569,9 @@
     play('grain',0,.167,.068,.142);
     play('air',0,.179,.153,.202);
     break;
+   case 'timbers':
+    // Keep the existing timber break behind the elementals, at the distance of the barn.
+    return effectPlan('splinter').map(note=>({...note,gain:note.gain*.79}));
    case 'splinter':
     // A hollow knock as the latch goes, a crack, then boards hitting stone.
     play('wood',54,0,.126,.045);
@@ -715,6 +718,33 @@
    case 'heal':
     [72,76,79,84].forEach((pitch,i)=>play('bell',pitch,i*.069,.38,.127));
     play('pad',60,0,.54,.078);
+    break;
+   case 'heave':
+    // Loose stone rolls over two low impacts as the elementals rise.
+    play('gust',0,0,.65,.36);
+    play('surf',0,.068,.485,.13);
+    for(const [t,p,g] of [[.007,46,.14],[.053,42,.083],[.146,44,.09],[.25,41,.136],[.31,46,.123],[.406,40,.074]]){
+     play('drum',p,t,.222,g,-19);
+     play('body',p+12,t+.002,.153,g*.79,-12);
+    }
+    for(const [t,p,g] of [[.018,59,.059],[.049,54,.048],[.097,51,.037],[.162,54,.046],[.214,62,.042],[.246,49,.037],
+                          [.289,59,.066],[.324,52,.05],[.387,46,.05],[.418,59,.054],[.479,56,.045],[.53,50,.03]]){
+     play('wood',p,t,.068,g);
+     play('body',p+4,t+.004,.1,g,-7);
+    }
+    break;
+   case 'breath':
+    // Air builds into the jet as the banner and windows catch.
+    play('gust',0,0,.546,.51);
+    play('surf',0,.013,.493,.33);
+    play('body',53,.113,.279,.116,-16);
+    play('drum',46,.127,.392,.123,-11);
+    play('air',0,.109,.356,.172);
+    play('air',0,.175,.288,.118);
+    for(const [t,g] of [[.184,.063],[.231,.055],[.255,.062],[.315,.045],[.353,.05],[.394,.041],[.427,.025]]){
+     play('grain',0,t,.044,g);
+     play('wood',65,t+.011,.045,g*.4);
+    }
     break;
    case 'fire':
     play('air',0,0,.45,.31);
