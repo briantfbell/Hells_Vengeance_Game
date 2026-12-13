@@ -29,6 +29,7 @@ static Sint16 tail[FADE_SAMPLES];
 static int fade_position=FADE_SAMPLES;
 static int score_rest;
 static int previous_gain=-1;
+static int hidden,quiet;
 static enum { EXIT_NONE, EXIT_FADE, EXIT_SILENT } exit_state;
 
 static int valid_pcm(const SDL_AudioSpec *spec,Uint32 length) {
@@ -58,7 +59,7 @@ static void callback(void *unused,Uint8 *stream,int length) {
     (void)unused;
     memset(stream,0,length);
     callbacks++;
-    if(exit_state==EXIT_SILENT)return;
+    if(exit_state==EXIT_SILENT||(hidden&&quiet))return;
     if(score_length) {
         Sint16 *out=(Sint16 *)stream;
         int gain=music_muted?0:music_percent;
@@ -84,12 +85,14 @@ static void callback(void *unused,Uint8 *stream,int length) {
         voice->position+=count;
         if(voice->position>=voice->effect->length)voice->effect=NULL;
     }
-    if(exit_state==EXIT_FADE) {
-        /* Release the mixed output, including any effect already in flight. */
+    if(exit_state==EXIT_FADE||hidden!=quiet) {
+        /* Fade the complete mix over one callback. While hidden, keep the
+           device open but leave music, effects and any crossfade in place. */
         Sint16 *out=(Sint16 *)stream;
-        int count=length/2;
-        for(int i=0;i<count;i++)out[i]=(Sint16)(out[i]*(count-1-i)/count);
-        exit_state=EXIT_SILENT;
+        int count=length/2,rising=!hidden&&exit_state!=EXIT_FADE;
+        for(int i=0;i<count;i++)out[i]=(Sint16)(out[i]*(rising?i:count-1-i)/count);
+        quiet=hidden;
+        if(exit_state==EXIT_FADE)exit_state=EXIT_SILENT;
     }
 }
 static int error(const char *operation) {
@@ -108,7 +111,7 @@ int hv_audio_open(void) {
     if(SDL_OpenAudio(&spec,NULL)!=0) {
         error("SDL_OpenAudio");SDL_FreeWAV(score);score=NULL;score_length=0;return 0;
     }
-    previous_gain=-1;exit_state=EXIT_NONE;
+    previous_gain=-1;exit_state=EXIT_NONE;hidden=quiet=0;
     ready=1;score_rest=0;score_position=0;failed_music=-1;field_cue=-1;last_error[0]=0;
     memset(tail,0,sizeof(tail));fade_position=audio_started?0:FADE_SAMPLES;
     snprintf(score_cue,sizeof(score_cue),"title");
@@ -122,9 +125,16 @@ void hv_audio_begin(void) {
     audio_started=1;
     if(ready){fade_position=0;SDL_PauseAudio(0);}
 }
+void hv_audio_hidden(int hide) {
+    if(!ready)return;
+    SDL_LockAudio();
+    hidden=!!hide;
+    SDL_UnlockAudio();
+}
 /* Called with audio locked or paused. Do not start a fresh confirmation
    just to cut it off, but let any playing effects fade with the score. */
 static int request_release(void) {
+    if(quiet){exit_state=EXIT_SILENT;return 0;}
     int audible=previous_gain>0;
     for(int i=0;i<VOICES;i++)if(voices[i].effect) {
         if(!voices[i].position)voices[i].effect=NULL;

@@ -167,6 +167,42 @@ int main(void) {
     callback(NULL,(Uint8 *)out,sizeof(out));
     CHECK(nonzero((Uint8 *)out,sizeof(out)));
     CHECK(hv_audio_music("ambient") && hv_audio_music("combat-2") && field_score);
+    /* Lose visibility during a crossfade and a confirmation. Compare each
+       edge with the same score and effect samples at the saved gains. */
+    CHECK(hv_audio_effect("confirm"));
+    chime=&effects[effect_index("confirm")];
+    CHECK(chime->length>=2*sizeof(out));
+    const size_t active_bytes=hv_audio_bytes();
+    for(int rise=0;rise<=1;rise++){
+        hv_audio_hidden(!rise);
+        for(int i=0;i<1024;i++){
+            int j=rise*1024+i;
+            mixed[i]=(Sint16)((tail[j]*(FADE_SAMPLES-j)+((Sint16 *)score)[j]*j)/FADE_SAMPLES);
+        }
+        SDL_MixAudio((Uint8 *)mixed,chime->data+rise*sizeof(out),sizeof(out),SDL_MIX_MAXVOLUME);
+        callback(NULL,(Uint8 *)out,sizeof(out));
+        CHECK(nonzero((Uint8 *)out,sizeof(out)));
+        for(int i=0;i<1024;i++)CHECK(out[i]==mixed[i]*(rise?i:1023-i)/1024);
+        if(!rise){
+            for(int k=0;k<10;k++){
+                hv_audio_hidden(1);
+                callback(NULL,(Uint8 *)out,sizeof(out));
+                CHECK(!nonzero((Uint8 *)out,sizeof(out)));
+            }
+            CHECK(score_position==sizeof(out) && fade_position==1024);
+        }
+    }
+    CHECK(field_score && hv_audio_bytes()==active_bytes);
+    hv_audio_hidden(1);
+    callback(NULL,(Uint8 *)out,sizeof(out));
+    CHECK(!request_release()); /* Exit from silence cannot replay the last sound. */
+    hv_audio_close();
+    CHECK(hv_audio_open());
+    hv_audio_begin();
+    SDL_PauseAudio(1);
+    callback(NULL,(Uint8 *)out,sizeof(out));
+    CHECK(nonzero((Uint8 *)out,sizeof(out)));
+    puts("PASS SDL background fade, frozen crossfade and effect, resume and silent exit");
     hv_audio_close();
     CHECK(!field_score && !field_length && hv_audio_bytes()==sizeof(tail));
     SDL_Quit();

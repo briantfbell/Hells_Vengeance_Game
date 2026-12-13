@@ -549,6 +549,10 @@ int main(int argc,char **argv){int foundation_only=argc==3&&!strcmp(argv[1],"--f
     /* Input and app visibility can return separately. A queued key must
        not dismiss Pause or approve an overwrite while either is absent. */
     Uint8 changed=e.active.state&(SDL_APPINPUTFOCUS|SDL_APPACTIVE);
+    if(changed&SDL_APPACTIVE){
+     hv_audio_hidden(!e.active.gain);
+     last=now;
+    }
     if(e.active.gain)lost_focus&=~changed;
     else if(changed){
      held=0;
@@ -560,6 +564,9 @@ int main(int argc,char **argv){int foundation_only=argc==3&&!strcmp(argv[1],"--f
    if(lost_focus)continue;
    if(e.type!=SDL_KEYDOWN&&e.type!=SDL_KEYUP)continue;for(int i=0;i<11;i++)if(e.key.keysym.sym==button_keys[i]){if(e.type==SDL_KEYDOWN&&!(held&(1u<<i))){held|=1u<<i;snprintf(command,sizeof(command),"Port.press(%d)",i);evaluate(command,"input");}if(e.type==SDL_KEYUP){held&=~(1u<<i);snprintf(command,sizeof(command),"Port.release(%d)",i);evaluate(command,"input");}}}
   if(!running)break;
+  /* Keep polling for quit and regain. The SDL self-test drives these events
+     from JavaScript, so its synthetic frame clock still needs to tick. */
+  if(!testing&&(lost_focus&SDL_APPACTIVE)){SDL_Delay(33);continue;}
   double dt=testing?1.0/30.0:(now-last)/1000.0;if(dt>.35)dt=.35;last=now;snprintf(command,sizeof(command),"Port.tick(%.4f)",dt);if(!evaluate(command,"tick")||!pump()||!evaluate("Port.render()","frame"))break;present();if(testing){JSValue global=JS_GetGlobalObject(ctx),done=JS_GetPropertyStr(ctx,global,"TestDone");int completed=JS_ToBool(ctx,done);JS_FreeValue(ctx,done);JS_FreeValue(ctx,global);if(completed){JSValue global=JS_GetGlobalObject(ctx),bad=JS_GetPropertyStr(ctx,global,"TestFailed");if(JS_ToBool(ctx,bad)>0)failed=1;JS_FreeValue(ctx,bad);JS_FreeValue(ctx,global);break;}if(SDL_GetTicks()-start>1800000){fprintf(stderr,"Self-test timed out\n");failed=1;break;}}else{Uint32 elapsed=SDL_GetTicks()-now;if(elapsed<33)SDL_Delay(33-elapsed);}}
  if(!testing&&!failed&&quit_requests)hv_audio_release();
  if(ctx){JSMemoryUsage usage;JS_ComputeMemoryUsage(rt,&usage);fprintf(stderr,"Memory: JS=%lld bytes; peak assets=%lu bytes; framebuffers=%lu bytes. JS cap=%d\n",(long long)usage.malloc_size,(unsigned long)peak_assets,(unsigned long)(surface_bytes(video)+surface_bytes(screen)+surface_bytes(rotated)),JS_LIMIT);}
