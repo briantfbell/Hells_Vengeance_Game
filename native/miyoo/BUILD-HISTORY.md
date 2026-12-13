@@ -1,5 +1,12 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 107 • Returning to the same fight
+
+* A failed load can reach the card before the final sync fails. Retrying the same data now preserves the previous valid backup. Cancel leaves the session open and cannot undo a write already on the card.
+* The Angel Knight’s Hill now offers Riley’s clue before his optional conversation whenever both are in reach. Ask about the knight, then press A again for his other stories.
+* On Pause, moving and pressing A together can no longer load a checkpoint, return to Main menu or exit before you see which option is selected. Press A on the visible choice to confirm.
+* When SDL reports the game hidden, sound fades out, drawing stops and the game still listens for return and quit. Music and sound effects resume from the same place. Returning no longer adds time spent away to the next frame.
+
 ## Build 106 • Reading the next turn
 
 * Guard and Phase have separate badges next to party HP. Press SELECT for their effects. Smoke Bomb shows the enemy attack penalty and the rounds left.

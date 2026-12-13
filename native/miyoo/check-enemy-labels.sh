@@ -4,7 +4,7 @@ set -eu
 base=$(cd "$(dirname "$0")" && pwd)
 toolchain=${1:?Expected toolchain}
 emulator=${2:?Expected qemu-arm}
-output="$base/build/enemy-label-ui-checks-v106"
+output="$base/build/enemy-label-ui-checks-v107"
 temporary=$(mktemp -d)
 app="$temporary/app"
 saves="$temporary/saves"
@@ -36,7 +36,7 @@ if (cd "$app"; SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "$emulator" -L "$tool
  tail -n 40 "$output/run.log"
  exit 1
 fi
-if ! grep -F 'PASS NATIVE ENEMY LABELS V106' "$output/run.log" >/dev/null; then
+if ! grep -F 'PASS NATIVE ENEMY LABELS V107' "$output/run.log" >/dev/null; then
  echo 'Incomplete ARM enemy-label audit.'
  tail -n 40 "$output/run.log"
  exit 1
