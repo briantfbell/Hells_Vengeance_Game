@@ -801,6 +801,9 @@ test('the company turns toward the toast without changing the party’s heading 
  assert.deepEqual(poses.map(u=>[u.x,u.y]),units.map(u=>[u.x,u.y]));
  w.dialogOpen=false;
  for(const u of units)assert.equal(w.listeningPose(u),u);
+ w.taskBusy=true;
+ assert.equal(w.showFieldMarker(p),false,'the marker stays off the scripted action between lines');
+ w.taskBusy=false;
  assert.equal(w.showFieldMarker(p),true);
 });
 

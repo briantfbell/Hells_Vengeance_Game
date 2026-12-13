@@ -4,6 +4,42 @@ const fixture=fs.readFileSync(path.join(__dirname,'fixtures/checkpoint-chapter53
 async function scout(a){await a.run("(async()=>{await chapterInteract('bellflowerBarnLead');await chapterInteract('bellflowerBarnScout');check(save(true),'scouted barn');})()");}
 async function beginSiege(a){await a.run("(async()=>{await walkNear('bellflowerBarnSummon');await key(4);for(let i=0;i<100&&BellflowerBarn.nativeStage().siege?.epoch!==epoch;i++){if(dialog)await key(4);else await pause();}check(BellflowerBarn.nativeStage().siege?.epoch===epoch,'original siege begins');})()");}
 function at(a,time){a.evaluate('Port.tick(Math.max(0,'+time+'-(performance.now()-BellflowerBarn.nativeStage().siege.at)/1000));Port.render()');}
+test('the siege holds field directions until the player can act again',async()=>{
+ for(const reduced of [false,true]){
+  const a=start();a.evaluate('reduce.matches='+reduced);
+  const checkField=(active,target)=>{
+   a.evaluate('Port.render()');
+   assert.equal(a.evaluate('NativeQuestMarker.current().targets[0].id'),target,'the map still knows the objective');
+   const cmds=a.drawing();
+   assert.equal(cmds.some(d=>d.op==='line'&&d.args[4]==='#f2cf7e'&&d.args[6]===204),active);
+   const footer=cmds.filter(d=>d.op==='text'&&[443,460].includes(d.args[1])).map(d=>d.args[2]);
+   if(active){
+    assert.equal(footer[0],'A:');
+    assert.equal(footer[1],a.evaluate('nearPoint().label'));
+   }else assert.deepEqual(footer,[]);
+  };
+  await scout(a);
+  await a.run("walkNear('bellflowerBarnSummon')");
+  checkField(true,'bellflowerBarnSummon');
+  await beginSiege(a);
+  checkField(false,'bellflowerBarnSummon');
+  a.evaluate('Port.press(4);Port.release(4);Port.press(8);Port.release(8)');
+  assert.equal(a.evaluate('overlay?.kind'),'pause');
+  a.evaluate('Port.press(8);Port.release(8)');
+  checkField(false,'bellflowerBarnSummon');
+  await a.run("until(()=>quest.bellflowerBarnLeveled,'collapse')");
+  assert.equal(a.evaluate('taskBusy&&!dialog'),true);
+  checkField(false,'bellflowerBarnAftermath');
+  await a.run("until(()=>!!dialog,'aftermath dialogue')");
+  a.evaluate('Port.render()');
+  assert.ok(a.drawing().some(d=>d.op==='text'&&d.args[2].includes('A: Continue')));
+  await a.run("chapterDismiss();");
+  await a.run("walkNear('bellflowerBarnAftermath')");
+  checkField(true,'bellflowerBarnAftermath');
+  await a.run("chapterInteract('bellflowerBarnAftermath')");
+  assert.equal(a.evaluate('quest.bellflowerBarnComplete&&!errors.length'),true);
+ }
+});
 test('original barn source, demolition, fleeing agents and aftermath pass the real button audit',async()=>{
  const source=fs.readFileSync(path.join(__dirname,'../../../art-test/bellflower-barn.js'),'utf8'),compiled=fs.readFileSync(path.join(__dirname,'../build/campaign.js'),'utf8');assert.ok(compiled.includes(source.replace('return {install,load,mapImage','return {nativeStage:()=>({siege,collapseAt,escapeRoutes}),install,load,mapImage')));const provenance=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/provenance.json'),'utf8'));assert.equal(provenance.inputs['art-test/bellflower-barn.js'],crypto.createHash('sha256').update(source).digest('hex'));
  const a=start();a.evaluate('globalThis.NativeAuditStart=54');await a.run('runChecks()');assert.equal(a.evaluate('quest.bellflowerBarnComplete'),true);assert.equal(a.evaluate('errors.length'),0);

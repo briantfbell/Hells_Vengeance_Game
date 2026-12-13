@@ -1300,8 +1300,9 @@ const fieldTurns=new Map(),lineTurns=new Map();
 // remain useful during a conversation, including multi-stop objectives.
 const speakerMarker={id:null,leader:null};
 function showFieldMarker(p){
- // Keep the route available while the party waits. Clear the horses' path
- // only during the two scripted rides, including their held dialogue poses.
+ // Scripted action owns the field between lines. During dialogue keep
+ // other destinations visible, except during the staged rides and gate ambush.
+ if(!dialogOpen&&taskBusy)return false;
  if(p.id==='bolgartStocks'&&LastStand.mountedFinish()||p.id==='executionStart'&&PoliticalMovement.mountedCharge())return false;
  if(p.id==='gateDisturbance'&&PoliticalMovement.gateActive())return false;
  return !dialogOpen||p.id!==speakerMarker.id||units[0]!==speakerMarker.leader;

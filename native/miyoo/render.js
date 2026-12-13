@@ -363,14 +363,20 @@ function drawWorld() {
   drawNativeWorldAmbientAfterActors(clock);
   drawMapHeader();
   if(dialog||currentRoll()||journey||overlay)return;
+  box(0, 440, 640, 40, "#17131e");
+  if (taskBusy) {
+    // These two scenes use the objective line as a caption during the action.
+    const stage = scene === 'hinji_tavern' ? HinjiTavern.nativeStage().escort
+      : scene === 'nidal_giant_lair' ? TathlumHunt.nativeStage().baitRun : null;
+    if (stage?.token === epoch) text(12,443,objective(),UI.text);
+    return;
+  }
   const p = nearPoint();
   if (units[0]?.step) units[0].step.promptShown = true;
-  if (fieldAidVisible(!p && !taskBusy && !noticeText())) {
+  if (fieldAidVisible(!p && !noticeText())) {
     const aid = 'X: Potions in bag';
     text(626 - aid.length * 11, 9, aid, '#9de0ca');
   }
-  box(0, 440, 640, 40, "#17131e");
-  if(LastStand.mountedFinish()||PoliticalMovement.mountedCharge()||PoliticalMovement.gateActive())return;
   if(p){text(12,443,'A:',UI.label);text(45,443,p.label,UI.text);}else text(12,443,objective(),UI.text);
   text(12, 460, "B+Pad Run  X Inventory  Y Party  SELECT Map  START Pause",UI.muted);
 }

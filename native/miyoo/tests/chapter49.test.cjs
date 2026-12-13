@@ -25,8 +25,8 @@ test('escort advances in separate aisles and a checkpoint reload cancels its sta
  assert.equal(a.evaluate('HinjiTavern.nativeStage().escortDuration'),1250);a.evaluate('Port.tick(.4);Port.render()');
  assert.equal(a.evaluate('NativeQuestMarker.current().targets.length'),0,'no diamond on the departing escort');
  assert.equal(a.evaluate('nearPoint()'),null,'the action prompt closes during the escort');
- const footer=a.drawing().filter(d=>d.op==='text'&&d.args[1]===443);
- assert.deepEqual(footer.map(d=>d.args[2]),['Guard  "On your feet."']);
+ const footer=a.drawing().filter(d=>d.op==='text'&&[443,460].includes(d.args[1]));
+ assert.deepEqual(footer.map(d=>[d.args[1],d.args[2]]),[[443,'Guard  "On your feet."']]);
  const progress=a.evaluate('(performance.now()-HinjiTavern.nativeStage().escort.at)/1250');
  assert.ok(progress>0&&progress<1);
  for(const [id,x,y]of [['titus_vel',312,154],['guard',360,280]]){
