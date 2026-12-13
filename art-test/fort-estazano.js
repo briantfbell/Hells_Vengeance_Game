@@ -7,7 +7,7 @@ window.FortArc=(()=>{
  const party=['freya','jamal','jason','draymus'],r=(x,y,w,h)=>({x,y,w,h});
  function install(){
   for(const[id,name,image]of [['fort_scout','Fort Estazano · First Reconnaissance','fort-estazano-v1.png'],['fort_rest','Longacre · A Second Attempt','accuser-home-v1.png'],['fort_assault','Fort Estazano · The Return','fort-estazano-v1.png'],['fort_search','Fort Estazano · The Hidden Trail','fort-estazano-v1.png'],['whisperwood_trail','Whisperwood · Above the Forest Floor','whisperwood-trail-v1.png'],['fort_patrol','Fort Estazano · Returning Patrol','fort-estazano-v1.png']]){
-   const s=structuredClone(scenes.heist_aftermath);s.name=name;s.image=image;s.points=[];s.spawn=[328,344];s.blocks=[];s.lights=id==='fort_rest'?scenes.accuser_home.lights:[];
+   const s=structuredClone(scenes.heist_aftermath);s.name=name;s.image=image;s.points=[];s.spawn=[328,344];s.blocks=[];s.lights=id==='fort_rest'?scenes.accuser_home?.lights??[]:[];
    s.walk=id==='fort_rest'?[r(272,112,96,256),r(176,192,288,64)]:id==='whisperwood_trail'?[r(280,64,96,320),r(232,192,176,48)]:[r(288,48,80,336),r(176,144,400,144),r(560,96,64,160),r(352,192,224,64)];
    maps[id]=scenes[id]=s;MAP_LAYERS[id]={foreground:image,background:{type:'solid',color:'#18211b'}};
   }

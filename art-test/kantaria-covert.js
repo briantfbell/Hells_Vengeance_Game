@@ -14,7 +14,7 @@ window.CovertArc=(()=>{
    if(id==='fungus_shelter')s.lights=[[561,135]];
    if(id==='kantaria_market'||id==='kantaria_patrol_lane'){
     s.walk=[r(288,304,64,80),r(144,128,352,192)];
-    s.lights=scenes.kantaria_streets.lights;
+    s.lights=scenes.kantaria_streets?.lights??[];
    }
    if(id==='kantaria_guild'){
     s.walk=[r(280,288,80,96),r(128,144,384,160),r(208,128,288,32)];

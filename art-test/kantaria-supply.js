@@ -31,7 +31,7 @@ window.SupplyArc=(()=>{
   });
   Object.assign(scenes.kantaria_supply_wharf,{
    walk:[{x:272,y:176,w:96,h:208},{x:96,y:144,w:448,h:48},{x:192,y:112,w:256,h:48}],
-   lights:scenes.kantaria_docks.lights
+   lights:scenes.kantaria_docks?.lights??[]
   });
   Object.assign(scenes.kantaria_perimeter,{
    walk:[{x:288,y:256,w:64,h:144},{x:144,y:160,w:368,h:112},{x:288,y:112,w:64,h:64}],
