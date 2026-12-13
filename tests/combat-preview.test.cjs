@@ -65,6 +65,33 @@ test('preview warns about injuries, death and full health without preventing mag
   assert.match(preview().note,/cannot revive Jason/);
 });
 
+test('healing details distinguish a revival from a full or forbidden target',()=>{
+ const w=fixture(),actor={id:'jason'};
+ w.battle.kind='temple';w.quest.templeWound=true;
+ w.hp.jamal=0;w.hp.reese=w.STATS.reese.hp;
+ w.battle.ally='jamal';
+ const inspect=action=>{
+  const c=w.battle.control={mode:'ally',action};
+  const before=JSON.stringify([w.hp,w.potions,w.mendUses,w.battle]);
+  const info=w.combatTargetInfo(c,actor),detail=w.commandSummary(action,actor.id);
+  assert.equal(JSON.stringify([w.hp,w.potions,w.mendUses,w.battle]),before);
+  return {info,detail};
+ };
+ const blocked=inspect('potion');
+ assert.match(blocked.detail,/too badly injured/);
+ assert.doesNotMatch(blocked.detail,/heals|revives/);
+ const spell=inspect('mend');
+ assert.match(spell.detail,/revives J.Mal.*2D8 \+3/);
+ assert.match(spell.info.note,/Can be revived/);
+ w.battle.ally='reese';
+ for(const action of ['potion','mend'])assert.match(inspect(action).detail,/Reese is at full HP/);
+ w.battle.kind='barrow_malix';w.battle.covenantJasonKilled=true;
+ w.hp.jason=0;w.battle.ally='jason';actor.id='reese';
+ assert.match(inspect('potion').detail,/cannot bring him back/);
+ w.potions=0;
+ assert.match(inspect('potion').detail,/No uses remaining/);
+});
+
 test('healing suggests an eligible ally, remembers a useful choice and keeps special injuries distinct',()=>{
   const w=fixture();
   w.battle.kind='temple';w.quest.templeWound=true;

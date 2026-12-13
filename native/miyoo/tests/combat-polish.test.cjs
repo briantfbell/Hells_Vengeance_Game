@@ -56,6 +56,22 @@ test('party command, target and healing previews update without using actions or
   assert.equal(a.evaluate('commands()[battle.control.index][0]'),'potion');
 });
 
+test('Select describes the actual downed and full targets without changing focus or using stock',async()=>{
+  const a=await church();
+  a.evaluate('hp.jamal=0;hp.reese=STATS.reese.hp');
+  await a.run("(async()=>{await selectCombatCommand(commands().findIndex(r=>r[0]==='potion'));await key(4);})()");
+  for(const [id,expected] of [['jamal',/revives J.Mal/],['reese',/Reese is at full HP/]]){
+    for(let i=0;i<6&&a.evaluate('battle.ally')!==id;i++)await a.run('key(3)');
+    assert.equal(a.evaluate('battle.ally'),id);
+    if(id==='jamal')assert.ok(frame(a).some(r=>r[2].includes('Can be revived')));
+    const state=()=>a.evaluate('JSON.stringify([battle.turn,battle.ally,hp,potions,mendUses])'),before=state();
+    await a.run('key(9)');
+    assert.match(frame(a).map(r=>r[2]).join(' '),expected);
+    await a.run('key(9)');
+    assert.equal(state(),before);
+  }
+});
+
 test('D-pad healing suggests a wounded ally and a full-HP confirm preserves the target screen and turn',async()=>{
   const a=await church();
   a.evaluate("hp.draymus=11;hp.guapo=23;battle.ally='freya';Math.random=()=>{throw Error('unexpected healing roll')};");

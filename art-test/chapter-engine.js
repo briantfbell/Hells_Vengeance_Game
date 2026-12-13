@@ -1514,12 +1514,23 @@ const signed=n=>(n>=0?'+':'−')+Math.abs(n);
 const rollSummary=spec=>spec[0]+'D'+spec[1]+(spec[2]?' '+signed(spec[2]):'');
 function combatAC(id){return STATS[id].ac+(battle?.kind==='execution'&&id==='jason'?2:0)-(battle?.kind==='armory_heist'&&['freya','jason'].includes(id)?1:0);}
 function commandSummary(action,id){
- const stat=STATS[id],skill=SPECIAL[id],hit='D20 '+signed(stat.atk+(action==='special'?(skill.bonus||0):0)),remaining=Math.max(0,skill.uses-uses[id]),ally=NAMES[commandRecipient(action)];
+ const stat=STATS[id],skill=SPECIAL[id],hit='D20 '+signed(stat.atk+(action==='special'?(skill.bonus||0):0)),remaining=Math.max(0,skill.uses-uses[id]);
  if(action==='attack'){const move=(unarmedWeapon(id)||window.SouthRoad?.lance(id,battle?.kind)||Inventory.weapon(inventory,id)).move;return 'Attack | '+move+' · Hit '+hit+' vs AC · Damage '+rollSummary(unarmedWeapon(id)?.dmg||window.SouthRoad?.damageDice(id,battle?.kind,stat.dmg)||stat.dmg)+(stat.frostDice?' + 1D6 frost':'')+'.';}
  if(action==='special'){let effect='Damage '+rollSummary(window.SouthRoad?.damageDice(id,battle?.kind,skill.dmg)||skill.dmg)+(stat.frostDice?' + 1D6 frost':'');if(id==='jamal')effect+='; +1D6 if target already hit this round';if(skill.drain)effect+='; heal self by damage dealt';if(id==='jason')effect+='; fire burst on selected foe';if(id==='draymus')effect+=skill.name==='Shocking Grasp'?'; electricity through Spectral Hand':'; necromantic touch, no self-healing';return 'Skill | '+skill.name+' ['+remaining+'/'+skill.uses+'] · '+(skill.auto?'Automatic hit':'Hit '+hit+' vs AC')+' · '+effect+'.';}
  if(action==='guard')return 'Guard | '+NAMES[id]+' braces · AC '+combatAC(id)+' → '+(combatAC(id)+4)+' until their next turn; halve damage from hits. Uses this turn.';
- if(action==='potion')return 'Potion | '+NAMES[id]+' heals '+(ally||'an ally')+' · Restore 2D4 +2 HP (up to max) · ['+potions+'/2].';
- if(action==='mend')return 'Mend | Infernal Mending · Jason heals '+(ally||'an ally')+' for 2D8 +3 HP (up to max) · ['+mendUses+'/2].';
+
+ if(action==='potion'||action==='mend'){
+  const potion=action==='potion',stock=potion?potions:mendUses,ally=commandRecipient(action);
+  const refusal=potion&&ally&&potionRefusal(ally);
+  let effect;
+  if(!stock)effect='No uses remaining';
+  else if(!ally)effect='No eligible ally';
+  else if(refusal)effect=refusal;
+  else if(hp[ally]>=STATS[ally].hp)effect=NAMES[ally]+' is at full HP';
+  else effect=NAMES[id]+(hp[ally]?' heals ':' revives ')+NAMES[ally];
+  return (potion?'Potion | ':'Mend | Infernal Mending · ')+effect+' · '+
+   (potion?'2D4 +2':'2D8 +3')+' HP (up to max) · ['+stock+'/2].';
+ }
  if(action==='phase')return 'Phase | Mosswater Tunic · Avoid enemy attacks until next turn. ['+Inventory.giftCharges(quest,id)+'/5].';
  if(action==='maximize')return 'Maximize | Dragon Helm · Burning Hands deals full damage. Spends one spell use. ['+Inventory.giftCharges(quest,id)+'/3].';
  if(action==='smoke')return 'Smoke | Jamal throws a bomb · Enemies −4 to hit for 2 rounds · ['+(quest.smokeUsed?0:1)+'/1].';
@@ -1549,7 +1560,7 @@ function combatTargetInfo(c, actor) {
   const blocked = action === 'potion' && !!potionRefusal(ally);
   const missing = STATS[ally].hp - hp[ally];
   const note = blocked ? (ally === 'jason' ? 'A potion cannot revive Jason.' : 'Too badly injured to drink.')
-   : missing ? 'Missing ' + missing + ' HP' : 'Full HP · no healing needed';
+   : missing ? 'Missing ' + missing + ' HP' + (hp[ally]===0?' · Can be revived':'') : 'Full HP · no healing needed';
   return {name:NAMES[ally], stat:hp[ally]+'/'+STATS[ally].hp+' HP',
    move:action === 'mend' ? 'Mending' : 'Potion',
    effect:action === 'mend' ? 'Heal 2D8+3 HP' : 'Heal 2D4+2 HP',
