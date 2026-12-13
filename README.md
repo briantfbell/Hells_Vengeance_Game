@@ -10,7 +10,7 @@ The [native game](native/miyoo/README.md) runs at 640 × 480 on ARM. All 66 chap
 
 ## Play on PC
 
-1. [Download PC v100](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/desktop-v100/Hells-Vengeance-PC-v100.zip) and extract the full ZIP into a new folder. See the [release checks](docs/pc-v100/README.md). If you already play, **export your save from the original folder and browser first**. See the [upgrade guide](PLAY-ON-PC.txt).
+1. [Download PC v101](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/desktop-v101/Hells-Vengeance-PC-v101.zip) and extract the full ZIP into a new folder. See the [release checks](docs/pc-v101/README.md). If you already play, **export your save from the original folder and browser first**. See the [upgrade guide](PLAY-ON-PC.txt).
 2. Open **index.html** in Edge or Chrome. Keep **art-test/** beside it. Play in one tab and use the same browser profile for Continue.
 3. Add **?handheld=1** to the browser address for a 4:3 preview with Miyoo hints. The plain address keeps the replay toolbar and adapts prompts for a gamepad, keyboard or pointer. Both use the same 640 × 480 frame.
 
