@@ -2323,6 +2323,9 @@ function fieldAidVisible(clear){
 }
 function potionRefusal(id){
  if(battle?.covenantJasonKilled&&id==='jason')return 'Jason is dead. A potion cannot bring him back.';
+ // The manticore opening caps J’Mal at half HP, even after a field potion.
+ if(!battle&&id==='jamal'&&quest.archerAmbushed&&!quest.manticoreDrivenOff&&!quest.manticoreDefeated&&
+    scene==='fort_assault'&&hp.jamal>=Math.floor(STATS.jamal.hp/2))return 'J’Mal starts at half HP. Heal him in battle.';
  // The party can open Inventory between Viggo's defeat and the safehouse.
  if(id!=='jamal'||!quest.templeWound)return '';
  if(!battle&&quest.victory&&!quest.done&&!quest.chapter2&&hp.jamal===0)return 'J’Mal is too badly injured to drink.';

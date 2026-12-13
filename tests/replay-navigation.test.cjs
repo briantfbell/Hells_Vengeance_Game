@@ -894,6 +894,21 @@ test('Pale Ball menus warn about the sword duel, keep old saves readable and unl
  assert.equal(m.run("quest.paleDuelWon&&inventory.equipped.freya==='naginata'&&SPECIAL.freya.dmg[1]===8"),true);
 });
 
+test('the tower keeps a potion that the manticore opening would erase',async()=>{
+ const m=inventoryFromReplay('fort-battle','hp.jamal=Math.floor(STATS.jamal.hp/2);hp.freya--;save();');
+ m.reload();m.inspect(/Healing potion/);
+ assert.match(m.text(),/half HP.*battle/);
+ assert.equal(m.button(/^J’Mal/).disabled,true);
+ assert.equal(m.button(/^Freya/).disabled,false);
+ await m.button(/^J’Mal/).onclick();m.reload();
+ assert.equal(m.run('hp.jamal===Math.floor(STATS.jamal.hp/2)&&potions===2'),true);
+ assert.equal(m.run("hp.jamal--;potionRefusal('jamal')"),'','below the cap, a dose can still help');
+ assert.equal(m.run("hp.jamal++;battle={kind:'fort_manticore'};potionRefusal('jamal')"),'');
+ m.run('battle=null;quest.manticoreDrivenOff=true;');
+ m.inspect(/Healing potion/);await m.button(/^J’Mal/).onclick();m.reload();
+ assert.equal(m.run('hp.jamal===Math.floor(STATS.jamal.hp/2)+5&&potions===1'),true);
+});
+
 test('a potion cannot be spent on the unresolved temple injury, even after saving and resuming',async()=>{
  const m=inventoryFromReplay('temple',"Object.assign(quest,{victory:true,templeWound:true});hp.jamal=0;hp.freya--;");
  m.inspect(/Healing potion/);assert.match(m.text(),/too badly injured/);
