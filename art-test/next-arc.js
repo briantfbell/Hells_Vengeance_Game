@@ -279,7 +279,8 @@ window.NextArc=(()=>{
    await say('freya','All four copies are up. Rhona stepped down. Four deputies tried to stop us on the way out. They’re locked up, and Cimri is watching the jail.');
    await say('razelago','Your pay is on the table. The Archbaron wants to see you at Scarlet Manor first thing in the morning. Rest while you can.');
    quest.deputiesReported=true;
-  }else await say('razelago','Finish the postings. Then bring me your report.');
+  }else if(quest.deputiesReported&&!quest.chapter3Complete)await say('razelago','I have your report. The Archbaron expects you at Scarlet Manor.');
+  else await say('razelago','Finish the postings. Then bring me your report.');
   save();updateObjective();return true;
  }
  if(id==='sermon'){

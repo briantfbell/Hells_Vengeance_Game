@@ -1583,6 +1583,29 @@ test('the Silver Star marks the stairs after leaving the rope and the remaining 
  }
 });
 
+test('Ash House gives the pending report once and directions to Scarlet Manor on a return visit',async()=>{
+ const world=campaign(),run=script=>vm.runInContext(script,world);
+ const stage=vm.runInContext(`id=>{
+  const s=replayCheckpoint(replaySections().find(r=>r.id===id));
+  ({quest,lead,hp,uses,potions,mendUses,progression,inventory}=s);
+  scene='longacre_square';applyProgression();seedParty(328,296);
+ }`,world);
+ let card;
+ world.journeyCard=async(_title,summary)=>{card=summary;};
+ const travel=async()=>{await world.travel('ash_house',328,296);return card;};
+ stage('decrees');run('quest.noticePosted=true');
+ assert.match(await travel(),/post.*1\/4/i);
+ stage('manor-decree');run('quest.deputiesReported=false');
+ assert.match(await travel(),/report/i);
+ run('quest.deputiesReported=true');
+ assert.match(await travel(),/notices.*Scarlet Manor/);
+ run('quest.tavernNoticeTorn=true');
+ assert.equal((await travel()).includes('notices'),false);
+ assert.match(card,/square.*Scarlet Manor/);
+ stage('last-stand');
+ assert.match(await travel(),/Razelago/,'the next chapter keeps its own return');
+});
+
 test('the Silver Star keeps five bodies clear and reverses from the rope to the stairs',()=>{
  const w=campaign();
  vm.runInContext("ready=true;introOpen=false;scene='tavern';quest={briefed:true,entered:true};lead='freya';seedParty(312,280)",w);

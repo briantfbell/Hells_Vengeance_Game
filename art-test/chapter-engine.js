@@ -342,7 +342,11 @@ async function travel(next,x,y,dir='up'){
  if(next==='street'&&quest.burned)summary='The Silver Star burns. Slip away under Freya’s cover.';
  if(next==='tavern'&&quest.burned)summary='Smoke rises from the cellar. The party carries J’Mal out under cover of the fire.';
  if(next==='ash_house'&&quest.payroll&&!quest.reward)summary='At the river, Jamal washes the tannery off. Cimri leads the party to Ash House. Deliver the payroll to the employer behind the screens.';
- else if(next==='ash_house'&&quest.chapter3)summary=quest.sermonDispersed?'Return to Razelago and report the party’s work in Longacre.':'Meet Razelago before heading to the sermon.';
+ else if(next==='ash_house'&&quest.chapter3){
+  if(!quest.chapter3Complete&&quest.deputiesReported)summary=quest.tavernNoticeTorn?'Cross Longacre square to Scarlet Manor.':'Check the public notices on the way to Scarlet Manor.';
+  else if(!quest.chapter3Complete&&quest.decreesIssued&&!quest.deputiesDefeated)summary='Return to Longacre. '+QuestGuide.current().text;
+  else summary=quest.sermonDispersed?'Return to Razelago and report the party’s work in Longacre.':'Meet Razelago before heading to the sermon.';
+ }
  else if(next==='ash_house'&&quest.spiritCalmed)summary='Return downstairs. Jamal is safe and the spirit is quiet. Report to Razelago in the morning.';
  if(next==='ash_house'&&quest.chapter6)summary=!quest.ovinnikReported?'Bring the still-living gate guardian to Razelago. Learn what attacked the party.':'The party withdraws from the church standoff. Rest at Ash House before J’Mal’s evening watch.';
  if(next==='longacre_jail')summary=quest.chapter4?(quest.hillSearched?'Return with Riley after the unsuccessful hill search. Check on Bolgart in custody.':'Escort and question the prisoners at the jail.'):quest.rhonaDismissed?'Return to the jail, now staffed by retained deputies and replacement guards.':quest.decreesIssued?'Post the jail’s copy of the notices and deliver the party’s separate dismissal of Rhona.':'Visit the western gate and jail.';
