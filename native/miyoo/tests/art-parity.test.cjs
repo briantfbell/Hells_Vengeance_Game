@@ -185,3 +185,23 @@ test('patrol rests, planted feet, sleeve pixels and strike stay independent of t
  a.evaluate('battle.animation=null');
  assert.deepEqual(guard(1),rest);
 });
+
+test('every Pale performance pose and guest cuff matches its desktop pixel runs',()=>{
+ const {paleLootPoses,paleShowPoses,paleApplause}=bundle.sandbox;
+ const sheet=bmp(path.join(base,'dist/App/HellsVengeance/assets/pale-stage.bmp'));
+ assert.deepEqual([sheet.width,sheet.height],[256,128]);
+ const verify=(rows,x0,y0,size,origin)=>{
+  const pixels=new Map();
+  for(const [x,y,w,c] of rows){
+   assert.ok(x>=-size/2&&x+w<=size/2&&y>=-origin&&y< -origin+size);
+   for(let i=0;i<w;i++)pixels.set((y+origin)*size+x+size/2+i,parseInt(c.slice(1),16));
+  }
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++)
+   assert.equal(sheet.pixel(x0+x,y0+y),pixels.get(y*size+x)??0xff00ff);
+ };
+ const poses=[...paleLootPoses(),...paleShowPoses()];
+ assert.equal(poses.length,7);
+ poses.forEach((p,i)=>verify(p,i%4*64,Math.floor(i/4)*64,64,64));
+ const claps=paleApplause();assert.equal(claps.length,4);
+ claps.forEach((p,i)=>verify(p,192+i%2*32,64+Math.floor(i/2)*32,32,40));
+});

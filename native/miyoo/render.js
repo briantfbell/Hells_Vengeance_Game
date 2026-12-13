@@ -1187,7 +1187,7 @@ function drawNativeNotice(){
 /* Presentation adapter: original chapter timing and poses, prebaked source artwork. */
 function drawChapterNPC(u){
  if(u.paleCel!==undefined){
-  Native.blit('pale-stage',u.x-32,u.y+u.paleDrop+40-64,u.paleCel*64,0,64,64);
+  Native.blit('pale-stage',u.x-32,u.y+u.paleDrop+40-64,u.paleCel%4*64,Math.floor(u.paleCel/4)*64,64,64);
   return;
  }
  if(u.jailCarried)return;
@@ -1320,6 +1320,8 @@ function drawChapterWorld(){
  }
 }
 function drawCitizen(u){
+ const cue=u.paleStep;
+ if(cue)u={...u,x:u.x+cue.dx,y:u.y+cue.dy,dir:cue.dir};
  if(scene==='egorian_bellflower_barge'&&['citizen-barge-1','citizen-barge-2'].includes(u.id)){
   const model=NATIVE_ART.bellflowerCaptives,row=model.variants.indexOf(u.variant),frame=u.step?1+Math.floor((u.anim||0)*2)%2:0;
   if(row<0)throw Error('Unknown Bellflower captive variant');
@@ -1329,6 +1331,7 @@ function drawCitizen(u){
  const row=u.variant%8,frame=u.dir==='up'?3:['left','right'].includes(u.dir)?4:u.step?1+Math.floor((u.anim||0)*2)%2:0;
  const lift=citizenFooting(u,nativeScenePixel,40);
  const left=u.dir==='left'&&NATIVE_ART.citizenLeft;Native.blit(left||'citizen-world',Math.round(u.x-32),Math.round(u.y+40-64)-lift,left?0:frame*64,row*64,64,64,Math.round((u.sermonOpacity??1)*255));
+ if(cue?.clap!==undefined)Native.blit('pale-stage',u.x-16,u.y,192+(cue.clap%2)*32,64+Math.floor(cue.clap/2)*32,32,32);
 }
 function drawChapterThreeProps(){
  const state=NextArc.nativeStage(),ss=state.sermonStage;

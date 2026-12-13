@@ -1640,6 +1640,46 @@ test('J’Mal reaches for the fallen knight only during the Pale aftermath and r
  }
 });
 
+test('the Great Mysterio presents, bows and takes his original mark without moving guest footprints',async()=>{
+ for(const low of [false,true]){
+  const w=world(),sounds=[];
+  Object.assign(w,{scene:'egorian_pale_graveyard',epoch:7,reduce:{matches:low},COMBAT_IDLES:{},DIALOGUE_FACE_CROPS:{},
+   quest:{nicoloRescueComplete:true,paleGuestsMet:true},GameAudio:{effect:id=>sounds.push(id)}});
+  w.scenes.egorian_feud_salon={points:[]};
+  let ms=0;
+  w.performance={now:()=>ms};
+  vm.runInContext(read('pale-ball.js'),w);
+  const arc=w.PaleBall,host=()=>arc.npcs().find(u=>u.id==='draymus');
+  const feet=()=>Array.from(arc.npcs(),u=>[u.id,u.x,u.y]);
+  const claps=()=>Array.from(arc.npcs(),u=>u.paleStep?.clap).filter(Number.isInteger);
+  arc.install();
+  const original=feet(),lead={id:'freya',x:328,y:152};
+  assert.equal(host().paleCel,undefined);
+  w.say=async who=>{
+   if(who==='draymus'){
+    assert.equal(host().paleCel,4);
+    assert.deepEqual(sounds,[]);
+    assert.equal(arc.witness(lead).y,196);
+    assert.equal(lead.y,152);
+    ms=1900;
+   }else{
+    assert.deepEqual(sounds,['spell']);
+    for(const [age,cel] of [[0,5],[450,5],[820,6],[1310,4],[2200,4]]){
+     ms=1900+age;
+     assert.equal(host().paleCel,low?5:cel);
+     assert.deepEqual(feet(),original);
+     assert.equal(claps().length,low||age===0||age===2200?0:2);
+    }
+   }
+  };
+  await arc.interact('paleMysterio');
+  assert.ok(w.quest.paleShowSeen);
+  assert.equal(host().paleCel,undefined);
+  assert.equal(arc.witness(lead),undefined);
+  assert.equal(claps().length,0);
+ }
+});
+
 test('Belde opens Yunero’s contest after liberation and lets the player retry incorrect answers',async()=>{
  const w=world(),sections=w.replaySections(),replay=id=>sections.find(s=>s.id===id);
  const start=replay('belde-road'),answers=[0,1,0,2];

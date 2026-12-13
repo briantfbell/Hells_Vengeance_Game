@@ -5,7 +5,15 @@ exports.extend=function(root,sandbox,assets,nativeArt){
  // The Night of the Pale uses one four-frame row per stage gesture.
  const stitches=[];
  sandbox.paleLootPoses().forEach((rows,i)=>sandbox.storyCell(stitches,i,rows,false));
- assets.extraAtlases.push({name:'pale-stage',w:256,h:64,cellHeight:64,entries:[],stitches});
+ sandbox.paleShowPoses().forEach((rows,i)=>sandbox.storyCell(stitches,4+i,rows,false));
+ // The last cell holds four 32 × 32 sleeve stamps for the two guests.
+ sandbox.paleApplause().forEach((frame,i)=>{
+  for(const [x,y,w,ink] of frame){
+   if(x< -16||x+w>16||y< -40||y>= -8)throw Error('Guest gesture exceeds its stamp');
+   stitches.push([192+(i%2)*32+16+x,64+Math.floor(i/2)*32+40+y,w,ink]);
+  }
+ });
+ assets.extraAtlases.push({name:'pale-stage',w:256,h:128,cellHeight:64,entries:[],stitches});
  const bruce=sandbox.PARTY_FRAMES.bruce;if(!bruce?.src||bruce.frames.length!==9)throw Error('Missing original Bruce movement model');
  const walking=require('./walking-assets.cjs').add(assets,bruce,'chapter-47-bruce-walking');
  nativeArt.npcWalking={...nativeArt.npcWalking,bruce:{...walking,cycle:bruce.walkCycle}};

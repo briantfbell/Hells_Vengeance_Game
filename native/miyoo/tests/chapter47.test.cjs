@@ -38,3 +38,30 @@ test('Pale aftermath uses the four stage cels without moving the witness or chan
   assert.ok(a.evaluate("quest.paleLootSeen&&PaleBall.npcs().find(u=>u.id==='jamal').paleCel===undefined"));
  }
 });
+
+test('the host and two clapping guests use the second stage row only during the illusion',async()=>{
+ for(const low of [false,true]){
+  const a=start();
+  a.evaluate(`Object.assign(quest,{paleBallReached:true,paleGuestsMet:true});
+   setScene('egorian_pale_graveyard',328,152,'up');reduce.matches=${low};
+   let showTime=0;
+   performance.now=()=>showTime;
+   say=async who=>{
+    dialogOpen=true;
+    showTime=who==='draymus'?0:560;
+    const actors=PaleBall.npcs(),star=actors.find(u=>u.id==='draymus');
+    check(star.paleCel===(who==='draymus'?4:5),'host gesture');
+    check(listeningPose(units[0]).y===196&&units[0].y===152,'clear stage');
+    Native.scope('world');
+    drawChapterNPC(star);
+    for(const u of actors)if(u.paleStep)drawCitizen(u);
+    dialogOpen=false;
+   };`);
+  await a.run("PaleBall.interact('paleMysterio')");
+  const stamps=a.drawing().filter(d=>d.op==='blit'&&d.args[0]==='pale-stage').map(d=>d.args.slice(3,7));
+  assert.deepEqual(stamps[0],[64,64,64,64]);
+  assert.equal(stamps.length,low?1:3);
+  if(!low)assert.deepEqual(stamps.slice(1),[[224,64,32,32],[224,96,32,32]]);
+  assert.ok(a.evaluate("quest.paleShowSeen&&PaleBall.npcs().every(u=>u.paleCel===undefined&&!u.paleStep)"));
+ }
+});

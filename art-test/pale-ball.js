@@ -78,26 +78,49 @@ window.PaleBall=(()=>{
  // A witness may have approached from any legal tile. Keep Freya
  // beside the fallen knight for these three lines without moving her.
  function witness(u){
-  if(u.id!=='freya'||scene!==yard||!search||search.token!==epoch||u.y<=232)return;
+  if(u.id!=='freya'||scene!==yard)return;
+  if(show?.token===epoch&&u.x>290&&u.x<367&&u.y<196)return {...u,y:196,dir:'up',step:null};
+  if(!search||search.token!==epoch||u.y<=232)return;
   if(u.x>=384||(u.x>=376&&u.y<=264))return;
   if(u.y<=248)return {...u,y:232,dir:'down',step:null};
   const left=u.x<336;
   return {...u,x:left?276:388,dir:left?'right':'left',step:null};
  }
+ let show=null;
+ function performancePose(){
+  if(!show||show.token!==epoch)return;
+  if(show.reveal===null)return {paleCel:4,paleDrop:0};
+  const t=performance.now()-show.reveal;
+  return {paleCel:reduce.matches||t<820?5:t<1310?6:4,paleDrop:0};
+ }
+ // Keep walkable tiles fixed. The four guests closest to the stage
+ // lean in, and the innermost pair clap with slightly different timing.
+ function applause(i){
+  if(!show||show.token!==epoch||show.reveal===null||reduce.matches||i%6>=3)return;
+  const left=i<6,rank=left?i:8-i;
+  if(rank<=0)return;
+  const t=performance.now()-show.reveal-(left?62:0)-(rank===1?130:0);
+  if(t<=0||t>=1800)return;
+  const p=Math.min(1,t/320,(1800-t)/380);
+  const near=p*p*(3-2*p),lift=p>.25&&p<.75?1:0;
+  const clap=rank===2&&t>=320&&t<1340?(left?0:2)+Math.floor((t-320)/(left?164:150))%2:undefined;
+  return {dx:(left?1:-1)*Math.round((rank===2?11:2)*near),dy:-Math.round((rank===2?5:2)*near)-lift,
+   dir:left?'right':'left',clap};
+ }
  function npcs(){
   if(scene!==yard)return null;
   const actors=[
    {id:'jason',x:198,y:234,dir:'right'},{id:'bruce',x:161,y:251,dir:'right'},
-   {id:'draymus',x:329,y:140,dir:'down'},
+   {id:'draymus',x:329,y:140,dir:'down',...performancePose()},
    {id:'jamal',x:quest.paleDuelWon?359:210,y:quest.paleDuelWon?270:262,dir:quest.paleDuelWon?'left':'right',...looting()}
   ];
   if(quest.paleShowSeen)actors.push({id:queen,x:440,y:184,height:58},{id:attendant,x:475,y:185,height:62});
   if(quest.paleQueenMet)actors.push({id:vokadus,x:quest.paleChallenged?328:376,y:quest.paleChallenged?248:304,height:67,pose:quest.paleDuelWon?'prone':null});
   for(let i=0;i<12;i++){
-   const left=i<6;
+   const left=i<6,paleStep=applause(i);
    if(quest.paleShowSeen&&!left&&i%6<3)continue;
    actors.push({id:'citizen-pale-'+i,x:left?155+(i%3)*28:429+(i%3)*28,
-    y:i%6<3?200:286,dir:quest.paleDuelWon?(left?'right':'left'):'up',variant:i%8});
+    y:i%6<3?200:286,dir:quest.paleDuelWon?(left?'right':'left'):'up',variant:i%8,...(paleStep&&{paleStep})});
   }
   return actors;
  }
@@ -157,15 +180,21 @@ window.PaleBall=(()=>{
     await say('jamal','A graveyard, good wine, and somebody else paying. I approve.');
     quest.paleGuestsMet=true;
     break;
-   case 'paleMysterio':
-    await say('draymus','Ladies and gentlemen, the Great Mysterio presents the Illusory Cabin of Personal Doom!');
-    illusionEpoch=epoch;
-    GameAudio.effect('spell');
+   case 'paleMysterio': {
+    const act={token:epoch,reveal:null};
+    show=act;
     try{
+     await say('draymus','Ladies and gentlemen, the Great Mysterio presents the Illusory Cabin of Personal Doom!');
+     act.reveal=performance.now();
+     illusionEpoch=epoch;
+     GameAudio.effect('spell');
      await say('Chronicle','A crooked cabin shimmers into being on the stage. The guests crowd closer, and the illusion draws a round of applause.');
-    }finally{illusionEpoch=-1;}
+    }finally{
+     if(show===act){show=null;illusionEpoch=-1;}
+    }
     quest.paleShowSeen=true;
     break;
+   }
    case 'paleMeetQueen':
     await say('Chronicle','Queen Abrogail II arrives with a severe-looking man dressed in white. The company is presented to her.');
     await say(queen,'Enjoy the evening.');

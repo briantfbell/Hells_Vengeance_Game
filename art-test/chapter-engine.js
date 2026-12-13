@@ -1689,6 +1689,212 @@ function paleLootPoses(){
   [...base,...at(brace,1,1),...at(body,2,-3),...waist,...at(hair,-3,-4),...glance,...at(sleeve,3,-2),...pause]
  ];
 }
+// The Great Mysterio. The black frock coat, high plum collar and
+// silver clasps keep the proportions of Draymus's 52 px field figure.
+function paleShowPoses(){
+ if(paleShowPoses.frames)return paleShowPoses.frames;
+ const dye={
+  k:'#080609',n:'#121017',a:'#211b24',b:'#332932',c:'#564651',
+  d:'#76646e',e:'#b5a69d',f:'#f2e3c6',p:'#201229',q:'#40234e',v:'#7d548f',z:'#e0afed',
+  g:'#95675f',h:'#ce8e83',i:'#f3c2b3',j:'#fff3df',r:'#bb1732'
+ };
+ const ink=(x,y,...rows)=>stitch(dye,x,y,rows);
+ const at=(rows,x,y)=>rows.map(([a,b,w,c])=>[a+x,b+y,w,c]);
+ const turn=rows=>rows.map(([x,y,w,c])=>[2-x-w,y,w,c]);
+ const step=ink(-2,-21,
+  'knbcck',
+  'kacbcnk',
+  'knbbak',
+  'kacbnk',
+  'knbabk',
+  'kndcbk',
+  'kbebak',
+  'kncdak',
+  'kacbbk',
+  'knbdak',
+  'kcdeak',
+  'kncbnk',
+  'kncbnk',
+  'kacbak',
+  'kcbdbk',
+  'kncbck',
+  'kacbak',
+  'knbbnk',
+  'knaank',
+  'kkkkk');
+ const skirt=ink(-10,-31,
+  '......knbcezzecank',
+  '......kabbdvqecbnk',
+  '.....knabdbeedacckk',
+  '.....knaebnpnbdacabk',
+  '.....kabdanqancbbcpk',
+  '....knacaabebacbacbk',
+  '....kabcabcfcabdack',
+  '....knbcabcvcabdbnk',
+  '...knadabbcecabbdak',
+  '...knacacabeababcak',
+  '..knadabcabaabbncbk',
+  '..knababcaceababcank',
+  '..kacbabcabdababdbnk',
+  '.knadabacbedcbabdbnk',
+  '.knacabbcccvcbbacank',
+  '.kadbabncececnaacbak',
+  'knacanannedednknbcbak',
+  'kacabnkbcccdbbkbacdbk',
+  'kdbbqpkaceecdakkpdcbk',
+  'kcecqpkknabbakkpqedck',
+  '.kddvpk..kkk...kveek',
+  '..kvepk.........kdk',
+  '...kkk...........k');
+ const bib=ink(-6,-43,
+  'kdkkn.....kkedk',
+  'kqvck.....kdvqk',
+  '.kpqcn...ndvpk',
+  'kbbcbdkhgkbcbck',
+  'kabdbcbiicbdeak',
+  'kaabcbbefbccbak',
+  '.knabcdevcdabk',
+  '.knaebcvzecbak',
+  '..kabecqvcdbk',
+  '..kabcbdebcbk',
+  '..knbcbeabdbk',
+  '..knnabbcabnk',
+  '..kbbcezedbbk',
+  '..knadczdcnnk');
+ const head=ink(-3,-52,
+  '...knkk',
+  '..knbbnk',
+  '.knabannk',
+  '.knanknnk',
+  '.khjhihgk',
+  '.kijjjihk',
+  '.ghrjhhrg',
+  '..hjjiihk',
+  '..khhihk',
+  '...kihk',
+  '....kk');
+ const bowed=ink(-6,-48,
+  '.....kkkk',
+  '....knbabk',
+  '...knabcbnk',
+  '..knaabbank',
+  '.khnnnannnk',
+  '.khiiinnnhk',
+  '..ijihiihk',
+  '..griirgk',
+  '...khihk',
+  '....khk');
+ const flourish=ink(-24,-51,
+  '..k.k',
+  '.khkik',
+  '.kiijk.k',
+  '..kjjiihk',
+  '...khiik',
+  '....kccnk',
+  '...kdnqvdk',
+  '...keqpedck',
+  '...kdvdbbcbk',
+  '....kdcbbabnk',
+  '....kacdnkabnk',
+  '.....kcecanbbbekk',
+  '.....kacdbaabdabcakk',
+  '......kpcnnnaabdbcdbkk',
+  '.......kqdcabbcbaceebnk',
+  '........keebbnnaabcdbbk',
+  '.........kcckknnbacbbak',
+  '..........kk..kkcaabdk',
+  '................kkbbk',
+  '..................kk');
+ const invite=ink(-26,-41,
+  '..................kkk',
+  '.................kcebnk',
+  '...............kkcdbcak',
+  '...k.........kkbabbebank',
+  '..kik......kkabccabbcbnk',
+  'khiik....kkbdbbbacbbebk',
+  '.kjjiihkkecabnnbaabccnk',
+  '..kijikdvcnabbnbbcbcnk',
+  '...kckqebbcbaabacbkkk',
+  '.....kdvbacaabdkknk',
+  '......kdcbenckk..k',
+  '......kacccnk',
+  '.......kcebck',
+  '........kckk',
+  '.........k');
+ const heart=ink(-2,-41,
+  '.........knkk',
+  '........kecbak',
+  '........kcbdbak',
+  '......k.knadcak',
+  '...kkkihkabbebk',
+  '..kihijiknaccbk',
+  '.khiijhkbknabbk',
+  '..kijhkpqecbcbk',
+  '...kkkevdbebcak',
+  '......kccbbbbak',
+  '.......kdbcbank',
+  '.......kncbank',
+  '........kaank',
+  '.........kbk',
+  '..........k');
+ const coat=[...step,...skirt];
+ return paleShowPoses.frames=[
+  [...coat,...invite,...bib,...head,...heart],
+  [...coat,...flourish,...turn(flourish),...bib,...head],
+  [...coat,...at(invite,-2,5),...at(bib,-1,3),...at(heart,-2,3),...at(bowed,-1,2)]
+ ];
+}
+// Applause at the stage. Keep both profiles and use the guest's
+// actual sleeve colour to cover only the lowered forearm and hands.
+function paleApplause(){
+ if(paleApplause.frames)return paleApplause.frames;
+ function hands(left,closed){
+  const dye=left?{k:'#0c0b0b',a:'#1c1b1e',b:'#343033',c:'#484747',d:'#666361',e:'#ac9175'}:
+   {k:'#0b0a09',a:'#202823',b:'#303a37',c:'#424d45',d:'#766e61',e:'#b8a686'};
+  Object.assign(dye,{h:'#643a2a',j:'#a46a48',i:'#d89d76',f:'#ebc49c'});
+  const cuff=stitch(dye,-5,-28,[
+   'bccbk',
+   'bcccbk',
+   'bbccck',
+   'abceebk',
+   'abeddchk',
+   'kabedjijk',
+   '.kabbbjiaak',
+   '.kabcbabckk',
+   '.kaabbbcakk',
+   '.kbbbaccbak',
+   '.kcbabcbak',
+   '.kbabcbba',
+   '..abbbaa']);
+  const palms=stitch(dye,0,-34,closed?[
+   '.........k',
+   '.......kijk',
+   '.......kffk',
+   '......kjfik',
+   '......kiijh',
+   '.....kifijk',
+   '....kjifijh',
+   '...kjiiijhk',
+   '.kkjiiijkk',
+   'kjijijhk',
+   'khjjhk',
+   '.kkk']:[
+   '...........k',
+   '..........kik',
+   '..........kik',
+   '....k.....kik',
+   '...kjk...kjjk',
+   '...kik..kjihk',
+   '...kijhkhjhk',
+   '..kjiihhhhk',
+   '.kjfihkkk',
+   'kjijjk',
+   'khjhk',
+   '.kkk']);
+  return left?[...cuff,...palms]:[...cuff,...palms].map(([x,y,w,c])=>[-x-w,y-1,w,c]);
+ }
+ return paleApplause.frames=[hands(true,false),hands(true,true),hands(false,false),hands(false,true)];
+}
 // Build each little pose once. One draw per frame, even on a slow browser.
 function drawStoryCel(g,rows,x,y,left=false){
  const cache=drawStoryCel.cache??=new WeakMap();
@@ -4328,7 +4534,8 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
    if(pose.tilt){ctx.translate(u.x,u.y);ctx.rotate(pose.tilt);ctx.translate(-u.x,-u.y);}
   }
   if(u.paleCel!==undefined){
-   drawStoryCel(ctx,paleLootPoses()[u.paleCel],u.x,u.y+u.paleDrop);
+   const poses=u.paleCel>=4?paleShowPoses():paleLootPoses();
+   drawStoryCel(ctx,poses[u.paleCel%4],u.x,u.y+u.paleDrop);
   }else if(CORE.includes(u.id)&&u.pose!=='prone'){
    if(!window.NextChapter?.drawTanneryScout(ctx,u)&&!window.NextChapter?.drawBathScout(ctx,u)){
     drawActor(ctx,airborne?{...u,pose:'airborne'}:u);
@@ -4674,9 +4881,12 @@ function citizenFooting(u,paint,top=0){
  return !reduce.matches&&p>=.25&&p<.75?1:0;
 }
 function drawCitizen(u){
+ const cue=u.paleStep;
+ if(cue)u={...u,x:u.x+cue.dx,y:u.y+cue.dy,dir:cue.dir};
  if(!art.citizens)return;const meta=PresentationPolish.citizenMeta(u.variant),row=u.dir==='up'?3:['left','right'].includes(u.dir)?4:u.step?1+Math.floor(u.anim*2)%2:0,f=meta.frames[row],scale=(u.height??43)/meta.maxHeight;
  ctx.save();const lift=citizenFooting(u,paintScenePixel);ctx.restore();
  ctx.save();ctx.globalAlpha*=u.sermonOpacity??1;ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(u.x),Math.round(u.y)-lift);if(u.dir==='left')ctx.scale(-1,1);ctx.drawImage(u.variant<4?art.citizens:art['townsfolk-sheet-v2.png'],f.x,f.y,f.w,f.h,Math.round(-f.w*scale/2),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));ctx.restore();
+ if(cue?.clap!==undefined)drawTrim(ctx,paleApplause()[cue.clap],1,u.x,u.y);
 }
 const REPLAY_BACKUP=SAVE+'-before-section-replay';
 let replayingSection=false;
