@@ -702,8 +702,12 @@ for (const model of Object.values(nativeArt.enemies)) {
   if (model.proneAtlas) combatAtlases.add(model.proneAtlas);
 }
 const scopeFlags = atlasNames.map(name=>{
-  // The same party sheet is needed on both sides of a journey card.
-  if (name==="walking") return "ATLAS_WORLD|ATLAS_CARD|ATLAS_SHARED";
+  // These small party sheets follow the walking roster between maps.
+  // Load on first use and drop the whole set on entering combat or title.
+  if (["walking","chapter-20-plate-walking","chapter-36-jason-world"].includes(name))
+    return "ATLAS_WORLD|ATLAS_CARD|ATLAS_SHARED";
+  if (name===nativeArt.dialoguePortraits.freya.atlas)
+    return "ATLAS_WORLD|ATLAS_CARD|ATLAS_BRIEFING|ATLAS_DIALOGUE|ATLAS_SHARED";
   if (name==="portraits" || name==="lead-hall") return "ATLAS_SELECTION";
   if (name==="briefing-cast") return "ATLAS_BRIEFING";
   if (name==="inventory-icons") return "ATLAS_WORLD|ATLAS_COMBAT|ATLAS_CARD|ATLAS_BRIEFING";

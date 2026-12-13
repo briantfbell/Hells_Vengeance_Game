@@ -1117,7 +1117,10 @@ async function runOpeningChecks() {
   await key(4);
   check(mode === "selection", "main menu to character selection");
   snapshot("selection");
-  const walkingBefore = Native.metrics().atlasLoads?.walking || 0;
+  const initialLoads = Native.metrics().atlasLoads;
+  const walkingBefore = initialLoads?.walking || 0;
+  const partyFaces = NATIVE_ART.dialoguePortraits.freya.atlas;
+  const faceLoadsBefore = initialLoads?.[partyFaces] || 0;
   await key(4);
   await until(() => !!dialog, "briefing");
   snapshot("briefing");
@@ -1188,6 +1191,9 @@ async function runOpeningChecks() {
   if (walkLoads)
     check(walkLoads.walking === walkingBefore + 1,
       "street, tavern and temple share the walking sheet across travel cards");
+  if (walkLoads)
+    check(walkLoads[partyFaces] === faceLoadsBefore + 1,
+      "briefing and opening maps share the party portrait sheet");
   await walkNear("altar");
   await key(4);
   await dismiss();

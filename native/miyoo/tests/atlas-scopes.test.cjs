@@ -25,7 +25,8 @@ test('every generated combat model keeps its standing and fallen rows resident',
 
 test('selection, world art, dialogue and shared dice retain distinct lifetimes',()=>{
   for(const name of ['lead-hall','portraits'])assert.equal(scope(name),'ATLAS_SELECTION',name);
-  for(const name of art.dialoguePortraitInfo.pages)assert.equal(scope(name),'ATLAS_DIALOGUE',name);
+  for(const name of art.dialoguePortraitInfo.pages)
+    if(name!==art.dialoguePortraits.freya.atlas)assert.equal(scope(name),'ATLAS_DIALOGUE',name);
   assert.equal(scope('briefing-cast'),'ATLAS_BRIEFING');
   assert.deepEqual(scope('dice').split('|').sort(),['ATLAS_BRIEFING','ATLAS_COMBAT','ATLAS_WORLD']);
   // Dinyar removes its generic world sheet and supplies a larger bridge dragon.
@@ -35,12 +36,18 @@ test('selection, world art, dialogue and shared dice retain distinct lifetimes',
       for(const name of [model.atlas,model.proneAtlas,model.tiltAtlas].filter(Boolean))
         assert.equal(scope(name),'ATLAS_WORLD',name);
     }
-  for(const name of ['chapter-20-plate-walking','chapter-21-chair-walking',
+  for(const name of ['chapter-21-chair-walking',
                       'chapter-21-spells','chapter-22-spells','party-prone-world','citizen-prone-world'])
     assert.equal(scope(name),'ATLAS_WORLD',name);
 });
 
-test('only the walking sheet spans map changes and travel cards',()=>{
-  assert.deepEqual(names.filter(name=>scope(name).includes('ATLAS_SHARED')),['walking']);
-  assert.deepEqual(scope('walking').split('|').sort(),['ATLAS_CARD','ATLAS_SHARED','ATLAS_WORLD']);
+test('only recurring party sheets span travel and none stay pinned in combat',()=>{
+  const portraits=art.dialoguePortraits,faces=portraits.freya.atlas;
+  for(const id of ['jamal','jason','draymus','guapo','reese','bruce','corrine'])
+    assert.equal(portraits[id].atlas,faces,id);
+  const walking=['walking','chapter-20-plate-walking','chapter-36-jason-world'];
+  assert.deepEqual(names.filter(name=>scope(name).includes('ATLAS_SHARED')).sort(),[...walking,faces].sort());
+  for(const name of walking)
+    assert.deepEqual(scope(name).split('|').sort(),['ATLAS_CARD','ATLAS_SHARED','ATLAS_WORLD']);
+  assert.deepEqual(scope(faces).split('|').sort(),['ATLAS_BRIEFING','ATLAS_CARD','ATLAS_DIALOGUE','ATLAS_SHARED','ATLAS_WORLD']);
 });
