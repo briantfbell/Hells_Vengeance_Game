@@ -10,7 +10,7 @@ function stage(reduced = false) {
   const events = [], waits = [];
   let clock = 0;
   const page = vm.createContext({
-    epoch:1, battle:{}, CANCEL:Symbol('cancel'), reduce:{matches:reduced},
+    epoch:1, battle:{}, fx:[], CANCEL:Symbol('cancel'), reduce:{matches:reduced},
     performance:{now:()=>clock},
     delay:async ms=>{waits.push(ms);clock += ms;},
     GameAudio:{effect:kind=>events.push([kind,clock])}
@@ -111,4 +111,18 @@ test('Stinking Cloud rolls across the party while Chain Lightning jumps between 
     assert.deepEqual(events,[['cloud',0]],'the cloud does no direct damage');
     assert.equal(waits[0]+waits[1],reduced?120:600);
   }
+});
+
+test('a support strike without a dice roll retires only results from the previous action',async()=>{
+ const {page}=stage(),older={life:.3},recent={life:.85};
+ page.fx.push(older,recent);
+ const fresh={life:.9};
+ await page.animateAction({id:'cimri'},{},'attack',true,()=>page.fx.push(fresh));
+ assert.ok(older.superseded&&recent.superseded);
+ assert.equal(fresh.superseded,undefined);
+ const tick=engine.match(/fx=fx\.filter\([^;]+;/)[0];
+ vm.runInContext('(()=>{const dt=.02;'+tick+'})()',page);
+ assert.equal(page.fx.length,2);
+ assert.equal(page.fx[0],recent);
+ assert.equal(page.fx[1],fresh);
 });

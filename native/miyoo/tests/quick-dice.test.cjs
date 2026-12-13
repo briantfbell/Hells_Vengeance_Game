@@ -211,3 +211,26 @@ test('the next ordinary throw clears old results while recent hits retain 400 ms
   assert.ok(Math.abs(d-Math.max(c+.4,now+settle))<1e-5);
  }
 });
+
+test('a flank with no intervening roll respects the 400 ms floor and leaves its own damage up',async()=>{
+ for(const low of [false,true]){
+  const app=start();
+  await enterMine(app);
+  app.evaluate('reduce.matches='+low);
+  await app.run(`(async()=>{
+   floatingTexts=[];
+   flash(units[0],'MISS');
+   const previous=floatingTexts[0];
+   await delay(250);
+   const enemy=battle.enemies[0];
+   await animateAction({id:'cimri'},enemy,'attack',true,()=>{
+    globalThis.contactResult=[previous.until-previous.start,floatingTexts.includes(previous)];
+    flash(enemy,'-4');
+   });
+  })()`);
+  const [life,visible]=app.evaluate('contactResult');
+  assert.ok(Math.abs(life-.4)<1e-6);
+  assert.equal(visible,low);
+  assert.ok(app.evaluate("floatingTexts.some(f=>f.value==='-4'&&Math.abs(f.until-f.start-.85)<1e-6)"));
+ }
+});

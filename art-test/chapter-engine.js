@@ -597,6 +597,8 @@ function healthBadge(x,y,w,name,value,max,selected=false,enemy=false,status=''){
 }
 async function animateAction(actor,target,type,hit=true,onImpact=null,caption=null){
  const token=epoch,duration=reduce.matches?120:actor.id==='reese'&&['attack','special'].includes(type)?760:['special','dismissal','purge'].includes(type)?780:['potion','mend'].includes(type)?720:600;
+ // A support action may start without rolling dice between turns.
+ retireCombatResults();
  const action={actor,target,type,hit,start:performance.now(),duration};battle.animation=action;
  // Keep the windup and contact text out of history. The completed action
  // still writes a single log entry at the original time.
@@ -629,6 +631,10 @@ async function animateAction(actor,target,type,hit=true,onImpact=null,caption=nu
  onImpact?.();
  if(caption?.result)action.message=caption.result;
  await delay(duration*.38);if(token!==epoch)throw CANCEL;if(battle?.animation===action)battle.animation=null;
+}
+function retireCombatResults(){
+ // The normal countdown still gives each recent figure its first 400 ms.
+ for(const f of fx)f.superseded=true;
 }
 function actionPose(u){const a=battle?.animation;if(!a||reduce.matches)return {dx:0,dy:0,tilt:0};if(a.actor!==u){const p=(performance.now()-a.start)/a.duration,q=(p-.62)/.28,reaction=a.target===u&&a.hit&&!['potion','mend','guard','smoke'].includes(a.type)&&q>=0&&q<=1?Math.sin(q*Math.PI):0;return {dx:reaction*5,dy:-reaction*2,tilt:reaction*.055};}const p=Math.min(1,(performance.now()-a.start)/a.duration),from=battlePosition(u),to=battlePosition(a.target||u),d=Math.hypot(to.x-from.x,to.y-from.y)||1,stride=Math.sin(p*Math.PI)*(['reese','ilnius_sylvestra'].includes(u.id)?0:['mend','potion','dismissal','purge'].includes(a.type)?2:a.type==='guard'?0:a.type==='special'&&['jason','draymus'].includes(u.id)?5:a.type==='special'&&u.id==='freya'?28:18);return {dx:(to.x-from.x)/d*stride,dy:(to.y-from.y)/d*stride,tilt:Math.sin(p*Math.PI)*.08};}
 // The release grip is at (957,1153) above the planted foot (867,1374)
