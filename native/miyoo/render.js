@@ -370,6 +370,7 @@ function drawWorld() {
     text(626 - aid.length * 11, 9, aid, '#9de0ca');
   }
   box(0, 440, 640, 40, "#17131e");
+  if(LastStand.mountedFinish()||PoliticalMovement.mountedCharge())return;
   if(p){text(12,443,'A:',UI.label);text(45,443,p.label,UI.text);}else text(12,443,objective(),UI.text);
   text(12, 460, "B+Pad Run  X Inventory  Y Party  SELECT Map  START Pause",UI.muted);
 }
@@ -1068,7 +1069,7 @@ function drawChapterNPC(u){
   sprite(u.id,u.x,u.y+40,u.dir||'down',null,null,u.opacity??1);return;
  }
  if(u.id==='lencia'&&u.escapeTilt!==undefined){const col=Math.max(0,Math.min(14,Math.round(u.escapeTilt/.24*14)));Native.blit('chapter-10-escape',Math.round(u.x-64),Math.round(u.y+40-128),col*128,0,128,128,Math.round((u.opacity??1)*255));return;}
- if(u.id==='mounted_freya'){const start=PoliticalMovement.nativeStage().mountedStart,f=start?Math.min(2,Math.floor((performance.now()-start)/650)):0;Native.blit('chapter-6-mounted',Math.round(u.x-128),Math.round(u.y+40-128),f*256,0,256,128);return;}
+ if(u.id==='mounted_freya'){const start=PoliticalMovement.nativeStage().mountedStart,f=!start?0:reduce.matches?1:Math.min(2,Math.floor((performance.now()-start)/650));Native.blit('chapter-6-mounted',Math.round(u.x-128),Math.round(u.y+40-128),f*256,0,256,128);return;}
  if(u.id==='razelago'&&scene!=='ash_house'){drawChapterNPC({...u,id:'razelago_revealed'});return;}
  if(u.id==='razelago'){const g=nativeCanvas();g.globalAlpha=.4;g.fillStyle='#171a22';g.beginPath();g.ellipse(u.x,u.y-35,9,12,0,0,Math.PI*2);g.fill();g.fillRect(u.x-14,u.y-25,28,24);return;}
  const m=NATIVE_ART.npcScenes?.[scene]?.[u.id]||(u.id==='bellflower_boarder'&&scene==='egorian_bellflower_barn'?NATIVE_ART.bellflowerBarnAgent:NATIVE_ART.npcs[u.id]);
@@ -1201,7 +1202,8 @@ function drawLastStandProps(){
  }
  if(scene==='longacre_cells')for(const x of [311,327,342])line(x,146,x,234,'#5b5547',4);
  if(scene==='longacre_jail'){
-  if(jail?.phase==='charge'&&jail.epoch===epoch){const p=clamp((performance.now()-jail.start)/st.rideDuration,0,1),frame=Math.min(NATIVE_ART.mountedFrames-1,Math.floor(p*NATIVE_ART.mountedFrames));Native.blit('chapter-4-mounted',Math.round(406-146*p-128),Math.round(40+303-25*p-128),frame*256,0,256,128);}
+  const ride=st.mountedPose();
+  if(ride)Native.blit('chapter-4-mounted',Math.round(ride.x-128),Math.round(40+ride.y-128),ride.frame*256,0,256,128);
   const broken=quest.bolgartSecured||jail?.phase==='charge'||jail?.phase==='breakout'&&(performance.now()-jail.start)/st.breakoutDuration>=.4;
   if(broken)for(const [x,y,angle] of [[-10,-4,.4],[9,6,-.8],[-1,10,.12]])line(120+x-8*Math.cos(angle),304+y-8*Math.sin(angle),120+x+8*Math.cos(angle),304+y+8*Math.sin(angle),'#795139',3);
  }

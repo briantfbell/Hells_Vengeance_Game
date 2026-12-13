@@ -363,6 +363,7 @@
             "install",
             "interact",
             "load",
+            "mountedCharge",
             "mountedVisible",
             "npcs",
             "points",

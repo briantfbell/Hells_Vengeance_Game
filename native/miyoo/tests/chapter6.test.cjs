@@ -23,6 +23,29 @@ test('complete Political Movement source and native button audit preserve origin
  const original=fs.readFileSync(path.join(__dirname,'../../../art-test/political-movement.js'),'utf8'),compiled=fs.readFileSync(path.join(__dirname,'../build/campaign.js'),'utf8');assert.ok(compiled.includes(original.replace('return {drawWatch,drawArrest','return {nativeStage:()=>({mountedStart,gateRush,deputyArrival,arrestBeat,executionArrival,gateRushDuration}),drawWatch,drawArrest')));
  const a=start();await a.run('runChapterSixChecks()');assert.equal(a.evaluate('quest.chapter6Complete'),true);assert.equal(a.evaluate('quest.boExecuted'),true);assert.equal(a.evaluate('rollFx'),null);assert.equal(a.evaluate('units.length'),6);assert.equal(a.evaluate('errors.length'),0);
 });
+test('reduced motion holds the same mounted pose through the square reveal',async()=>{
+ const a=start(),seen=[];
+ a.context.observeMount=()=>{
+  const sprite=a.drawing().find(c=>c.op==='blit'&&c.args[0]==='chapter-6-mounted');
+  assert.ok(sprite);seen.push(sprite.args[3]);
+ };
+ await a.run(`(async()=>{
+  reduce.matches=true;
+  const oldPause=pause;
+  pause=async()=>{await oldPause();
+   if(PoliticalMovement.nativeStage().mountedStart){
+    Port.render();observeMount();
+    const stage=PoliticalMovement.nativeStage;
+    PoliticalMovement.nativeStage=()=>({...stage(),mountedStart:performance.now()-1500});
+    try{Port.render();observeMount();}finally{PoliticalMovement.nativeStage=stage;}
+   }
+  };
+  await runChapterSixChecks();
+ })()`);
+ assert(seen.length>=2);
+ assert(seen.every(x=>x===256),'only the middle pose is used while the dialogue is held');
+});
+
 test('solo church watch restores from a real intermediate chapter checkpoint',async()=>{
  const a=start();await a.run(`(async()=>{let seed=48271;Math.random=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};await chapterInteract('movementRoad');await chapterInteract('gateDisturbance');await chapterFight('ovinnik');await chapterInteract('gateReturn');await chapterInteract('feyReport');await chapterInteract('churchStandRoad');await chapterInteract('churchConfront');await chapterInteract('churchRestRoad');await chapterInteract('watchRoad');check(save(true),'solo watch saved');resume();check(units.length===1&&units[0].id==='jamal','solo roster restored');await chapterInteract('watchPost');await chapterInteract('churchWatch');check(units.length===6,'full company restored at jailbreak');await chapterInteract('cimriAccount');await chapterInteract('escapeTrail');await chapterInteract('trailWoods');check(!quest.escapeTrailLost,'forest route alone insufficient');await chapterInteract('trailStreet');check(quest.escapeTrailLost,'reverse trail order completes');})()`);assert.equal(a.evaluate('errors.length'),0);
 });

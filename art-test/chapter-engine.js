@@ -1277,6 +1277,9 @@ const fieldTurns=new Map(),lineTurns=new Map();
 // remain useful during a conversation, including multi-stop objectives.
 const speakerMarker={id:null,leader:null};
 function showFieldMarker(p){
+ // Keep the route available while the party waits. Clear the horses' path
+ // only during the two scripted rides, including their held dialogue poses.
+ if(p.id==='bolgartStocks'&&LastStand.mountedFinish()||p.id==='executionStart'&&PoliticalMovement.mountedCharge())return false;
  return !dialogOpen||p.id!==speakerMarker.id||units[0]!==speakerMarker.leader;
 }
 function faceFieldSpeaker(p){

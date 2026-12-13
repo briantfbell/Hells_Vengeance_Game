@@ -49,9 +49,18 @@ window.LastStand=(()=>{
   }else actors.push({id:'bolgart',pose:'stocks',x:stocks[0],y:stocks[1]});
   return actors;
  }
+ // Draw the watchers outside Sleipnir's lane without moving the saved party.
+ const chargeWatchers={
+  jamal:[202,301,'right'],draymus:[288,333,'up'],jason:[338,338,'up'],reese:[474,303,'left'],
+  'citizen-longacre_jail-0':[171,280,'right'],'citizen-longacre_jail-1':[511,271,'left']
+ };
  function jailPose(unit){
   const beat=currentJailBeat();
   if(!beat)return unit;
+  if(beat.phase==='charge'&&chargeWatchers[unit.id]){
+   const [x,y,dir]=chargeWatchers[unit.id];
+   return {...unit,x,y,dir,step:null};
+  }
   if(beat.phase==='breakout'&&unit.id==='jamal'){
    const progress=beatProgress(beat,breakoutDuration);
    return {...unit,x:240+Math.max(0,progress-.85)*100,y:280,dir:'left',step:null};
@@ -71,14 +80,23 @@ window.LastStand=(()=>{
   }
   g.restore();
  }
- function drawMountedFinish(g){
+ function mountedPose(){
   const beat=currentJailBeat();
-  const model=window.MOVEMENT_FRAMES?.['mounted-freya-v1.png']?.[0];
-  if(beat?.phase!=='charge'||!model||!art.mounted)return;
-  const progress=beatProgress(beat,rideDuration);
-  const frame=model.frames[Math.min(model.frames.length-1,Math.floor(progress*model.frames.length))];
-  const height=88,scale=height/model.maxHeight,x=406-146*progress,y=303-25*progress;
-  g.drawImage(art.mounted,frame.x,frame.y,frame.w,frame.h,x-frame.w*scale/2,y-frame.h*scale,frame.w*scale,frame.h*scale);
+  if(beat?.phase!=='charge')return null;
+  // Hold contact for reduced motion. Pull up before covering Bolgart.
+  const p=reduce.matches ? 5/8 : beatProgress(beat,rideDuration);
+  return {frame:Math.min(2,Math.floor(p*3)),x:Math.max(309,406-146*p),y:294-12*p};
+ }
+ function drawMountedFinish(g){
+  const pose=mountedPose(),model=window.MOVEMENT_FRAMES?.['mounted-freya-v1.png']?.[0];
+  if(!pose||!model||!art.mounted)return;
+  const {x,y}=pose,frame=model.frames[pose.frame],scale=88/model.maxHeight;
+  // The jail approach travels left. Freya faces right in Dusk Square.
+  g.save();
+  g.translate(x,y);
+  g.scale(-1,1);
+  PresentationPolish.draw(g,art.mounted,frame,(frame.x-frame.anchorX)*scale,-frame.h*scale,frame.w*scale,frame.h*scale);
+  g.restore();
  }
  function drawCellBars(g){
   if(scene!==jailCells||!art[jailCells])return;

@@ -26,6 +26,34 @@ function sourceParity(a,time=0){
  return actual.commands;
 }
 
+test('the jail and square rides clear stale markers and button text only during staging',async()=>{
+ for(const [chapter,file,point,when]of [
+  [4,'checkpoint-chapter3-v6.json','bolgartStocks','LastStand.mountedFinish()'],
+  [6,'checkpoint-chapter5-v7.json','executionStart','PoliticalMovement.mountedCharge()']
+ ]){
+  const a=saved(file);
+  let free=false,active=false;
+  a.context.observeRide=(riding,visible,dialogue)=>{
+   if(!riding){if(visible)free=true;return;}
+   assert.equal(visible,false);
+   if(!dialogue){
+    assert.ok(!a.drawing().some(d=>d.op==='text'&&[443,460].includes(d.args[1])),'no idle footer during the ride');
+    active=true;
+   }
+  };
+  await a.run(`(async()=>{
+   const oldPause=pause;
+   pause=async()=>{await oldPause();
+    const target=NativeQuestMarker.current().targets.find(p=>p.id==='${point}');
+    if(target&&!battle&&!journey){Port.render();observeRide(${when},showFieldMarker(target),!!dialog);}
+   };
+   await runChapter${chapter===4?'Four':'Six'}Checks();
+  })()`);
+  assert.ok(free&&active,'the approach and ride were both sampled');
+  assert.equal(a.evaluate(when),false);
+ }
+});
+
 test('opening marker follows the actual Silver Star objective even beside the locked docks',async()=>{
  const a=await opening();assert.deepEqual(ids(a),['silver']);assert.equal(a.evaluate('NativeQuestMarker.current().text'),'Find the Silver Star.');
  assert.equal(a.evaluate("visiblePoints().some(p=>p.id==='ship')&&visiblePoints().some(p=>p.id==='guard')"),true,'other nearby actions remain separate from quest guidance');

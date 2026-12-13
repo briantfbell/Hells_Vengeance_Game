@@ -5,3 +5,9 @@ window.SPRITE_CLEAN_RECTS['egorian-jason-disguise-v1.png']={
  '311,889,352,349':[{x:334,y:163,w:18,h:186}],
  '647,865,233,371':[{x:0,y:0,w:20,h:153}]
 };
+// The second frame extends over the third horse's tail. Keep each detail
+// only on its own frame in the shared 96-pixel strip.
+window.SPRITE_CLEAN_RECTS['mounted-freya-v1.png']={
+ '704,96,896,581':[{x:800,y:204,w:96,h:377}],
+ '1504,74,640,607':[{x:0,y:0,w:96,h:226}]
+};

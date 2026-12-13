@@ -549,6 +549,29 @@ test('Bolgart fights include Reese, stage Riley’s capture, and restore Bolgart
  assert.equal(prisoner.pose,undefined);
  assert(w.transcript.some(x=>x.text.includes('returns to human form')));
 });
+test('Sleipnir keeps the party clear and stops short of Bolgart without moving saved positions',async()=>{
+ for(const reduced of [false,true]){
+  const w=world();
+  for(const name of ['last-stand-chapter.js','movement-frames.js'])vm.runInContext(read(name),w);
+  let time=100;
+  const frames=[];
+  const g={save(){},restore(){},translate(x,y){this.x=x;this.y=y;},scale(x,y){assert.deepEqual([x,y],[-1,1]);}};
+  Object.assign(w,{scene:'longacre_jail',quest:{chapter4:true},epoch:1,reduce:{matches:reduced},
+   performance:{now:()=>time},art:{mounted:{}},PresentationPolish:{draw(g,im,f){frames.push([g.x,g.y,f.anchorX]);}}});
+  const watcher=Object.freeze({id:'jamal',x:296,y:312,dir:'up'});
+  w.delay=async ms=>{
+   assert.equal(ms,reduced?0:850);
+   const staged=w.LastStand.jailPose(watcher);
+   assert(staged.x<220&&staged.dir==='right');
+   for(const fraction of [0,.625,1]){time=100+ms*fraction;w.LastStand.drawMountedFinish(g);}
+  };
+  await w.LastStand.afterBattle('wereboar');
+  const contact=[314.75,286.5,1086];
+  assert.deepEqual(frames,reduced?[contact,contact,contact]:[[406,294,379],contact,[309,282,1795]]);
+  assert.equal(w.LastStand.jailPose(watcher),watcher);
+  assert.equal(w.quest.bolgartSecured,true);
+ }
+});
 test('Riley’s interrogation yields both facts before the letter unlocks the hospice',async()=>{
  for(const choice of [0,1]){
   const w=world();
