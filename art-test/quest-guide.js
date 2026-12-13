@@ -133,11 +133,21 @@ window.QuestGuide={current(){
  }
  if(quest.chapter2Complete)return result('Continue to the Longacre sermon.','chapterThree');
  if(quest.chapter2){if(scene==='bathroom')return result(quest.spiritCalmed?'Return downstairs.':!quest.bathStarted?'Investigate the tub with J’Mal.':'Rescue J’Mal and calm the spirit.',quest.spiritCalmed?'bathExit':'bath');return {text:$('objective').textContent,target:NextChapter.target()};}
- if(quest.done)return result('Continue aboard The Western Star.','nextChapter');
- if(quest.burned)return result('Leave Kintargo under cover.');
- if(scene==='street')return result('Find the Silver Star.','silver');
- if(scene==='tavern')return result(quest.ropeCut||quest.bell?'Descend into the hidden temple.':'Decide whether to silence the bell, then find the cellar.',quest.ropeCut||quest.bell?'stairs':'rope');
- if(quest.victory)return result(!quest.scimitar?'Take Viggo’s scimitar.':!quest.planted?'Plant the false evidence.':'Burn the temple.','aftermath');
- return result('Approach Viggo at the altar.','altar');
+ const {text,id}=window.QuestGuide.opening();
+ return result(text,id);
+},
+// The native field also reads this once per frame, without looking up map points.
+opening(){
+ if(quest.done)return {text:'Continue aboard The Western Star.',id:'nextChapter'};
+ if(quest.burned)return {text:'Leave Kintargo under cover.'};
+ if(scene==='street')return {text:'Find the Silver Star.',id:'silver'};
+ if(scene==='tavern'){
+  if(quest.victory)return {text:'Return to the altar below.',id:'stairs'};
+  if(quest.ropeCut||quest.bell)return {text:'Descend into the hidden temple.',id:'stairs'};
+  if(quest.stairsKnown)return {text:'Take the cellar stairs. You may still cut the rope.',id:'stairs'};
+  return {text:'Cut the bell rope or take the cellar stairs.',id:'rope'};
+ }
+ if(quest.victory)return {text:!quest.scimitar?'Take Viggo’s scimitar.':!quest.planted?'Plant the false-trail rapier.':'Burn the temple.',id:'aftermath'};
+ return {text:'Approach Viggo at the altar.',id:'altar'};
 }};
 

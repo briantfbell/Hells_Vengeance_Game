@@ -283,15 +283,9 @@ function objective() {
       ? "A: Continue to Chapter Two"
       : scene === "street"
         ? "Find the Silver Star."
-        : scene === "tavern"
-          ? quest.ropeCut
-            ? "The bell is silent. Find the stairs."
-            : "Find the way down."
-          : quest.victory
-            ? quest.planted
-              ? "Dismantle the temple."
-              : "Take the scimitar. Plant the rapier."
-            : "Approach the altar.";
+        : scene === "tavern" || quest.victory
+          ? QuestGuide.opening().text
+          : "Approach the altar.";
 }
 function drawBriefing() {
   Native.background("briefing", 0);

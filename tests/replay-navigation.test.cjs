@@ -1508,6 +1508,37 @@ test('north approaches stop within speaking range of the Wight Mother, Skadi, Vi
  }
 });
 
+test('the Silver Star marks the stairs after leaving the rope and the remaining altar task after victory',async()=>{
+ const w=campaign(),read=s=>vm.runInContext(s,w);
+ w.start=w.replayCheckpoint(w.replaySections().find(section=>section.id==='tavern'));
+ read('ready=true;introOpen=false;({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=start);applyProgression();seedParty(568,136)');
+ const guide=()=>w.QuestGuide.current(),saved=[];
+ let pick=1;
+ w.say=async(_speaker,_text,choices)=>choices?pick:0;
+ w.save=()=>saved.push(structuredClone(w.captureCheckpoint()));
+ async function inspect(){
+  await w.interact('rope');await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(read('taskBusy'),false);
+ }
+ assert.equal(guide().target.id,'rope');
+ await inspect();
+ assert.equal(guide().target.id,'stairs');
+ assert.equal(w.nearPoint().id,'rope','a second inspection remains possible');
+ assert.equal(saved.at(-1).quest.stairsKnown,true);
+ assert.ok(!saved.at(-1).quest.ropeCut&&!saved.at(-1).quest.bell);
+ assert.equal(w.document.getElementById('objective').textContent,guide().text);
+ pick=0;await inspect();assert.equal(read('quest.ropeCut'),true);
+ read("quest={briefed:true,entered:true,victory:true}");
+ assert.equal(guide().target.id,'stairs','old checkpoint with no bell decision');
+ read("scene='temple';seedParty(312,168)");
+ for(const [flag,verb] of [[null,/Take/],['scimitar',/Plant.*rapier/],['planted',/Burn/]]){
+  if(flag)read('quest.'+flag+'=true');
+  w.updateObjective();
+  assert.match(guide().text,verb);
+  assert.equal(w.document.getElementById('objective').textContent,guide().text);
+ }
+});
+
 test('the Silver Star keeps five bodies clear and reverses from the rope to the stairs',()=>{
  const w=campaign();
  vm.runInContext("ready=true;introOpen=false;scene='tavern';quest={briefed:true,entered:true};lead='freya';seedParty(312,280)",w);

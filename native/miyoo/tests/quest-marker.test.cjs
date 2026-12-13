@@ -62,6 +62,63 @@ test('opening marker follows the actual Silver Star objective even beside the lo
  assert.deepEqual(paint[0].shape,[['move',142,72],['line',151,81],['line',142,91],['line',133,81],['close']]);assert.deepEqual(paint[2].shape,[['move',142,76],['line',146,81],['line',142,86],['line',138,81],['close']]);
 });
 
+test('leave the Silver Star rope, reload, then use the stairs or reconsider',async()=>{
+ const a=await opening();
+ await a.run("(async()=>{await chapterInteract('silver');await chapterInteract('rope',()=>1);})()");
+ assert.deepEqual(ids(a),['stairs']);sourceParity(a);
+ assert.equal(a.evaluate('nearPoint().id'),'rope');
+ assert.match(a.evaluate('objective()'),/stairs/);
+ const checkpoint=a.files().primary;
+ assert.equal(JSON.parse(checkpoint).quest.stairsKnown,true);
+ for(const cut of [false,true]){
+  const b=session(checkpoint);
+  assert.deepEqual(ids(b),['stairs']);
+  if(cut)await b.run("chapterInteract('rope')");
+  assert.equal(b.evaluate('!!quest.ropeCut'),cut);
+  assert.equal(b.evaluate('!!quest.bell'),false);
+  await b.run("(async()=>{await chapterInteract('stairs');await chapterInteract('altar');})()");
+  assert.equal(b.evaluate('battle.enemies.length'),cut?2:3);
+ }
+});
+
+test('finding the cellar keeps the rope optional after an inquiry or a return before combat',async()=>{
+ for(const branch of ["await chapterInteract('barkeep',()=>1)","await chapterInteract('stairs');await chapterInteract('upstairs')"]){
+  const a=await opening();
+  await a.run("(async()=>{await chapterInteract('silver');"+branch+";})()");
+  assert.equal(a.evaluate('quest.stairsKnown'),true);
+  assert.deepEqual(ids(a),['stairs']);
+  await a.run("chapterInteract('rope')");
+  assert.equal(a.evaluate('quest.ropeCut'),true);
+  assert.deepEqual(ids(a),['stairs']);
+ }
+});
+
+test('the victorious altar shows the remaining task after equipping and backtracking',async()=>{
+ const a=await opening();
+ await a.run("(async()=>{await chapterInteract('silver');await chapterInteract('stairs');let seed=48278;Math.random=()=>((seed=seed*16807%2147483647)-1)/2147483646;await chapterInteract('altar');await key(4);for(let i=0;i<50&&battle;i++)await chooseAction('attack');await chapterDismiss();check(quest.victory,'altar secured');await chapterInteract('aftermath');await equipInventoryWeapon('scimitar');})()");
+ assert.match(a.evaluate('objective()'),/^Plant.*rapier/);
+ await a.run("chapterInteract('upstairs')");
+ assert.deepEqual(ids(a),['stairs']);
+ await a.run("(async()=>{await chapterInteract('stairs');})()");
+ assert.equal(a.evaluate("quest.victory&&!quest.ropeCut&&!quest.bell&&!quest.planted&&inventory.equipped.freya==='scimitar'"),true);
+ assert.match(a.evaluate('objective()'),/^Plant.*rapier/);
+ await a.run("chapterInteract('aftermath')");
+ assert.equal(a.evaluate('quest.planted'),true);
+ assert.deepEqual(ids(a),['aftermath']);
+});
+
+test('the shop stays inspectable without re-opening the alarm after victory',async()=>{
+ for(const status of ['intact','cut','rung']){
+  const a=await opening();
+  await a.run("chapterInteract('silver')");
+  a.evaluate("quest.victory=true;quest.ropeCut="+(status==='cut')+";quest.bell="+(status==='rung')+";Math.random=()=>{throw Error('late intimidation roll');}");
+  const before=a.evaluate('JSON.stringify(quest)');
+  await a.run("(async()=>{await walkNear('rope');await key(4);await until(()=>!!dialog,'rope still inspectable');await chapterDismiss(()=>{throw Error('late bell choice');});await chapterInteract('barkeep',()=>2);})()");
+  assert.equal(a.evaluate('JSON.stringify(quest)'),before);
+  assert.equal(a.evaluate('errors.length'),0);
+ }
+});
+
 test('controller progress moves the marker from shop rope to stairs and Viggo rather than every map point',async()=>{
  const a=await opening();await a.run("(async()=>{await walkNear('silver');await key(4);await dismiss();})()");assert.deepEqual(ids(a),['rope']);sourceParity(a);
  await a.run("(async()=>{await walkNear('rope');await key(4);await chapterDismiss();})()");assert.equal(a.evaluate('quest.ropeCut'),true);assert.deepEqual(ids(a),['stairs']);sourceParity(a);
