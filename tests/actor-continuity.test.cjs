@@ -291,3 +291,23 @@ test('lamplight is confined to the right costumes and clear, grounded poses',()=
  w.scene='ilnius_shrine';
  assert.equal(draw('freya'),0);assert.equal(draw('jason'),0);
 });
+
+test('enemy target diamonds clear the name and corners stay in one forecast column',()=>{
+ const w=combatHarness();
+ w.WhisperwoodCamp={combatHeight:id=>id==='whisper_giant'?126:undefined};
+ for(const [id,count] of [['parnoneryx',1],['senara_balisse',1],['whisper_giant',1],['viggo',2],['heist_ranger',3],['heist_ranger',4],['heist_ranger',5]]){
+  const enemies=Array.from({length:count},()=>({id,hp:2}));
+  w.battle={kind:'audit',enemies,control:{mode:'enemy'}};
+  const poses=enemies.map(w.battlePosition);
+  for(let i=0;i<count;i++)for(const reduced of [false,true])for(const t of [0,Math.PI/8,3*Math.PI/8]){
+   const v=poses[i],left=i?(poses[i-1].x+v.x)/2:230,right=i<count-1?(v.x+poses[i+1].x)/2:640;
+   w.lines.length=0;w.reduce.matches=reduced;
+   w.drawTargetBrackets(t,enemies[i]);
+   assert.equal(w.lines.length,16);
+   const corners=w.lines.slice(0,12),diamond=w.lines.slice(12);
+   assert.ok(corners.every(([x,y])=>x-1>=left&&x+1<=right&&y>=v.y-v.height-2),id);
+   assert.ok(diamond.every(([x,y])=>y>=1&&(y+3<v.y-v.height-35||x+3<v.x-54)),id);
+   if(reduced)assert.equal(diamond[1][1],v.y-v.height-(v.height>=126?20:48));
+  }
+ }
+});

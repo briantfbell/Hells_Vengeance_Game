@@ -1037,15 +1037,20 @@ function drawTargetBrackets(t=0,target=battle.enemies[battle.target]){
  const mode=units.includes(target)?'ally':'enemy';
  if(mode==='enemy'&&target.hp<=0)return;
  const v=battlePosition(target),down=mode==='ally'&&hp[target.id]===0;
- const half=Math.min(mode==='ally'?43:48,v.x-2,638-v.x),bottom=v.y+3;
+ // Keep the corners inside each opponent's space. The tallest solo
+ // enemies leave too little room for a diamond above the nameplate.
+ const count=battle.enemies.length;
+ const beside=mode==='enemy'&&count===1&&v.y-v.height-35<24;
+ const radius=beside?76:count>=5?38:count===4?43:48;
+ const half=Math.min(mode==='ally'?43:radius,v.x-2,638-v.x),bottom=v.y+3;
  // The five-enemy plan panel reaches y=215 at small sizes. Keep the left-hand
  // brackets and diamond on the open side of that edge.
  const leftAlly=mode==='ally'&&v.x-half<230&&!down;
- const top=down?v.y-42:Math.max(leftAlly?218:0,v.y-v.height-4);
+ const top=down?v.y-42:Math.max(leftAlly?218:0,v.y-v.height-(mode==='enemy'?2:4));
  ctx.save();ctx.strokeStyle=mode==='ally'?'#a8d8a0':'#f0ca7e';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;
  if(['enemy','ally'].includes(battle.control?.mode))for(const[x,sx]of [[v.x-half,1],[v.x+half,-1]])for(const[y,sy]of [[top,1],[bottom,-1]]){ctx.beginPath();ctx.moveTo(x,y+sy*9);ctx.lineTo(x,y);ctx.lineTo(x+sx*9,y);ctx.stroke();}
- const x=leftAlly?v.x-32:v.x,lift=reduce.matches?0:Math.round(Math.sin(t*4)*2);
- const y=(mode==='enemy'?Math.max(10,top-41):leftAlly?top+17:top-13)+lift;
+ const x=beside?v.x-67:leftAlly?v.x-32:v.x,lift=reduce.matches?0:Math.round(Math.sin(t*4)*2);
+ const y=(beside?v.y-v.height-20:mode==='enemy'?Math.max(10,v.y-v.height-48):leftAlly?top+17:top-13)+lift;
  ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+6,y);ctx.lineTo(x,y+7);ctx.lineTo(x-6,y);ctx.closePath();ctx.fill();ctx.strokeStyle='#352a30';ctx.lineWidth=1;ctx.stroke();ctx.restore();
 }
 function renderBattle(t){
