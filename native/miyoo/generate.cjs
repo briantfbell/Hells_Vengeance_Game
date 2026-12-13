@@ -751,7 +751,7 @@ fs.writeFileSync(
 const atlasNames=["walking","portraits","combatants","briefing-cast","actions","effects","dice",...assets.extraAtlases.map(a=>a.name)];
 // Some combat rows have legacy filenames. Use the registered actor assets
 // before falling back to the conventional -combat- marker for support art.
-const combatAtlases = new Set(["combatants","actions","effects","reese-left-actions"]);
+const combatAtlases = new Set(["combatants","actions","effects","reese-left-actions","patrol-sleeve"]);
 for (const model of Object.values(nativeArt.enemies)) {
   if (model.atlas) combatAtlases.add(model.atlas);
   if (model.proneAtlas) combatAtlases.add(model.proneAtlas);
