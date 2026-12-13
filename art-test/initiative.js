@@ -9,6 +9,13 @@ window.Initiative=(()=>{
  }
  function actor(entry,units,enemies){return entry&&(entry.side==='party'?units:enemies)[entry.index];}
  function eligible(entry,units,enemies,hp,round,paralyzed){const u=actor(entry,units,enemies);return !!u&&(entry.side==='enemy'?u.hp>0&&u.actedRound!==round:hp[u.id]>0&&!(u.id===paralyzed&&round===1));}
- function next(order,turn,units,enemies,hp,round,paralyzed){for(let offset=1;offset<=order.length;offset++){const n=turn+offset,index=n%order.length;if(eligible(order[index],units,enemies,hp,round+(n>=order.length?1:0),paralyzed))return order[index];}return null;}
+ function next(order,turn,units,enemies,hp,round,paralyzed,stopAtEnd=false){
+  const limit=stopAtEnd?order.length-turn-1:order.length;
+  for(let offset=1;offset<=limit;offset++){
+   const n=turn+offset,index=n%order.length;
+   if(eligible(order[index],units,enemies,hp,round+(n>=order.length?1:0),paralyzed))return order[index];
+  }
+  return null;
+ }
  return {roll,actor,eligible,next,partyModifiers:party};
 })();

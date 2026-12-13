@@ -29,6 +29,40 @@ test('real pre-boarding checkpoint restores the host roster and all four enemy l
  await a.run('holdBellflowerRound()');assert.equal(a.evaluate('quest.bellflowerHeld&&!battle&&BellflowerBarge.npcs().length===0'),true);assert.equal(a.evaluate('errors.length'),0);
 });
 
+test('the hold ends this round, even after another actor takes the opening',async()=>{
+ const a=start();
+ await prepare(a);
+ await a.run("walkNear('bellflowerBoarders')");
+ a.evaluate('Math.random=(()=>{let s=1;return()=>((s=s*16807%2147483647)-1)/2147483646;})();');
+ await a.run("chapterInteract('bellflowerBoarders')");
+ assert.equal(a.evaluate('battle.order[0].side'),'enemy');
+ await a.run('key(4)');
+ const ready=()=>a.run("until(()=>!battle||!battle.busy&&!taskBusy&&!!activeUnit(),'boarding command')");
+ const cue=()=>{
+  a.evaluate('Native.scope();Port.render()');
+  return a.drawing().filter(d=>d.op==='text'&&d.args[1]===334).map(d=>d.args);
+ };
+ await ready();
+ const order=JSON.parse(a.evaluate('JSON.stringify(battle.order)'));
+ for(const entry of order)assert.ok(86+11*entry.name.length<328,entry.name);
+ let end=0,turns=0;
+ while(a.evaluate('!!battle')&&turns++<6){
+  const before=a.evaluate('JSON.stringify([battle.turn,hp,potions,mendUses,uses])');
+  const rows=cue(),next=rows.find(r=>r[0]===86),goal=rows.find(r=>r[0]===328);
+  assert.equal(goal[2],'HOLD ONE ROUND');
+  assert.ok(goal[0]+goal[2].length*11<492);
+  assert.ok(next[0]+next[2].length*11<goal[0]);
+  if(a.evaluate('battle.turn')===order.length-1){
+   assert.equal(next[2],'End of round');end++;
+  }else assert.equal(next[2],a.evaluate('ascii(battle.order[battle.turn+1].name)'));
+  assert.equal(a.evaluate('JSON.stringify([battle.turn,hp,potions,mendUses,uses])'),before);
+  await a.run("chooseAction('guard')");
+  await ready();
+ }
+ assert.equal(end,1);
+ assert.equal(a.evaluate('!battle&&quest.bellflowerHeld&&!errors.length'),true);
+});
+
 test('source health boundaries, conditional recovery, captive motion and recall glow use the real boarding flow',async()=>{
  for(const [before,after]of [[0,1],[1,1],[8,5]]){const boundary=start();await prepare(boundary);boundary.evaluate('hp.draymus='+before);await boundary.run("chapterInteract('bellflowerBoarders')");assert.equal(boundary.evaluate('hp.draymus'),after);}
  const a=start();await prepare(a);a.evaluate('globalThis.bargeTranscript=[];globalThis.bargeOriginalSay=say;say=(...args)=>{bargeTranscript.push(args[1]);return bargeOriginalSay(...args);};globalThis.bargeOriginalAfterBattle=BellflowerBarge.afterBattle;BellflowerBarge.afterBattle=position=>{hp.jason=0;return bargeOriginalAfterBattle(position);};');await a.run("chapterInteract('bellflowerBoarders')");

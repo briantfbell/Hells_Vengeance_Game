@@ -3753,12 +3753,18 @@ function paintEnemyIntent(){
  // A scripted opening can remove the first actor before turn zero.
  if(battle.order&&!battle.animation?.opening){
   const turn=Math.min(battle.turn,battle.order.length-1);
-  const next=Initiative.next(battle.order,turn,units,battle.enemies,hp,battle.round,battle.paralyzed);
+  const hold=window.BellflowerBarge?.retreatReady(battle);
+  const next=Initiative.next(battle.order,turn,units,battle.enemies,hp,battle.round,battle.paralyzed,hold);
   const line=document.createElement('div');
   line.className='turn-next';
-  line.textContent='NEXT '+(turnName(next)||'—');
+  line.textContent='NEXT '+(turnName(next)||(hold?'End of round':'—'));
   if(next)line.title=next.name;
   panel.append(line);
+  if(hold){
+   const goal=document.createElement('div');
+   goal.textContent='Hold one round';
+   panel.append(goal);
+  }
  }
  for(const enemy of battle.enemies.filter(enemy=>enemy.hp>0)){
   const row=document.createElement('div');

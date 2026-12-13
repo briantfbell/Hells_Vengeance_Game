@@ -191,8 +191,13 @@ window.NativeCombatUI = (() => {
       }
     }
     if (battle.order?.length) {
-      const next = Initiative.next(battle.order, battle.turn, units, battle.enemies, hp, battle.round, battle.paralyzed);
-      if (next) { text(20, 334, 'NEXT', UI.label); text(86, 334, ascii(next.name).slice(0, 48), UI.value); }
+      const hold = window.BellflowerBarge?.retreatReady(battle);
+      const next = Initiative.next(battle.order, battle.turn, units, battle.enemies, hp, battle.round, battle.paralyzed, hold);
+      if (next || hold) {
+        text(20, 334, 'NEXT', UI.label);
+        text(86, 334, next ? ascii(next.name).slice(0, hold ? 21 : 48) : 'End of round', UI.value);
+      }
+      if (hold) text(328, 334, 'HOLD ONE ROUND', UI.label);
     }
   }
 

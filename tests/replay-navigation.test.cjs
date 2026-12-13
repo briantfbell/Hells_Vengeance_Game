@@ -224,6 +224,26 @@ test('desktop enemy feedback leaves the face clear and separates a quick second 
  }
 });
 
+test('the boarding forecast shows the one-round hold and stops after the last eligible turn',()=>{
+ const world=campaign(),read=src=>vm.runInContext(src,world),panel=world.document.getElementById('enemy-intents');
+ const rows=[];
+ panel.replaceChildren=()=>{rows.length=0;};
+ panel.append=el=>rows.push(el.textContent);
+ const show=src=>{read(src+';paintEnemyIntent()');return rows.join('\n');};
+ read("units=[{id:'freya'},{id:'reese'}];hp={freya:20,reese:15};battle={kind:'bellflower_boarding',round:1,turn:0,"+
+  "enemies:[{id:'bellflower_boarder',name:'Bellflower Rescuer 1',shortName:'Rescuer 1',hp:19}],"+
+  "order:[{side:'party',index:0,name:'Freya'},{side:'enemy',index:0,name:'Bellflower Rescuer 1'},{side:'party',index:1,name:'Reese'}]};planEnemyRound()");
+ const before=read('JSON.stringify([battle,hp])');
+ assert.match(show(''),/NEXT Rescuer 1\nHold one round/);
+ assert.equal(read('JSON.stringify([battle,hp])'),before);
+ assert.match(show('battle.enemies[0].hp=0'),/NEXT Reese/);
+ assert.match(show('hp.reese=0'),/NEXT End of round/);
+ assert.match(show('hp.reese=5'),/NEXT Reese/);
+ assert.match(show('battle.turn=2;battle.enemies[0].hp=19'),/NEXT End of round/);
+ assert.match(show("battle.kind='western_star_boarding'"),/NEXT Freya/);
+ assert.doesNotMatch(rows.join('\n'),/Hold one round/);
+});
+
 test('field hints follow the actual interaction, device and menu state',()=>{
  const world=campaign(),$=world.document.getElementById;
  const apply=source=>vm.runInContext(source+';updateFieldHUD()',world);
