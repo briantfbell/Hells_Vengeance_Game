@@ -1,5 +1,14 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 97 • On your feet
+
+* The field prompt updates before accepting a simultaneous turn and A near competing actions. Markers and controls step aside for scripted movement. The guard’s order and the thrall’s diversion stay visible.
+* Healing details distinguish a full health bar, a fallen ally who can be revived, and someone who must stay down for the story. Combat captions track the acting character, the status inflicted and the HP that actually changed.
+* J’Mal falls on the gate guardian’s blow. Sleipnir faces the jail at Bolgart, the mounted charge stays clear at Dusk Square, and both Bellflower Barn elementals keep their feet in frame.
+* Longacre’s church and gate have different watch calls. Damage and healing dice have a lighter bounce. In reduced motion the dice settle before the result.
+* On Miyoo, reusing the party portraits and late walking outfits saves 389 image loads on a full campaign replay. The peak asset allocation is unchanged by the cache.
+* On desktop, prompts follow the last keyboard, gamepad or touch input. The controls page also breaks long instructions onto their own lines.
+
 ## Build 96 • Dusk Square, the Church and the road through Nidal
 
 * The Angel Knight drops to one knee behind her shield. The rioters stay visible until they flee. Her sunburst is whole again, and the Ash House guardian watches the arriving party.

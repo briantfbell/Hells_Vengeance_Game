@@ -439,3 +439,21 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. The Windows SDL route finished the party boat, Continue and Exit. Both saves and 639 of 649 frames matched v95. Reviewed the four Ash House frames, three Dusk Square frames, the Hinji escort and both Nidal changes. The pin sound accounts for the 6,176-byte increase in peak assets to 10,635,454 bytes. Packaging checked 598 declared assets.
 3. The [v94 public build](../native/miyoo/audits/ui-v94.md) passed 17 isolated upgrades. Check Linux file protection on the v95 ARM build and repeat the upgrade matrix for both builds. Display, speaker, SD latency, suspend and shutdown still need a real Mini Plus.
 4. Prioritize directional input when Riley and the church door are both in reach, HP and captions during scripted turns, the mounted charge at Dusk Square and Freya’s approach to Bolgart. Check the Bellflower Barn elemental’s feet, the opening watch music and mid-battle D-pad selection.
+
+## 12 December 2026 • v97
+
+### On your feet
+
+* `6b0179f` waits for the player to see the [new field prompt](prompt-v97/README.md) when a direction and A arrive together. Checked 102 switches between competing actions and 379 direct approaches over 7,264 steps. `9912cc3` clears markers during [scripted action](staging-v97/README.md). The normal route lost 70 premature A prompts, the reduced route 35. Hinji and Nidal keep their two authored captions. All 753 checkpoint hashes matched on each route.
+* `fbec292` follows [scripted combatants](turns-v97/README.md) from windup through impact. The acting character, HP change and conditions now match Viggo, the Warpriest, Malix, the guild, the retreat and the prison wagon. All 16 messages fit four Edge layouts. `73f93c4` explains [healing and revival](healing-v97/README.md) in Details. Tested 6,250 target selections in 1,044 turns across 68 encounters.
+* `ca2a3a8` differentiates the [church and gate watches](watch-v97/README.md) on the same bass notes. `5092765` gives [damage and healing dice](dice-v97/README.md) a lower bounce. In the reduced Chapter 27–34 route, tosses overlapping the next roll fell from 142–147 to zero across 355 rolls. Scripted and initiative throws retain their original sound.
+* `3e2a6ff` corrects a [Bellflower Barn sprite seam](barn-v97/README.md) visible in 46 of 160 samples. `7359d9b` turns [Freya toward the jail and clears the charge](rides-v97/README.md) at Dusk Square. `0f87604` stages [J’Mal’s fall at the gate](gate-v97/README.md) on the Chronicle line. The wider audit found dedicated art for all 101 downed field actors in 51 groups.
+* `6b23c4d` keeps [party portraits and two walking outfits](portraits-v97/README.md) until combat or title. Windows SDL requested 63,058,446 fewer bytes across 389 avoided loads. Captures, saves and peak assets matched before and after this change. Physical storage timing is open.
+* `8cb8dc0` lets [desktop hints](hints-v97/README.md) follow keyboard, gamepad and touch. Edge passed control switching, combat, shortcuts and touch. One comparison initially mixed an old reference engine with the current chapter. Restoring its matching reference chapter fixed that run. Refresh the browser after changing builds.
+
+### Verification and priorities
+
+1. Passed 384 desktop and 630 native tests, 778 art frames, 3,789 controller checks, ten chapter ranges and 10,267 label checks across 74 fights. Checked 12,606 browser HUD cases, 1,775 guide cases and 2,304 bag cases.
+2. Windows SDL finished the party boat, Continue and Exit. Both saves and 556 of 649 frames matched v96. Reviewed the field marker changes, Dusk Square, the open gate, the Citadel roll and Malix’s spell. Peak assets reached 10,650,096 bytes. The two extra dice sounds account for the 14,642-byte increase. Packaging checked 600 declared assets.
+3. The [v95 public build](../native/miyoo/audits/ui-v95.md) passed 18 protected upgrade cases. Check v96 and v97 downloads, ARM screenshots, updates and save recovery. Physical Mini Plus display, controls, speaker, storage timing and suspend remain open.
+4. Prioritize stalled desktop map loading and recovery, the readability of four and five enemy names, lamp reflections at Kintargo, and missing sound during Pezzack and the barn collapse. Measure the longest battles before changing the pace.

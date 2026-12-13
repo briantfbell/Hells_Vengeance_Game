@@ -838,7 +838,7 @@ function drawControlKey(cx, y, name) {
 function drawControls(top) {
   panel(10, top, 620, 468-top);
   text(28, top+12, 'CONTROLS', UI.label);
-  const version = "Hell's Vengeance / Miyoo v96";
+  const version = "Hell's Vengeance / Miyoo v97";
   text(611-version.length*11, top+12, version, UI.muted);
   box(26, top+39, 588, 1, UI.border);
   CONTROL_ROWS.forEach(([button, meaning], i) => {
@@ -912,7 +912,7 @@ function drawOverlay() {
       rows = NativeCombatUI.inspectionRows();
     else
       rows = [
-        "Hell's Vengeance / Miyoo v96",
+        "Hell's Vengeance / Miyoo v97",
         "D-pad: move / navigate",
         "A: confirm / interact",
         "B: back / cancel. Hold B + D-pad: run",
