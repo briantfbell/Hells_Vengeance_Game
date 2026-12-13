@@ -1,5 +1,5 @@
 {
-  "scripts": 103,
+  "scripts": 104,
   "scenes": 175,
   "replays": 496,
   "framesInspected": 778,
@@ -14,7 +14,7 @@
     "accepted": false,
     "error": "Premature campaign location: church_sanctuary"
   },
-  "assetBytes": 832439076,
+  "assetBytes": 834737940,
   "largestAssets": [
     {
       "name": "menador-pass-v1.png",

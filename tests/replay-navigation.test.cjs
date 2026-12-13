@@ -1987,3 +1987,49 @@ for(const protocol of ['file:','https:'])test(protocol+' distant replay only ret
  assert.equal(requests.filter(n=>n==='reese-early-portrait.png').length,1);
  assert.ok(requests.filter(n=>n==='fort-estazano-v1.png').length>=3);
 });
+
+test('the offline sheet matches every light position, title mask and battle color',()=>{
+ const w=campaign(),{layout}=w.LocalLighting,maps=vm.runInContext('scenes',w);
+ const plan=layout(maps),file=fs.readFileSync(path.join(__dirname,'../art-test/local-lighting.png'));
+ assert.equal(file.readUInt32BE(16),plan.width);
+ assert.equal(file.readUInt32BE(20),plan.height);
+ assert.deepEqual([plan.byScene.size,plan.groups.size],[113,92]);
+ // Pin the source coordinates and tile order. Regenerate the sheet when this changes.
+ const signature=JSON.stringify([plan.title,[...plan.battles],[...plan.groups.keys()]]);
+ const hash=require('node:crypto').createHash('sha256').update(signature).update(file).digest('hex');
+ assert.equal(hash,'4a863adba8ddf834704e481f1d482e9c2a8acd40e2e6d6312ce9d15871a3ab5e','Rebuild local-lighting.png with scripts/bake-local-lighting.cjs and check the new sheet');
+ for(const [id,lights] of plan.byScene){
+  assert.equal(lights.length,maps[id].lights.length,id);
+  for(const {index,sx,sy,x,y} of lights){
+   assert.deepEqual([x+16,y+24],Array.from(maps[id].lights[index]));
+   assert.ok(sx>=0&&sy>=736&&sx+33<=plan.width&&sy+49<=plan.height,id);
+  }
+ }
+ assert.equal(plan.byScene.get('supply_caves'),plan.byScene.get('fungus_shelter'));
+});
+
+test('local effects stay optional and never add a hosted request',()=>{
+ for(const source of ['https:','file:']){
+  const w=campaign({},source),maps=vm.runInContext('scenes',w),light=w.LocalLighting;
+  const log=[],g={drawImage(...args){log.push(args);}};
+  let image;
+  w.Image=class{constructor(){assert.ok(!image);image=this;}};
+  light.warm(maps);light.warm(maps);
+  assert.ok(!light.lamps('street'));
+  assert.equal(light.battle(g,0x124e9e,368),false);
+  light.title(g,()=>1);
+  assert.deepEqual(log,[]);
+  if(source==='https:'){assert.equal(image,undefined);continue;}
+  assert.equal(image.src,'art-test/local-lighting.png');
+  image.naturalWidth=640;image.naturalHeight=480;image.onload();
+  assert.ok(!light.lamps('street'),'a stale or invalid sheet leaves the original painting visible');
+  const {width,height}=light.layout(maps);
+  image.naturalWidth=width;image.naturalHeight=height;image.onload();
+  assert.equal(light.lamps('street').length,18);
+  assert.equal(light.battle(g,0,368),false);
+  assert.equal(light.battle(g,0x124e9e,368),true);
+  light.title(g,()=>1);
+  assert.equal(log.length,6);
+  assert.ok(log.every(args=>args[0]===image));
+ }
+});

@@ -511,6 +511,30 @@
       "note": "Embed the first frame in the executable so startup can display it before the campaign runtime loads."
     },
     {
+      "source": "art-test/local-lighting.js",
+      "kind": "adapted",
+      "modules": [
+        {
+          "name": "LocalLighting",
+          "exports": [
+            "battle",
+            "lamp",
+            "lamps",
+            "layout",
+            "title",
+            "warm"
+          ]
+        }
+      ],
+      "native": [
+        "prepare-water.ps1",
+        "native-water.cjs",
+        "render.js",
+        "main.c"
+      ],
+      "note": "The PC file loader can draw precomputed title, map and battle effects when the browser blocks pixel reads. The native renderer has its own title effects, sampled light masks and combat tint. The desktop sheet is excluded from the Onion package."
+    },
+    {
       "source": "art-test/title-screen.js",
       "kind": "adapted",
       "modules": [
@@ -523,6 +547,7 @@
             "hide",
             "install",
             "key",
+            "lightMasks",
             "load",
             "show",
             "state"

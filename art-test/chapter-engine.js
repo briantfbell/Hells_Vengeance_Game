@@ -1244,7 +1244,11 @@ function combatPainting(source,tint){
 function drawCombatBackdrop(t){
  rect(0,0,SCREEN.width,battlefieldHeight(),'#14151f');
  const source=art['combat-void-v2.png'];
- if(source)ctx.drawImage(combatPainting(source,battleTint(battle.kind)),0,0,640,battlefieldHeight());
+ if(source){
+  const tint=battleTint(battle.kind);
+  if(!window.LocalLighting?.battle(ctx,tint,battlefieldHeight()))
+   ctx.drawImage(combatPainting(source,tint),0,0,640,battlefieldHeight());
+ }
  // A quiet combat void: translucent drifting bands, no scenery or floor grid.
  ctx.save();ctx.fillStyle='#85323d';ctx.globalAlpha=.018;
  for(let i=0;i<4;i++){const shift=reduce.matches?0:Math.sin(t*.18+i*1.7)*18;ctx.beginPath();ctx.ellipse(105+i*155+shift,78+i%2*102,165,30+i*6,-.16,0,Math.PI*2);ctx.fill();}
@@ -3014,13 +3018,17 @@ function remesianaTide(paint,t,top=0){
  paint(163-dx,311+top,4,1,'#75a6af',.44*glint);
 }
 function drawMapLights(t){
- if(reduce.matches||!flicker.length)return;
+ if(reduce.matches)return;
+ const lamps=flicker.length?flicker:window.LocalLighting?.lamps(scene);
+ if(!lamps)return;
  ctx.save();
  ctx.globalCompositeOperation='screen';
- for(const {mask,x,y,index} of flicker){
+ for(const light of lamps){
+  const {mask,x,y,index}=light;
   const phase=t+index*1.31;
   ctx.globalAlpha=.085+.04*Math.sin(phase*1.9)+.025*Math.sin(phase*3.7);
-  ctx.drawImage(mask,x,y);
+  if(mask)ctx.drawImage(mask,x,y);
+  else window.LocalLighting.lamp(ctx,light);
  }
  ctx.restore();
 }
@@ -4370,4 +4378,5 @@ function introHelp(){return GameInput.hint(
 refreshInputHints();
 if(!$('loading').dataset?.scriptFailed){
  TitleScreen.install();GameAudio.install();load();requestAnimationFrame(loop);
+ window.LocalLighting?.warm(scenes);
 }
