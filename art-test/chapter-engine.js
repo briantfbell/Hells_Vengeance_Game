@@ -1329,6 +1329,9 @@ async function interact(requestedId=null){
  const p=typeof requestedId==='string'?visiblePoints().find(p=>p.id===requestedId&&interactionDistance(x,y,p)<INTERACTION_RADIUS):nearPoint(x,y);
  if(!p)return;
  if(leader.step){
+  // A pad can deliver a direction and confirm in the same frame. A direct
+  // click names its target, but a changed key prompt must be seen first.
+  if(!requestedId&&shownPrompt&&shownPrompt.id!==p.id)return;
   leader.step.interaction=p.id;
   path=[];
   return;

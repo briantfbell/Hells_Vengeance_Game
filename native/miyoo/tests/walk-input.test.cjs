@@ -52,6 +52,34 @@ test('A can queue an interaction as a step starts and takes priority over a buff
  assert.equal(a.evaluate('errors.length'),0);
 });
 
+
+test('turning between Riley and the locked doors cannot confirm an unseen change of prompt',async()=>{
+ const primary=JSON.stringify(require('./fixtures/checkpoint-chapter3-v6.json'));
+ const a=createSession({primary});
+ a.evaluate('resume();Math.random=(()=>{let seed=48278;return()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};})()');
+ await a.run("(async()=>{await chapterInteract('lastStandRoad');await chapterInteract('lastDecree');await chapterFight('bolgart');for(const id of ['takePrisoners','jailCells','rileyQuestion','hospiceRoad','doctorTalk','churchRoad'])await chapterInteract(id);})()");
+ for(let i=0;i<5;i++){tap(a,0);walk(a);}
+ function frame(label){
+  a.evaluate('Port.render()');
+  assert.ok(a.drawing().some(d=>d.op==='text'&&d.args.includes(label)),label);
+ }
+ frame('Try the church doors');
+ tap(a,3);tap(a,4);
+ assert.equal(a.evaluate('units[0].step.interaction'),undefined);
+ a.evaluate('Port.tick(.05)');
+ tap(a,4);
+ assert.equal(a.evaluate('units[0].step.interaction'),undefined,'tick alone cannot display the change');
+ walk(a);frame('Talk to Riley');
+ tap(a,0);tap(a,4);
+ assert.equal(a.evaluate('units[0].step.interaction'),undefined,'turning toward the door cannot start the story');
+ a.evaluate('Port.tick(.04)');frame('Try the church doors');
+ tap(a,4);
+ assert.equal(a.evaluate('units[0].step.interaction'),'churchForceDoor','confirm on the first visible frame');
+ await a.run("until(()=>!!dialog,'door dialogue')");
+ assert.deepEqual(pose(a),[344,200]);
+ assert.match(a.evaluate("dialog.lines.join(' ')"),/doors.*locked/);
+});
+
 test('pause cannot force a checkpoint during an unfinished scripted delay or from a stale main menu',async()=>{
  const a=await opening(),original=a.files().primary;
  a.evaluate("run(async()=>{potions=1;await delay(500);potions=2;})");

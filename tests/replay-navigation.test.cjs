@@ -311,6 +311,29 @@ test('keyboard and controller confirm skip passing stairs on the way to the bell
  assert.equal(read('units[0].step.interaction'),'stairs','manual steering hands control back immediately');
 });
 
+test('turn and confirm cannot swap the visible action before the next field frame',()=>{
+ const listeners={},w=campaign(listeners),read=src=>vm.runInContext(src,w);
+ const press=key=>{
+  listeners.keydown({key,target:{tagName:'CANVAS'},preventDefault(){}});
+  listeners.keyup({key});
+ };
+ read("ready=true;introOpen=false;scene='tavern';quest={briefed:true};lead='freya'");
+ for(const [x,from,dir,to] of [[568,'rope','ArrowLeft','stairs'],[552,'stairs','ArrowRight','rope']]){
+  read('seedParty('+x+',136);updateFieldHUD()');
+  assert.equal(read('nearPoint().id'),from);
+  press(dir);press('Enter');
+  assert.equal(read('units[0].step.interaction'),undefined);
+  w.updateFieldHUD();press('Enter');
+  assert.equal(read('units[0].step.interaction'),to);
+ }
+ read('seedParty(552,136);updateFieldHUD()');
+ press('ArrowRight');read('approachPoint(584,59)');
+ assert.equal(read('units[0].step.interaction'),'rope','an explicit click still names its target');
+ read('seedParty(472,136);updateFieldHUD()');
+ press('ArrowRight');press('e');
+ assert.equal(read('units[0].step.interaction'),'stairs','approach from empty ground still queues');
+});
+
 test('a short inventory reminder respects prompts, recovery, stock, new loads and small parties',()=>{
  const world=campaign(),$=world.document.getElementById;
  let clock=0;

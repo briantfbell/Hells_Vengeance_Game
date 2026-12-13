@@ -530,8 +530,15 @@ function interact() {
   if (taskBusy || dialog || journey || battle) return;
   const p = nearPoint();
   if (p) {
-    if (units[0].step) {
-      units[0].step.interaction = p.id;
+    const step = units[0].step;
+    if (step) {
+      // One SDL poll can contain a turn and A. Keep fast approaches from
+      // empty ground, but show a different action before committing it.
+      if (!step.promptShown) {
+        const prior = nearPoint(step.sx, step.sy);
+        if (prior && prior.id !== p.id) return;
+      }
+      step.interaction = p.id;
       held = 0;
     } else run(() => campaignInteraction(p));
   }

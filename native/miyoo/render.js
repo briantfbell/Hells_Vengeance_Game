@@ -364,6 +364,7 @@ function drawWorld() {
   drawMapHeader();
   if(dialog||currentRoll()||journey||overlay)return;
   const p = nearPoint();
+  if (units[0]?.step) units[0].step.promptShown = true;
   if (fieldAidVisible(!p && !taskBusy && !noticeText())) {
     const aid = 'X: Potions in bag';
     text(626 - aid.length * 11, 9, aid, '#9de0ca');
