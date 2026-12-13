@@ -1035,10 +1035,42 @@ function drawPauseBattery(top){
  text(527,top+11,available?percent+'%':'--',available?UI.value:UI.muted);
  if(battery.charging===true)text(585,top+11,'+',UI.value);
 }
+// Match the ruby and gilding in the title art, keeping the focus obvious
+// even when the screen is dim or the two reds look alike.
+function titleRuby(x,y){
+ for(let i=-5;i<=5;i++){
+  const r=5-Math.abs(i);
+  box(x-r,y+i,2*r+1,1,i<1?'#ffdc85':'#b37540');
+  if(r>1)box(x-r+1,y+i,2*r-1,1,i<0?'#e63724':'#941321');
+ }
+ box(x-1,y-2,2,2,'#fff0bb');
+ box(x+1,y,2,1,'#ec481e');
+}
+function drawStartPrompt(){
+ const label='Press A to Start';
+ panel(192,406,256,46);
+ titleRuby(212,429);
+ titleRuby(428,429);
+ text(320-label.length*5.5,423,label,'#ffe4a0');
+}
 function drawMainMenu(){
- panel(14,326,612,138);text(28,338,"HELL'S VENGEANCE - MIYOO",UI.label);
+ panel(14,326,612,138);
+ const hint='START then Y: Settings / saves';
+ text(28,338,'MAIN MENU',UI.label);
+ text(612-11*hint.length,338,hint,UI.value);
+ box(28,359,584,1,'#644239');
  const rows=['Continue Checkpoint','New Game','Controls','Exit to Root Menu'];
- rows.forEach((label,i)=>{const x=i<2?28:334,y=370+(i%2)*39;if(i===selection){box(x,y,278,31,UI.selected);box(x,y,3,31,UI.border);}text(x+8,y+5,label,UI.label);});
+ rows.forEach((label,i)=>{
+  const x=i<2?28:334,y=367+(i%2)*39,active=i===selection;
+  box(x,y,278,31,active?'#ffda84':'#553137');
+  box(x+2,y+2,274,27,active?'#6c2226':'#241822');
+  if(active){
+   box(x+2,y+2,274,2,'#a33b29');
+   box(x+2,y+26,274,3,'#451220');
+   titleRuby(x+261,y+15);
+  }
+  text(x+8,y+8,label,active?'#ffebad':UI.text);
+ });
 }
 function drawLeadSelection(){
   const id=OPENING_ROSTER[selection],bio=BIOS[id];
@@ -1116,8 +1148,7 @@ function render() {
       box(18, 422, 604, 1, "#644239");
       text(18, 433, uiTitle(bootCheckpointHint, 55), bootCheckpointAvailable ? UI.value : UI.text);
     } else if (mode === "title") {
-      panel(140, 407, 360, 46);
-      text(172, 421, "HELL'S VENGEANCE - A TO START");
+      drawStartPrompt();
     } else {
       drawMainMenu();
     }

@@ -135,7 +135,8 @@ async function runNativeUIPresentationChecks() {
 
     // Reset only the title component, then use spatial controller navigation.
     TitleScreen.show();await key(4);
-    check(mode === 'menu' && selection === 0, 'UI title A opens the native main menu');
+    check(mode === 'menu' && selection === 1, 'UI title A opens the native main menu on New Game for a fresh card');
+    await key(0);check(selection === 0,'UI Up moves to Continue');
     const menu = renderPage('ui-main-menu-two-columns');
     const positions = [['Continue Checkpoint',36,375],['New Game',36,414],['Controls',342,375],['Exit to Root Menu',342,414]];
     for (const [label,x,y] of positions) check(menu.calls.some(c => c[0] === x && c[1] === y && c[2] === label), 'UI two-column menu keeps '+label+' at its spatial controller position');

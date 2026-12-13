@@ -119,3 +119,64 @@ test('pause Exit to Root Menu exits the app and Main menu returns to the native 
  const a=await opening();key(a,8);assert.equal(a.evaluate('pauseRows()[5]'),'Exit to Root Menu');for(let i=0;i<4;i++)key(a,1);key(a,4);assert.equal(a.evaluate('mode'),'menu');assert.equal(a.quitRequests(),0);
  key(a,0);key(a,4);assert.equal(a.evaluate('mode'),'selection');key(a,5);key(a,0);key(a,4);assert.equal(a.evaluate('mode'),'game');key(a,8);for(let i=0;i<5;i++)key(a,1);key(a,4);assert.equal(a.quitRequests(),1);
 });
+
+test('the fresh title defaults to New Game only if both checkpoints are absent',()=>{
+ const saved=bootFixture('checkpoint-chapter3-v6.json');
+ for(const [primary,backup,pick,reads] of [
+  ['','',1,2],[saved,'',0,1],['',saved,0,2],['damaged',saved,0,2],['damaged','',0,2]
+ ]){
+  const a=createSession({primary,backup,slots:{1:saved}}),files=a.files();
+  a.evaluate('let titleReads=0;const read=Native.readSave;Native.readSave=n=>{titleReads++;return read(n)};Port.render()');
+  const prompt=textRows(a).find(r=>r.args[2]==='Press A to Start').args;
+  assert.equal(prompt[0]+prompt[2].length*5.5,320);
+  assert.equal(a.evaluate('titleReads'),0);
+  key(a,4);
+  assert.equal(a.evaluate('selection'),pick);
+  for(let i=0;i<6;i++)a.evaluate('Port.render()');
+  assert.equal(a.evaluate('titleReads'),reads);
+  assert.equal(a.evaluate('noticeText()'),'');
+  assert.deepEqual(a.files(),files);
+  key(a,4);
+  if(pick)assert.equal(a.evaluate('mode'),'selection');
+  else if(primary===saved||backup===saved){
+   assert.equal(a.evaluate('mode'),'game');
+   assert.equal(a.evaluate('noticeText()'),backup===saved?'Recovered backup checkpoint':'');
+  }else assert.equal(a.evaluate('noticeText()'),'No valid checkpoint');
+  assert.deepEqual(a.files(),files);
+ }
+});
+
+test('unavailable storage keeps Continue and a second A retries the actual file',()=>{
+ const saved=bootFixture('checkpoint-chapter3-v6.json');
+ for(const unavailable of ['return null','throw Error("missing reader")']){
+  const a=createSession({primary:saved}),files=a.files();
+  a.evaluate(`const read=Native.readSave;Native.readSave=()=>{${unavailable}}`);
+  key(a,4);
+  assert.equal(a.evaluate('selection'),0);
+  key(a,4);
+  assert.equal(a.evaluate('noticeText()'),'Checkpoint read failed. Try again.');
+  a.evaluate('Native.readSave=read');
+  key(a,4);
+  assert.equal(a.evaluate('mode'),'game');
+  assert.deepEqual(a.files(),files);
+ }
+});
+
+test('the title menu labels the settings path and frames exactly one action',()=>{
+ const a=createSession(),before=a.files();
+ key(a,4);
+ for(const [index,move] of [[1,0],[0,3],[2,1],[3,2]]){
+  a.evaluate('Port.render()');
+  assert.equal(a.evaluate('selection'),index);
+  assert.ok(textRows(a).some(r=>r.args[2]==='START then Y: Settings / saves'));
+  const active=a.drawing().filter(r=>r.op==='box'&&r.args[4]==='#ffda84');
+  assert.deepEqual(active.map(r=>r.args.slice(0,4)),[[index<2?28:334,367+39*(index%2),278,31]]);
+  key(a,move);
+ }
+ key(a,8);key(a,7);a.evaluate('Port.render()');
+ assert.ok(textRows(a).some(r=>r.args[2]==='SETTINGS & SAVES'));
+ key(a,5);key(a,5);
+ assert.equal(a.evaluate('mode'),'menu');
+ assert.equal(a.evaluate('selection'),1);
+ assert.deepEqual(a.files(),before);
+});

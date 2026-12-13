@@ -1112,8 +1112,7 @@ async function runOpeningChecks() {
   };
   snapshot("title");
   await key(4);
-  check(mode === "menu", "title to main menu");
-  await key(1);
+  check(mode === "menu" && selection === 1, "title to main menu with New Game on a fresh card");
   await key(4);
   check(mode === "selection", "main menu to character selection");
   snapshot("selection");

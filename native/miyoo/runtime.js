@@ -1043,6 +1043,7 @@ function readSave(announce = true, status = null) {
       return saved;
     }
   }
+  if (status) status.empty = !found;
   if (bootSession) {
     bootCheckpointAvailable = false;
     bootCheckpointHint = found ? "No valid checkpoint - Choose your lead" : "New Game - Choose your lead";
@@ -1113,8 +1114,9 @@ function platformQuit() {
   if (mode === "game") save();
 }
 function resume(rallyKind = null, s) {
+  const status = {};
   if (s === undefined) {
-    const status = {}, failed = "Checkpoint read failed. Try again.";
+    const failed = "Checkpoint read failed. Try again.";
     if (notice === failed) noticeUntil = 0;
     s = readSave(true, status);
     if (status.unavailable) {
@@ -1130,7 +1132,7 @@ function resume(rallyKind = null, s) {
       selection = 0;
       return;
     }
-    notice = "No valid checkpoint";
+    notice = status.empty ? "No checkpoint yet. Choose New Game." : "No valid checkpoint";
     noticeUntil = wallClock + 5;
     return;
   }
@@ -1457,8 +1459,13 @@ function dispatchPress(b) {
   }
   if (mode === "title") {
     if (b === 4) {
+      // Prefer New Game only on an empty card. A damaged or unreadable
+      // checkpoint keeps Continue in focus so A can retry. Read once on
+      // menu entry and check the actual file again on confirmation.
+      const status = {};
+      readSave(false,status);
       mode = "menu";
-      selection = 0;
+      selection = status.empty ? 1 : 0;
     }
     return;
   }
