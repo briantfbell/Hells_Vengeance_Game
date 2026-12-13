@@ -1,0 +1,3532 @@
+{
+  "chapters": [
+    {
+      "ms": 517,
+      "chapter": 1,
+      "scene": "street",
+      "at": [],
+      "hp": {},
+      "potions": 2,
+      "lead": "freya",
+      "focus": "title-push",
+      "goal": "Loading the chapter…",
+      "stage": "menu",
+      "finished": false,
+      "title": "prompt",
+      "card": null
+    },
+    {
+      "ms": 6394,
+      "chapter": 2,
+      "scene": "western_star",
+      "at": [
+        360,
+        248
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 30,
+        "jason": 32,
+        "draymus": 26,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Make the stop at Pezzack",
+      "stage": "menu",
+      "finished": false,
+      "title": null,
+      "card": "Chapter Two · The Western Star"
+    },
+    {
+      "ms": 30252,
+      "chapter": 3,
+      "scene": "ash_house",
+      "at": [
+        376,
+        184
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 30,
+        "jason": 32,
+        "draymus": 26,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "close",
+      "goal": "Chapter Two complete · The sermon awaits.",
+      "stage": "dialog",
+      "finished": false,
+      "speaker": "Razelago",
+      "line": "Archbaron Darellus Fex rules Longacre. You have authority to deal with the rebellion here. These red sashes bear his crest and the cross of Cheliax; l",
+      "choices": [],
+      "age": 252.80000019073486
+    },
+    {
+      "ms": 44720,
+      "chapter": 4,
+      "scene": "scarlet_manor",
+      "at": [
+        328,
+        312
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "close",
+      "goal": "Continue to the Last Stand.",
+      "stage": "dialog",
+      "finished": false,
+      "speaker": "Freya",
+      "line": "We’ll get Riley’s account ourselves. J’Mal, watch the rear door while we put the order back up.",
+      "choices": [],
+      "age": 457.5999994277954
+    },
+    {
+      "ms": 54907,
+      "chapter": 5,
+      "scene": "longacre_north_docks",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Arrange Ingoe’s weekly reports.",
+      "stage": "menu",
+      "finished": false,
+      "title": null,
+      "card": "Longacre · North Docks"
+    },
+    {
+      "ms": 57250,
+      "chapter": 6,
+      "scene": "ash_house",
+      "at": [
+        328,
+        296
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Continue: Political Movement.",
+      "stage": "menu",
+      "finished": false,
+      "title": null,
+      "card": "Longacre · 21 Neth, 4716"
+    },
+    {
+      "ms": 69511,
+      "chapter": 7,
+      "scene": "church_night",
+      "at": [
+        328,
+        312
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Hear the deputy’s report.",
+      "stage": "menu",
+      "finished": false,
+      "title": null,
+      "card": "Longacre Jail · The Missing Dead"
+    },
+    {
+      "ms": 82404,
+      "chapter": 8,
+      "scene": "church_asmodeus",
+      "at": [
+        328,
+        312
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Continue: Rumors and the Armory.",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Longacre · Between assignments"
+    },
+    {
+      "ms": 91451,
+      "chapter": 9,
+      "scene": "heist_aftermath",
+      "at": [
+        344,
+        296
+      ],
+      "hp": {
+        "freya": 28,
+        "jamal": 35,
+        "jason": 33,
+        "draymus": 24,
+        "guapo": 33,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "close",
+      "goal": "Investigate the supply-cache lead at Fort Estazano.",
+      "stage": "dialog",
+      "finished": false,
+      "files": 1,
+      "speaker": "Freya",
+      "line": "The prisoners named Fort Estazano. We need to see whether their cache is still there. J’Mal, take El Guapo and scout the walls.",
+      "choices": [],
+      "age": 489.5999994277954
+    },
+    {
+      "ms": 102235,
+      "chapter": 10,
+      "scene": "court_approach",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Regroup below the canopy.",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Court of Spears · Forest Approach"
+    },
+    {
+      "ms": 112627,
+      "chapter": 11,
+      "scene": "uskwood_inn",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Meet Loredana at the Uskwood Inn.",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Kantaria · The Uskwood Inn"
+    },
+    {
+      "ms": 124277,
+      "chapter": 12,
+      "scene": "disruption_briefing",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 33,
+        "jamal": 17,
+        "jason": 24,
+        "draymus": 19,
+        "guapo": 34,
+        "reese": 28
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Plan the dock and tower operations.",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "The Uskwood · Cut Their Supply Lines"
+    },
+    {
+      "ms": 137650,
+      "chapter": 13,
+      "scene": "covert_briefing",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 20,
+        "jamal": 8,
+        "jason": 1,
+        "draymus": 5,
+        "guapo": 34,
+        "reese": 26
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Plan the covert operations.",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "The Uskwood · Quiet Knives"
+    },
+    {
+      "ms": 149936,
+      "chapter": 14,
+      "scene": "supply_caves",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Plan the remaining targets.",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Fungus Caves · Stranglehold"
+    },
+    {
+      "ms": 168171,
+      "chapter": 15,
+      "scene": "fastness_gate",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 39,
+        "jamal": 32,
+        "jason": 13,
+        "draymus": 13,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Muster the reanimated soldiers",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Valor’s Fastness · Outer Gate"
+    },
+    {
+      "ms": 184313,
+      "chapter": 16,
+      "scene": "kantaria_council",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 0,
+        "jamal": 0,
+        "jason": 0,
+        "draymus": 0,
+        "guapo": 0,
+        "reese": 7
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "game",
+      "goal": "Speak with Loredana",
+      "stage": "field",
+      "finished": false,
+      "files": 1,
+      "target": "uskwoodDeed",
+      "label": "Speak with Loredana",
+      "move": "ULLL"
+    },
+    {
+      "ms": 186056,
+      "chapter": 17,
+      "scene": "south_road",
+      "at": [
+        328,
+        280
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "game",
+      "goal": "Break the infantry line",
+      "stage": "field",
+      "finished": false,
+      "files": 1,
+      "target": "southRoadInfantry",
+      "label": "Break the infantry line",
+      "move": "UUU"
+    },
+    {
+      "ms": 192019,
+      "chapter": 18,
+      "scene": "egorian_bridge",
+      "at": [
+        328,
+        328
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "game",
+      "goal": "Cross into Egorian",
+      "stage": "field",
+      "finished": false,
+      "files": 1,
+      "target": "egorianCross",
+      "label": "Cross into Egorian",
+      "move": "UUUUUUUUU"
+    },
+    {
+      "ms": 200653,
+      "chapter": 19,
+      "scene": "egorian_lantern_lane",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Speak to Svetlana",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Lantern Lane"
+    },
+    {
+      "ms": 206295,
+      "chapter": 20,
+      "scene": "egorian_court",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Meet Zara at the court",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Court of High Treason"
+    },
+    {
+      "ms": 210103,
+      "chapter": 21,
+      "scene": "egorian_lower_lane",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Search the dark lane",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Lower Lane"
+    },
+    {
+      "ms": 212596,
+      "chapter": 22,
+      "scene": "egorian_excruciation",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Hear the charges",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Excruciation Square"
+    },
+    {
+      "ms": 215824,
+      "chapter": 23,
+      "scene": "egorian_inquiry",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 34,
+        "jamal": 12,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Hear the judges’ ruling",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · The Duke Fellatio Inquiry"
+    },
+    {
+      "ms": 220884,
+      "chapter": 24,
+      "scene": "senara_party",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 34,
+        "jamal": 12,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Welcome the garrison guests",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Senara · El Guapo’s Reception"
+    },
+    {
+      "ms": 225507,
+      "chapter": 25,
+      "scene": "senara_sewers",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 34,
+        "jamal": 12,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Approach the waiting figure",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Senara · The Sewers"
+    },
+    {
+      "ms": 227018,
+      "chapter": 26,
+      "scene": "senara_hellknight_citadel",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 34,
+        "jamal": 12,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Pay respects at the watch desk",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Senara · The Hellknight Citadel"
+    },
+    {
+      "ms": 234098,
+      "chapter": 27,
+      "scene": "whisperwood_night_camp",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 34,
+        "jamal": 12,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Set the watch by the fire",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Whisperwood · Night Camp"
+    },
+    {
+      "ms": 238822,
+      "chapter": 28,
+      "scene": "whisperwood_unicorn_glade",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 42,
+        "jamal": 30,
+        "jason": 34,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Advance on the Blessing of Unicorns · Horns [0/4]",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Whisperwood · The Unicorn Glade"
+    },
+    {
+      "ms": 241168,
+      "chapter": 29,
+      "scene": "senara_prison_road",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Answer the prison escort",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Senara · The Main Road"
+    },
+    {
+      "ms": 245715,
+      "chapter": 30,
+      "scene": "senara_daggers_return",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 28,
+        "jason": 34,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Ask what the Black Daggers have found",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Senara · Black Daggers’ Intelligence"
+    },
+    {
+      "ms": 249654,
+      "chapter": 31,
+      "scene": "arego_forest_approach",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 20,
+        "jason": 20,
+        "draymus": 15,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Hear the loose devils",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Whisperwood · Fort Arego Approach"
+    },
+    {
+      "ms": 254786,
+      "chapter": 32,
+      "scene": "arego_prison_cells",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 31,
+        "jamal": 35,
+        "jason": 24,
+        "draymus": 18,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Clear the devils from the cellblock",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Fort Arego · Prison Cells"
+    },
+    {
+      "ms": 258248,
+      "chapter": 33,
+      "scene": "arego_inferno_gate",
+      "at": [
+        440,
+        280
+      ],
+      "hp": {
+        "freya": 31,
+        "jamal": 28,
+        "jason": 24,
+        "draymus": 10,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "game",
+      "goal": "Face the unseen attackers",
+      "stage": "battle",
+      "finished": false,
+      "files": 1,
+      "fight": "arego_fex_ambush",
+      "round": 1,
+      "foes": [
+        [
+          "Archbaron Fex",
+          76,
+          76
+        ],
+        [
+          "Razelago",
+          55,
+          55
+        ],
+        [
+          "Bearded Devil",
+          35,
+          35
+        ],
+        [
+          "Bearded Devil",
+          35,
+          35
+        ]
+      ],
+      "actor": "jason",
+      "commands": [
+        [
+          "special",
+          false,
+          "CASTInvisibility Purge"
+        ]
+      ],
+      "mode": "commands",
+      "selected": 0,
+      "action": null,
+      "target": 0,
+      "ally": "freya",
+      "script": true
+    },
+    {
+      "ms": 259643,
+      "chapter": 34,
+      "scene": "arego_malebolge_ledge",
+      "at": [
+        440,
+        184
+      ],
+      "hp": {
+        "freya": 31,
+        "jamal": 28,
+        "jason": 0,
+        "draymus": 0,
+        "guapo": 34,
+        "reese": 18
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "game",
+      "goal": "Accept Visperthul’s aid",
+      "stage": "field",
+      "finished": false,
+      "files": 1,
+      "target": "aregoRaiseBoneDevils",
+      "label": "Accept Visperthul’s aid",
+      "move": "",
+      "near": "aregoRaiseBoneDevils"
+    },
+    {
+      "ms": 263984,
+      "chapter": 35,
+      "scene": "arego_inferno_gate",
+      "at": [
+        376,
+        280
+      ],
+      "hp": {
+        "freya": 11,
+        "jamal": 24,
+        "jason": 9,
+        "draymus": 7,
+        "guapo": 34,
+        "reese": 22
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "close",
+      "goal": "Meet Corrine and the Queen’s envoy",
+      "stage": "dialog",
+      "finished": false,
+      "files": 1,
+      "speaker": "Chronicle",
+      "line": "Corrine steps out of a sudden fold in the air. Beside her is an erinyes in the Queen’s service.",
+      "choices": [],
+      "age": 803.1999998092651
+    },
+    {
+      "ms": 265254,
+      "chapter": 36,
+      "scene": "egorian_hotel_barato",
+      "at": [
+        328,
+        280
+      ],
+      "hp": {
+        "freya": 11,
+        "jamal": 24,
+        "jason": 9,
+        "draymus": 7,
+        "guapo": 34,
+        "reese": 22
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Hear what happened to Jason",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Hotel Barato · The next morning"
+    },
+    {
+      "ms": 267212,
+      "chapter": 37,
+      "scene": "egorian_fountain",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Meet the stranger by the fountain",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · The Fountain"
+    },
+    {
+      "ms": 275501,
+      "chapter": 38,
+      "scene": "remesiana_return",
+      "at": [
+        456,
+        184
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "game",
+      "goal": "Go to the rival market",
+      "stage": "field",
+      "finished": false,
+      "files": 1,
+      "target": "remesianaMarketRoad",
+      "label": "Go to the rival market",
+      "move": "LLDDLLLLLLLLLLLLLLLLL"
+    },
+    {
+      "ms": 282701,
+      "chapter": 39,
+      "scene": "hinji_shipyard",
+      "at": [
+        328,
+        312
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Speak to Nathin Barksdale",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Hinji · Naval Shipyard"
+    },
+    {
+      "ms": 287256,
+      "chapter": 40,
+      "scene": "westcrown_quay",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Meet Brado Pachia",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Westcrown · Canal Quay"
+    },
+    {
+      "ms": 293910,
+      "chapter": 41,
+      "scene": "egorian_efisio_apartment",
+      "at": [
+        328,
+        328
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Attempt to arrest Efisio Pera",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Efisio’s Apartment"
+    },
+    {
+      "ms": 296918,
+      "chapter": 42,
+      "scene": "egorian_sting_hall",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 29,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Hear Corrine’s plan",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · The Crown’s Debrief"
+    },
+    {
+      "ms": 298333,
+      "chapter": 43,
+      "scene": "egorian_feud_salon",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 29,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Hear both offers [0/2]",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Noble Reception"
+    },
+    {
+      "ms": 303111,
+      "chapter": 44,
+      "scene": "sethic_devil_hog_farm",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 29,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Survey the pens",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Sethic’s Devil-Hog Farm"
+    },
+    {
+      "ms": 305184,
+      "chapter": 45,
+      "scene": "egorian_judicial_records",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 29,
+        "jason": 31,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Collect the records [0/2]",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Judicial Records"
+    },
+    {
+      "ms": 313414,
+      "chapter": 46,
+      "scene": "egorian_nicolo_lane",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 29,
+        "jason": 31,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Speak to Nicolo Alazario",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Townhouse Lane"
+    },
+    {
+      "ms": 315522,
+      "chapter": 47,
+      "scene": "egorian_pale_graveyard",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Join the invited guests",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Night of the Pale"
+    },
+    {
+      "ms": 318804,
+      "chapter": 48,
+      "scene": "belde_square",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Survey the Reclamation watch",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Belde · The Town Square"
+    },
+    {
+      "ms": 322796,
+      "chapter": 49,
+      "scene": "hinji_tavern",
+      "at": [
+        328,
+        328
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 35,
+        "jason": 34,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Join El Guapo at the bar",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Hinji · Harbor Tavern"
+    },
+    {
+      "ms": 324231,
+      "chapter": 50,
+      "scene": "corentyn_quay",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 35,
+        "jason": 34,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Sign on as guards aboard the Ballerina",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Corentyn · Cargo Quay"
+    },
+    {
+      "ms": 328034,
+      "chapter": 51,
+      "scene": "rachikan_ruins",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 35,
+        "jason": 34,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Scout the pirate storehouse",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Rachikan · Coastal Ruins"
+    },
+    {
+      "ms": 330205,
+      "chapter": 52,
+      "scene": "pezzack_manse",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 30,
+        "jason": 30,
+        "draymus": 21,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Look toward the manse",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Pezzack · Governor’s Manse"
+    },
+    {
+      "ms": 333539,
+      "chapter": 53,
+      "scene": "egorian_bellflower_barge",
+      "at": [
+        328,
+        248
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 30,
+        "jason": 30,
+        "draymus": 21,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Check the fighting ring",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Party Barge"
+    },
+    {
+      "ms": 334881,
+      "chapter": 54,
+      "scene": "egorian_bellflower_barn",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 25,
+        "jason": 30,
+        "draymus": 0,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Scout the barn and its exits",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Bellflower Barn"
+    },
+    {
+      "ms": 336318,
+      "chapter": 55,
+      "scene": "egorian_sethic_mansion",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 25,
+        "jason": 30,
+        "draymus": 0,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Secure the mansion guards",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · Sethic’s Mansion"
+    },
+    {
+      "ms": 342713,
+      "chapter": 56,
+      "scene": "vyre_wish_room",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 25,
+        "jason": 30,
+        "draymus": 1,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Ask Manticce for a Wish",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Vyre · Manticce’s Meeting Room"
+    },
+    {
+      "ms": 346186,
+      "chapter": 57,
+      "scene": "barrow_road",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Mark standing stone 1 [0/14]",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Barrowood · Pilgrim Road"
+    },
+    {
+      "ms": 354968,
+      "chapter": 58,
+      "scene": "barrow_covenant",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Hear Archmage Malix",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Barrowood · The Fourteenth Stone"
+    },
+    {
+      "ms": 359591,
+      "chapter": 59,
+      "scene": "barrow_covenant",
+      "at": [
+        264,
+        216
+      ],
+      "hp": {
+        "freya": 41,
+        "jamal": 35,
+        "jason": 19,
+        "draymus": 23,
+        "guapo": 34,
+        "reese": 15
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "game",
+      "goal": "Travel to Menador",
+      "stage": "field",
+      "finished": false,
+      "files": 1,
+      "target": "menadorDepart",
+      "label": "Travel to Menador",
+      "move": "DDDDDDRRDD"
+    },
+    {
+      "ms": 362425,
+      "chapter": 60,
+      "scene": "tathlum_orders",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 41,
+        "jamal": 35,
+        "jason": 19,
+        "draymus": 23,
+        "guapo": 34,
+        "reese": 15
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Receive the Tathlum assignment",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Egorian · The Tathlum Orders"
+    },
+    {
+      "ms": 368671,
+      "chapter": 61,
+      "scene": "darkrain_pass",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 31,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Parley with the Wight Mother",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Isger · Pass of Dark Rain"
+    },
+    {
+      "ms": 374279,
+      "chapter": 62,
+      "scene": "frost_giant_yard",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 31,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 22
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Scout the settlement’s defenses",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Isger · Frost Giant Settlement"
+    },
+    {
+      "ms": 376974,
+      "chapter": 63,
+      "scene": "molthune_remorhaz_slope",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 31,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 22
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Scout the box as Reese",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Molthune · The Remorhaz Slope"
+    },
+    {
+      "ms": 381871,
+      "chapter": 64,
+      "scene": "nidal_arrival_court",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 31,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 22
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Ask Violetta to find a physician",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Nidal · Arrival Court"
+    },
+    {
+      "ms": 388776,
+      "chapter": 65,
+      "scene": "ilnius_forest",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 18,
+        "jamal": 28,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 20
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Rendezvous with Bruce",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Nidal · St. Ilnius’s Forest"
+    },
+    {
+      "ms": 394241,
+      "chapter": 66,
+      "scene": "barleybridge_approach",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 25,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "journey-continue",
+      "goal": "Scout the river crossing",
+      "stage": "menu",
+      "finished": false,
+      "files": 1,
+      "title": null,
+      "card": "Barleybridge · River Approach"
+    }
+  ],
+  "initiative": [
+    {
+      "ms": 4806,
+      "chapter": 1,
+      "scene": "temple",
+      "at": [
+        312,
+        184
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 0,
+        "jason": 32,
+        "draymus": 26,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Defeat Viggo and the zealots.",
+      "stage": "roll",
+      "finished": false,
+      "fight": "temple"
+    },
+    {
+      "ms": 10767,
+      "chapter": 2,
+      "scene": "western_star_pezzack",
+      "at": [
+        520,
+        232
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 30,
+        "jason": 32,
+        "draymus": 26,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Cross the quay with El Guapo",
+      "stage": "roll",
+      "finished": false,
+      "fight": "western_star_pezzack_ambush"
+    },
+    {
+      "ms": 15159,
+      "chapter": 2,
+      "scene": "western_star",
+      "at": [
+        472,
+        232
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 24,
+        "jason": 32,
+        "draymus": 26,
+        "guapo": 26,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Wait for the pirates to board",
+      "stage": "roll",
+      "finished": false,
+      "fight": "western_star_boarding"
+    },
+    {
+      "ms": 38937,
+      "chapter": 3,
+      "scene": "longacre_jail",
+      "at": [
+        376,
+        328
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Subdue the four former deputies.",
+      "stage": "roll",
+      "finished": false,
+      "fight": "deputies"
+    },
+    {
+      "ms": 44954,
+      "chapter": 4,
+      "scene": "last_stand",
+      "at": [
+        328,
+        328
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Repost the torn decree at the Last Stand.",
+      "stage": "roll",
+      "finished": false,
+      "fight": "bolgart"
+    },
+    {
+      "ms": 53927,
+      "chapter": 4,
+      "scene": "longacre_jail",
+      "at": [
+        184,
+        296
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Return to the jail and approach Bolgart.",
+      "stage": "roll",
+      "finished": false,
+      "fight": "wereboar"
+    },
+    {
+      "ms": 58226,
+      "chapter": 6,
+      "scene": "gate_watch",
+      "at": [
+        248,
+        232
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 0,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Subdue the gate’s guardian.",
+      "stage": "roll",
+      "finished": false,
+      "fight": "ovinnik"
+    },
+    {
+      "ms": 68199,
+      "chapter": 6,
+      "scene": "execution_square",
+      "at": [
+        296,
+        360
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Defend the stage at dusk.",
+      "stage": "roll",
+      "finished": false,
+      "fight": "execution"
+    },
+    {
+      "ms": 71490,
+      "chapter": 7,
+      "scene": "church_entry",
+      "at": [
+        328,
+        312
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Clear the entrance.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "church_entry"
+    },
+    {
+      "ms": 73152,
+      "chapter": 7,
+      "scene": "church_hall",
+      "at": [
+        328,
+        312
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 32,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Clear the hallway.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "church_hall"
+    },
+    {
+      "ms": 76560,
+      "chapter": 7,
+      "scene": "church_sanctuary",
+      "at": [
+        328,
+        312
+      ],
+      "hp": {
+        "freya": 25,
+        "jamal": 26,
+        "jason": 27,
+        "draymus": 20,
+        "guapo": 23,
+        "reese": 23
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Defeat the sanctuary defenders.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "church_sanctuary"
+    },
+    {
+      "ms": 78213,
+      "chapter": 7,
+      "scene": "church_sanctuary",
+      "at": [
+        328,
+        312
+      ],
+      "hp": {
+        "freya": 25,
+        "jamal": 26,
+        "jason": 24,
+        "draymus": 20,
+        "guapo": 23,
+        "reese": 23
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Face Allamar from the center aisle.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "church_allamar"
+    },
+    {
+      "ms": 86072,
+      "chapter": 8,
+      "scene": "longacre_armory",
+      "at": [
+        264,
+        312
+      ],
+      "hp": {
+        "freya": 40,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Disarm the tripwire and rush in.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "armory_heist"
+    },
+    {
+      "ms": 88476,
+      "chapter": 8,
+      "scene": "burning_jail",
+      "at": [
+        408,
+        232
+      ],
+      "hp": {
+        "freya": 28,
+        "jamal": 35,
+        "jason": 33,
+        "draymus": 24,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Challenge the men on the porch.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "armory_porch"
+    },
+    {
+      "ms": 96138,
+      "chapter": 9,
+      "scene": "fort_assault",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 17,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 33,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Hold the tower against the manticore.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "fort_manticore"
+    },
+    {
+      "ms": 103681,
+      "chapter": 10,
+      "scene": "court_lower",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Break through the defenders.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "court_lower"
+    },
+    {
+      "ms": 105271,
+      "chapter": 10,
+      "scene": "court_lower",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 35,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Confront Rhona.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "court_rhona"
+    },
+    {
+      "ms": 107284,
+      "chapter": 10,
+      "scene": "court_upper",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 31,
+        "jason": 35,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Face the Angel of Longacre.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "court_lencia"
+    },
+    {
+      "ms": 115640,
+      "chapter": 11,
+      "scene": "kantaria_streets",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Intercept the isolated patrol.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "kantaria_patrol"
+    },
+    {
+      "ms": 117425,
+      "chapter": 11,
+      "scene": "hardship_yard",
+      "at": [
+        328,
+        216
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 32,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Clear the guards from the entrance.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "kantaria_yard"
+    },
+    {
+      "ms": 119340,
+      "chapter": 11,
+      "scene": "hardship_hall",
+      "at": [
+        328,
+        216
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 23,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Clear a route to the prisoner.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "kantaria_hall"
+    },
+    {
+      "ms": 126673,
+      "chapter": 12,
+      "scene": "kantaria_docks",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 33,
+        "jamal": 17,
+        "jason": 24,
+        "draymus": 19,
+        "guapo": 34,
+        "reese": 28
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Confront Jonas and the guards.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "disruption_docks"
+    },
+    {
+      "ms": 130398,
+      "chapter": 12,
+      "scene": "kantaria_north_tower",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 33,
+        "jamal": 8,
+        "jason": 17,
+        "draymus": 19,
+        "guapo": 34,
+        "reese": 28
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Storm the north tower.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "disruption_north"
+    },
+    {
+      "ms": 132664,
+      "chapter": 12,
+      "scene": "kantaria_west_tower",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 28,
+        "jamal": 8,
+        "jason": 17,
+        "draymus": 19,
+        "guapo": 34,
+        "reese": 28
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Face the angel defender.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "disruption_angel"
+    },
+    {
+      "ms": 140617,
+      "chapter": 13,
+      "scene": "kantaria_patrol_lane",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 20,
+        "jamal": 8,
+        "jason": 1,
+        "draymus": 5,
+        "guapo": 34,
+        "reese": 26
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Ambush the militia patrol.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "covert_patrol"
+    },
+    {
+      "ms": 147457,
+      "chapter": 13,
+      "scene": "uskwood_last_night",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 20,
+        "jamal": 8,
+        "jason": 0,
+        "draymus": 5,
+        "guapo": 31,
+        "reese": 21
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Fight a path out of the burning Uskwood.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "covert_escape"
+    },
+    {
+      "ms": 152454,
+      "chapter": 14,
+      "scene": "kantaria_mines",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Defeat the mine defenders.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "supply_mines"
+    },
+    {
+      "ms": 156619,
+      "chapter": 14,
+      "scene": "lamashtu_grotto",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 30,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Defeat the cult defenders.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "supply_cult"
+    },
+    {
+      "ms": 165439,
+      "chapter": 14,
+      "scene": "kantaria_perimeter",
+      "at": [
+        328,
+        344
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 22,
+        "draymus": 20,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Attack the isolated garrison.",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "supply_fort"
+    },
+    {
+      "ms": 168683,
+      "chapter": 15,
+      "scene": "fastness_gate",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 39,
+        "jamal": 32,
+        "jason": 13,
+        "draymus": 13,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Send the undead through the gate",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "fastness_gate"
+    },
+    {
+      "ms": 170734,
+      "chapter": 15,
+      "scene": "fastness_hall",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 39,
+        "jamal": 23,
+        "jason": 13,
+        "draymus": 13,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Break the hall’s defense",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "fastness_hall"
+    },
+    {
+      "ms": 172837,
+      "chapter": 15,
+      "scene": "fastness_chapel",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 39,
+        "jamal": 15,
+        "jason": 13,
+        "draymus": 7,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Break the chapel’s defense",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "fastness_chapel"
+    },
+    {
+      "ms": 175206,
+      "chapter": 15,
+      "scene": "fastness_study",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 34,
+        "jamal": 11,
+        "jason": 10,
+        "draymus": 0,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Defeat the tower mage",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "fastness_study"
+    },
+    {
+      "ms": 176911,
+      "chapter": 15,
+      "scene": "fastness_landing",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 34,
+        "jamal": 3,
+        "jason": 2,
+        "draymus": 0,
+        "guapo": 32,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Defeat the warpriest",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "fastness_landing"
+    },
+    {
+      "ms": 178757,
+      "chapter": 15,
+      "scene": "fastness_gallery",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 25,
+        "jamal": 1,
+        "jason": 0,
+        "draymus": 0,
+        "guapo": 32,
+        "reese": 24
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Face the Angel Knight",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "fastness_gallery"
+    },
+    {
+      "ms": 180322,
+      "chapter": 15,
+      "scene": "fastness_summit",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 19,
+        "jamal": 1,
+        "jason": 0,
+        "draymus": 0,
+        "guapo": 29,
+        "reese": 24
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Face Oppian and the Archon",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "fastness_summit"
+    },
+    {
+      "ms": 186384,
+      "chapter": 17,
+      "scene": "south_road",
+      "at": [
+        328,
+        232
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Break the infantry line",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "south_road_infantry"
+    },
+    {
+      "ms": 187584,
+      "chapter": 17,
+      "scene": "south_road",
+      "at": [
+        328,
+        200
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 26,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Meet the Sword Knights’ charge",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "south_road_knights"
+    },
+    {
+      "ms": 213793,
+      "chapter": 22,
+      "scene": "egorian_excruciation",
+      "at": [
+        424,
+        248
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 0,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Defend J’Mal",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "egorian_bodyguards"
+    },
+    {
+      "ms": 235410,
+      "chapter": 27,
+      "scene": "whisperwood_night_camp",
+      "at": [
+        248,
+        200
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 30,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Investigate the webs on the trail",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "whisperwood_webs"
+    },
+    {
+      "ms": 236680,
+      "chapter": 27,
+      "scene": "whisperwood_night_camp",
+      "at": [
+        360,
+        184
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 30,
+        "jason": 34,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Meet the giant at the treeline",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "whisperwood_giant"
+    },
+    {
+      "ms": 237653,
+      "chapter": 27,
+      "scene": "whisperwood_night_camp",
+      "at": [
+        392,
+        248
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 30,
+        "jason": 34,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Reach Bob at the horses",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "whisperwood_bear"
+    },
+    {
+      "ms": 239353,
+      "chapter": 28,
+      "scene": "whisperwood_unicorn_glade",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 42,
+        "jamal": 30,
+        "jason": 34,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Advance on the Blessing of Unicorns · Horns [0/4]",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "whisperwood_unicorn_assault"
+    },
+    {
+      "ms": 241861,
+      "chapter": 29,
+      "scene": "senara_prison_road",
+      "at": [
+        328,
+        248
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Defend the company’s carriage",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "senara_wagon_escort"
+    },
+    {
+      "ms": 246960,
+      "chapter": 30,
+      "scene": "senara_graveyard",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 28,
+        "jason": 34,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Engage the graveyard angel",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "senara_graveyard_angel"
+    },
+    {
+      "ms": 251029,
+      "chapter": 31,
+      "scene": "arego_outer_yard",
+      "at": [
+        328,
+        280
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Break Viona’s line",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "arego_viona_line"
+    },
+    {
+      "ms": 253195,
+      "chapter": 31,
+      "scene": "arego_outer_yard",
+      "at": [
+        328,
+        216
+      ],
+      "hp": {
+        "freya": 39,
+        "jamal": 35,
+        "jason": 33,
+        "draymus": 18,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Take the prison doorway",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "arego_prison_door"
+    },
+    {
+      "ms": 255225,
+      "chapter": 32,
+      "scene": "arego_prison_cells",
+      "at": [
+        328,
+        280
+      ],
+      "hp": {
+        "freya": 31,
+        "jamal": 35,
+        "jason": 24,
+        "draymus": 18,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Clear the devils from the cellblock",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "arego_cell_devils"
+    },
+    {
+      "ms": 260835,
+      "chapter": 34,
+      "scene": "arego_inferno_gate",
+      "at": [
+        328,
+        328
+      ],
+      "hp": {
+        "freya": 31,
+        "jamal": 28,
+        "jason": 23,
+        "draymus": 18,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Confront Fex again",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "arego_fex_rematch"
+    },
+    {
+      "ms": 294887,
+      "chapter": 41,
+      "scene": "egorian_efisio_apartment",
+      "at": [
+        360,
+        232
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Defeat Efisio’s guards",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "efisio_guards"
+    },
+    {
+      "ms": 295921,
+      "chapter": 41,
+      "scene": "egorian_efisio_street",
+      "at": [
+        328,
+        200
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 29,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Confront Efisio in the street",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "efisio_duel"
+    },
+    {
+      "ms": 303673,
+      "chapter": 44,
+      "scene": "sethic_devil_hog_farm",
+      "at": [
+        328,
+        248
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 29,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Drive back the devil-hogs",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "sethic_hogs"
+    },
+    {
+      "ms": 314056,
+      "chapter": 46,
+      "scene": "egorian_nicolo_lane",
+      "at": [
+        328,
+        248
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 29,
+        "jason": 31,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Fight the Gray Men",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "nicolo_gray_men"
+    },
+    {
+      "ms": 317885,
+      "chapter": 47,
+      "scene": "egorian_pale_graveyard",
+      "at": [
+        376,
+        264
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Duel Vokadus Fex",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "pale_vokadus_duel"
+    },
+    {
+      "ms": 319368,
+      "chapter": 48,
+      "scene": "belde_square",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Drive the Reclamation out of Belde",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "belde_watch"
+    },
+    {
+      "ms": 328614,
+      "chapter": 51,
+      "scene": "rachikan_ruins",
+      "at": [
+        328,
+        248
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 35,
+        "jason": 34,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Break the pirate operation",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "rachikan_raid"
+    },
+    {
+      "ms": 334024,
+      "chapter": 53,
+      "scene": "egorian_bellflower_barge",
+      "at": [
+        296,
+        216
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 30,
+        "jason": 30,
+        "draymus": 5,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Hold off the Bellflower boarders",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "bellflower_boarding"
+    },
+    {
+      "ms": 336677,
+      "chapter": 55,
+      "scene": "egorian_sethic_mansion",
+      "at": [
+        328,
+        296
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 25,
+        "jason": 30,
+        "draymus": 0,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Secure the mansion guards",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "sethic_mansion_guards"
+    },
+    {
+      "ms": 341502,
+      "chapter": 55,
+      "scene": "egorian_sethic_mansion",
+      "at": [
+        328,
+        232
+      ],
+      "hp": {
+        "freya": 38,
+        "jamal": 25,
+        "jason": 30,
+        "draymus": 0,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Confront Paracount Sethic",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "sethic_mansion_duel"
+    },
+    {
+      "ms": 347979,
+      "chapter": 57,
+      "scene": "barrow_road",
+      "at": [
+        280,
+        216
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Repel the Reclamation scouts [3/14]",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "barrow_scouts"
+    },
+    {
+      "ms": 352018,
+      "chapter": 57,
+      "scene": "barrow_grove",
+      "at": [
+        360,
+        248
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Face the paladins and the grove’s druid [9/14]",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "barrow_guardians"
+    },
+    {
+      "ms": 355685,
+      "chapter": 58,
+      "scene": "barrow_covenant",
+      "at": [
+        328,
+        232
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Face the rogue Asmodeans",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "barrow_malix"
+    },
+    {
+      "ms": 367665,
+      "chapter": 60,
+      "scene": "nidal_giant_lair",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Freya’s cave-giant duels [0/3]",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "tathlum_giant_duel"
+    },
+    {
+      "ms": 367940,
+      "chapter": 60,
+      "scene": "nidal_giant_lair",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 40,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Freya’s cave-giant duels [1/3]",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "tathlum_giant_duel"
+    },
+    {
+      "ms": 368175,
+      "chapter": 60,
+      "scene": "nidal_giant_lair",
+      "at": [
+        328,
+        264
+      ],
+      "hp": {
+        "freya": 32,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Freya’s cave-giant duels [2/3]",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "tathlum_giant_duel"
+    },
+    {
+      "ms": 370233,
+      "chapter": 61,
+      "scene": "darkrain_skull_slope",
+      "at": [
+        392,
+        264
+      ],
+      "hp": {
+        "freya": 31,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Hunt the dire polar bear as Reese",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "darkrain_bear_hunt"
+    },
+    {
+      "ms": 384280,
+      "chapter": 64,
+      "scene": "dinyar_lower_works",
+      "at": [
+        328,
+        296
+      ],
+      "hp": {
+        "freya": 31,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 22
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Clear the Reclamation watch",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "dinyar_watch"
+    },
+    {
+      "ms": 386654,
+      "chapter": 64,
+      "scene": "dinyar_bridge_ward",
+      "at": [
+        328,
+        296
+      ],
+      "hp": {
+        "freya": 27,
+        "jamal": 28,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 20
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Confront Parnoneryx",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "dinyar_parnoneryx"
+    },
+    {
+      "ms": 390535,
+      "chapter": 65,
+      "scene": "ilnius_shrine",
+      "at": [
+        328,
+        280
+      ],
+      "hp": {
+        "freya": 18,
+        "jamal": 28,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 20
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Approach the fountain’s guardians",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "ilnius_archons"
+    },
+    {
+      "ms": 392791,
+      "chapter": 65,
+      "scene": "ilnius_inner_temple",
+      "at": [
+        328,
+        296
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "initiative-start",
+      "goal": "Confront Sylvestra Hanel",
+      "stage": "roll",
+      "finished": false,
+      "files": 1,
+      "fight": "ilnius_paladin"
+    }
+  ],
+  "finish": {
+    "ms": 397559,
+    "s": {
+      "goal": "guapoBanquet",
+      "encounters": 70
+    },
+    "r": {
+      "chapter": 66,
+      "scene": "guapo_party_boat",
+      "at": [
+        328,
+        232
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 35,
+        "jason": 25,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "Continue · Ch. 66",
+      "goal": "To be continued… End of the recorded campaign.",
+      "stage": "menu",
+      "finished": true,
+      "files": 1,
+      "earned": true,
+      "title": "menu",
+      "card": null
+    },
+    "steps": 8168
+  }
+}
