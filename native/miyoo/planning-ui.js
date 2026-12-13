@@ -11,7 +11,7 @@ function nativePlanningKey(b){
  if(o.kind==='planning'){
   if(b===5||b===9){overlay={kind:'details',page:0};return true;}
   if(b<4)o.index=(o.index+(b===0||b===2?-1:1)+NATIVE_ART.planningMaps.length+1)%(NATIVE_ART.planningMaps.length+1);
-  if(b===4){if(o.index===0)overlay={kind:'planjournal',page:0};else nativeOpenPlanMap(NATIVE_ART.planningMaps[o.index-1].id,undefined,o.index);}
+  if(b===4){if(o.index===0)overlay={kind:'planjournal'};else nativeOpenPlanMap(NATIVE_ART.planningMaps[o.index-1].id,undefined,o.index);}
  }else if(o.kind==='planmap'){
   if(b===5){overlay={kind:'planning',index:o.index};return true;}
   if(b<4)ChapterMapPreview.key({key:['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'][b],preventDefault(){}});
@@ -20,10 +20,7 @@ function nativePlanningKey(b){
  }else if(o.kind==='planinfo'){
   if(b===5)overlay=o.map;
   else if(b===4){if((o.page+1)*TEXT_PAGE_LINES>=o.lines.length)overlay=o.map;else o.page++;}
- }else{
-  if(b===5)overlay={kind:'planning',index:0};
-  else if(b<4)o.page=Math.max(0,o.page+(b===0||b===2?-1:1));
- }
+ }else if(b===5)overlay={kind:'planning',index:0};
  return true;
 }
 function drawNativePlanMap(o){
@@ -43,17 +40,30 @@ function drawNativePlanning(){
  if(o.kind==='planmap'){drawNativePlanMap(o);return true;}
  if(o.kind==='planinfo'){drawNativePlanMap(o.map);const l=textPanelLayout(o.title,o.lines,o.page);paintTextPanel(l,o.page,l.last?'A / B: Back to map':'A: Next page   B: map');return true;}
  panel(8,8,624,464);
+ box(24,48,592,1,UI.border);
  if(o.kind==='planning'){
   text(24,23,'TATHLUM - PLANNING MAPS AND JOURNAL');
-  const rows=['Tathlum journal',...NATIVE_ART.planningMaps.map(item=>ascii(item.label))],page=Math.floor(o.index/7);
-  list(rows.slice(page*7,page*7+7),o.index-page*7,20,69,600,45);
-  text(24,421,'Reference layouts; campaign progress is unchanged.');
+  const rows=['Tathlum journal',...NATIVE_ART.planningMaps.map(item=>ascii(item.label))];
+  list(rows,o.index,20,62,600,31);
+  box(24,408,592,1,UI.border);
+  text(24,421,'Reference only. Campaign progress is unchanged.',UI.text);
   text(24,447,'D-pad: choose   A: open   B: Current quest');
  }else{
-  const rows=BarleybridgeScout.planNotes.flatMap(([title,summary])=>[...wrap(title),...wrap(summary),'']);
-  o.page=Math.min(o.page,Math.max(0,Math.ceil(rows.length/14)-1));text(24,23,'TATHLUM JOURNAL');linesAt(24,77,rows.slice(o.page*14,o.page*14+14));
-  text(24,424,'D-pad: pages '+(o.page+1)+'/'+Math.max(1,Math.ceil(rows.length/14))+'   B: maps');
+  text(24,23,'TATHLUM JOURNAL');
+  text(440,23,'B: Planning maps',UI.value);
+  // Keep the three original plans together. The closing directions
+  // are a separate paragraph in the Egorian card.
+  let y=63;
+  for(const [title,summary] of BarleybridgeScout.planNotes){
+   text(24,y,title,UI.label);
+   y+=23;
+   for(const [i,paragraph] of summary.split('\n\n').entries()){
+    if(i)y+=10;
+    const rows=wrap(paragraph,i?45:53);
+    linesAt(24,y,rows,20,i?UI.value:UI.text);
+    y+=20*rows.length;
+   }
+   y+=16;
+  }
  }
- return true;
 }
-

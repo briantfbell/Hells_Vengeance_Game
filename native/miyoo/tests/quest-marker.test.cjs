@@ -275,3 +275,40 @@ test('the compass routes around the blocked grove entrance, then confirms the in
  guideTap(a,9);
  assert.deepEqual(bearing(),['In reach','Close, then A']);
 });
+
+test('all ten maps and the original three journal notes fit their own panels',()=>{
+ const a=saved('checkpoint-ui-v76.json');
+ const before=a.evaluate('JSON.stringify(capture())'),file=a.files().primary;
+ const frame=()=>{
+  a.evaluate('Native.scope();drawNativePlanning()');
+  const rows=a.drawing().filter(c=>c.op==='text').map(c=>c.args);
+  for(const [i,[x,y,t]] of rows.entries()){
+   assert.ok(x>=20&&x+11*t.length<=620&&y>=20&&y+16<=464,t+' fits inside the panel');
+   for(const [left,top,prior] of rows.slice(0,i))
+    assert.ok(Math.abs(top-y)>=19||left+prior.length*11<x||x+t.length*11<left,t+' clears '+prior);
+  }
+  return rows;
+ };
+ guideTap(a,9);guideTap(a,4);
+ const maps=JSON.parse(a.evaluate('JSON.stringify(NATIVE_ART.planningMaps.map(m=>ascii(m.label)))'));
+ assert.equal(maps.length,10);
+ const checkList=()=>{
+  const menu=frame().filter(([,y])=>y>=60&&y<405);
+  assert.deepEqual(menu.map(([, ,label])=>label.slice(2)),['Tathlum journal',...maps]);
+  assert.equal(menu.filter(([, ,label])=>label.startsWith('> ')).length,1);
+ };
+ checkList();
+ guideTap(a,4);
+ const journal=frame();
+ const body=journal.filter(([,y])=>y>=60).map(([, ,t])=>t).join(' ');
+ const source=a.evaluate("ascii(BarleybridgeScout.planNotes.flat().join(' '))");
+ assert.equal(body,source.replace(/\s+/g,' '),'complete notes and map directions, including the Egorian ending');
+ for(const b of [0,1,2,3]){guideTap(a,b);assert.deepEqual(frame(),journal);}
+ guideTap(a,5);guideTap(a,0);checkList();
+ assert.equal(a.evaluate('overlay.index'),10);
+ guideTap(a,4);assert.equal(a.evaluate('overlay.kind'),'planmap');
+ guideTap(a,5);checkList();assert.equal(a.evaluate('overlay.index'),10);
+ guideTap(a,5);guideTap(a,5);
+ assert.equal(a.evaluate('JSON.stringify(capture())'),before);
+ assert.equal(a.files().primary,file);
+});
