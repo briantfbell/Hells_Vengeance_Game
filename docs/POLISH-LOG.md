@@ -595,3 +595,20 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 2. Completed the Windows SDL campaign, Continue and exit. Both save files matched v104. Of 649 captures, two changed at the Inferno Gate and the Great Mysterio’s reveal. Tracked assets peaked at 10,859,718 bytes plus 3,686,400 in framebuffers. All 75 combat backdrops passed the repeated-load check.
 3. Verify the standalone PC game against a v101 export and the native candidate in ARM emulation. Prioritize the physical controls, speaker, SD latency and suspend on a real device.
 4. At the altar, keep J’Mal down until the story restores him and give Viggo room to be seen. Check landscape touch controls while the field fills the available height. Test lossless trimming of transparent walking art, then listen through the long cavern sections.
+
+## 13 December 2026 • v106
+
+### Reading the next turn
+
+* `b219ec0` marks [Guard and Phase](defense-v106/README.md) beside HP. `c2a4de8` and `ca35281` count [Smoke Bomb rounds](smoke-v106/README.md) through the final command. A two-digit round pushed the duration onto a second line beside El Guapo’s name. The shorter heading fits. A separate width check caught the 14-character subtitle on the smallest PC card. The count now fits in 12 characters.
+* `2ecc00b` stops the [Bellflower forecast](boarding-v106/README.md) at the rescue. Of 180 seeds, 68 had shown someone acting in a nonexistent next round. `2802cf4` shows [healing before a strike](plans-v106/README.md) and updates cleric plans for fallen targets or allies. The survey covered 12,600 fights, including 191 channels by Allamar. The actual turns and effects are unchanged.
+* `05d2e57` stages [J’Mal’s reply at the altar](altar-v106/README.md). `712bc23` gives [the shopkeeper](shop-v106/README.md) a glance, a warning and a shout. Checked 720 altar positions and 2,000 shop configurations, both threats, both altar choices and reloading. All eight new poses are drawn from the same pixel runs on both platforms.
+* `456fa5e` adds [pipe and reed to the Cavern loop](cavern-v106/README.md). Checked the seam, 240 music returns and 132 mixer combinations per version. `8fd262d` trims [four walking sheets](crops-v106/README.md). The isolated comparison saved 66,063,816 requested bitmap bytes in one full replay with 649 identical images.
+* `9abe0e3` fixes [touch interaction while walking](touch-v106/README.md) and places controls beside the field when space allows. `fa95fc3` records [PC v105](pc-v105/README.md) and the v101 import. [Miyoo v104](../native/miyoo/audits/ui-v104.md) and [Miyoo v105](../native/miyoo/audits/ui-v105.md) both passed public download checks and 27 and 28 protected upgrades respectively.
+
+### Checks and next priorities
+
+1. Passed 441 desktop tests, 717 native Node tests, 496 replay entries, 778 art frames, 3,789 controller checks, ten chapter ranges and 10,267 label associations in 74 starts. Edge shortcuts and touch, 12,606 HUD checks, 1,775 guide checks and 2,304 inventory checks passed. The ARM objects compiled with warnings treated as errors. All 612 declared assets passed.
+2. In the Windows SDL campaign, Continue and exit passed. Both saves matched v105. Of 649 captures, 22 changed at the defense badges, one at the Bellflower objective and one at the altar. Tracked assets peaked at 10,859,718 bytes plus 3,686,400 for framebuffers. The backdrop check passed 75 loads.
+3. Verify the ARM candidate, upgrade and public archive. Hardware priorities remain button timing, SD latency, speaker balance, sleep and shutdown. Test a quick direction and A on every Pause action that abandons progress. Check the music and clock when SDL reports a hidden application.
+4. Revisit the Western Star spyglass, directions to Riley on the hill, Lencia’s music and the timing of the initiative screenshots. Prepare another offline PC package with the touch and combat changes after integration.

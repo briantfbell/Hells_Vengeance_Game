@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 106 • Reading the next turn
+
+* Guard and Phase have separate badges next to party HP. Press SELECT for their effects. Smoke Bomb shows the enemy attack penalty and the rounds left.
+* Allamar’s forecast shows her healing and sword strike. A lone cleric stops offering Mend. When a target falls, the forecast explains which attacks will be skipped. The Bellflower hold now ends its forecast at the rescue.
+* The Silver Star shopkeeper gives away the cellar with a glance. J’Mal stays wounded at the altar and props himself up to speak. The dialogue and choices are unchanged.
+* A pipe and a reed join the Cavern bass line. The loop still meets on the same beat.
+* Four walking sheets omit empty margins. Native replays read smaller images while keeping all 181 walking frames in place.
+
 ## Build 105 • The Great Mysterio
 
 * At the Night of the Pale, J’Mal kneels to search Vokadus and looks up at the Queen. Draymus bows, raises his arms and gets a round of applause as the Great Mysterio.
