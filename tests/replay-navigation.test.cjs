@@ -5,14 +5,14 @@ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 
 // Load the real campaign modules in order. Do not run the browser's animation
 // loop, load any textures or access the player's storage.
-function campaign(listeners={}){
+function campaign(listeners={},protocol='https:'){
  const nodes={};
  const node=()=>({
   classList:{add(){},remove(){},toggle(){},contains(){return false;}},dataset:{},style:{},
   getContext:()=>({}),addEventListener(){},replaceChildren(){},setAttribute(){},
   focus(){},append(){},querySelector:node,querySelectorAll:()=>[]
  });
- const world={structuredClone,console,document:{documentElement:node(),body:node(),addEventListener(type,fn){listeners[type]=fn;},
+ const world={structuredClone,console,location:{protocol},document:{documentElement:node(),body:node(),addEventListener(type,fn){listeners[type]=fn;},
   createElement:node,getElementById:id=>nodes[id]??=node(),querySelectorAll:()=>[],querySelector:node},
   addEventListener(){},localStorage:{getItem:()=>null},performance:{now:()=>0},
   matchMedia:()=>({matches:false}),setTimeout,clearTimeout};
@@ -1927,4 +1927,63 @@ test('blocked quest bearings give the opening steps to an interaction, including
   })()`,world);
   assert.equal(hint,label,id);
  }
+});
+
+for(const protocol of ['file:','https:'])test(protocol+' distant replay only retires obsolete backdrops in the local game',async()=>{
+ const world=campaign({},protocol),run=code=>vm.runInContext(code,world),requests=[];
+ let fail='',hold='',held;
+ world.console={error(){}};
+ world.Image=class{
+  removeAttribute(){}
+  set src(url){
+   this.name=url.slice('art-test/'.length);
+   requests.push(this.name);
+   if(this.name===hold){held=this;return;}
+   queueMicrotask(()=>this.name===fail?this.onerror?.():this.onload?.());
+  }
+ };
+ run("lead='freya';introOpen=false;save=()=>true;buildFlicker=()=>{};say=async()=>{};window.NextChapter.syncRoster=()=>{};");
+ const rows=run('replaySections().map(replayCheckpoint)'),enter=run('(s)=>{({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=structuredClone(s));applyProgression();setScene(scene,s.position.x,s.position.y);return fieldBackdrop()?.name;}');
+ const load=async stage=>{
+  assert.equal(await world.prepareCampaign(stage),true);
+  for(const s of rows)if(world.artStage(s)===stage)assert.ok(enter(s),s.scene);
+ };
+ for(let stage=0;stage<12;stage++)await load(stage);
+ assert.equal(requests.length,new Set(requests).size,'ordinary journey never requests the same sheet twice');
+ assert.ok(run('art.remesiana&&art.corentyn_quay&&imageRequests.has(scenes.egorian_bridge.image)'));
+ if(protocol!=='file:'){
+  assert.equal(run('loadedArtStages.size'),12);
+  assert.equal(run('stageSources.size'),0);
+  const count=requests.length;
+  for(let stage=11;stage>=0;stage--)await load(stage);
+  assert.equal(requests.length,count,'a hosted replay never downloads an older chapter again');
+  return;
+ }
+ assert.deepEqual([...run('[...loadedArtStages]')],[0,10,11]);
+ assert.ok(!run("imageRequests.has('fort-estazano-v1.png')"));
+ assert.ok(!run("Object.values(art).some(im=>im?.name==='fort-estazano-v1.png')"));
+ assert.ok(run('art.street&&art.temple&&art.guapo_party_boat&&art["reese-portrait"]'));
+ const here=run('fieldBackdrop()'),requestsBefore=requests.length;
+ for(const stage of [10,11,0])assert.equal(await world.prepareCampaign(stage),true);
+ assert.equal(requests.length,requestsBefore);
+ fail='fort-estazano-v1.png';
+ assert.equal(await world.prepareCampaign(3),false);
+ assert.equal(run('fieldBackdrop()'),here);
+ assert.deepEqual([...run('[...loadedArtStages]')],[0,10,11]);
+ fail='';hold='fort-estazano-v1.png';
+ const attempt=world.prepareCampaign(3,false,true);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.ok(held);run('cancelCampaignLoad()');
+ assert.equal(await attempt,null);
+ assert.equal(run('fieldBackdrop()'),here);
+ hold='';
+ assert.equal(await world.prepareCampaign(3),true);
+ assert.equal(run('fieldBackdrop()'),here,'a completed download is not an accepted save');
+ assert.ok(run('loadedArtStages.has(10)&&loadedArtStages.has(11)'));
+ await load(3);
+ assert.ok(run('loadedArtStages.has(11)&&!loadedArtStages.has(10)'));
+ for(const stage of [7,9,4,5,2,3,8,1,0,11])await load(stage);
+ assert.equal(requests.filter(n=>n==='kintargo-map.png').length,1);
+ assert.equal(requests.filter(n=>n==='reese-early-portrait.png').length,1);
+ assert.ok(requests.filter(n=>n==='fort-estazano-v1.png').length>=3);
 });

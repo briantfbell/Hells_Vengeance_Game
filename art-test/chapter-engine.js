@@ -283,7 +283,7 @@ function seedParty(x,y,dir='up'){
  // The Pezzack pair has a fixed order but still needs room to turn.
  fieldFormation=walkingFormation((x,y,feet)=>passable(...cell(x,y),scene,feet),([a,b])=>[a*T+8,b*T+8]);
 }
-function setScene(next,x,y,dir='up'){$('dice-panel').hidden=true;scene=next;if(PoliticalMovement.soloWatch()){x=168;y=280;dir='right';}if(soloScout()){x=136;y=280;dir='right';}seedParty(x,y,dir);buildFlicker();$('location-name').textContent=scenes[next].name;updateObjective();window.NextChapter.syncRoster();save();}
+function setScene(next,x,y,dir='up'){$('dice-panel').hidden=true;scene=next;if(PoliticalMovement.soloWatch()){x=168;y=280;dir='right';}if(soloScout()){x=136;y=280;dir='right';}seedParty(x,y,dir);buildFlicker();$('location-name').textContent=scenes[next].name;updateObjective();window.NextChapter.syncRoster();save();retireOldBackdrops();}
 const JOURNEYS={
  street:'Return to Kintargo’s streets. Keep the operation quiet and follow the route to the next objective.',
  tavern:'Shensen, the famous actress, is absent from her musical instrument shop, the Silver Star. Jason searches for the entrance to the hidden temple of Sarenrae.',
@@ -3948,13 +3948,19 @@ function releaseArtwork(keep){
  for(const abort of pendingImages)if(!keep?.has(abort))abort();
 }
 function imageLoad(src){
+ collectingArt?.add(src);
  if(!imageRequests.has(src))imageRequests.set(src,new Promise((resolve,reject)=>{
   const im=new Image();
   function finish(error){
    if(!pendingImages.delete(abort))return;
    watchArtwork();
    im.onload=im.onerror=null;
-   if(!error){artworkCount++;resolve(im);return;}
+   if(!error){
+    if(trimBackdrops)imageSource.set(im,src);
+    artworkCount++;
+    resolve(im);
+    return;
+   }
    imageRequests.delete(src);
    im.removeAttribute('src');
    reject(error);
@@ -3969,6 +3975,10 @@ function imageLoad(src){
  return imageRequests.get(src);
 }
 const loadedArtStages=new Set();
+// A hosted game may have to download an entire chapter again on a distant replay.
+const trimBackdrops=window.location?.protocol==='file:';
+const imageSource=new WeakMap(),stageSources=new Map();
+let collectingArt=null,activeArtStage=0;
 let artworkCount=0,artworkStart=0;
 function showLoading(message){
  artworkStart=artworkCount;
@@ -4208,6 +4218,26 @@ function requiredArtStages(stage){
  // Longacre still revisits the Ash House from the voyage.
  return stage===0?[]:stage===2?[1,2]:[stage];
 }
+// Keep the prologue and the two most recent art stages. A prepared save can still
+// be cancelled or refused, so release old maps only after entering a new scene.
+function retireOldBackdrops(){
+ if(!trimBackdrops)return;
+ const stage=artStage({scene,quest});
+ if(stage===activeArtStage||!loadedArtStages.has(stage))return;
+ const keep=new Set([...requiredArtStages(stage),...requiredArtStages(activeArtStage)]);
+ activeArtStage=stage;
+ // Western Star locations return in Cheliax. Illustrated transfers can also reuse maps.
+ const retired=new Set(),retained=new Set([scenes.remesiana.image,scenes.corentyn_quay.image,...Object.values(JOURNEY_ART)]);
+ for(const [n,sources] of stageSources){
+  const use=keep.has(n);
+  for(const src of sources)(use?retained:retired).add(src);
+  if(!use){stageSources.delete(n);loadedArtStages.delete(n);}
+ }
+ // A shared image can back several scene aliases. Leave the cast and menus alone.
+ const maps=new Set(Object.values(scenes).map(s=>s.image).filter(src=>retired.has(src)&&!retained.has(src)));
+ for(const [id,im] of Object.entries(art))if(maps.has(imageSource.get(im)))delete art[id];
+ for(const src of maps)imageRequests.delete(src);
+}
 let cancelCampaignLoad=null;
 async function prepareCampaign(stage,selectOnly=false,cancellable=false,saved=null){
  if(hasCampaignArt(stage,saved))return true;
@@ -4224,8 +4254,13 @@ async function prepareCampaign(stage,selectOnly=false,cancellable=false,saved=nu
   for(const required of requiredArtStages(stage)){
    if(cancelled)return null;
    if(loadedArtStages.has(required))continue;
-   await ART_STAGES[required][0]();
+   // Only one campaign load can run at a time. An aborted batch may settle
+   // after a retry, so only clear the collector we started.
+   const sources=collectingArt=trimBackdrops?new Set():null;
+   try{await ART_STAGES[required][0]();}
+   finally{if(collectingArt===sources)collectingArt=null;}
    if(cancelled)return null;
+   if(sources)stageSources.set(required,sources);
    loadedArtStages.add(required);
   }
   return true;
