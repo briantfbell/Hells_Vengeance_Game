@@ -88,7 +88,12 @@ foreach($atlas in @($baseAtlases)+@($manifest.extraAtlases)){
   else{$g.DrawImage($im,[Drawing.Rectangle]::new($x,$y,$w,$h),[single]$e.x,[single]$e.y,[single]$e.w,[single]$e.h,[Drawing.GraphicsUnit]::Pixel)}
   $g.ResetTransform();$im.Dispose()
  }
- $g.Dispose();[AtlasKey]::Save($bmp,(Join-Path $dest ($atlas.name+'.bmp')));$bmp.Dispose()
+ $g.Dispose()
+ foreach($run in $atlas.stitches){
+  $shade=[Drawing.ColorTranslator]::FromHtml($run[3])
+  for($i=0;$i -lt $run[2];$i++){$bmp.SetPixel(($run[0]+$i),$run[1],$shade)}
+ }
+ [AtlasKey]::Save($bmp,(Join-Path $dest ($atlas.name+'.bmp')));$bmp.Dispose()
 }
 # Export the existing title art as an optional Onion theme splash.
 $bootImage=[Drawing.Image]::FromFile((Join-Path $dest 'title.bmp'))

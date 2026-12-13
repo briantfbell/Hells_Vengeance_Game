@@ -71,6 +71,10 @@ function actionPhase(a = battle?.animation) {
   return a ? clamp((performance.now() - a.start) / a.duration, 0, 1) : 0;
 }
 function combatPresentationPhase(a = battle?.animation) { return reduce.matches ? .55 : actionPhase(a); }
+function drawRangerTrim(u,phase,x,y,alpha){
+  const trim=NATIVE_ART.armoryTrim[fallenCombatSlot(u,3)]?.[phase];
+  if(trim)Native.blit(NATIVE_ART.enemies.heist_ranger.atlas,x+trim.x,y+trim.y,trim.sx,trim.sy,32,32,alpha);
+}
 function drawCombatActor(u) {
   if(u.opacity===0)return;
   const v = battlePosition(u),
@@ -99,6 +103,7 @@ function drawCombatActor(u) {
     const col=scripted?(battle.gladeStage>=2?1:0):extra.proneCount?fallenCombatSlot(u,extra.proneCount):0;
     Native.blit(extra.proneAtlas||extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell/2-(extra.proneLift||0)),
       (extra.proneCol??col)*cell,extra.proneRow*cell,cell,cell,extra.proneAlpha??(extra.proneCount&&!scripted&&!extra.proneLift?64:170));
+    if(u.id==='heist_ranger'&&battle?.kind==='armory_heist')drawRangerTrim(u,3,v.x,v.y-1,extra.proneAlpha);
     return;
   }
   if(NativeArtParity.fallen(u,extra))return;
@@ -156,6 +161,7 @@ function drawCombatActor(u) {
     cell,
     alpha,
   );
+  if(u.id==='heist_ranger'&&battle?.kind==='armory_heist')drawRangerTrim(u,f,Math.round(v.x+pose.dx),Math.round(v.y+pose.dy)-1,alpha);
 }
 function drawIlniusArrow(g,a,p,from,to){
  p=reduce.matches?.6:p;const x=to.x,y=to.y-to.height*.55,flight=clamp((p-.38)/.24,0,1),sx=from.x-22,sy=from.y-from.height*.6,ax=sx+(x-sx)*flight,ay=sy+((a.hit?y:y+24)-sy)*flight,angle=Math.atan2(y-sy,x-sx);if(p<=.38||p>=.72)return;g.save();g.translate(ax,ay);g.rotate(angle);g.globalAlpha=1;g.fillStyle='#dccba2';g.fillRect(-13,-1,20,2);g.fillStyle='#a5b4c0';g.fillRect(6,-2,4,4);g.fillStyle='#745949';g.fillRect(-14,-3,4,6);g.restore();

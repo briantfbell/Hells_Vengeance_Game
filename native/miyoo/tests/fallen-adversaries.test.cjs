@@ -7,9 +7,16 @@ const figures=[
  ['manticore','fort_manticore',112,124],['fex','arego_fex_rematch',62,98],
  ['arego_viona','arego_viona_line',60,98],['arego_champion','arego_prison_door',62,104]
 ];
-function draw(app,code){
+function draw(app,code,trim=false){
  app.evaluate('Native.scope();'+code);
  const calls=app.drawing().filter(d=>d.op==='blit');
+ if(trim){
+  assert.equal(calls.length,2,code);
+  const [atlas,,,sx,sy,w,h,alpha]=calls.pop().args;
+  assert.equal(atlas,'chapter-8-combat');assert.equal(w,32);assert.equal(h,32);
+  assert.equal(sy,512);assert.ok(sx>=0&&sx<=224&&sx%32===0);
+  assert.equal(alpha,calls[0].args[7]);
+ }
  assert.equal(calls.length,1,code);
  const [name,x,y,dx,dy,w,h,alpha]=calls[0].args;
  const atlas=manifest.extraAtlases.find(a=>a.name===name);
@@ -75,7 +82,8 @@ test('twelve bottom-aligned cells cover the armory, Court, shrine and city witho
  function line(kind,ids){
   app.evaluate('battle={kind:'+JSON.stringify(kind)+',enemies:'+JSON.stringify(ids)+'.map(id=>({id,hp:0}))}');
   return ids.map((id,i)=>{
-   const actor='battle.enemies['+i+']',down=draw(app,'drawCombatActor('+actor+')');
+   const trimmed=kind==='armory_heist'&&i>=3;
+   const actor='battle.enemies['+i+']',down=draw(app,'drawCombatActor('+actor+')',trimmed);
    if(down.name!==sheet)return down.name;
    assert.equal(down.frame.rotate,undefined);assert.equal(down.frame.centered,false);
    assert.equal(down.alpha,/ranger|lamashtu/.test(id)?204:170,id);
@@ -83,7 +91,7 @@ test('twelve bottom-aligned cells cover the armory, Court, shrine and city witho
    const b=app.context.Native.spriteBounds(sheet,row,96,3);
    assert(b.left>0&&b.right<96&&b.top>0&&b.bottom<96,id+' margins');
    assert(Math.abs(down.y+b.bottom-160)<=3,id+' touches the ground');
-   const up=draw(app,actor+'.hp=1;drawCombatActor('+actor+')');
+   const up=draw(app,actor+'.hp=1;drawCombatActor('+actor+')',trimmed);
    assert.notEqual(up.name,sheet);assert.equal(up.alpha,255);
    seen.add(cell);
    return cell;
@@ -284,4 +292,27 @@ test('Dusk Square keeps all active frames and uses three duplicate cells for the
    assert(text.args[1]+15<pos.y-1-height,'value clears the helmet and both heads');
   }
  }
+});
+
+test('only Armory fighters wear the stitched details through turns, reduced motion and falls',()=>{
+ const app=createSession(),atlas=manifest.extraAtlases.find(a=>a.name==='chapter-8-combat');
+ const turns=atlas.entries.filter(e=>e.flip);
+ assert.deepEqual(turns.map(e=>[e.dx,e.dy]),[[256,256]]);
+ assert.ok(atlas.stitches.every(([x,y,w])=>x>=0&&x+w<=atlas.w&&y>=512&&y<544));
+ const ids=['armory_dent','armory_bo','heist_ranger','heist_ranger','heist_ranger'];
+ app.evaluate("battle={kind:'armory_heist',enemies:"+JSON.stringify(ids)+".map(id=>({id,hp:8,idleOffset:0}))}");
+ function check(frame,reduce=false){
+  for(let i=2;i<5;i++){
+   app.evaluate("Native.scope();reduce.matches="+reduce+";clock="+[0,.55,1.6,1.6][frame]+";battle.enemies["+i+"].hp="+(frame===3?0:8)+";drawCombatActor(battle.enemies["+i+"])");
+   const calls=app.drawing().filter(d=>d.op==='blit');
+   assert.equal(calls.length,i===2?1:2);
+   const phase=frame===3?3:reduce?0:frame;
+   if(i===2)continue;
+   const [name,x,y,sx,sy,w,h,alpha]=calls[1].args;
+   assert.equal(name,atlas.name);
+   assert.deepEqual([sx,sy,w,h,alpha],[(i-3)*128+phase*32,512,32,32,phase===3?204:255]);
+   assert.ok(x>0&&x+32<640&&y>=49&&y+32<=180);
+  }
+ }
+ for(const frame of [0,1,2,3]){check(frame);check(frame,true);}
 });

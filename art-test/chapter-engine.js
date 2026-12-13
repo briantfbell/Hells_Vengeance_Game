@@ -657,7 +657,214 @@ function drawCombatIdle(g,u,v,t){
   const id=fallenCombatId(u.id,battle.kind);
   if(id==='viggo'||FALLEN_ENCOUNTERS[id]||FALLEN_DEFENDERS.combat[id]){drawCombatFallen(g,u,v,id);return true;}
  }
- if(unarmedWeapon(u.id)){const {dx,dy}=actionPose(u);drawActor(g,{...u,x:v.x+dx,y:v.y+dy,dir:'up',step:null},v.height);return true;}if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);if(m.flipX||v.faceLeft)g.scale(-1,1);if(hp[u.id]===0||u.hp===0)g.globalAlpha=.25;else if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;(window.PresentationPolish?.draw||function(g,im,f,...d){g.drawImage(im,f.x,f.y,f.w,f.h,...d)})(g,im,f,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));g.restore();return true;}
+ if(unarmedWeapon(u.id)){const {dx,dy}=actionPose(u);drawActor(g,{...u,x:v.x+dx,y:v.y+dy,dir:'up',step:null},v.height);return true;}if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);
+ const ranger=u.id==='heist_ranger'&&battle?.kind==='armory_heist';
+ const turn=ranger&&phase===2;
+ if(m.flipX||v.faceLeft||turn)g.scale(-1,1);if(hp[u.id]===0||u.hp===0)g.globalAlpha=.25;else if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;(window.PresentationPolish?.draw||function(g,im,f,...d){g.drawImage(im,f.x,f.y,f.w,f.h,...d)})(g,im,f,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));
+ if(ranger){
+  if(turn)g.scale(-1,1);
+  drawRangerTrim(g,u,phase,v.height/110);
+ }
+ g.restore();return true;
+}
+// The second ranger wears a hood, the third a rust scarf and headband.
+// The prisoner and the patrols elsewhere keep the plain uniform.
+// Coordinates follow three 110px poses and the 76px falls.
+function armoryTrim(){
+ if(armoryTrim.rows)return armoryTrim.rows;
+ const dye={
+  k:'#100d0e',a:'#141d1b',b:'#1e2b28',c:'#293c37',d:'#3a5146',e:'#536b59',f:'#78876b',
+  g:'#74462b',h:'#c08b45',i:'#f6d694',r:'#301516',s:'#57201b',t:'#782c20',v:'#9c4127',w:'#c46335'
+ };
+ // Turn the individual folds into solid strips once at startup.
+ function stitch(x,y,rows,mirror=false){
+  const spans=[];
+  for(let j=0;j<rows.length;j++){
+   const row=rows[j];
+   for(let i=0;i<row.length;){
+    let end=i+1;while(row[end]===row[i])end++;
+    const colour=dye[row[i]];
+    if(colour)spans.push([mirror?x-end:x+i,y+j,end-i,colour]);
+    i=end;
+   }
+  }
+  return spans;
+ }
+ const hood=[
+  '..........kkkkkk',
+  '........kkbcccbbkkk',
+  '......kkbdeeddcccbbkk',
+  '.....kbdfeddcdddeedabk',
+  '....kbedddccbbbcddddcbk',
+  '....kdcddcbbaaaabcdddbk',
+  '...kceccbbaaakkkkabcddbk',
+  '...kedcbaakk.....kkacdbk',
+  '..kcdcbbak.........kabcbk',
+  '..kdcbbak...........kabck',
+  '.kccbbak.............kack',
+  '.kdbbak..............kabk',
+  '.kcbak...............kabk',
+  'kbbbak...............kabc',
+  'kcbba.................kabk',
+  'kabca.................kabk',
+  '.kbcbak..............kacbk',
+  '.kabdcak............kabdbk',
+  '..kbddbak..........kacbbk',
+  '..kabedcak........kbcbbak',
+  '...kacdddbak.....kbcbbak',
+  '....abceddcbak..kacdbba',
+  '.....abbcdddcbaabddcca',
+  '.......aabcddccbcbba',
+  '.........aabccbbba'
+ ];
+ const turned=[
+  '.........kkkkkkkk',
+  '.......kkbcdddccbk',
+  '......kbcdeeffedcbkk',
+  '.....kcdeeddccdeeddckk',
+  '....kcdedccbbccddeeccbk',
+  '...kcedcbbbbabbbbccddcbk',
+  '...kddcbbbaaaakkkkkabccbk',
+  '..kbddcbbaakk......kkabcdk',
+  '..kdccbbak...........kkabk',
+  '.kbcccbak...............k',
+  '.kcbcbak',
+  'kacdbak',
+  'kbcdbak',
+  'kcdcbbak',
+  'kbbcdcba',
+  'kaabdecbak',
+  '.kabbddcbak',
+  '..abccdccbak',
+  '..kabceddcba',
+  '...kabcddedcb',
+  '....kbbcddedcbak',
+  '.....aabcddccbak',
+  '......aaabcccba',
+  '........aabbbba',
+  '...........aaa'
+ ];
+ const mantle=stitch(-13,-89,[
+  '.abc.................abc',
+  '..bbdca............acdcba',
+  '...bdddcb........abcddba',
+  '....bcdddccbaaacdedcba',
+  '.....aabccddddddcbbaa',
+  '........abbccccba',
+  '..........aaabba'
+ ]).concat(stitch(3,-87,['.kkk','khhgk','kighk','kgggk','.kkk']));
+ const scarf=[
+  '....................kk',
+  '..ksr.............ksvvsk',
+  '..ktvsrk........kstvwtsk',
+  '..ksvvtssrrrksstvvtsrrk',
+  '...kssvtttttvwvvsrrsttk',
+  '....krsssvvvvtssrstvtsk',
+  '.....krrssssrrstvvttsrrk',
+  '.......krsttttvtssrrtssk',
+  '.........krrrssrrktvsrrk',
+  '............krrkkkssrrk'
+ ];
+ const ends=stitch(5,-86,[
+  '..rttsr',
+  '.kvggrtk',
+  '.khivsrk',
+  '.kggttsk',
+  '..ksrrrsk',
+  '..kstsvsk',
+  '..ktsrvsk',
+  '.kstrrtsk',
+  '.kttrkttsk',
+  '.ksrk.krsk',
+  '.krk..krsk',
+  '..k...krk',
+  '.......k'
+ ]);
+ const brow=[
+  stitch(-11,-105,[
+   '...........rrrrrr',
+   '......rrssvtvwvttsk',
+   '...rrstvwvtssstrrsk',
+   '..ksvtttsrrr.....rr',
+   'rttsrsrr',
+   'skvrk',
+   '.trt',
+   '.s.r'
+  ]),
+  stitch(-10,-104,[
+   '.............rrrrr',
+   '...........rstvwvtsk',
+   '........rsttwttssssrk',
+   '......stvwttssrr',
+   '....kstvssrr',
+   '..rtvtsrr',
+   'rstvsvsk',
+   '.rrstsr',
+   '.sskr',
+   '.rk.r'
+  ]),
+  stitch(-9,-103,[
+   '...rrrsrr',
+   '.rstvwvvtsrr',
+   '.rssttvwwttsr',
+   '.....rsstttvtsrk',
+   '.........rrsvttsr',
+   '...........rrsttssrr',
+   '..............rrsstr'
+  ]),
+  stitch(26,-26,[
+   '..rsr',
+   '...svs',
+   '....rvt',
+   '.....rvs',
+   '.....rvsk',
+   '......tsk',
+   '......stk',
+   '.....rstk',
+   '.....rtsk',
+   '.....rsk'
+  ])
+ ];
+ return armoryTrim.rows=[
+  [stitch(-13,-110,hood).concat(mantle),stitch(-14,-109,turned).concat(mantle),
+   stitch(17,-108,turned,true).concat(mantle),stitch(-36,-22,[
+    '.....kkkkkkkk',
+    '...kkcddeedcbkk',
+    '..kbddddccddccbk',
+    '.kbdecbbabbdedcbk',
+    '.kdccbaakkkbcccbka',
+    'kbccbakk...kabccba',
+    'kcbck.......kabcba',
+    'kcbak..........acb',
+    'kbbak...........ba',
+    'kbbak',
+    'kak'
+   ]).concat(stitch(-22,-21,['..abcb','..acecb','.acddb','abcbba','abbka','aakghk','..khgk','..ak','..a']))],
+  [stitch(-12,-90,scarf).concat(ends,brow[0]),stitch(-12,-89,scarf).concat(ends,brow[1]),
+   stitch(-12,-88,scarf).concat(ends,brow[2]),stitch(13,-21,[
+    '...krrk',
+    '..kstvsk',
+    '.ktvssstk',
+    'ksvskgsssrk',
+    'krskhgrvtssrk',
+    '.rk.gk.svtvtsrk',
+    '.........stvvtsk',
+    '..........rstsrrk',
+    '...........rrsk'
+   ]).concat(brow[3])]
+ ];
+}
+
+
+function drawRangerTrim(g,u,phase,scale,x=0,y=0){
+ const trim=armoryTrim()[fallenCombatSlot(u,3)]?.[phase];
+ if(!trim)return;
+ for(const [a,b,w,colour] of trim){
+  const left=Math.round(a*scale),top=Math.round(b*scale);
+  g.fillStyle=colour;
+  g.fillRect(x+left,y+top,Math.round((a+w)*scale)-left,Math.round((b+1)*scale)-top);
+ }
+}
 // Pixel rows instead of blurred ellipses keep the floor crisp on the 4:3 panel.
 // The native generator extracts these functions alongside the combat rules.
 function combatFooting(actor, pos, current, paint, focus) {
@@ -1031,6 +1238,9 @@ function drawCombatFallen(g,u,v,id=u.id){
  const slot=group?fallenCombatSlot(u,Math.min(3,group.poses.length)):
   FALLEN_DEFENDERS.combat[id]?fallenCombatSlot(u,FALLEN_DEFENDERS.variants[id]?.length||2):0;
  drawFallenPose(g,id,v.x,v.y,true,slot);
+ if(u.id==='heist_ranger'&&battle?.kind==='armory_heist'){
+  g.save();g.globalAlpha=FALLEN_DEFENDERS.opacity[id];drawRangerTrim(g,u,3,1,v.x,v.y-1);g.restore();
+ }
 }
 function drawTargetBrackets(t=0,target=battle.enemies[battle.target]){
  if(battle.busy||battle.scripted||!target)return;

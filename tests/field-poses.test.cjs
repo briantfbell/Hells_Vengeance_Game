@@ -94,13 +94,16 @@ test('the armory, Court, shrine and church keep distinct fallen costumes without
   return w.battle.enemies.map((u,i)=>{
    const pos={x:275+80*i,y:180};
    let pose;
-   const ctx={globalAlpha:.25,save(){},restore(){},translate(){},scale(){},
+   const trim=new Set();
+   const ctx={globalAlpha:.25,save(){},restore(){},translate(){},scale(){},fillRect(){trim.add(this.fillStyle);},
     drawImage(src,x,y,w,h,left,top,width,height){
      assert.equal(top+height,pos.y-1,u.id);
      assert(left>=0&&left+width<=640,u.id);
      pose={src,crop:[x,y,w,h],alpha:this.globalAlpha,left,right:left+width};
     }};
    assert.equal(w.drawCombatIdle(ctx,u,pos,0),!!pose,u.id);
+   if(kind==='armory_heist'&&i>=3)assert.ok(trim.has(i===3?'#536b59':'#9c4127'));
+   else assert.equal(trim.size,0);
    return pose;
   });
  }
@@ -246,5 +249,27 @@ test('the Angel Knight stays masked and both rioters can still flee after the ch
    assert.deepEqual(f.crop,[deputy.x,deputy.y,deputy.w,deputy.h]);
   }
   assert.equal(w.ctx.globalAlpha,1);
+ }
+});
+
+test('Armory trim follows each head turn without changing the Court uniform',()=>{
+ const {w}=harness();
+ Object.assign(w,{CORE:[],LORE_CAST:{},FUTURE_NPCS:{},DIALOGUE_FACE_CROPS:{},COMBAT_IDLES:{},
+  hp:{},reduce:{matches:false},unarmedWeapon:()=>false,CombatArt:{actor:()=>false},actionPose:()=>({dx:0,dy:0,tilt:0})});
+ vm.runInNewContext(fs.readFileSync('art-test/armory-cast.js','utf8')+fragment('function drawCombatIdle(','// Pixel rows instead'),w);
+ const m=w.COMBAT_IDLES.heist_ranger;
+ w.COMBAT_IDLES.court_ranger=m;w.art[m.src]={};
+ for(const id of ['heist_ranger','court_ranger']){
+  const heist=id==='heist_ranger';
+  w.battle={kind:heist?'armory_heist':'court_rhona',enemies:Array.from({length:5},()=>({id,hp:8}))};
+  for(const [j,phase] of m.cycle.entries())for(let i=2;i<5;i++){
+   let facing=1,pose;const dyes=new Set();
+   const g={save(){},restore(){},translate(){},rotate(){},scale(x){facing*=x;},
+    drawImage(im,x){pose=[x,facing];},fillRect(){assert.equal(facing,1);dyes.add(this.fillStyle);}};
+   assert.ok(w.drawCombatIdle(g,w.battle.enemies[i],{x:320,y:180,height:82},j*.52+.01));
+   assert.deepEqual(pose,[m.frames[phase].x,heist&&phase===2?-1:1]);
+   if(!heist||i===2)assert.equal(dyes.size,0);
+   else assert.ok(dyes.has(i===3?'#536b59':'#c46335'));
+  }
  }
 });

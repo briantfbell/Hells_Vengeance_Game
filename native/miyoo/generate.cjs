@@ -474,6 +474,26 @@ code += require("./last-stand-assets.cjs").extend(root,sandbox,assets,nativeArt)
 code += require("./political-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./church-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./armory-assets.cjs").extend(root,sandbox,assets,nativeArt);
+// The last supplied profile was mirrored relative to the rest of this
+// row. Turn it back so the pouch stays put when the head turns left.
+const heistRow=nativeArt.enemies.heist_ranger;
+const armory=assets.extraAtlases.find(a=>a.name===heistRow.atlas);
+armory.entries.find(e=>e.dy===heistRow.row*128&&e.dx===256).flip=true;
+// Bake all six moving and both resting costume details into a dedicated
+// 32px strip below this chapter's actors. Keep the same three combat cells.
+const trim=vm.runInContext("("+slice(funcs.get("armoryTrim"))+")()",sandbox);
+const stampY=armory.h;
+armory.h+=32;
+armory.stitches=[];
+nativeArt.armoryTrim=trim.map((poses,style)=>poses.map((runs,phase)=>{
+  const x=Math.min(...runs.map(r=>r[0])),y=Math.min(...runs.map(r=>r[1]));
+  const sx=(style*4+phase)*32;
+  for(const [a,b,w,colour] of runs){
+    if(a-x+w>32||b-y>=32||sx+32>armory.w)throw Error("Armory costume exceeds stamp cell");
+    armory.stitches.push([sx+a-x,stampY+b-y,w,colour]);
+  }
+  return {x,y,sx,sy:stampY};
+}));
 code += require("./fort-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./court-assets.cjs").extend(root,sandbox,assets,nativeArt);
 code += require("./kantaria-assets.cjs").extend(root,sandbox,assets,nativeArt);
