@@ -11,11 +11,12 @@ async function checkFastnessRetry() {
   const supplies = s => JSON.stringify([s.uses, s.potions, s.mendUses, s.inventory, s.progression]);
   check(scene === 'fastness_summit' && hp.freya === 1 && CORE.every(id => id === 'freya' || !hp[id]),
     'old checkpoint enters the summit with Freya alone on one HP');
-  for (const choice of [0, 1]) {
+  for (const attempt of ['retry', 'read failure', 'rally']) {
+    const choice = attempt === 'rally' ? 1 : 0;
     seed = 48278;
     await chapterInteract('fastnessOppianFight');
     check(battle?.kind === scene && battle.reveal, 'summit still rolls initiative');
-    if (!choice) snapshot('rally-before');
+    if (attempt === 'retry') snapshot('rally-before');
     await key(4);
     for (let n = 0; n < 50 && battle; n++) {
       await until(() => !battle || !battle.busy, 'summit turn');
@@ -30,9 +31,28 @@ async function checkFastnessRetry() {
     if (choice) snapshot('rally-explained');
     await selectDialogueResponse(choice);
     if (choice) snapshot('rally-choice');
-    await key(4);
-    await until(() => !dialog && !taskBusy, 'returned from defeat');
+    const read = Native.readSave;
+    try {
+      if (attempt === 'read failure') Native.readSave = () => '';
+      await key(4);
+      await until(() => !dialog && !taskBusy, 'returned from defeat');
+      if (attempt === 'read failure') {
+        check(hp.freya === 1 && noticeText().includes('Autosave paused') && !save(true),
+          'unreadable retry preserves the last standing hero and blocks writes');
+        snapshot('rally-memory-retry');
+        for (const b of [8,7,1,1,1,4,6]) await key(b);
+        check(overlay?.kind === 'save-slots' && JSON.parse(Native.readSlot(1)).hp.freya === 1 &&
+          overlay.receipt?.text === 'Saved to Slot 1.' && noticeText().includes('Autosave paused'),
+          'a manual slot saves the recovered party while autosave stays paused');
+        snapshot('rally-memory-slot');
+        await key(8);
+      }
+    } finally { Native.readSave = read; }
     check(Native.readSave(0) === stored, 'opening the field after defeat leaves the checkpoint intact');
+    if (attempt === 'read failure') {
+      check(save(true) && !checkpointError && JSON.parse(read(0)).hp.freya === 1,
+        'the original primary restores saving after a temporary read failure');
+    }
     check(supplies(capture()) === supplies(original), 'retry preserves equipment, progression and spent supplies');
     if (!choice) {
       check(JSON.stringify(hp) === JSON.stringify(original.hp), 'ordinary Retry keeps one HP');

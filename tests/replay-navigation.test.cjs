@@ -767,6 +767,7 @@ function dialogueScene(){
 test('defeat retries the encounter or opens the main menu without choosing a new lead',async()=>{
  for(const choice of [0,1]){
   const w=campaign(),events=[];
+  w.readSave=()=>({});
   w.reset=(resume=false)=>events.push(resume?'continue':'reset');
   vm.runInContext("TitleScreen.show=menu=>onMenu(menu)",w);
   w.onMenu=menu=>events.push(menu?'menu':'prompt');
@@ -802,12 +803,95 @@ test('a lost summit battle clears intent cards and requires an explicit Rally se
  assert.equal(w.initiativeDefeat(),true);
  await w.pending;
  assert.equal(vm.runInContext("$('enemy-intents').hidden",w),true);
- assert.deepEqual(requests,[[true,null,'fastness_summit']]);
+ assert.deepEqual(requests,[[true,null,'fastness_summit',true]]);
  w.paintParty=()=>{};
  vm.runInContext('hp=checkpoint.hp;rallyParty(scene,checkpoint)',w);
  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(hp)',w)),{freya:11,jamal:9,jason:10,draymus:8,guapo:9,reese:8});
  assert.equal(s.hp.freya,1);
  assert.equal(s.hp.reese,0);
+});
+
+test('Retry never substitutes a changed or unreadable checkpoint for a defeated party',async()=>{
+ for(const fault of ['beforePrompt','sameScene','missing','denied','changed','hydrate','ordinary','temporary']){
+  const a=browserReplay(),w=a.world,lines=[];
+  const summit=JSON.parse(read('native/miyoo/tests/scenarios/fastness-summit-v88.json'));
+  const other=JSON.stringify(a.section('ilnius-statues'));
+  a.values.set(a.key,JSON.stringify(summit));
+  w.reset(true);
+  const checkpoint=a.values.get(a.key);
+  const originalReset=w.reset;
+  let menu=false;
+  w.reset=(...args)=>args[0]?originalReset(...args):undefined;
+  w.onMenu=()=>{menu=true;};
+  a.run('TitleScreen.show=()=>onMenu();for(const id of CORE)hp[id]=0');
+  if(fault==='beforePrompt')a.values.set(a.key,other);
+  if(fault==='temporary'){
+   w.localStorage.setItem=()=>{throw Error('Storage full');};
+   assert.equal(a.files.checkpoint(summit),false);
+  }
+  w.say=async(speaker,body,labels)=>{
+   lines.push(speaker);
+   if(!labels)return;
+   assert.match(body,/25% HP/);
+   if(fault==='missing')a.values.delete(a.key);
+   if(fault==='denied')w.localStorage.getItem=()=>{throw Error('Read denied');};
+   if(fault==='changed')a.values.set(a.key,other);
+   if(fault==='sameScene')a.values.set(a.key,JSON.stringify({...JSON.parse(checkpoint),potions:1}));
+   if(fault==='hydrate'){
+    a.run('loadedArtStages.clear()');
+    w.prepareCampaign=async()=>{a.values.set(a.key,other);return true;};
+   }
+   return fault==='changed'||fault==='temporary'?1:0;
+  };
+  await w.fail('The party is overwhelmed.',summit.scene);
+  assert.equal(a.run('scene'),summit.scene,fault);
+  if(fault==='ordinary'||fault==='temporary'){
+   assert.equal(menu,false);
+   assert.equal(a.run('hp.freya'),fault==='ordinary'?1:11);
+   assert.equal(a.run('hp.jason'),fault==='ordinary'?0:10);
+   assert.equal(a.files.latest().hp.freya,1);
+  }else{
+   assert.equal(menu,true,fault);
+   assert.equal(lines.at(-1),'Checkpoint');
+   if(fault==='beforePrompt')assert.deepEqual(lines,['Defeat','Checkpoint']);
+   if(fault==='missing')assert.equal(a.values.has(a.key),false);
+   else if(fault==='sameScene')assert.equal(JSON.parse(a.values.get(a.key)).potions,1);
+   else assert.equal(a.values.get(a.key),fault==='denied'?checkpoint:other,fault);
+  }
+ }
+});
+
+
+test('Continue, slot load and import own a fresh retry even before the next successful write',async()=>{
+ for(const origin of ['continue','slot','import']){
+  const a=browserReplay(),w=a.world;
+  const summit=JSON.parse(read('native/miyoo/tests/scenarios/fastness-summit-v88.json'));
+  const raw=JSON.stringify(summit),later=JSON.stringify(a.section('ilnius-statues'));
+  const write=w.localStorage.setItem;
+  let available=origin==='continue'?0:1;
+  w.localStorage.setItem=(key,value)=>{
+   if(key===a.key&&available--<=0)throw Error('Disk full');
+   write(key,value);
+  };
+  if(origin==='continue'){a.values.set(a.key,raw);w.reset(true);}
+  else if(origin==='slot'){a.values.set(a.key+'-slot-1',raw);await a.files.loadSlot(1);}
+  else await a.files.activate(summit,{backup:'previous'});
+  assert.equal(a.files.latest('retry')?.hp.freya,1,origin);
+  a.run('for(const id of CORE)hp[id]=0');
+  w.say=async(_speaker,_text,choices)=>choices?0:undefined;
+  await w.fail('Defeat',summit.scene);
+  assert.equal(a.run('hp.freya'),1,origin);
+  w.localStorage.setItem=write;
+  a.values.set(a.key,later);
+  assert.equal(w.save(),false,'temporary play cannot overwrite a changed checkpoint');
+  assert.equal(a.values.get(a.key),later);
+  assert.equal(a.files.latest().hp.freya,1);
+ }
+ const b=browserReplay();
+ await b.files.activate(b.section('temple'));
+ b.values.set(b.key,JSON.stringify(b.section('ilnius-statues')));
+ assert.equal(b.files.latest().scene,b.section('ilnius-statues').scene);
+ assert.equal(b.files.latest('retry'),null,'a preview does not adopt the newer save');
 });
 
 test('field listeners face the speaking NPC, then keep their original directions outside dialogue',async()=>{

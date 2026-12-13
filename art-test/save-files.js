@@ -518,7 +518,7 @@ window.SaveFiles=(()=>{
  }
  // A denied or full storage area must not stop play or make Retry and Export
  // silently pick an older checkpoint. Only the latest autosave lives in memory.
- let temporary=null;
+ let temporary=null,lastCheckpoint=null;
  const warning='Browser storage unavailable. Export before closing or reloading this tab.';
  // Only this browser’s autosave knows whether another section jump should
  // keep the old return point. Slots and portable saves start independent runs.
@@ -528,7 +528,14 @@ window.SaveFiles=(()=>{
  }
  function checkpoint(data,sectionReplay=false){
   const raw=localCheckpoint(data,sectionReplay);
-  try{localStorage.setItem(cfg.key,raw);}
+  try{
+   if(temporary){
+    const current=localStorage.getItem(cfg.key);
+    if(current&&current!==lastCheckpoint&&current!==temporary)throw Error("Checkpoint changed");
+   }
+   localStorage.setItem(cfg.key,raw);
+   lastCheckpoint=raw;
+  }
   catch{
    temporary=raw;
    message(warning);
@@ -538,11 +545,13 @@ window.SaveFiles=(()=>{
   temporary=null;
   return true;
  }
- function latest(){
+ function latest(source){
   try{
    const raw=temporary??localStorage.getItem(cfg.key);
-   if(!raw)return null;
+   // Merely previewing a different save must not make it this tab's retry point.
+   if(!raw||(source==='retry'&&!temporary&&raw!==lastCheckpoint))return null;
    const data=decode(raw);
+   if(source==='continue'&&!temporary)lastCheckpoint=raw;
    // Older builds left no marker. Keep an existing legacy return point.
    if(cfg.replayBackup&&hasBackup(cfg.replayBackup)&&JSON.parse(raw).sectionReplay!==false)
     Object.defineProperty(data,'sectionReplay',{value:true});
@@ -615,7 +624,9 @@ window.SaveFiles=(()=>{
      changed=true;
     }
    }
-   localStorage.setItem(cfg.key,localCheckpoint(data,sectionReplay));
+   const raw=localCheckpoint(data,sectionReplay);
+   localStorage.setItem(cfg.key,raw);
+   lastCheckpoint=raw;
   }catch{
    if(changed)try{
     if(priorBackup===null)localStorage.removeItem(backup);

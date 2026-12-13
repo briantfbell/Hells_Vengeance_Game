@@ -46,6 +46,7 @@ let bootSession = false,
   bootCheckpointHint = "";
 let pending = [],
   lastSave = "",
+  retryReadBlocked = false,
   lastLog = "",
   diceLine = "",
   rollFx = null,
@@ -983,10 +984,12 @@ function rememberBootCheckpoint(saved, backup) {
   bootCheckpointAvailable = true;
   bootCheckpointHint = (backup ? "Backup" : "Resume") + " Ch " + chapter + "  " + scenes[saved.scene].name;
 }
-function readSave(announce = true) {
+function readSave(announce = true, status = null) {
   let found = false;
   for (let n = 0; n < 2; n++) {
-    const raw = Native.readSave(n);
+    let raw;
+    try { raw = Native.readSave(n); } catch { raw = ""; }
+    if (status && n === 0) status.primaryReadable = !!raw;
     if (raw) found = true;
     if (validateSave(raw)) {
       if (n && announce) {
@@ -1004,6 +1007,13 @@ function readSave(announce = true) {
   }
   return null;
 }
+// A matching backup cannot vouch for a primary that disappeared during a
+// retry. This also applies to a slot load, which replaces the primary directly.
+function canReplaceCheckpoint() {
+  if (!retryReadBlocked) return true;
+  try { return JSON.stringify(JSON.parse(Native.readSave(0))) === lastSave; }
+  catch { return false; }
+}
 // Only a failed write needs an unsaved-exit confirmation. A non-saveable
 // scene or an invalid capture does not attempt a write.
 function tryCheckpoint(force = false) {
@@ -1012,11 +1022,13 @@ function tryCheckpoint(force = false) {
     return null;
   const raw = JSON.stringify(capture());
   if (!validateSave(raw)) return null;
+  if (!canReplaceCheckpoint()) return false;
   if (raw === lastSave && !force && !checkpointError) return true;
   let ok = false;
   try { ok = Native.writeSave(raw); } catch {}
   if (ok) {
     lastSave = raw;
+    retryReadBlocked = false;
     if (bootSession) rememberBootCheckpoint({scene, quest}, false);
     clearCheckpointError();
   }
@@ -1052,8 +1064,7 @@ function platformQuit() {
   held = 0;
   if (mode === "game") save();
 }
-function resume(rallyKind = null) {
-  const s = readSave();
+function resume(rallyKind = null, s = readSave()) {
   if (!s) {
     if (mode === "boot") {
       mode = "selection";
@@ -1099,11 +1110,25 @@ async function startInitiative() {
 }
 async function fail(body, kind = null) {
   await say("Defeat", body);
-  const {rally,prompt,labels} = defeatOptions(kind);
-  const choice = await say(null,prompt,labels);
-  if (choice === 0) resume();
-  else if (rally && choice === 1) resume(kind);
-  else {resetCampaignInteraction();mode="menu";selection=0;}
+  const saved = validateSave(lastSave) ? JSON.parse(lastSave) : null;
+  if (saved) {
+    const {rally,prompt,labels} = defeatOptions(kind,saved);
+    const choice = await say(null,prompt,labels);
+    if (choice === 0 || (rally && choice === 1)) {
+      const status = {};
+      const current = readSave(true, status);
+      if (!current || JSON.stringify(current) === lastSave) {
+        resume(choice === 0 ? null : kind, saved);
+        if (!current || !status.primaryReadable) {
+          retryReadBlocked = true;
+          setCheckpointError("Read failed. Autosave paused. START then Y for slots.");
+        }
+        return;
+      }
+      await say("Checkpoint","The checkpoint changed. Review it at the main menu.");
+    }
+  } else await say("Checkpoint","No readable checkpoint. Load a save at the main menu.");
+  resetCampaignInteraction();mode="menu";selection=0;
 }
 function commands() {
   const actor = activeUnit();

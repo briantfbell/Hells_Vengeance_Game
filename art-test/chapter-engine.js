@@ -1105,18 +1105,21 @@ function showIntro(){
  const selected=$('intro-start').disabled?$('intro-roster').children[introIndex]:$('intro-start');
  selected.focus({preventScroll:true});
 }
-function reset(resume=false,selected=null,rallyKind=null){
+function reset(resume=false,selected=null,rallyKind=null,retry=false){
  if(campaignLoading)return;
- const saved=resume?readSave():null;
+ const saved=resume?readSave(retry?"retry":"continue"):null;
  if(resume&&!saved){
+  if(retry)return retryUnavailable();
   $('save-file-status').textContent='No readable checkpoint. Load a slot or import a save.';
   return;
  }
  const stage=artStage(saved);
  const selecting=!resume&&!selected;
  if(!hasCampaignArt(stage,saved)&&!(selecting&&selectionReady)){
-  void prepareCampaign(stage,selecting,resume&&introOpen,saved).then(loaded=>{if(loaded)reset(resume,selected,rallyKind);});
-  return;
+  return prepareCampaign(stage,selecting,resume&&introOpen,saved).then(loaded=>{
+   if(loaded)return reset(resume,selected,rallyKind,retry);
+   if(retry)return retryUnavailable();
+  });
  }
  if(!resume&&selected&&readSave()){
   try{
@@ -1204,7 +1207,7 @@ async function awardSermonMilestone(){
  for(const id of Progression.members){const row=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('div'),skill=document.createElement('small');row.className='level-row';name.textContent=NAMES[id]+' · Lv 2';detail.textContent='HP '+BASE_STATS[id].hp+' → '+STATS[id].hp+' · Hit +'+BASE_STATS[id].atk+' → +'+STATS[id].atk;skill.textContent=SPECIAL[id].name+' '+BASE_SPECIAL[id].uses+' → '+SPECIAL[id].uses+' uses';detail.append(skill);row.append(name,detail);$('level-rows').append(row);}
  $('level-up').hidden=false;$('level-continue').focus();await new Promise(resolve=>levelResolve=resolve);if(token!==epoch)throw CANCEL;$('level-up').hidden=true;levelOpen=false;document.body.classList.remove('is-level');canvas.height=SCREEN.height;ctx.imageSmoothingEnabled=false;keys.clear();canvas.focus();save();return true;
 }
-function readSave(){return SaveFiles.latest();}
+function readSave(source){return SaveFiles.latest(source);}
 // Later Ash House interactions are exposed only by their chapter’s gated points() handler.
 function storyPointAvailable(p){
  if(['western_star','western_star_corentyn','western_star_pezzack','remesiana'].includes(scene))return p.id===NextChapter.target()?.id;
@@ -1878,8 +1881,8 @@ function rallyParty(kind,saved){
  for(const {id} of units)hp[id]=Math.max(hp[id],Math.ceil(STATS[id].hp/4));
  paintParty();
 }
-function defeatOptions(kind){
- const rally=!!kind&&canRally(kind,readSave());
+function defeatOptions(kind,saved=kind&&readSave()){
+ const rally=!!kind&&canRally(kind,saved);
  const prompt=rally?'Return to the checkpoint? Rally raises each companion to at least 25% HP. Supplies stay spent.':'Return to the last checkpoint?';
  const labels=['Retry the encounter','Return to main menu'];
  if(rally)labels.splice(1,0,'Rally and retry');
@@ -1973,13 +1976,18 @@ async function enemyStrike(enemy,token){
  paintParty();
  if(!atImpact)await delay(220);
 }
+async function retryUnavailable(){
+ await say('Checkpoint','The checkpoint changed or could not be read. Review your saves at the main menu.');
+ reset();TitleScreen.show(true);
+}
 async function fail(text,kind=null){
  await say('Defeat',text);
- const {rally,prompt,labels}=defeatOptions(kind);
+ const saved=readSave('retry');
+ if(!saved)return retryUnavailable();
+ const {rally,prompt,labels}=defeatOptions(kind,saved);
  const choice=await say(null,prompt,labels.map(label=>'['+label+']'));
- if(choice===0)reset(true);
- else if(rally&&choice===1)reset(true,null,kind);
- else{reset();TitleScreen.show(true);}
+ if(choice===0||(rally&&choice===1))return reset(true,null,choice===0?null:kind,true);
+ reset();TitleScreen.show(true);
 }
 function stepUnit(u,gx,gy){if(!passable(gx,gy))return false;const tx=gx*T+8,ty=gy*T+8,dx=tx-u.x,dy=ty-u.y;u.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';u.step={sx:u.x,sy:u.y,tx,ty,p:0};return true;}
 

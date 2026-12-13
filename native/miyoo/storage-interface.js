@@ -19,7 +19,14 @@ window.NativeStorageMenu = (() => {
   const percent = n => n === 0 ? 'Off' : n + '%';
   const free = () => mode === 'game' && units.length > 0 && !battle && !taskBusy && !dialog && !journey;
   const loadAllowed = () => !battle && !taskBusy && !dialog && !journey;
-  function tell(message) { notice = message; noticeUntil = wallClock + 4; }
+  function tell(message) {
+    if (checkpointError && overlay?.kind === 'save-slots') {
+      overlay.receipt = {text: message, until: wallClock + 4};
+      return;
+    }
+    notice = message;
+    noticeUntil = wallClock + 4;
+  }
   function apply() {
     musicPercent = preferences.music;
     muted = musicPercent === 0;
@@ -141,14 +148,14 @@ window.NativeStorageMenu = (() => {
     overlay = {kind: 'previous-confirm', index: 0, existing, epoch, from: o};
   }
   function requestNewGame(id) {
-    if (!OPENING_ROSTER.includes(id) || mode !== 'selection') return false;
+    if (!OPENING_ROSTER.includes(id) || mode !== 'selection' || !canReplaceCheckpoint()) return false;
     const raw = currentRaw();
     if (!raw) return initialize(id);
     overlay = {kind: 'new-game-confirm', index: 0, id, existing: preview(raw), epoch, fromMode: mode, fromSelection: selection};
     return true;
   }
   function commitNewGame(o) {
-    if (mode !== o.fromMode || epoch !== o.epoch || currentRaw() !== o.existing.raw) {
+    if (!canReplaceCheckpoint() || mode !== o.fromMode || epoch !== o.epoch || currentRaw() !== o.existing.raw) {
       overlay = null; tell('The checkpoint changed. Review New Game again.'); return;
     }
     let archived = false;
@@ -166,9 +173,15 @@ window.NativeStorageMenu = (() => {
       else o.from.previous = readPrevious();
       overlay = o.from; tell('This save changed. Review it before loading.'); return;
     }
+    if (!canReplaceCheckpoint()) {
+      overlay = o.from;
+      tell('Load cancelled. Check the original checkpoint.');
+      return;
+    }
     let written = false;
     try { written = Native.writeSave(latest.raw); } catch {}
     if (!written) { setCheckpointError('Load failed. Check saved checkpoints before retrying.'); return; }
+    retryReadBlocked = false;
     clearCheckpointError();
     resume();
     tell(o.kind === 'previous-confirm' ? 'Previous campaign restored.' : 'Loaded Slot ' + latest.ordinal + '.');
@@ -316,7 +329,12 @@ window.NativeStorageMenu = (() => {
           labelValue(36, y + 36, 'Lead: ', NAMES[entry.lead] + ' | ' + entry.condition, 52);
         } else text(36, y + 24, 'X: Save the current campaign here', UI.text);
       });
-      text(24, 380, free() ? 'A previews a load; X saves the current campaign.' : loadAllowed() ? 'Load a slot; saving needs an active game.' : 'Saving/loading is locked during this scene.', UI.text);
+      // Keep a persistent checkpoint warning and a separate slot result legible together.
+      const feedback = checkpointError && o.receipt && wallClock < o.receipt.until && o.receipt.text;
+      const hint = retryReadBlocked && free() ? 'X saves a slot. Loading needs the original checkpoint.'
+        : free() ? 'A previews a load; X saves the current campaign.'
+        : loadAllowed() ? 'Load a slot; saving needs an active game.' : 'Saving/loading is locked during this scene.';
+      text(24, 380, feedback || hint, UI.text);
       text(24, 424, 'D-pad: Slot   A: Preview load   X: Save', UI.muted);
       text(24, 446, 'B/Y: Settings', UI.muted);
     } else drawConfirmation(o, top);
