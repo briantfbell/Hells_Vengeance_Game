@@ -227,3 +227,13 @@ test('the Judgment call answers Longacre in nine battles and ordinary marches ke
   assert.equal(plan.periodSamples,Math.round(rate*19.2));
   assert.ok(plan.notes.some(n=>n.type==='pipe'&&n.when>9.6));
 });
+
+test('the low Judgment pickup wraps into the last 36 ms of the loop',()=>{
+  const {notes,periodSamples}=score('combat-judgment');
+  const pad=notes.find(n=>n.when<0);
+  assert.equal(pad.type,'pad');
+  const fromPickup=synth([pad],periodSamples);
+  const wrapped=synth([{...pad,when:pad.when+periodSamples/rate}],periodSamples);
+  assert.ok(fromPickup.subarray(-794).some(sample=>sample!==0));
+  assert.deepEqual(fromPickup,wrapped);
+});

@@ -102,6 +102,8 @@
    const frames=Math.round(duration*rate), rise=Math.min(frames/2,attack*rate);
    const fall=Math.min(frames/3,rate*(decay<2?.31:.03)), factor=Math.exp(-decay/frames);
    let level=gain, index=Math.round(when*rate)%count, phase=0;
+   // A pickup before beat one starts in the tail of the previous bar.
+   if(loop&&index<0)index+=count;
    let delta=2*Math.PI*440*2**((midi-69)/12)/rate;
    if(loop&&h2!==undefined&&!slide){
     steadyTone(data,index,frames,rise,fall,factor,level,delta,h2,h3,h4,h5);

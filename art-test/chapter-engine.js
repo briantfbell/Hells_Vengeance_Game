@@ -719,6 +719,10 @@ function actionPose(u){
  const from=battlePosition(a.actor),to=battlePosition(a.target||a.actor);
  const x=to.x-from.x,y=to.y-from.y,d=Math.hypot(x,y)||1,dir=x<0?-1:1;
  const style=physicalStyle(a),party=CORE.includes(a.actor.id);
+ // The handheld places enemy readouts beside sparse rows and just above
+ // crowded rows. Keep the upward reaction inside the reserved headroom.
+ const labeled=typeof Native!=='undefined'&&battle.enemies.includes(u);
+ const sideLabel=labeled&&battle.enemies.length<=3;
  const ranged=['arrow','frost','crossbow','volley'].includes(style);
  const heavy=['crush','fang','lance'].includes(style);
  const p=(performance.now()-a.start)/a.duration;
@@ -733,13 +737,12 @@ function actionPose(u){
   if(reduce.matches||['potion','mend','guard','smoke','channel'].includes(a.type))return still;
   const guard=u.guard,evade=!a.hit&&!guard;
   const amount=evade?pulse(.32,.56,.65,.94):pulse(.62,.685,.705,.98);
-  const crowded=!party&&battle.enemies.length>=3&&sideOnEnemy(u.id);
-  const power=guard?3:evade?(crowded?12:17):a.critical?(crowded?12:13):heavy?10:7;
+  const power=guard?3:evade?17:a.critical?13:heavy?10:7;
   // A dodge needs an escape lane even if already at the edge.
   const side=evade&&to.x<80?1:evade&&to.x>560?-1:dir;
   const room=side<0?to.x-54:586-to.x;
-  return {dx:side*Math.min(power,Math.max(0,room))*amount,
-   dy:(evade?-5:guard?1:heavy||a.critical?-4:-2)*amount,
+  return {dx:side*Math.min(sideLabel?5:power,power,Math.max(0,room))*amount,
+   dy:(guard?1:labeled?-2:evade?-5:heavy||a.critical?-4:-2)*amount,
    tilt:side*(guard?.022:evade?.105:.07)*amount};
  }
  if(!style||style==='guard'){
@@ -754,7 +757,7 @@ function actionPose(u){
    return {dx:x/d*5*lean,dy:5*lean,tilt:.045*lean};
   }
   const gather=pulse(0,.15,.16,.32),release=pulse(.15,.35,.55,.94);
-  return {dx:x/d*4*release,dy:2*gather-5*release,tilt:-.044*gather+.035*release};
+  return {dx:x/d*4*release,dy:2*gather-(labeled?2:5)*release,tilt:-.044*gather+.035*release};
  }
  if(ranged){
   // The bow anchors are measured at rest. Settle back on the release frame.
@@ -772,7 +775,7 @@ function actionPose(u){
  const lift=pulse(.18,quick?.36:.42,.43,.62);
  const travel=style==='lance'?47:style==='panache'?45:quick?35:
   style==='crescent'?39:heavy?29:party?32:24;
- const room=party?travel:battle.enemies.length>=3&&sideOnEnemy(u.id)?12:18;
+ const room=party?travel:battle.enemies.length>=3&&sideOnEnemy(u.id)?(sideLabel?5:12):18;
  const stride=2*step+Math.min(room,d*.32)*drive;
  const lane=party?Math.max(48,Math.min(592,from.x+x/d*stride)):Math.max(75,Math.min(595,from.x+x/d*stride));
  const lean=quick?.036:heavy?.095:.068;

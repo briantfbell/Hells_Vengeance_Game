@@ -64,7 +64,7 @@ function battlePosition(u) {
     count = battle?.enemies.length || 1;
   return {
     // Three wide silhouettes need space for labels between them.
-    x: count === 1 ? 320 : count === 3 ? 82 + index*238 : 100 + (index * 440) / (count - 1),
+    x: count === 1 ? 320 : count === 3 ? (u.id==='whisper_unicorn'?75+index*245:82+index*238) : 100 + (index * 440) / (count - 1),
     y: 160,
     height: nativeEnemyModel(u.id)?.displayHeight||(u.id==='bellflower_boarder'?72:110),
   };
@@ -626,8 +626,8 @@ function enemyLabelLayouts(steady=true){
   for(const s of sprites){
    // A stride reaches 18 pixels. Reserve the moving silhouette across
    // the full arc before considering a change to any name or position.
-   const stride=s.moving?(s.turn&&count===3?12:18):0;
-   const first=Math.max(0,Math.floor(y-4-s.y-stride)),end=Math.min(s.cell,Math.ceil(y+h+4-s.y+(stride?5:0)));
+   const stride=s.moving?(s.turn&&count===3?5:18):0;
+   const first=Math.max(0,Math.floor(y-4-s.y-stride)),end=Math.min(s.cell,Math.ceil(y+h+4-s.y+(stride?2:0)));
    let l=640,r=-1;
    for(let py=first;py<end;py++){
     let a=s.b.rows[py*2],b=s.b.rows[py*2+1];
@@ -635,9 +635,9 @@ function enemyLabelLayouts(steady=true){
     // Reserve both directions before an attacker turns toward the party.
     if(s.turn)[a,b]=[Math.min(a,s.cell-1-b),Math.max(b,s.cell-1-a)];
     // Reserve the reach of a forward step and a smaller upward recoil.
-    const move=stride?clamp((y+h+4-s.y-py)*5,0,stride):0;
+    const move=stride?clamp((y+h+4-s.y-py)*5,5,stride):0;
     l=Math.min(l,s.x+a-3-move);
-    r=Math.max(r,s.x+b+4+(stride?Math.max(5,move):0));
+    r=Math.max(r,s.x+b+4+move);
    }
    if(r>=l)occupied.push([l,r]);
   }

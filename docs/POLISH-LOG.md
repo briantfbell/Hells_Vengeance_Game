@@ -662,3 +662,9 @@ The combined desktop and native pass gives each attack a windup, a brief extensi
 [See five spells in motion](spells-v108/README.md) · [Listen to the score and effects](sound-v108/README.md) · [Compare the story scenes](world-v108/README.md)
 
 All 449 desktop and 730 native Node tests passed together. Packaging now targets one v108 release per platform. The next checks are continuous play, an independent review, the ARM campaign, isolated installation and public download verification.
+
+### Release qualification
+
+The first combined campaign census caught 95 samples where a sprite crossed a label or a label was too close to the next enemy. Limit enemy recoil under the name row and allow extra room on the outside of the three-unicorn formation. The census now reads the same mirrored bitmap columns as SDL. All 74 encounter starts, 3,638 samples and 10,267 label associations passed on the rerun.
+
+An independent review also found a quiet 36 ms pickup missing at the end of the Judgment loop. The mixer now wraps it across the downbeat, matching the reference sample for sample. The final local suites passed 449 desktop and 731 native tests. [Compare eleven attacks](attacks-v108/README.md).

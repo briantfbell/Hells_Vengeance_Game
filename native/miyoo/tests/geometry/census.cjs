@@ -18,7 +18,7 @@ function collision(rect,call){
  const l=Math.max(rect.x,dx),r=Math.min(rect.x+rect.w,dx+w),t=Math.max(rect.y,dy),b=Math.min(rect.y+rect.h,dy+h);
  if(r<=l||b<=t)return 0;
  const pic=image(name);let count=0;
- for(let y=Math.ceil(t);y<b;y++)for(let x=Math.ceil(l);x<r;x++)if(pic.pixel(sx+x-dx,sy+y-dy)!==0xff00ff)count++;
+ for(let y=Math.ceil(t);y<b;y++)for(let x=Math.ceil(l);x<r;x++)if(pic.pixel(sx+(call.args[9]?w-1-(x-dx):x-dx),sy+y-dy)!==0xff00ff)count++;
  return count;
 }
 const originalBlit=app.context.Native.blit;
