@@ -1,5 +1,7 @@
 # A Campaign Reborn • Development log
 
+**Current workflow** — Develop, test, commit and push milestones directly on `main`. Use tags and GitHub Releases for versioning. The branch names and publication instructions in the dated entries below describe the earlier workflow.
+
 [Start with v107](PLAYTEST-v107.md) for both downloads, before-and-after comparisons and the next playtest priorities.
 
 ## 12 December 2026 • v77
@@ -91,7 +93,7 @@ The first v79 run passed ARM reload and music recovery. It was superseded when a
 
 ## 12 December 2026 • v80 development
 
-Work continues on [campaign-polish-v80](https://github.com/briantfbell/Hells_Vengeance_Game/tree/campaign-polish-v80) while the v79 release checkout stays separate.
+Work continues on [campaign-polish-v80](https://github.com/briantfbell/Hells_Vengeance_Game/tree/54eaaa55f0651367ecd49eda301ea5720942fbee) while the v79 release checkout stays separate.
 
 * **Movement.** `2a2dd51` closes gaps left by corners. All 322 stops passed at 30 and 60 updates per second, with no invalid moves or duplicate destinations across 13,408 directional inputs in each edition. `1bcb00a` advances a footfall per tile when running. [Formation and stride comparisons](FORMATION_PERFORMANCE.md) include the retained limit on temporary overlaps.
 * **Combat sound.** `cd95fd7` separates release cues from hits and misses. A replay removed 998 duplicate target confirmations and kept all 901 contact callbacks at the same times. The small-speaker simulation prompted a second mix with a softer windup. [Listen to the comparisons](COMBAT_SOUND_V80.md).
@@ -339,7 +341,7 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 
 ### Verification and priorities
 
-1. The [v88 audit](../native/miyoo/audits/ui-v88.md) records the public ZIP and protected upgrades. Finish v89 and v90 in order. All new section commits are visible together in [campaign-polish](https://github.com/briantfbell/Hells_Vengeance_Game/commits/campaign-polish/) and on each version branch. Keep main and Pages untouched.
+1. The [v88 audit](../native/miyoo/audits/ui-v88.md) records the public ZIP and protected upgrades. Finish v89 and v90 in order. All new section commits are visible together in [campaign-polish](https://github.com/briantfbell/Hells_Vengeance_Game/commits/f681cf454603a16d37e1ab0d16f47f7dc7c9ba33/) and on each version branch. Keep main and Pages untouched.
 2. v90 passed 345 desktop and 567 native tests, 768 art frames, 593 declared assets, 3,789 controller checks, ten ranges, 10,267 combat label checks, 1,775 guide cases, 2,304 inventory layouts and 12,606 browser HUD checks. Windows SDL reached the boat, Continue and Exit. Both saves and 645 of 649 captures matched v89. Only the two casts, duel and graveyard changed. Peak tracked assets were 10,537,942 bytes.
 3. Next, check why desktop Razelago can stay hidden after the reveal, move diamonds off speakers, compare Loran and Lacall in the hall and sanctuary, and listen for repeated bass figures in the Longacre square, jail and procession. Inspect the pale, flat hand in Shocking Grasp alongside the detailed fire effect.
 4. Continue checking the longer route for avoidable pauses and for interaction errors. The campaign ending and the party boat stay intact. Physical controls, display, sound, SD latency, suspend and power behavior still need a handheld.

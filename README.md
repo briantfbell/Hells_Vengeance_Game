@@ -10,13 +10,19 @@ The [native game](native/miyoo/README.md) runs at 640 × 480 on ARM. All 66 chap
 
 ## Play on PC
 
-1. [Download PC v101](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/desktop-v101/Hells-Vengeance-PC-v101.zip) and extract the full ZIP into a new folder. See the [release checks](docs/pc-v101/README.md). If you already play, **export your save from the original folder and browser first**. See the [upgrade guide](PLAY-ON-PC.txt).
+1. [Download PC v107](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/desktop-v107/Hells-Vengeance-PC-v107.zip) and extract the full ZIP into a new folder. See the [release checks](docs/pc-v107/README.md). If you already play, **export your save from the original folder and browser first**. See the [upgrade guide](PLAY-ON-PC.txt).
 2. Open **index.html** in Edge or Chrome. Keep **art-test/** beside it. Play in one tab and use the same browser profile for Continue.
 3. Add **?handheld=1** to the browser address for a 4:3 preview with Miyoo hints. The plain address keeps the replay toolbar and adapts prompts for a gamepad, keyboard or pointer. Both use the same 640 × 480 frame.
 
-For the source version, select the **campaign-polish** branch before choosing **Code → Download ZIP**. You can also run **npm start** from the extracted source folder with Node.js 18 or newer. Open [PC mode](http://127.0.0.1:8080/) or the [handheld preview](http://127.0.0.1:8080/?handheld=1). There are no npm dependencies to install.
+For the source version, choose **Code → Download ZIP** on **main**. You can also run **npm start** from the extracted source folder with Node.js 18 or newer. Open [PC mode](http://127.0.0.1:8080/) or the [handheld preview](http://127.0.0.1:8080/?handheld=1). There are no npm dependencies to install.
 
 [Development log and priorities](docs/POLISH-LOG.md) · [PC packaging](docs/PC-PACKAGE.md) · [Optional hardware diagnostics](native/miyoo-test/README.md)
+
+## Development and releases
+
+Develop directly on `main`. Test each meaningful milestone, then commit and push it to `main`. GitHub Pages publishes the browser game from that branch. The Miyoo workflow checks game changes on `main` and can also run manually.
+
+Use Git tags and [GitHub Releases](https://github.com/briantfbell/Hells_Vengeance_Game/releases) for versions. Tag the tested commit with the next unused `miyoo-vN` or `desktop-vN`, publish the verified ZIP and checksum, and keep previous releases intact. Use the same branch for every version.
 
 ## Starting a new story
 

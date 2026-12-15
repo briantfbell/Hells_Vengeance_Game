@@ -2,9 +2,9 @@
 
 ## Playtest build 107
 
-[Download for Miyoo Mini Plus](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/miyoo-v107/Hells-Vengeance-Miyoo-UI-v107.zip) · [Download for PC](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/desktop-v107/Hells-Vengeance-PC-v107.zip) · [Source](https://github.com/briantfbell/Hells_Vengeance_Game/tree/4da533682155023e4a06889495a3cbacb7e0023f) · [Commit history](https://github.com/briantfbell/Hells_Vengeance_Game/commits/campaign-polish/) · [Development log and backlog](POLISH-LOG.md)
+[Download for Miyoo Mini Plus](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/miyoo-v107/Hells-Vengeance-Miyoo-UI-v107.zip) · [Download for PC](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/desktop-v107/Hells-Vengeance-PC-v107.zip) · [Source](https://github.com/briantfbell/Hells_Vengeance_Game/tree/4da533682155023e4a06889495a3cbacb7e0023f) · [Commit history](https://github.com/briantfbell/Hells_Vengeance_Game/commits/main/) · [Development log and backlog](POLISH-LOG.md)
 
-Start with **v107**. It includes the full campaign through El Guapo’s party boat and both closing cards. The ending remains open. No published continuation was established. All the work since the v76 handheld build is on `campaign-polish`. The existing GitHub Pages game still uses `main`.
+Start with **v107**. It includes the full campaign through El Guapo’s party boat and both closing cards. The ending remains open. No published continuation was established. The full development history is on `main`, which also publishes the [browser game](https://briantfbell.github.io/Hells_Vengeance_Game/).
 
 ### Install or upgrade
 
