@@ -32,3 +32,43 @@ test('cancelled Wish epochs restore the original prone pose and reduced motion h
  const b=start(granted);b.evaluate('reduce.matches=true');const resources=b.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})');await beginWish(b);b.evaluate('Port.tick(.3);Port.render()');assert.equal(b.evaluate("!quest.vyreBobHealed&&VyreWish.npcs().find(n=>n.id==='bob').pose==='prone'"),true);assert.equal(b.drawing().filter(d=>d.op==='box'&&['#e5cd8a','#fff1c5'].includes(d.args[4])).length,24);await b.run('chapterDismiss()');assert.equal(b.evaluate("quest.vyreBobHealed&&!quest.vyreWishComplete&&VyreWish.npcs().find(n=>n.id==='bob').x===542"),true);assert.equal(b.evaluate('JSON.stringify({hp,uses,potions,mendUses,inventory})'),resources);assert.equal(b.evaluate('errors.length'),0);
  const wrong=JSON.parse(granted);for(const key of ['vyreWishReached','vyreWishGranted','vyreBobHealed','vyreWishComplete'])delete wrong.quest[key];assert.equal(valid(b,wrong),false,'Vyre location requires the actual journey');
 });
+
+test('Wish travels behind the actors, covers the pose change and stays still with reduced motion',async()=>{
+ const a=start(),e=a.evaluate;
+ await grant(a);
+ e("setScene('vyre_wish_room',568,216)");
+ assert.equal(e('save(true)'),true);
+ const granted=a.files().primary;
+ await beginWish(a);
+ const pose=e("VyreWish.stagePose(units[0])");
+ assert.ok(pose.step&&pose.x>520&&pose.x<568,'Guapo steps away from the cot');
+ const draw=s=>{s.evaluate('Native.scope();VyreWish.effects(nativeCanvas())');return s.drawing();};
+ for(let n=0;n<39;n++){
+  const fx=draw(a);
+  assert.ok(fx.length<=280&&fx.filter(d=>d.op==='radial').length<=24,'bounded drawing cost');
+  if(n===10){
+   assert.equal(e('VyreWish.stagePose(units[0])'),null);
+   e('Port.render()');
+   const frame=a.drawing(),bob=e('NATIVE_ART.npcScenes.vyre_wish_room.bob.atlas');
+   const lastLight=frame.findLastIndex(d=>d.op==='radial'&&d.args[4]==='#52e7df');
+   assert.ok(lastLight>=0&&lastLight<frame.findIndex(d=>d.op==='blit'&&d.args[0]===bob));
+  }
+  if(n===22)assert.ok(e("VyreWish.npcs().find(n=>n.id==='bob').opacity")<.4);
+  e('Port.tick(1/30)');
+ }
+ await a.run('chapterDismiss()');
+ assert.equal(draw(a).length,0);
+ assert.equal(e("VyreWish.npcs().find(n=>n.id==='bob').opacity"),1);
+ assert.equal(e("nearPoint().id"),'vyreWishHearBob');
+ const b=start(granted);
+ b.evaluate('reduce.matches=true');
+ await beginWish(b);
+ const fixed=draw(b);
+ assert.ok(fixed.length>0);
+ assert.equal(b.evaluate('VyreWish.stagePose(units[0])'),null);
+ b.evaluate('Port.tick(.45)');
+ assert.deepEqual(draw(b),fixed);
+ await b.run('chapterDismiss()');
+ assert.equal(draw(b).length,0);
+ assert.equal(b.evaluate('errors.length'),0);
+});

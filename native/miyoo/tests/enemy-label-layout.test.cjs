@@ -35,7 +35,7 @@ function spritePixels(app){
    const [name,x,y,sx,sy,w,h,alpha=255]=call.args;if(alpha===0)continue;
    const atlas=bitmap(name);
    for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++){
-    const color=atlas.pixel(sx+dx,sy+dy);
+    const color=atlas.pixel(sx+(call.args[9]?w-1-dx:dx),sy+dy);
     if(color!==0xff00ff)pixels.push([x+dx,y+dy]);
    }
   }

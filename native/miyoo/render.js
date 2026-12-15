@@ -109,7 +109,7 @@ function drawPatrolGuard(u,v,m){
 }
 function drawCombatActor(u) {
   if(u.opacity===0)return;
-  const v = battlePosition(u),
+  const pos = battlePosition(u),
     baseExtra = nativeEnemyModel(u.id),
     extra = battle?.scripted&&baseExtra?.scripted||baseExtra,
     row = CORE.includes(u.id)
@@ -118,6 +118,7 @@ function drawCombatActor(u) {
         ? 5
         : 6;
   const down = CORE.includes(u.id) ? hp[u.id] === 0 : u.hp === 0;
+  const v = down ? fallenLanding(u,pos) : pos;
   if(down&&CORE.includes(u.id)){
     if(u.id==='jason'&&window.EgorianDischarge?.drawFallenJason(nativeCanvas(0),v.x,v.y,true))return;
     const plate=u.id==='freya'&&window.EgorianExecution?.freyaCombat()&&NATIVE_ART.plateCombat;
@@ -127,8 +128,8 @@ function drawCombatActor(u) {
     Native.blit(plate?plate.atlas:'combatants',Math.round(v.x-cell/2),Math.round(v.y-cell),col*cell,bank*cell,cell,cell,242);
     return;
   }
-  if(window.SouthRoad?.lance(u.id,battle.kind)){const m=NATIVE_ART.enemies.south_road_freya,a=battle.animation,charging=a?.actor===u&&['attack','special'].includes(a.type),f=charging?(reduce.matches?1:Math.min(2,Math.floor(actionPhase(a)*3))):reduce.matches?0:[0,2][Math.floor((clock+(u.idleOffset||0))/.72)%2],pose=actionPose(u),cell=m.cell;Native.blit(m.atlas,Math.round(v.x+pose.dx-cell/2),Math.round(v.y+pose.dy-cell),f*cell,m.row*cell,cell,cell,down?170:!reduce.matches&&u.flash>0?145:255);return;}
-  if(u.id==='freya'&&window.EgorianExecution?.freyaCombat()&&NATIVE_ART.plateCombat){const m=NATIVE_ART.plateCombat,a=battle.animation,acting=a?.actor===u&&['attack','special','mend'].includes(a.type),f=acting?(combatPresentationPhase(a)<.25?0:combatPresentationPhase(a)<.62?1:2):0,row=inventory.equipped.freya==='naginata'?1:0,pose=actionPose(u);Native.blit(m.atlas,Math.round(v.x+pose.dx-m.cell/2),Math.round(v.y+pose.dy-m.cell),f*m.cell,row*m.cell,m.cell,m.cell,!reduce.matches&&u.flash>0?145:255);return;}
+  if(window.SouthRoad?.lance(u.id,battle.kind)){const m=NATIVE_ART.enemies.south_road_freya,a=battle.animation,charging=a?.actor===u&&['attack','special'].includes(a.type),f=charging?(reduce.matches?1:Math.min(2,Math.floor(actionPhase(a)*3))):reduce.matches?0:[0,2][Math.floor((clock+(u.idleOffset||0))/.72)%2],pose=actionPose(u),cell=m.cell;Native.blit(m.atlas,Math.round(v.x+pose.dx-cell/2),Math.round(v.y+pose.dy-cell),f*cell,m.row*cell,cell,cell,down?170:!reduce.matches&&u.flash>0?145:255,false,!!pose.mirror);return;}
+  if(u.id==='freya'&&window.EgorianExecution?.freyaCombat()&&NATIVE_ART.plateCombat){const m=NATIVE_ART.plateCombat,a=battle.animation,acting=a?.actor===u&&['attack','special','mend'].includes(a.type),f=acting?(combatPresentationPhase(a)<.25?0:combatPresentationPhase(a)<.7?1:2):0,row=inventory.equipped.freya==='naginata'?1:0,pose=actionPose(u);Native.blit(m.atlas,Math.round(v.x+pose.dx-m.cell/2),Math.round(v.y+pose.dy-m.cell),f*m.cell,row*m.cell,m.cell,m.cell,!reduce.matches&&u.flash>0?145:255,false,!!pose.mirror);return;}
   if(down&&extra?.downIdleAlpha!==undefined){const cell=extra.cell;Native.blit(extra.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell),0,extra.row*cell,cell,cell,extra.downIdleAlpha);return;}
   if(down&&extra?.proneRow!==undefined){
     const cell=extra.proneCell||extra.cell,scripted=u.id==='whisper_unicorn'&&battle.scripted;
@@ -139,7 +140,7 @@ function drawCombatActor(u) {
     drawTrim(u,3,v.x,v.y-(extra.proneLift?1:0),alpha);
     return;
   }
-  if(NativeArtParity.fallen(u,extra))return;
+  if(NativeArtParity.fallen(u,extra,v))return;
   if (down) {
     box(v.x - 24, v.y - 6, 48, 4, "#71505a");
     return;
@@ -188,16 +189,18 @@ function drawCombatActor(u) {
   const alpha = u.ethereal?128:!reduce.matches&&u.flash > 0 && Math.floor(clock * 28) % 2 ? 145 : 255;
   const cell=extra?.cell||128;
   const shift=atlas==='actions'&&f===1&&NATIVE_ART.actionOffsets[r];
-  const left=v.x+pose.dx-cell/2;
+  const left=v.x+pose.dx-cell/2,mirror=!!pose.mirror;
   Native.blit(
     atlas,
-    Math.round(shift?clamp(left+shift,1,639-cell):left),
+    Math.round(shift?clamp(left+(mirror?-shift:shift),1,639-cell):left),
     Math.round(v.y + pose.dy - cell),
     f * cell,
     r * cell,
     cell,
     cell,
     alpha,
+    false,
+    mirror,
   );
   drawTrim(u,f,v.x+pose.dx,v.y+pose.dy-1,alpha);
 }
@@ -223,6 +226,7 @@ function drawAction(enemyLabels) {
     let handledSpell=false,handledArrow=false;
     const unarmed=a.type==='attack'&&!!unarmedWeapon(a.actor.id);
     if(handledSpell=drawSpellArt(nativeCanvas(0),a,p,281)){}
+    else if(physicalAction(nativeCanvas(0),a,p,from,to,true)){}
     else if(handledArrow=NativeCombatUI.arrow(nativeCanvas(0),a,p,from,to)){}
     else if(a.type==='arcaneBolt'&&NATIVE_ART.arcaneBolt){const m=NATIVE_ART.arcaneBolt;if(a.hit&&p>=.28){const frame=reduce.matches?3:Math.min(7,Math.floor(((p-.28)/.72)*8)),pad=(m.cell-m.size)/2;Native.blit(m.atlas,Math.round(clamp(to.x-m.size/2,4,636-m.size)-pad),Math.round(to.y-to.height*.6-m.size/2-pad),frame*m.cell,0,m.cell,m.cell,reduce.matches?166:255);}}
     else if(nativeStoryCombatEffect(nativeCanvas(0),a)||FortArc.effect(nativeCanvas(0),a)||ArmoryArc.effect(nativeCanvas(0),a)||ChurchArc.effect(nativeCanvas(0),a)){}
@@ -528,7 +532,7 @@ function enemyLabelSprites(steady=false){
   return rows.map(({row,origin,fixed,atlas=m.atlas,size=cell,frames=3})=>{
    const key=[atlas,row,size].join(':');let b=enemyLabelBounds.get(key);
    if(!b){b=Native.spriteBounds(atlas,row,size,frames);enemyLabelBounds.set(key,b);}
-   return {e,moving:steady&&!fixed,key,x:Math.round(v.x+pose.dx-size/2),y:Math.round(v.y+pose.dy-origin),cell:size,b};
+   return {e,moving:steady&&!fixed,turn:!fixed&&sideOnEnemy(e.id),key,x:Math.round(v.x+pose.dx-size/2),y:Math.round(v.y+pose.dy-origin),cell:size,b};
   });
  });
 }
@@ -622,15 +626,15 @@ function enemyLabelLayouts(steady=true){
   for(const s of sprites){
    // A stride reaches 18 pixels. Reserve the moving silhouette across
    // the full arc before considering a change to any name or position.
-   const stride=s.moving?18:0;
-   const first=Math.max(0,Math.floor(y-4-s.y-stride)),end=Math.min(s.cell,Math.ceil(y+h+4-s.y+(stride?2:0)));
+   const stride=s.moving?(s.turn&&count===3?12:18):0;
+   const first=Math.max(0,Math.floor(y-4-s.y-stride)),end=Math.min(s.cell,Math.ceil(y+h+4-s.y+(stride?5:0)));
    let l=640,r=-1;
    for(let py=first;py<end;py++){
-    const a=s.b.rows[py*2],b=s.b.rows[py*2+1];
+    let a=s.b.rows[py*2],b=s.b.rows[py*2+1];
     if(b<a)continue;
-    // Every lunge moves down toward the party, at most 492px across
-    // per 122px down. Limit sideways reach by the rows left in this
-    // band. Only recoil lifts a sprite (two up and five to the right).
+    // Reserve both directions before an attacker turns toward the party.
+    if(s.turn)[a,b]=[Math.min(a,s.cell-1-b),Math.max(b,s.cell-1-a)];
+    // Reserve the reach of a forward step and a smaller upward recoil.
     const move=stride?clamp((y+h+4-s.y-py)*5,0,stride):0;
     l=Math.min(l,s.x+a-3-move);
     r=Math.max(r,s.x+b+4+(stride?Math.max(5,move):0));
@@ -951,7 +955,7 @@ function drawControlKey(cx, y, name) {
 function drawControls(top) {
   panel(10, top, 620, 468-top);
   text(28, top+12, 'CONTROLS', UI.label);
-  const version = "Hell's Vengeance / Miyoo v107";
+  const version = "Hell's Vengeance / Miyoo v108";
   text(611-version.length*11, top+12, version, UI.muted);
   box(26, top+39, 588, 1, UI.border);
   CONTROL_ROWS.forEach(([button, meaning], i) => {
@@ -1025,7 +1029,7 @@ function drawOverlay() {
       rows = NativeCombatUI.inspectionRows();
     else
       rows = [
-        "Hell's Vengeance / Miyoo v107",
+        "Hell's Vengeance / Miyoo v108",
         "D-pad: move / navigate",
         "A: confirm / interact",
         "B: back / cancel. Hold B + D-pad: run",
@@ -1320,7 +1324,7 @@ function drawChapterWorld(){
  drawNativeExecutionPikes(nativeCanvas());drawChurchEffectsBeforeActors();
  const npcs=[...campaignNPCs()],captive=PresentationPolish.captivePoints()[0];
  if(captive&&!npcs.some(u=>u.id==='riley'))npcs.push({id:'riley',x:captive.x,y:captive.y});
- const actors=[...units.map(u=>({...listeningPose(window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u),party:true})),...npcs,...townsfolk()].map(u=>{
+ const actors=[...units.map(u=>({...listeningPose(window.VyreWish?.stagePose(u)||window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u),party:true})),...npcs,...townsfolk()].map(u=>{
   if(quest.chapter3)u=NextArc.compactPose(NextArc.sermonPose(u));
   u=DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(u)));
   return FortArc.scoutPose(ChurchArc.ritualPose(PoliticalMovement.fieldPose(u)));

@@ -1,5 +1,13 @@
 # Hell's Vengeance - native Miyoo campaign
 
+## Build 108 • The call at Ilnius
+
+* Jason’s empowered fire raises a horned crest, Mending opens wings of light and J’Mal slips through a violet shimmer. Reduced motion keeps a still pose and the short action clock.
+* Fighters brace, wind up, follow through and recover in their own styles. The native renderer turns the active pose toward its target. The party's health, damage, dice and turn order are unchanged.
+* Nine pivotal battles use a new score. Spells, attacks, movement and interface actions now draw on 64 effects. Existing volume and accessibility settings carry forward.
+* The display at Narikopolus Manor reflects the actual theft. El Guapo steps clear of the cot for the Wish. The fires at the docks, tower, market and Uskwood flicker behind the people in the scene.
+* Merge the game folder over the existing install. Keep the saves directory, startup selector and theme.
+
 ## Build 107 • Returning to the same fight
 
 * A failed load can reach the card before the final sync fails. Retrying the same data now preserves the previous valid backup. Cancel leaves the session open and cannot undo a write already on the card.

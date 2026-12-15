@@ -53,44 +53,67 @@ window.PresentationPolish=(()=>{
  }
  function smoke(g,a){const p=CombatArt.phase(a),from=battlePosition(a.actor),targets=battle.enemies.map(battlePosition);g.save();g.imageSmoothingEnabled=false;const flight=Math.min(1,p/.38),x=from.x+(455-from.x)*flight,y=from.y-45+(128-(from.y-45))*flight-Math.sin(flight*Math.PI)*60;if(p<.4){g.fillStyle='#665566';g.fillRect(Math.round(x)-4,Math.round(y)-4,8,8);g.fillStyle='#bca078';g.fillRect(Math.round(x)-1,Math.round(y)-6,2,3);}else{const q=(p-.38)/.62;for(let k=0;k<targets.length;k++)for(let i=0;i<8;i++){const v=targets[k],r=8+q*24,cx=Math.round(v.x+Math.sin(i*2.3+k)*r*1.4),cy=Math.round(v.y-v.height*.4-Math.cos(i*1.7)*r-q*24);g.globalAlpha=(1-q*.55)*(.4+i%3*.09);g.fillStyle=['#403648','#655b72','#9b90a1'][i%3];for(let j=0;j<5;j++){const ww=Math.round((j===0||j===4?.5:.9)*r);g.fillRect(cx-ww,cy+(j-2)*5,ww*2,5);}}}g.restore();}
  function worldFire(g,t,sites){
-  const time=reduce.matches?0:t;
+  const time=reduce.matches?0:t,beat=Math.floor(time*12),alpha=g.globalAlpha??1;
   g.save();
   for(const [index,[x,y]] of sites.entries()){
-   const light=g.createRadialGradient(x,y,2,x,y,32);
-   light.addColorStop(0,'#f4833666');
-   light.addColorStop(1,'#f4833600');
+   const pulse=beat+index*7;
+   const light=g.createRadialGradient(x,y-8,3,x,y-8,40);
+   light.addColorStop(0,'#ff851b');
+   light.addColorStop(1,'#ff592000');
+   g.globalAlpha=alpha*(.43+Math.sin(pulse*.77)*.07);
    g.fillStyle=light;
-   g.fillRect(x-32,y-32,64,64);
-   for(let i=0;i<5;i++){
-    const phase=(time*.36+i*.21+index*.13)%1;
-    const size=4+Math.floor(phase*10);
-    const dx=x+Math.floor(phase*21)+(i-2)*3;
-    const dy=y-21-Math.floor(phase*42);
-    g.globalAlpha=(1-phase)*.38;
-    g.fillStyle=i%2?'#67544f':'#403439';
+   g.fillRect(x-40,y-48,80,80);
+
+   // Smoke drifts to the right. Live embers rise faster than the ash.
+   for(let i=0;i<4;i++){
+    const p=(time*.42+i*.25+index*.19)%1,size=Math.floor(4+p*9);
+    const dx=x+Math.round(p*19)+(i-2)*4,dy=y-17-Math.round(p*43);
+    g.globalAlpha=alpha*(1-p)*.38;
+    g.fillStyle=i%2?'#69504b':'#403439';
     g.fillRect(dx-size,dy,size*2,size);
     g.fillRect(dx-size+3,dy-3,size*2-6,3);
+    const spark=(time*.94+i*.25+index*.11)%1;
+    g.globalAlpha=alpha*(1-spark);
+    g.fillStyle='#ffb53d';
+    g.fillRect(x-13+i*8+Math.round(Math.sin(spark*8+i)*3+spark*9),y-14-Math.round(spark*36),1,2);
    }
-   g.globalAlpha=1;
+
+   // A hot bed of coals ties the overlapping tongues together.
+   g.globalAlpha=alpha*.88;
+   g.fillStyle='#5e241b';
+   g.fillRect(x-14,y-2,25,4);
+   g.fillStyle='#bd3718';
+   g.fillRect(x-17,y-5,31,5);
    for(let i=0;i<5;i++){
-    const fx=x-16+i*7;
-    const height=12+Math.round(11*Math.sin(i*Math.PI/4))+(Math.floor(time*8)*5+i*7+index)%9;
-    const lean=(i+Math.floor(time*5)+index)%3-1;
-    g.fillStyle='#9b321c';
-    g.fillRect(fx-2,y-7,12,7);
-    g.fillStyle='#e95d25';
-    for(let step=0;step<4;step++){
-     const width=10-step*2;
-     const rise=Math.floor(height*step/4);
-     const next=Math.floor(height*(step+1)/4);
-     g.fillRect(fx+step+lean*step,y-next,width,next-rise+1);
+    const phase=pulse*.47+i*4.7,lean=Math.sin(phase);
+    const fx=x-14+i*7+Math.round(lean*2),fy=y-Math.abs(i-2);
+    const height=27-5*Math.abs(i-2)+Math.round(7*Math.sin(phase*.73));
+    let bottom=fy;
+    for(let k=1;k<=6;k++){
+     const top=fy-Math.round(k*height/6),w=6-k;
+     const sway=Math.round(lean*k*.49+Math.sin(k*1.3+phase)*k*.37);
+     g.fillStyle=k<3?'#ff8922':k<5?'#fb6416':'#df4116';
+     g.fillRect(fx+sway-w,top,2*w+1,bottom-top+1);
+     bottom=top;
     }
-    g.fillStyle='#ffbf59';
-    g.fillRect(fx+2,y-7,5,6);
-    g.fillRect(fx+3+lean,y-12,3,6);
-    g.fillStyle='#ffe2a1';
-    g.fillRect(fx+3,y-4,3,3);
    }
+   g.globalCompositeOperation='lighter';
+   g.globalAlpha=alpha*.74;
+   for(let i=0;i<5;i++){
+    const phase=pulse*.47+i*4.7,sway=Math.round(Math.sin(phase)*2);
+    const fx=x-14+i*7+sway,fy=y-Math.abs(i-2);
+    const h=10-2*Math.abs(i-2)+Math.round(3*Math.sin(phase*.73));
+    g.fillStyle='#ff7816';
+    g.fillRect(fx-4,fy-4,9,4);
+    g.fillRect(fx-2,fy-h,5,h-2);
+    g.fillStyle='#ff9633';
+    g.fillRect(fx+sway-1,fy-h-3,3,h);
+    g.fillStyle='#fff287';
+    g.fillRect(fx-2+sway,fy-3,5,2);
+    g.fillStyle='#f6802388';
+    g.fillRect(fx+sway*2,fy+2+(i%3)*2,2,1);
+   }
+   g.globalCompositeOperation='source-over';
   }
   g.restore();
  }

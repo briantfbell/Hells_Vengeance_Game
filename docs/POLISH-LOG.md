@@ -654,3 +654,11 @@ The v107 desktop and Miyoo tags resolve to the same source. All 396 commits from
 * A spell now builds at the caster's hand, crosses the battle and blooms at the original impact. Maximize calls up a horned crest. Mending opens a pair of feathered fans. Phase, mental attacks, lightning, thorn volleys and the fatal spell have their own silhouettes. The two renderers share the drawing code. Existing frame strips, damage timing and the 120 ms reduced-motion action remain available.
 * Nine major battles have their own score. Church interiors now lead into the sanctuary music. The 64 sound effects include separate cast, contact and movement sounds. Contact still belongs to one callback at 62% of the action.
 * Checked staged casts in Edge and the native Windows SDL host. Reduced the crest's overlap with the burst, bounded the light and checked that drawing leaves the dice and inventory alone. At full music and effects settings the simulated campaign mix stayed within 16-bit range in four callback alignments. Physical speaker response still needs a listening pass on the device.
+
+### Physical combat, the gallery and the Wish
+
+The combined desktop and native pass gives each attack a windup, a brief extension through contact and a recovery. The active pose faces its target, including on the far side of the handheld. Normal and critical strikes, dodging, blocking and falling read differently. In the gallery, the case empties after the theft. In Vyre, El Guapo steps clear of the cot. Night fires share a new layered animation behind the actors.
+
+[See five spells in motion](spells-v108/README.md) · [Listen to the score and effects](sound-v108/README.md) · [Compare the story scenes](world-v108/README.md)
+
+All 449 desktop and 730 native Node tests passed together. Packaging now targets one v108 release per platform. The next checks are continuous play, an independent review, the ARM campaign, isolated installation and public download verification.

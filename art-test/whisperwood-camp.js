@@ -178,6 +178,7 @@ window.WhisperwoodCamp=(()=>{
   g.imageSmoothingEnabled=false;
   g.translate(v.x+pose.dx,v.y+pose.dy);
   g.rotate(pose.tilt+idle*.009);
+  if(pose.mirror)g.scale(-1,1);
   if(u.flash>0&&!reduce.matches)g.globalAlpha*=.7;
   g.drawImage(im,f.x,f.y,f.w,f.h,Math.round(-f.w*scale/2),-Math.round(f.h*scale+idle),Math.round(f.w*scale),Math.round(f.h*scale+idle));
   g.restore();

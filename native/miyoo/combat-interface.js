@@ -153,7 +153,8 @@ window.NativeCombatUI = (() => {
   function actorFrame(a) {
     if (reduce.matches) return a.actor.id === 'reese' ? 2 : 1;
     const p = actionPhase(a);
-    return p < .25 ? 0 : p < (a.actor.id === 'reese' ? .38 : .62) ? 1 : 2;
+    const swing = a.type === 'attack' || a.type === 'special' && !['jason','draymus'].includes(a.actor.id);
+    return p < .25 ? 0 : p < (a.actor.id === 'reese' ? .38 : swing ? .7 : .62) ? 1 : 2;
   }
 
   function commandHint(action, actor) {

@@ -1,11 +1,11 @@
 # Hell's Vengeance - Miyoo Mini Plus
 
-Build 107 preserves a valid checkpoint backup on a repeated write, prioritizes Riley’s clue, protects active fights from accidental Pause selections and holds the game clock and audio while hidden.
+Build 108 gives spells a visible buildup, flight and impact, changes how each fighter moves and adds a score for nine pivotal battles. It also fixes two scenes in Kantaria and Vyre. Existing checkpoints, settings, startup and theme remain compatible.
 
 ## Install or update
 
 1. Shut down the Miyoo and put its SD card in the PC.
-2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v107.zip to your PC.
+2. Back up the whole App/HellsVengeance/saves folder if present. Extract Hells-Vengeance-Miyoo-UI-v108.zip to your PC.
 3. Merge the extracted App/HellsVengeance folder into the SD card's App folder. Replace supplied files. Retain App/HellsVengeance/saves.
 4. Safely eject the SD card, insert it and start the Miyoo. Launch Hell's Vengeance from Apps, or use the already-installed startup selector.
 

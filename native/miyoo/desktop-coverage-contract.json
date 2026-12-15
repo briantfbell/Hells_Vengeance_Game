@@ -1976,13 +1976,16 @@
             "npcs",
             "points",
             "roster",
+            "stagePose",
             "target",
             "wishStarted"
           ]
         }
       ],
       "native": [
-        "generate.cjs"
+        "generate.cjs",
+        "render.js",
+        "runtime.js"
       ],
       "note": "Original module retained; native dispatch and state-specific presentation require regression coverage."
     },

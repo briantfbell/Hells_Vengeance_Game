@@ -9,7 +9,7 @@ window.NativeArtParity=(()=>{
   if(unarmedWeapon(u.id)&&u.id==='guapo'){
    const m=data.unarmed,frame=pezzackFrame(u);
    const alpha=Math.round((u.opacity??1)*(!reduce.matches&&u.flash>0?166:255));
-   Native.blit(m.atlas,Math.round(v.x+pose.dx-m.w/2),Math.round(v.y+pose.dy-m.h+1),frame*m.w,0,m.w,m.h,alpha);
+   Native.blit(m.atlas,Math.round(v.x+pose.dx-m.w/2),Math.round(v.y+pose.dy-m.h+1),frame*m.w,0,m.w,m.h,alpha,false,!!pose.mirror);
    return true;
   }
   if(window.SouthRoad?.lance(u.id,battle.kind)||u.id==='freya'&&window.EgorianExecution?.freyaCombat())return false;
@@ -19,19 +19,19 @@ window.NativeArtParity=(()=>{
   const phase=reduce.matches?.55:actionPhase(a);
   if(casting&&phase<.62)return false;
   const height=u.id==='freya'&&enlarged(battle.kind)?145:110,m=data.churchWeapons[u.id]?.[height];if(!m)return false;
-  const frame=acting?(phase<.25?0:phase<.62?1:2):2;
+  const frame=acting?(phase<.25?0:phase<(casting?.62:.7)?1:2):2;
   const weight=acting||reduce.matches||ChurchArc.held(u)?0:[0,1,0,-1][Math.floor((clock+Math.max(0,CORE.indexOf(u.id))*.17)/.52)%4],b=m.bounds[frame];
-  const x=Math.max(4+b.left,Math.min(636-b.right,v.x+pose.dx+weight)),y=v.y+pose.dy+(weight?-1:0);
-  Native.blit(m.atlas,Math.round(x-m.cell/2),Math.round(y-(m.cell-1)),frame*m.cell,m.row*m.cell,m.cell,m.cell,u.flash>0&&!reduce.matches?166:255);return true;
+  const l=pose.mirror?b.right:b.left,r=pose.mirror?b.left:b.right;
+  const x=Math.max(4+l,Math.min(636-r,v.x+pose.dx+weight)),y=v.y+pose.dy+(weight?-1:0);
+  Native.blit(m.atlas,Math.round(x-m.cell/2),Math.round(y-(m.cell-1)),frame*m.cell,m.row*m.cell,m.cell,m.cell,u.flash>0&&!reduce.matches?166:255,false,!!pose.mirror);return true;
  }
- function fallen(u,extra){
+ function fallen(u,extra,v=battlePosition(u)){
   if(!battle||CORE.includes(u.id)||u.hp!==0||extra?.proneRow!==undefined||extra?.downIdleAlpha!==undefined)return false;
   if(u.id==='viggo'){
-   const v=battlePosition(u);
    Native.blit('combatants',Math.round(v.x-64),Math.round(v.y-128),256,1024,128,128,64);return true;
   }
   const model=extra||(u.id==='cultist'?{atlas:'combatants',row:6,cell:128}:null);if(!model)return false;
-  const v=battlePosition(u),cell=model.cell||128;
+  const cell=model.cell||128;
   Native.blit(model.atlas,Math.round(v.x-cell/2),Math.round(v.y-cell),0,model.row*cell,cell,cell,64);return true;
  }
  function world(u){

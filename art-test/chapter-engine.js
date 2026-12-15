@@ -711,7 +711,86 @@ function retireCombatResults(){
  // The normal countdown still gives each recent figure its first 400 ms.
  for(const f of fx)f.superseded=true;
 }
-function actionPose(u){const a=battle?.animation;if(!a||reduce.matches)return {dx:0,dy:0,tilt:0};if(a.actor!==u){const p=(performance.now()-a.start)/a.duration,q=(p-.62)/.28,reaction=a.target===u&&a.hit&&!['potion','mend','guard','smoke'].includes(a.type)&&q>=0&&q<=1?Math.sin(q*Math.PI):0;return {dx:reaction*5,dy:-reaction*2,tilt:reaction*.055};}const p=Math.min(1,(performance.now()-a.start)/a.duration),from=battlePosition(u),to=battlePosition(a.target||u),d=Math.hypot(to.x-from.x,to.y-from.y)||1,stride=Math.sin(p*Math.PI)*(['reese','ilnius_sylvestra'].includes(u.id)?0:['mend','potion','dismissal','purge'].includes(a.type)?2:a.type==='guard'?0:a.type==='special'&&['jason','draymus'].includes(u.id)?5:a.type==='special'&&u.id==='freya'?28:18);return {dx:(to.x-from.x)/d*stride,dy:(to.y-from.y)/d*stride,tilt:Math.sin(p*Math.PI)*.08};}
+// Choreography follows the action clock. Never consume dice or change the
+// logical slots used for targeting, initiative, damage and health badges.
+function actionPose(u){
+ const a=battle?.animation,still={dx:0,dy:0,tilt:0};
+ if(!a||(a.actor!==u&&a.target!==u)||u.hp===0||hp[u.id]===0)return still;
+ const from=battlePosition(a.actor),to=battlePosition(a.target||a.actor);
+ const x=to.x-from.x,y=to.y-from.y,d=Math.hypot(x,y)||1,dir=x<0?-1:1;
+ const style=physicalStyle(a),party=CORE.includes(a.actor.id);
+ const ranged=['arrow','frost','crossbow','volley'].includes(style);
+ const heavy=['crush','fang','lance'].includes(style);
+ const p=(performance.now()-a.start)/a.duration;
+ // Piecewise easing gives the windup and recovery unequal lengths, with a
+ // short hold across the impact callback even at handheld frame rates.
+ function rise(start,end){
+  const t=Math.max(0,Math.min(1,(p-start)/(end-start)));
+  return t*t*(3-2*t);
+ }
+ function pulse(start,peak,release,end){return rise(start,peak)-rise(release,end);}
+ if(a.target===u&&u!==a.actor){
+  if(reduce.matches||['potion','mend','guard','smoke','channel'].includes(a.type))return still;
+  const guard=u.guard,evade=!a.hit&&!guard;
+  const amount=evade?pulse(.32,.56,.65,.94):pulse(.62,.685,.705,.98);
+  const crowded=!party&&battle.enemies.length>=3&&sideOnEnemy(u.id);
+  const power=guard?3:evade?(crowded?12:17):a.critical?(crowded?12:13):heavy?10:7;
+  // A dodge needs an escape lane even if already at the edge.
+  const side=evade&&to.x<80?1:evade&&to.x>560?-1:dir;
+  const room=side<0?to.x-54:586-to.x;
+  return {dx:side*Math.min(power,Math.max(0,room))*amount,
+   dy:(evade?-5:guard?1:heavy||a.critical?-4:-2)*amount,
+   tilt:side*(guard?.022:evade?.105:.07)*amount};
+ }
+ if(!style||style==='guard'){
+  if(reduce.matches)return still;
+  if(style==='guard'||a.type==='potion'||a.type==='smoke'){
+   const set=pulse(.04,.26,.66,.95);
+   return {dx:0,dy:3*set,tilt:-.035*set};
+  }
+  // Fex's chain starts at his low clasp and stays below the side labels.
+  if(a.type==='arego_chain'){
+   const lean=pulse(0,.14,.62,.95);
+   return {dx:x/d*5*lean,dy:5*lean,tilt:.045*lean};
+  }
+  const gather=pulse(0,.15,.16,.32),release=pulse(.15,.35,.55,.94);
+  return {dx:x/d*4*release,dy:2*gather-5*release,tilt:-.044*gather+.035*release};
+ }
+ if(ranged){
+  // The bow anchors are measured at rest. Settle back on the release frame.
+  if(reduce.matches)return still;
+  const pull=pulse(0,.18,.2,.38);
+  return {dx:-dir*pull*2,dy:pull*2,tilt:-dir*pull*.035};
+ }
+ // Most enemies face front. Only reflect clearly side-on sprites, never
+ // the multi-layer encounter costumes or the bow's dedicated left atlas.
+ const mirror=party?dir<0||from.x===590:dir>0&&sideOnEnemy(u.id);
+ if(reduce.matches)return {...still,mirror};
+ const quick=['thrust','panache','knife','pair','brawl'].includes(style);
+ const step=pulse(0,.18,.21,.4);
+ const drive=pulse(heavy?.22:.18,quick?.45:.54,.65,heavy?.99:.94);
+ const lift=pulse(.18,quick?.36:.42,.43,.62);
+ const travel=style==='lance'?47:style==='panache'?45:quick?35:
+  style==='crescent'?39:heavy?29:party?32:24;
+ const room=party?travel:battle.enemies.length>=3&&sideOnEnemy(u.id)?12:18;
+ const stride=2*step+Math.min(room,d*.32)*drive;
+ const lane=party?Math.max(48,Math.min(592,from.x+x/d*stride)):Math.max(75,Math.min(595,from.x+x/d*stride));
+ const lean=quick?.036:heavy?.095:.068;
+ // Move into the space above the party before extending a long weapon.
+ // This leaves a clear line over the next hero even in a six-person row.
+ const high=style==='thrust'||style==='panache'||style==='crush'||style==='lance';
+ const clear=party?Math.max(0,(high?40:27)+y/d*travel)*pulse(.10,.37,.64,.94):0;
+ return {mirror,dx:lane-from.x,dy:y/d*stride+(heavy?4:2)*step-(heavy?6:3)*lift-clear,
+  tilt:(party?1:dir)*(lean*drive-(heavy?.09:.055)*step)};
+}
+function sideOnEnemy(id){
+ return [
+  'western_star_captain','ovinnik','celestial_wolf','manticore','court_rhona',
+  'jalila','south_road_knight','egorian_bodyguard','whisper_spider','whisper_bear',
+  'whisper_owlbear','whisper_unicorn','efisio','gray_man','devil_hog','vokadus',
+  'bellflower_boarder','darkrain_bear','parnoneryx'
+ ].includes(id);
+}
 function physicalStyle(a){
  if(a.type==='guard')return a.phaseCast?'':'guard';
  if(a.type!=='attack'&&a.type!=='special')return '';
@@ -746,6 +825,247 @@ function physicalStyle(a){
   /^(deputy|rioter|twin|whisper_giant|ilnius_archon_statue|fastness_warpriest|fastness_cleric|lamashtu_adept|vokadus|tathlum_cave_giant|barrow_druid)/.test(id))return 'crush';
  return 'cut';
 }
+// Small pixel strokes share the same coordinates in the two renderers.
+// Work in screen space so a slash never changes a sprite or its hit box.
+function physicalAction(g,a,p,from,to,native=false){
+ const style=physicalStyle(a);
+ if(!style)return false;
+ const quiet=reduce.matches,bow=style==='arrow'||style==='frost',guard=style==='guard';
+ if(quiet&&!guard)return !bow;
+ const dir=to.x<from.x?-1:1;
+ const clamp=t=>Math.max(0,Math.min(1,t));
+ const x=Math.round(to.x),y=Math.round(to.y-to.height*.55);
+ const ice=style==='frost',critical=a.critical&&a.hit;
+ const color=ice?'#78dcff':style==='knife'?'#b4bef7':
+  style==='pair'?'#ff9360':style==='claw'||style==='fang'?'#ef6548':
+  style==='thrust'?'#9cdbff':style==='panache'?'#ffe47b':'#ffc56a';
+ const white=ice?'#edffff':'#fff8de';
+ function box(cx,cy,w,h,tone,opacity=1){
+  g.globalAlpha=clamp(opacity);g.fillStyle=tone;
+  g.fillRect(Math.round(cx-w/2),Math.round(cy-h/2),w,h);
+ }
+ function stroke(ax,ay,bx,by,w,tone,opacity=1){
+  if(opacity<=0)return;
+  ax=Math.round(ax);ay=Math.round(ay);bx=Math.round(bx);by=Math.round(by);
+  if(native){
+   Native.line(ax,ay,bx,by,tone,w,Math.round(255*clamp(opacity)));
+   return;
+  }
+  const n=Math.max(1,Math.abs(bx-ax),Math.abs(by-ay)),r=w>>1;
+  g.globalAlpha=clamp(opacity);g.fillStyle=tone;
+  for(let i=0;i<=n;i++)g.fillRect(Math.round(ax+(bx-ax)*i/n)-r,Math.round(ay+(by-ay)*i/n)-r,w,w);
+ }
+ function glint(cx,cy,r,tone,fade=1){
+  r=Math.round(r);
+  if(r<1)return;
+  box(cx,cy,r*2+1,1,tone,fade);
+  box(cx,cy,1,r*2+1,tone,fade);
+  box(cx,cy,3,3,white,fade);
+ }
+ function shield(cx,cy,t){
+  const fade=quiet?.76:Math.min(1,t*4,(1-t)*4);
+  if(fade<=0)return;
+  const rim=t>.4&&t<.68?'#fff3b4':'#e2ad62';
+  cy+=quiet?0:Math.round(9*(1-clamp(t*3)));
+  box(cx,cy-2,32,21,'#112038',.83*fade);
+  for(let i=0;i<5;i++){
+   const w=15-i*3;
+   box(cx,cy+8+i*3,w*2,3,'#112038',.88*fade);
+   box(cx-w/2,cy+8+i*3,w,3,'#4285a6',.65*fade);
+  }
+  box(cx-7,cy-1,14,20,'#4285a6',.62*fade);
+  for(const s of [-1,1]){
+   stroke(cx,cy-17,cx+s*17,cy-11,3,rim,fade);
+   stroke(cx+s*17,cy-11,cx+s*15,cy+8,3,rim,fade);
+   stroke(cx+s*15,cy+8,cx,cy+21,3,rim,fade);
+   stroke(cx,cy+5,cx+7*s,cy-3,2,'#beefff',fade);
+  }
+  glint(cx,cy-5,5,white,fade);
+  if(!quiet)glint(cx+14,cy-11,8*Math.sin(Math.PI*t),white,fade);
+ }
+ function projectile(){
+  const release=bow?.38:style==='volley'?.25:.28;
+  if(p<release||p>=.88)return;
+  const t=clamp((p-release)/(.62-release)),spines=style==='volley';
+  const grip=bow&&a.actor.id==='reese'?reeseAim(from,to,native):null;
+  const sx=grip?.x??(from.x+(spines?29:a.actor.id==='kuribu'?17:bow?-22:16));
+  const sy=grip?.y??(from.y-from.height*(spines?.85:bow?.6:.55));
+  const dx=x-sx,dy=y+(a.hit?0:24)-sy;
+  const dist=Math.hypot(dx,dy)||1,ux=dx/dist,uy=dy/dist;
+  const px=sx+dx*t,py=sy+dy*t;
+  const trail=clamp((.68-p)*15);
+  for(let i=0;i<(ice?13:8);i++){
+   const r=15+i*(ice?4:3);
+   if(r>dist*t||!trail)break;
+   const spread=ice?Math.sin(i*2)*i*.6:0;
+   box(px-ux*r+uy*spread,py-uy*r-ux*spread,3,i<4?3:2,ice?color:'#e7c58c',trail*(1-i/(ice?14:9)));
+  }
+  if(ice&&p<.67){
+   const streak=Math.min(39,dist*t);
+   stroke(px-ux*streak,py-uy*streak,px+ux*7,py+uy*7,5,'#5ac0f7',.46*trail);
+   glint(px+ux*7,py+uy*7,7,'#9ae8ff',trail);
+  }
+  if(!bow&&p<.71){
+   for(let j=spines?-1:0;j<=(spines?1:0);j++){
+    const offset=j*10*Math.sin(t*2.6);
+    const bx=px-uy*offset,by=py+ux*offset;
+    stroke(bx-ux*16,by-uy*16,bx,by,3,spines?'#9b543e':'#995f33');
+    stroke(bx-ux*13,by-uy*13,bx+ux*4,by+uy*4,1,spines?'#ffe1ab':'#f4d69b');
+    box(bx+ux*4,by+uy*4,3,3,white);
+   }
+  }
+  if(ice&&a.hit&&p>=.62){
+   const q=clamp((p-.62)/.26);
+   for(let i=0;i<6;i++){
+    const angle=i*Math.PI/3+.24,h=Math.cos(angle),k=Math.sin(angle);
+    stroke(x+h*q*29,y+k*q*29,x+h*(14+q*21),y+k*(14+q*21),3,color,1-q);
+    glint(x+h*(14+q*21),y+k*(14+q*21),5*(1-q),white,1-q);
+   }
+  }
+ }
+ // Tip coordinates in the 110px action row, relative to the planted foot.
+ // The handheld's rapier is fitted into a narrower cell than the source.
+ function weapon(){
+  if(p<.26||p>.62||style==='brawl'||style==='lance')return;
+  const id=a.actor.id;
+  if(!CORE.includes(id))return;
+  const item=inventory.equipped[id];
+  const tip=id==='freya'?[65,item==='scimitar'?104:109]:
+   id==='jamal'?[58,96]:id==='guapo'?[native?74:81,79]:
+   id==='jason'?(item==='lucerne'?[52,81]:[56,73]):[65,97];
+  const pose=actionPose(a.actor),angle=native?0:pose.tilt;
+  const c=Math.cos(angle),s=Math.sin(angle),scale=from.height/110;
+  const foot=native?from.x:from.x===50?56:from.x===590?(id==='jason'?574:580):from.x;
+  const sign=pose.mirror?-1:1;
+  const tx=foot+pose.dx+sign*scale*(tip[0]*c+tip[1]*s);
+  const ty=from.y+pose.dy+scale*(tip[0]*s-tip[1]*c);
+  const t=(p-.26)/.36,shine=Math.sin(t*Math.PI);
+  const tone=a.hit?color:'#abbacc';
+  if(id==='freya'||id==='jason'){
+   const drop=id==='jason'?-1:1;
+   let ax=tx,ay=ty;
+   for(let i=1;i<=7;i++){
+    const k=i/7,bx=tx+sign*(k*10-k*k*22)*shine,by=ty+drop*k*36*shine;
+    stroke(ax,ay,bx,by,4,tone,(1-k)*shine*.68);
+    stroke(ax,ay,bx,by,1,white,(1-k)*shine);
+    ax=bx;ay=by;
+   }
+  }else{
+   const r=shine*(style==='panache'?34:20);
+   stroke(tx,ty,tx-r*sign,ty+r*.23,3,tone,.7*shine);
+   stroke(tx,ty,tx-r*sign,ty+r*.23,1,white,shine);
+  }
+  glint(tx,ty,(a.type==='special'?10:7)*shine,tone,shine);
+ }
+ function melee(){
+  const q=clamp((p-.45)/.34),fade=clamp((.86-p)*6);
+  if(!q||!fade)return;
+  // Draw only the moving portion of a bowed cut. The point crosses the
+  // centre as damage lands and the tail peels away on the follow-through.
+  function cut(t,slope,bend,length,width,offset,tone){
+   const start=clamp((t-.57)*2.15),end=clamp(t);
+   if(end<=start)return;
+   function point(k){
+    const z=2*k-1;
+    return [x+dir*(z*length+offset),y+z*slope+z*z*bend];
+   }
+   let last=point(start);
+   for(let i=1;i<=10;i++){
+    const k=start+(end-start)*i/10,tip=point(k),w=Math.round(Math.sin(i*.29)*width);
+    stroke(...last,...tip,w+3,tone,.42*fade);
+    stroke(...last,...tip,Math.max(1,w),white,fade);
+    last=tip;
+   }
+  }
+  const power=critical?1.2:1;
+  if(style==='cut'||style==='crescent'||style==='pair'||style==='claw'){
+   if(style==='claw'){
+    for(let j=-1;j<=1;j++)cut(q-j*.045,30,-9,19,2,j*10,color);
+   }else if(style==='pair'){
+    cut(q+.1,-25,10,30,3,0,'#f0814b');
+    cut(q-.04,26,-7,29,a.type==='special'?5:3,0,color);
+   }else{
+    const wide=style==='crescent';
+    cut(q,wide?-23:25,wide?-14:-10,(wide?44:34)*power,wide?6:4,0,color);
+    if(wide&&a.type==='special')cut(q-.13,26,8,33,3,0,'#ed7853');
+   }
+  }else if(style==='fang'){
+   for(const side of [-1,1]){
+    const gap=3+24*Math.abs(1-2*q);
+    for(const z of [-13,0,13]){
+     const ty=y+side*(gap+Math.abs(z)*.45);
+     stroke(x+z-5*dir,ty+side*11,x+z,ty,4,color,fade);
+     stroke(x+z-5*dir,ty+side*11,x+z,ty,2,white,fade);
+    }
+   }
+  }else if(style==='crush'||style==='brawl'){
+   const palm=style==='brawl',u=palm?dir*.88:dir*.37,v=palm?-.42:.92;
+   const lead=Math.min(6,(q-.49)*78),tail=lead-(palm?19:31)*(1-q);
+   stroke(x+u*tail,y+v*tail,x+u*lead,y+v*lead,palm?5:9,'#ef8852',.72*fade);
+   stroke(x+u*tail,y+v*tail,x+u*lead,y+v*lead,3,white,fade);
+   if(p>=.59){
+    const t=clamp((p-.59)/.27);
+    for(let i=0;i<8;i++){
+     const angle=(i+.5)*Math.PI/4,h=Math.cos(angle),k=Math.sin(angle);
+     const r=(palm?24:34)*Math.sqrt(t)*power;
+     stroke(x+h*r*t,y+k*r*t,x+h*r,y+k*r,4,color,fade);
+     stroke(x+h*r*t,y+k*r*t,x+h*r,y+k*r,1,white,fade);
+    }
+   }
+  }else{
+   // Rapier, lance and dagger keep a straight, tapering line.
+   const short=style==='knife',flourish=style==='panache';
+   const reach=short?30:flourish||style==='lance'?48:39;
+   const slope=short?-.52:style==='lance'?.23:-.28;
+   const head=reach*(2*q-1),tail=head-reach*.91*Math.sin(q*Math.PI);
+   stroke(x+dir*tail,y+tail*slope,x+dir*head,y+head*slope,5,color,.5*fade);
+   stroke(x+dir*tail,y+tail*slope,x+dir*head,y+head*slope,2,white,fade);
+   glint(x+dir*head,y+head*slope,flourish?9:5,color,fade);
+   if(flourish)for(const s of [-1,1]){
+    cut(q,s*12,s*11,32,2,0,'#ff835e');
+    glint(x+dir*head*.7,y+head*slope+s*12,6*fade,'#ffc266',fade);
+   }
+  }
+ }
+ g.save();
+ try{
+  if(guard){
+   shield(from.x,from.y-Math.round(from.height*.45),p);
+   return true;
+  }
+  const shot=bow||style==='crossbow'||style==='volley';
+  if(shot)projectile();else weapon();
+  if(a.hit&&p>=.77&&p<.98&&(a.target?.hp===0||hp[a.target?.id]===0)){
+   const t=(p-.77)/.21;
+   for(const s of [-1,1])for(let i=0;i<3;i++){
+    const r=14+6*i+t*(20-i*2);
+    box(x+s*r,to.y-3-4*Math.sin(t*Math.PI)*(i+1),6-i,3,'#c09970',(1-t)*.77);
+   }
+  }
+  if(a.target?.guard&&p>.44&&p<.88)shield(x-dir*13,y,(p-.44)/.44);
+  if(!a.hit){
+   // Whiff just past the vacated shoulder. No impact star on a miss.
+   if(!shot&&!a.target?.guard&&p>.44&&p<.78){
+    const t=(p-.44)/.34,s=to.x<80?1:to.x>560?-1:dir;
+    for(const i of [0,1,2]){
+     const h=x-s*(12+i*5),k=y-22+t*51-i*3;
+     stroke(h,k,h+s*7,k-15+i*2,2,'#b7cbe3',Math.sin(t*Math.PI)*.86);
+    }
+   }
+  }else{
+   if(!shot)melee();
+   if(critical&&p>=.62&&p<.91){
+    const t=(p-.62)/.29;
+    for(let i=0;i<5;i++){
+     const angle=i*2*Math.PI/5+.25,r=14+24*Math.sqrt(t);
+     glint(x+r*Math.cos(angle),y+r*Math.sin(angle),10*(1-t),color,1-t*t);
+    }
+   }
+  }
+  // The original bow branch paints the shaft and fletching over the trail.
+  return !bow;
+ }finally{g.restore();}
+}
 // The release grip is at (957,1153) above the planted foot (867,1374)
 // in Reese's 287px attack row. Native cells have a one-pixel foot inset.
 function reeseAim(from,to,native=false){
@@ -755,7 +1075,9 @@ function reeseAim(from,to,native=false){
 }
 function renderAction(){const a=battle?.animation;if(!a)return;
  if(drawSpellArt(ctx,a,CombatArt.phase(a),battlefieldHeight()-41))return;
- if(window.DinyarRecon?.effect(ctx,a)||window.AregoAmbush?.effect(ctx,a)||window.SenaraGraveyard?.effect(ctx,a)||window.SenaraWagon?.effect(ctx,a)||window.SenaraDaggers?.effect(ctx,a))return;if(a.type==='smoke'&&window.PresentationPolish){PresentationPolish.smoke(ctx,a);return;}const unarmed=a.type==='attack'&&unarmedWeapon(a.actor.id);if(!unarmed&&CombatArt.effect(ctx,a))return;const p=reduce.matches ? .6 : Math.min(1,(performance.now()-a.start)/a.duration),from=battlePosition(a.actor),to=battlePosition(a.target||a.actor),x=to.x,y=to.y-to.height*.55;ctx.save();ctx.globalAlpha=Math.sin(p*Math.PI)*.9;ctx.lineWidth=3;
+ if(window.DinyarRecon?.effect(ctx,a)||window.AregoAmbush?.effect(ctx,a)||window.SenaraGraveyard?.effect(ctx,a)||window.SenaraWagon?.effect(ctx,a)||window.SenaraDaggers?.effect(ctx,a))return;if(a.type==='smoke'&&window.PresentationPolish){PresentationPolish.smoke(ctx,a);return;}const unarmed=a.type==='attack'&&unarmedWeapon(a.actor.id);
+ if(physicalAction(ctx,a,CombatArt.phase(a),battlePosition(a.actor),battlePosition(a.target||a.actor)))return;
+ if(!unarmed&&CombatArt.effect(ctx,a))return;const p=reduce.matches ? .6 : Math.min(1,(performance.now()-a.start)/a.duration),from=battlePosition(a.actor),to=battlePosition(a.target||a.actor),x=to.x,y=to.y-to.height*.55;ctx.save();ctx.globalAlpha=Math.sin(p*Math.PI)*.9;ctx.lineWidth=3;
  if(['reese','kuribu','ilnius_sylvestra'].includes(a.actor.id)&&['attack','special'].includes(a.type)){const flight=Math.max(0,Math.min(1,(p-.38)/.24)),release=a.actor.id==='reese'?reeseAim(from,to):null,sx=release?.x??(from.x+(a.actor.id==='ilnius_sylvestra'?-22:17)),sy=release?.y??(from.y-from.height*.6),ax=sx+(x-sx)*flight,ay=sy+((a.hit?y:y+24)-sy)*flight,angle=Math.atan2(y-sy,x-sx);if(p>.38&&p<.72){ctx.translate(ax,ay);ctx.rotate(angle);ctx.globalAlpha=1;ctx.fillStyle='#dccba2';ctx.fillRect(-13,-1,20,2);ctx.fillStyle='#a5b4c0';ctx.fillRect(6,-2,4,4);ctx.fillStyle='#745949';ctx.fillRect(-14,-3,4,6);}ctx.restore();return;}
 
  if(p<.48||p>.88){ctx.restore();return;}
@@ -787,7 +1109,7 @@ function drawCombatIdle(g,u,v,t){
  const trim=dressed&&family.slots[battle.enemies.indexOf(u)];
  if(u.hp===0){
   const id=fallenCombatId(u.id,battle.kind);
-  if(id==='viggo'||FALLEN_ENCOUNTERS[id]||FALLEN_DEFENDERS.combat[id]){drawCombatFallen(g,u,v,id,trim?.[3]);return true;}
+  if(id==='viggo'||FALLEN_ENCOUNTERS[id]||FALLEN_DEFENDERS.combat[id]){drawCombatFallen(g,u,fallenLanding(u,v),id,trim?.[3]);return true;}
  }
  if(u.id==='kantaria_guard'&&u.hp>0)return drawPatrolGuard(g,u,v,t);
  if(u.id==='fastness_paladin'){
@@ -798,7 +1120,7 @@ function drawCombatIdle(g,u,v,t){
  if(unarmedWeapon(u.id)){drawPezzackGuapo(g,u,v);return true;}
  if(u.id==='jason'&&window.EgorianDischarge?.drawActor(g,{...u,x:v.x+actionPose(u).dx,y:v.y+actionPose(u).dy,dir:'right'},v.height))return true;if(window.InfernoGate?.drawCombat(g,u,v,t))return true;if(window.FortArego?.drawCombat(g,u,v,t))return true;if(window.SenaraGraveyard?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodGlade?.drawCombat(g,u,v,t))return true;if(window.WhisperwoodCamp?.drawCombat(g,u,v,t))return true;if(window.SouthRoad?.drawCombat(g,u,v,t))return true;if(CombatArt.actor(g,u,v))return true;const m=window.COMBAT_IDLES?.[u.id],im=m&&art[m.src];if(!m||!im)return false;const a=battle?.animation,attacking=(m.attackFrames&&a?.actor===u&&a.type==='attack')||(u.id==='parnoneryx'&&a?.actor===u&&a.type==='parnoneryx_breath');const opening=window.IlniusFountain?.openingPose(u),phase=opening?.frame??(attacking?(reduce.matches?1:Math.min(2,Math.floor(CombatArt.phase(a)*3))):window.PresentationPolish?PresentationPolish.phase(u,t,m):reduce.matches||hp[u.id]===0||u.hp===0?0:m.cycle[Math.floor(t/.52)%m.cycle.length]),f=m.frames[phase]||m.frames[0],scale=v.height/m.maxHeight;g.save();g.imageSmoothingEnabled=false;const pose=opening||actionPose(u);g.translate(v.x+pose.dx+(u.flash&&!reduce.matches?Math.sin(u.flash*60)*3:0),v.y+pose.dy-(u.lunge?Math.sin(u.lunge/.22*Math.PI)*5:0));g.rotate(pose.tilt);
  const turn=dressed&&phase===family.turn;
- if(m.flipX||v.faceLeft||turn)g.scale(-1,1);if(hp[u.id]===0||u.hp===0)g.globalAlpha=.25;else if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;(window.PresentationPolish?.draw||function(g,im,f,...d){g.drawImage(im,f.x,f.y,f.w,f.h,...d)})(g,im,f,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));
+ if(!!(m.flipX||v.faceLeft||turn)!==!!pose.mirror)g.scale(-1,1);if(hp[u.id]===0||u.hp===0)g.globalAlpha=.25;else if(u.flash>0&&!reduce.matches)g.globalAlpha=.65;(window.PresentationPolish?.draw||function(g,im,f,...d){g.drawImage(im,f.x,f.y,f.w,f.h,...d)})(g,im,f,Math.round((f.x-f.anchorX)*scale),-Math.round(f.h*scale),Math.round(f.w*scale),Math.round(f.h*scale));
  if(trim){
   if(turn)g.scale(-1,1);
   drawTrim(g,trim[phase],v.height/110);
@@ -2657,6 +2979,7 @@ function drawPezzackGuapo(g,u,v){
  const unit=n=>Math.round(n*scale/3);
  g.save();g.imageSmoothingEnabled=false;
  g.translate(Math.round(v.x+pose.dx),Math.round(v.y+pose.dy));
+ if(pose.mirror)g.scale(-1,1);
  g.globalAlpha*=u.opacity??1;
  if(u.flash>0&&!reduce.matches)g.globalAlpha*=.65;
  for(const [x,y,w,h] of f.pieces){
@@ -3044,7 +3367,8 @@ function combatFooting(actor, pos, current, paint, focus) {
  const down = (ally ? hp[actor.id] : actor.hp) === 0;
  const target = actor===focus && (ally || !down);
  const acting = ally && actor === current && !down && !battle.reveal;
- const x = Math.round(pos.x), y = Math.round(pos.y) - (ally ? 4 : 2);
+ const pose = !down && battle.animation ? actionPose(actor) : null;
+ const x = Math.round(pos.x+(pose?.dx||0)), y = Math.round(pos.y+(pose?.dy||0)) - (ally ? 4 : 2);
  const radius = down ? 38 : Math.min(39, Math.max(23, Math.round(pos.height * .31)));
  paint(x-radius, y-2, radius*2, 4, '#06030b', .64);
  paint(x-radius+7, y-4, radius*2-14, 8, '#050309', .44);
@@ -3443,7 +3767,8 @@ function impactPixels(action, phase, from, to, paint) {
  if (action.type === 'arego_cloud' || action.type === 'arego_chain') return;
  const q = (phase-.62)/.32, sweep = from.x > to.x ? -1 : 1;
  const x = Math.round(to.x), y = Math.round(to.y - to.height*.55);
- const tint = action.actor.id === 'jason' && action.type === 'special' ? '#ff9764' :
+ const tint = action.actor.id === 'reese' && inventory.equipped.reese==='silent_sentry' ? '#86e3ff' :
+  action.actor.id === 'jason' && action.type === 'special' ? '#ff9764' :
   action.actor.id === 'draymus' && action.type === 'special' ? '#9edcfa' : '#f3b360';
  if (q < .42) {
   const r = Math.ceil(8*(1-q/.42));
@@ -3820,6 +4145,16 @@ function fallenCombatId(id,kind){
  // The Court uses the same ranger costume as the armory.
  return id==='court_ranger'?'heist_ranger':id;
 }
+// A newly downed actor lands on the existing, encounter-specific fallen
+// pose. Leave scripted exits, old casualties and logical slots untouched.
+function fallenLanding(u,v){
+ const a=battle?.animation;
+ if(!a?.hit||a.target!==u||reduce.matches||!physicalStyle(a))return v;
+ const p=(performance.now()-a.start)/a.duration;
+ if(p<.62||p>=.91)return v;
+ const t=Math.min(1,(p-.62)/.15),settle=p<.77?0:Math.sin((p-.77)*Math.PI/.14);
+ return {...v,y:v.y-Math.round(10*(1-t*t)+2*settle)};
+}
 function drawCombatFallen(g,u,v,id=u.id,trim){
  const group=FALLEN_ENCOUNTERS[id];
  const slot=group?fallenCombatSlot(u,Math.min(3,group.poses.length)):
@@ -3876,7 +4211,7 @@ function renderBattle(t){
 
  window.IlniusFountain?.drawSupport(ctx);
  const ordered=units.map(u=>({u,v:battlePosition(u)})).sort((a,b)=>a.v.y-b.v.y);
- for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,v);else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,88,NAMES[u.id],hp[u.id],STATS[u.id].hp,(battle.control?.mode==='ally'?battle.ally===u.id:(action?.title?action.actor:current)===u),false,battle.script?.partyStatus?.(u)||'',defenseMark(u));}
+ for(const {u,v} of ordered){if(hp[u.id]===0)drawCombatFallen(ctx,u,fallenLanding(u,v));else if(!drawCombatIdle(ctx,u,v,t))drawActor(ctx,{...u,x:v.x,y:v.y,dir:'up',step:null},v.height);healthBadge(v.x,v.y+7,88,NAMES[u.id],hp[u.id],STATS[u.id].hp,(battle.control?.mode==='ally'?battle.ally===u.id:(action?.title?action.actor:current)===u),false,battle.script?.partyStatus?.(u)||'',defenseMark(u));}
  const rigid=ChurchArc.drawParalysis(ctx,t);
  if(rigid){
   ctx.save();ctx.font='11px FolkenPixel';ctx.textAlign='center';ctx.lineWidth=3;
@@ -5355,7 +5690,7 @@ function drawNPC(u){
  // The silhouette belongs behind the Ash House screens. Later visitors
  // keep their dialogue and collision identity but use the revealed sprite.
  if(u.id==='razelago'&&scene!=='ash_house')u={...u,id:'razelago_revealed'};
- if(u.id==='tathlum_cave_giant'&&u.opacity<1){
+ if((u.id==='tathlum_cave_giant'||u.id==='bob')&&u.opacity<1){
   ctx.save();ctx.globalAlpha*=u.opacity;window.NextArc.drawNPC(u);ctx.restore();return;
  }
  if(window.NextArc.drawNPC(u)){
@@ -5689,7 +6024,7 @@ function render(t){if(!journeyOpen&&!taskBusy)$('journey').hidden=true;GameAudio
  if(captivePoint&&!npcs.some(n=>n.id==='riley'))npcs=npcs.concat({id:'riley',x:captivePoint.x,y:captivePoint.y});
   const freyaMounted=PoliticalMovement.mountedVisible()||LastStand.mountedFinish();
   const partyDrawables=units.filter(u=>(!battle||hp[u.id]>0)&&!(freyaMounted&&u.id==='freya'));
-  const drawables=[...partyDrawables.map(u=>listeningPose(window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u)),...npcs,...townsfolk()].map(u=>DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(NextArc.compactPose(NextArc.sermonPose(politicalPose(ChurchArc.ritualPose(FortArc.scoutPose(u)))))))));
+  const drawables=[...partyDrawables.map(u=>listeningPose(window.VyreWish?.stagePose(u)||window.MolthuneCoffin?.scoutPose(u)||window.IlniusFountain?.stagePose(u)||u)),...npcs,...townsfolk()].map(u=>DebtsRumors.doorPose(LastStand.jailPose(LastStand.tavernPose(NextArc.compactPose(NextArc.sermonPose(politicalPose(ChurchArc.ritualPose(FortArc.scoutPose(u)))))))));
   const foregroundY=scenes[scene]?.foregroundY;
   if(foregroundY!=null)drawables.push({y:foregroundY,foreground:true});
   drawables.sort((a,b)=>a.y-b.y);

@@ -138,6 +138,7 @@ window.SouthRoad = (() => {
   const pose=actionPose(actor);
   g.save();
   g.imageSmoothingEnabled=false;
+  if(pose.mirror){g.translate(2*Math.round(position.x+pose.dx),0);g.scale(-1,1);}
   g.drawImage(image,frame.x,frame.y,frame.w,frame.h,
    Math.round(position.x+pose.dx+(frame.x-frame.anchorX)*scale),
    Math.round(position.y+pose.dy-frame.h*scale),Math.round(frame.w*scale),Math.round(frame.h*scale));

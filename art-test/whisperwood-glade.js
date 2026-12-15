@@ -184,6 +184,7 @@ window.WhisperwoodGlade=(()=>{
   const right=638-f.w*scale/2-Math.max(0,pose.tilt+idle*.013)*f.h*scale;
   g.translate(Math.min(v.x+pose.dx,right),v.y+pose.dy);
   g.rotate(u.hp===0?-.8:pose.tilt+idle*.013);
+  if(pose.mirror)g.scale(-1,1);
   if(u.flash>0&&!reduce.matches)g.globalAlpha*=.7;
   g.drawImage(im,f.x,f.y,f.w,f.h,Math.round(-f.w*scale/2),-Math.round(f.h*scale+idle),Math.round(f.w*scale),Math.round(f.h*scale+idle));
   g.restore();

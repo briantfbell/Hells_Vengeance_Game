@@ -37,6 +37,8 @@ window.CovertArc=(()=>{
    ['uskwood_last_night',[['uskwoodEscapeFight',328,216,'[Investigate the commotion]'],['cavesRoad',328,344,'[Escape to the caves]']]],
    ['fungus_shelter',[['caveRest',232,200,'[Rest in the shelter]'],['corrineArrival',328,200,'[Meet the assigned liaison]'],['covertEnd',328,344,'[Prepare the next operation]']]]
   ])for(const[id,x,y,label]of entries)add(map,id,x,y,label);
+  // Keep the quest diamond above the glass, clear of the center artifact.
+  scenes.kantaria_manor.points.find(p=>p.id==='takeManorArtifacts').marker={x:320,y:71};
   Object.assign(NAMES,{market_trader:'Market Trader',guild_clerk:'Guild Clerk'});
   Object.assign(JOURNEYS,{covert_briefing:'The docks and towers have been hit. The company turns to unrest, false reports and theft to undermine the occupation.',kantaria_market:'Trade continues despite the damaged docks. The company moves among Kantaria’s market stalls and listens to the crowd.',kantaria_patrol_lane:'After the crowd disperses, an isolated militia patrol passes through the empty market. The company circles back to intercept it.',kantaria_guild:'The labor guild keeps records that help the town function. The company enters to tamper with them.',kantaria_manor:'Narikopolus Manor is occupied by Glorious Reclamation agents. The company seeks the valuable artifacts inside.',uskwood_last_night:'The stolen artifacts are secured. The company returns to the Uskwood as its activities make Kantaria increasingly dangerous.',fungus_shelter:'Fire has destroyed the company’s shelter at the Uskwood. They withdraw, exhausted and wounded, into damp caves to recover.'});
  }
@@ -138,8 +140,54 @@ window.CovertArc=(()=>{
   else if(id==='covertEnd'){await journeyCard('Chapter Thirteen · Quiet Knives','The market is in unrest, the guild records compromised, and the manor artifacts stolen. The Uskwood is lost. From their cave refuge, the company prepares to strike at the rebellion’s remaining sources of income and equipment.');quest.chapter13Complete=true;}
   else return false;save();paintParty();updateObjective();return true;
  }
+ // The center cabinet is painted into the manor. Leave its brass frame
+ // intact and only replace the three glass interiors once the loot is taken.
+ function manorCase(g,t){
+  g.save();
+  for(let pane=0;pane<3;pane++){
+   const x=291+pane*28;
+   if(!quest.manorArtifactsTaken){
+    // The patrol has moved. A glint passes across the new objective.
+    const glint=reduce.matches?.68:Math.max(0,1-Math.abs((t%3.4)-.55-pane*.35)*3);
+    if(glint<=0)continue;
+    const y=pane===1?92:95;
+    g.globalAlpha=glint;
+    g.fillStyle='#ffd989';
+    g.fillRect(x-3,y,7,1);
+    g.fillRect(x,y-4,1,9);
+    g.fillStyle='#fffdde';
+    g.fillRect(x-1,y-1,3,3);
+    continue;
+   }
+   g.fillStyle='#241b19';
+   g.fillRect(x-10,88,21,20);
+   g.fillStyle='#352928';
+   g.fillRect(x-10,88,21,8);
+   g.fillStyle='#433331';
+   g.fillRect(x-10,88,21,3);
+   g.fillStyle='#251f20';
+   g.fillRect(x-10,94,21,6);
+   g.fillStyle='#533629';
+   g.fillRect(x-10,104,21,4);
+   g.fillStyle='#3d2920';
+   g.fillRect(x-8,102,17,3);
+   g.fillStyle='#221610';
+   g.fillRect(x-6,103,13,2);
+   g.fillStyle='#846045';
+   g.fillRect(x-5,102,11,1);
+   g.fillStyle='#ffe5bb14';
+   g.fillRect(x-9,89,1,18);
+   g.fillRect(x+9,89,1,18);
+   for(let i=0;i<4;i++)g.fillRect(x-2-2*i,89+4*i,3,4);
+   g.fillRect(x-1,89,1,4);
+   g.fillRect(x-3,93,1,4);
+  }
+  g.restore();
+ }
  function effects(g,t){
-  if(!quest.chapter13||scene!=='uskwood_last_night'||!quest.uskwoodBurned)return;
+  if(!quest.chapter13)return;
+  if(scene==='kantaria_manor'&&quest.manorObserved)return manorCase(g,t);
+  if(scene!=='uskwood_last_night'||!quest.uskwoodBurned)return;
   const glow=g.createRadialGradient(320,144,20,320,144,252);
   glow.addColorStop(0,'#ba411d52');
   glow.addColorStop(1,'#451a1600');

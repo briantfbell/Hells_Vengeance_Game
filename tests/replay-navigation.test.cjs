@@ -1560,6 +1560,59 @@ test('the isolated patrol leaves the old walkable tiles open and accepts the pre
  assert.deepEqual(Array.from(vm.runInContext('('+checkPatrol+')()',w)),['kantariaPatrol',424,280,3,0,4,true,true]);
 });
 
+test('the Narikopolus marker clears the case and walks to the theft, then the cargo and exit take over',()=>{
+ const world=campaign();
+ function inspectCase(section){
+  const s=replayCheckpoint(replaySections().find(r=>r.id===section));
+  ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=s);
+  ready=true;introOpen=false;applyProgression();seedParty(s.position.x,s.position.y);
+  const target=QuestGuide.current().target;
+  const marker=fieldMarkerPosition(target,worldActorFootprints());
+  const picked=pointerObject(marker.x,marker.y)?.id;
+  if(nearPoint()?.id!==picked)approachPoint(marker.x,marker.y);
+  const [gx,gy]=path.at(-1)??cell(units[0].x,units[0].y);
+  return [target.id,picked,nearPoint(gx*T+8,gy*T+8)?.id,
+   Inventory.items(quest,potions).filter(i=>i.id==='manorArtifacts').length,marker.y];
+ }
+ const probe=vm.runInContext('('+inspectCase+')',world);
+ const before=[...probe('manor-artifacts')];
+ assert.ok(before.pop()+12<88,'diamond stays above the glass even at the bottom of its bob');
+ assert.deepEqual(before,['takeManorArtifacts','takeManorArtifacts','takeManorArtifacts',0]);
+ assert.deepEqual([...probe('uskwood-return')].slice(0,4),['innReturn','innReturn','innReturn',1]);
+});
+
+test('El Guapo steps clear of Bob on every approach to the Vyre cot',async()=>{
+ const world=campaign();
+ async function inspectCot(){
+  const s=replayCheckpoint(replaySections().find(r=>r.id==='vyre-wish-cast'));
+  ready=true;introOpen=false;
+  say=async()=>{};save=paintParty=updateObjective=()=>{};
+  const outcomes=[];
+  for(let y=200;y<=216;y+=16)for(let x=520;x<=568;x+=16){
+   ({scene,quest,lead,hp,uses,potions,mendUses,progression,inventory}=structuredClone(s));
+   applyProgression();seedParty(x,y);
+   if(nearPoint()?.id!=='vyreWishUse')continue;
+   let now=0,started,arrived;
+   performance.now=()=>now;
+   setTimeout=(done,ms)=>{
+    const leader=units[0],first=VyreWish.stagePose(leader)||leader;
+    started=first.x===x&&first.y===y;
+    now=ms*.55;
+    arrived=!VyreWish.stagePose(leader);
+    now=ms;done();
+   };
+   await VyreWish.interact('vyreWishUse');
+   const bob=VyreWish.npcs().find(n=>n.id==='bob'),hero=units[0];
+   outcomes.push(started&&arrived&&Math.abs(hero.x-bob.x)>=20&&
+    passable(...cell(hero.x,hero.y))&&nearPoint()?.id==='vyreWishHearBob');
+  }
+  return outcomes;
+ }
+ const results=await vm.runInContext('('+inspectCot+')()',world);
+ assert.equal(results.length,7);
+ assert.ok(results.every(Boolean));
+});
+
 test('church diamonds lead to the aisle and broken altar even from the wrong side of the pews',()=>{
  const world=campaign();
  function probe(section,x,y){
