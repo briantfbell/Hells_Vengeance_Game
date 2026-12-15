@@ -1,7 +1,7 @@
 name: Miyoo campaign
 on:
   push:
-    branches: [campaign-polish-v107]
+    branches: [main]
     paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
