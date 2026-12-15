@@ -1,1 +1,8 @@
 *.sh text eol=lf
+# Files embedded or shipped by the release build.
+/*.js text eol=lf
+/config.json text eol=lf
+/README.md text eol=lf
+/BUILD-HISTORY.md text eol=lf
+/dialogue-portraits.cjs text eol=lf
+/desktop-coverage-contract.json text eol=lf

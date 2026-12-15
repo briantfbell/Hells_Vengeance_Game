@@ -1,1 +1,8 @@
 docs/sources/manual-blog-page-5-6/** -text
+
+# Keep the browser files byte-identical to the sources embedded in the ARM build.
+/*.html text eol=lf
+art-test/*.js text eol=lf
+art-test/*.json text eol=lf
+art-test/*.css text eol=lf
+/PLAY-ON-PC.txt text eol=lf
