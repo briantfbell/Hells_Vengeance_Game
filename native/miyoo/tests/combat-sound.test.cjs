@@ -11,11 +11,14 @@ test('all combat sounds are registered in the mixer and match the browser render
   const bank = source.match(/effect_names\[\]\s*=\s*\{([^}]+)\}/);
   assert.deepEqual(JSON.parse('['+bank[1]+']'),kinds);
   const plans = effectPlans(path.resolve(__dirname,'../../..'));
-  for(const kind of ['dice-short','dice-pool','swing','bow','bow-short','miss-tail','bolt','cloud','chain','crossbow','shock','sweep-hit','point-hit','hammer-hit']){
+  let bytes=0;
+  for(const kind of kinds){
     const wav = fs.readFileSync(path.join(__dirname,'../dist/App/HellsVengeance/assets/sfx',kind+'.wav'));
+    bytes+=wav.length;
     assert.deepEqual(wav,pcm(plans[kind]));
     assert.ok(wav.subarray(44,44+4096).some(Boolean),kind+' starts within the SDL self-test buffer');
   }
+  assert.ok(bytes<1024*1024,'the full effect bank stays below 1 MiB including headers');
 });
 
 test('ordinary dice settle before the result and keep attack and damage distinct',async()=>{
@@ -69,7 +72,7 @@ test('target selection, target commit and immediate guard play one cue each',asy
   assert.deepEqual(await sounds('key(4)'),['dice']);
   assert.deepEqual(await sounds("until(()=>!battle.busy,'resolve attack')"),['dice-result','swing','miss-tail']);
   await app.run("selectCombatCommand(commands().findIndex(row=>row[0]==='guard'))");
-  assert.deepEqual(await sounds('key(4)'),['confirm']);
+  assert.deepEqual(await sounds('key(4)'),['brace']);
   assert.equal(app.evaluate('errors.length'),0);
 });
 
@@ -108,7 +111,7 @@ test('Fex lands one impact for two fallen allies, then the devil only sounds a h
     const index=app.soundEffects.length;
     await app.run("chooseAction('special')");
     assert.deepEqual(app.soundEffects.slice(index),reduced
-      ? ['spell','spell','hit'] : ['spell','spell','chain','hit','swing','hit']);
+      ? ['dominate','confuse','spark-hit'] : ['dominate','confuse','chain','spark-hit','rush','hit']);
     assert.equal(app.evaluate('hp.jason===0 && hp.draymus===0 && hp.reese===1 && battle.ambushStage===3'),true);
   }
 });
@@ -127,13 +130,13 @@ test('Malix lands one fatal spell at the story marker, even after a pause',async
   const index=app.soundEffects.length;
   app.evaluate('Port.press(8);Port.release(8);Port.tick(3)');
   assert.equal(app.evaluate("overlay?.kind==='pause'&&!battle.covenantJasonKilled"),true);
-  assert.ok(!app.soundEffects.slice(index).includes('hit'));
+  assert.ok(!app.soundEffects.slice(index).some(kind=>kind.endsWith('hit')));
   app.evaluate('Port.press(5);Port.release(5)');
   await app.run("until(()=>battle.covenantJasonKilled,'Malix contact')");
   assert.equal(app.evaluate("hp.jason===0 && battle.animation.type==='arcaneBolt' && actionPhase()>=.62"),true);
-  assert.equal(app.soundEffects.at(-1),'hit');
+  assert.equal(app.soundEffects.at(-1),'spark-hit');
   await app.run("until(()=>!battle.animation,'Malix recovery')");
-  assert.equal(app.soundEffects.slice(index).filter(kind=>kind==='hit').length,1);
+  assert.equal(app.soundEffects.slice(index).filter(kind=>kind.endsWith('hit')).length,1);
 });
 
 test('consecutive party hits sound once per contact at both motion settings',async()=>{
@@ -152,7 +155,8 @@ test('consecutive party hits sound once per contact at both motion settings',asy
       const before=app.soundEffects.length;
       await app.run("performActionImpl('attack')");
       const sounds=app.soundEffects.slice(before).filter(name=>!name.startsWith('dice'));
-      assert.deepEqual(sounds,reduced?[cue]:['swing',cue]);
+      const windup=id==='jamal'?'flourish':id==='jason'?'rush':'swing';
+      assert.deepEqual(sounds,reduced?[cue]:[windup,cue]);
     }
     assert.equal(app.evaluate('errors.length'),0);
   }
@@ -161,7 +165,7 @@ test('consecutive party hits sound once per contact at both motion settings',asy
 test('Shocking Grasp releases with the Spectral Hand and leaves Chill Touch and contact separate',async()=>{
   const plans=effectPlans(path.resolve(__dirname,'../../..'));
   const shock=pcm(plans.shock);
-  assert.notDeepEqual(shock,pcm(plans.spell));
+  assert.notDeepEqual(shock,pcm(plans.chill));
   assert.ok((shock.length-44)/44100<.62*.78,'arc clears the full-motion impact');
   for(const reduced of [false,true]){
     const app=createSession({primary});
@@ -172,17 +176,43 @@ test('Shocking Grasp releases with the Spectral Hand and leaves Chill Touch and 
         spellEvents.push([kind,performance.now()-battle.animation.start]);
         emitSpell(kind);
       };`);
-    for(const [kind,cue] of [['armory_heist','shock'],['temple','spell']]){
+    for(const [kind,cue,contact] of [['armory_heist','shock','spark-hit'],['temple','chill','frost-hit']]){
       for(const hit of [true,false]){
         app.evaluate('battle.kind='+JSON.stringify(kind)+';spellEvents=[]');
         await app.run(`animateAction(units.find(u=>u.id==='draymus'),battle.enemies[0],'special',`+
-          hit+','+(hit?"()=>GameAudio.effect('hit')":"null")+')');
+          hit+','+(hit?"()=>hitTarget(battle.animation.actor,battle.animation.target,1,'special')":"null")+')');
         const events=JSON.parse(app.evaluate('JSON.stringify(spellEvents)'));
-        const release=hit||!reduced;
-        assert.deepEqual(events.map(e=>e[0]),[...(release?[cue]:[]),hit?'hit':'miss-tail']);
+        const release=!reduced;
+        assert.deepEqual(events.map(e=>e[0]),[...(release?[cue]:[]),hit?contact:'miss-tail']);
         if(release)assert.equal(events[0][1],0);
         const impact=(reduced?120:780)*.62;
         assert.ok(events.at(-1)[1]>=impact&&events.at(-1)[1]<impact+34);
+      }
+    }
+  }
+});
+
+test('enemy magic, claws, and blocked blows use one contact, with no false impacts on a dodge',async()=>{
+  for(const reduced of [false,true]){
+    const app=createSession({primary});
+    app.evaluate('resume();reduce.matches='+reduced+';startBattle(1,false);battle.pendingInit=false;');
+    for(const [move,effect,cast,impact,guard=false] of [
+      ['Arcane bolt','arcaneBolt','bolt','spark-hit'],
+      ['Breath','parnoneryx_breath','kindle','inferno-hit'],
+      ['Radiant flame','balisse_flame','hallow','banish'],
+      ['Claw',null,'rush','maul-hit'],
+      ['Claw',null,'rush','brace',true]
+    ]){
+      for(const hit of [true,false]){
+        const intent={move,effect,extra:0,target:'freya',physical:!effect};
+        app.evaluate("hp.freya=100;units.find(u=>u.id==='freya').guard="+guard+
+          ";Math.random=()=>"+(hit?'.999':'0')+
+          ";battle.round++;battle.enemies[0].intent="+JSON.stringify(intent));
+        const start=app.soundEffects.length;
+        await app.run("enemyStrike(battle.enemies[0],epoch)");
+        const sounds=app.soundEffects.slice(start).filter(name=>!name.startsWith('dice'));
+        assert.deepEqual(sounds,[...(reduced?[]:[cast]),hit?impact:'miss-tail'],move);
+        assert.equal(app.evaluate("hp.freya<100"),hit);
       }
     }
   }

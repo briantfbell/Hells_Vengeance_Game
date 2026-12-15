@@ -10,7 +10,8 @@ function harness(){
   unarmedWeapon:()=>false,battlefieldHeight:()=>368};
  w.window=w;vm.createContext(w);
  vm.runInContext(read('combat-art-frames')+'\n'+read('combat-art'),w);
- vm.runInContext(part('battlePosition','function healthBadge(')+part('actionPose','// Pixel rows instead'),w);
+ vm.runInContext(part('battlePosition','function healthBadge(')+part('actionPose','// Pixel rows instead')+
+  part('spellSchool','// The contact flash peaks'),w);
  return w;
 }
 test('the draw, release and projectile use the same side of Reese for both bows',()=>{

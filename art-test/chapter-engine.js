@@ -650,32 +650,59 @@ async function animateAction(actor,target,type,hit=true,onImpact=null,caption=nu
  const action={actor,target,type,hit,start:performance.now(),duration};battle.animation=action;
  // Keep the windup and contact text out of history. The completed action
  // still writes a single log entry at the original time.
- if(caption)action.message=caption.start;
+ if(caption){
+  action.message=caption.start;
+  if(caption.phaseCast)action.phaseCast=true;
+  if(caption.maximized)action.maximized=true;
+  if(caption.critical)action.critical=true;
+ }
  if(caption?.title){
   action.title=caption.title;
   action.performer=actor.shortName||actor.name||NAMES[actor.id];
   if(caption.opening)action.opening=true;
  }
+ // Damage callbacks own their one contact sound. Support and story spells
+ // use this same cancellable contact frame, even in reduced motion.
+ let arrival='';
  const physical=type==='attack'||(type==='special'&&!['jason','draymus'].includes(actor.id));
  if(physical){
   if(!reduce.matches){
    if(actor.id==='manticore'&&actor.intent?.move==='Tail-spine volley')GameAudio.effect('spines');
    else if(actor.id==='armory_bo')GameAudio.effect('crossbow');
    else if(['reese','kuribu','ilnius_sylvestra'].includes(actor.id))GameAudio.effect(duration===600?'bow-short':'bow');
-   else GameAudio.effect('swing');
+   else{
+    const style=typeof physicalStyle==='function'?physicalStyle(action):'';
+    if(style==='pair'||style==='panache')GameAudio.effect('flourish');
+    else if(['lance','crush','claw','fang','brawl'].includes(style))GameAudio.effect('rush');
+    else GameAudio.effect('swing');
+   }
   }
- }else if(type==='arcaneBolt'||type==='arego_chain'){
-  if(!reduce.matches)GameAudio.effect(type==='arego_chain'?'chain':'bolt');
- }else if(type==='arego_cloud'){
-  GameAudio.effect('cloud');
- }else if(hit||!reduce.matches){
-  const fire=['balisse_flame','parnoneryx_breath'].includes(type)||type==='special'&&actor.id==='jason';
-  const spell=['dismissal','purge','channel'].includes(type)||type.startsWith('arego_')||type==='special'&&actor.id==='draymus';
-  const shock=type==='special'&&actor.id==='draymus'&&battle.kind==='armory_heist';
-  GameAudio.effect(fire?'fire':shock?'shock':spell?'spell':['potion','mend'].includes(type)?'heal':type==='smoke'?'miss':'confirm');
+ }else{
+  let cast='';
+  if(type==='special'&&actor.id==='draymus'){
+   if(battle.kind==='senara_daggers'){
+    cast='spell';
+    arrival=battle.daggerSpell==='tentacles'?'bind':'glitter';
+   }else cast=battle.kind==='armory_heist'?'shock':'chill';
+  }else if(type==='special'&&actor.id==='jason')cast='fire';
+  else if(type==='parnoneryx_breath')cast='kindle';
+  else if(type==='balisse_flame')cast='hallow';
+  else if(type==='arcaneBolt'||type==='arego_chain')cast=type==='arego_chain'?'chain':'bolt';
+  else if(type==='purge'||type==='dismissal'){cast='spell';arrival='banish';}
+  else if(type==='mend'||type==='potion'||type==='channel'){
+   cast=type==='mend'?'heal':type==='potion'?'potion':'hallow';
+   arrival='grace';
+  }else if(type==='smoke'){cast='miss';arrival='smoke';}
+  else if(type==='arego_domination')arrival='dominate';
+  else if(type==='arego_confusion')arrival='confuse';
+  else if(type==='arego_cloud')GameAudio.effect('cloud');
+  else if(type==='arego_crossing'||action.phaseCast)GameAudio.effect('fold');
+  else GameAudio.effect(type==='guard'?'brace':'confirm');
+  if(cast&&!reduce.matches)GameAudio.effect(cast);
  }
  await delay(duration*.62);if(token!==epoch||!battle)throw CANCEL;
  if(!hit)GameAudio.effect('miss-tail');
+ else if(arrival)GameAudio.effect(arrival);
  onImpact?.();
  if(caption?.result)action.message=caption.result;
  await delay(duration*.38);if(token!==epoch)throw CANCEL;if(battle?.animation===action)battle.animation=null;
@@ -685,6 +712,40 @@ function retireCombatResults(){
  for(const f of fx)f.superseded=true;
 }
 function actionPose(u){const a=battle?.animation;if(!a||reduce.matches)return {dx:0,dy:0,tilt:0};if(a.actor!==u){const p=(performance.now()-a.start)/a.duration,q=(p-.62)/.28,reaction=a.target===u&&a.hit&&!['potion','mend','guard','smoke'].includes(a.type)&&q>=0&&q<=1?Math.sin(q*Math.PI):0;return {dx:reaction*5,dy:-reaction*2,tilt:reaction*.055};}const p=Math.min(1,(performance.now()-a.start)/a.duration),from=battlePosition(u),to=battlePosition(a.target||u),d=Math.hypot(to.x-from.x,to.y-from.y)||1,stride=Math.sin(p*Math.PI)*(['reese','ilnius_sylvestra'].includes(u.id)?0:['mend','potion','dismissal','purge'].includes(a.type)?2:a.type==='guard'?0:a.type==='special'&&['jason','draymus'].includes(u.id)?5:a.type==='special'&&u.id==='freya'?28:18);return {dx:(to.x-from.x)/d*stride,dy:(to.y-from.y)/d*stride,tilt:Math.sin(p*Math.PI)*.08};}
+function physicalStyle(a){
+ if(a.type==='guard')return a.phaseCast?'':'guard';
+ if(a.type!=='attack'&&a.type!=='special')return '';
+ const id=a.actor.id,move=a.actor.intent?.move||'',special=a.type==='special';
+ switch(id){
+  case 'reese':return inventory.equipped.reese==='silent_sentry'?'frost':'arrow';
+  case 'freya':return window.SouthRoad?.lance(id,battle.kind)?'lance':
+   special||inventory.equipped.freya==='naginata'?'crescent':'cut';
+  case 'jamal':return 'pair';
+  case 'guapo':return unarmedWeapon(id)?'brawl':special?'panache':'thrust';
+  case 'draymus':return special?'':'knife';
+  case 'jason':return special?'':'crush';
+  case 'cimri':return ''; // ChurchArc's flank maneuver.
+  case 'allamar':return move==='Spiritual sword'?'':'cut';
+  case 'kuribu':case 'ilnius_sylvestra':return 'arrow';
+  case 'manticore':return move==='Tail-spine volley'?'volley':'claw';
+  case 'armory_bo':return 'crossbow';
+  case 'south_road_knight':return 'lance';
+  case 'bolgart':case 'jalila':return 'brawl';
+  case 'court_rhona':return 'pair';
+  case 'ovinnik':case 'arego_bearded_devil':case 'whisper_owlbear':return 'claw';
+  case 'bolgart_wereboar':case 'devil_hog':case 'celestial_wolf':case 'whisper_spider':return 'fang';
+  case 'gray_man':case 'bellflower_boarder':case 'sethic':return 'knife';
+  case 'efisio':case 'egorian_bodyguard':return 'thrust';
+ }
+ if(/claw|maul/i.test(move))return 'claw';
+ if(/bite|gore/i.test(move))return 'fang';
+ if(/sweep/i.test(move))return 'crescent';
+ if(/thrust/i.test(move))return 'thrust';
+ if(id==='whisper_bear'||id==='darkrain_bear'||id==='whisper_ettercap')return 'claw';
+ if(/mace|staff|hammer|club|slam|sap|hoof|shield-led strike/i.test(move)||
+  /^(deputy|rioter|twin|whisper_giant|ilnius_archon_statue|fastness_warpriest|fastness_cleric|lamashtu_adept|vokadus|tathlum_cave_giant|barrow_druid)/.test(id))return 'crush';
+ return 'cut';
+}
 // The release grip is at (957,1153) above the planted foot (867,1374)
 // in Reese's 287px attack row. Native cells have a one-pixel foot inset.
 function reeseAim(from,to,native=false){
@@ -692,7 +753,9 @@ function reeseAim(from,to,native=false){
  const left=to.x<from.x,scale=from.height/287;
  return {left,foot:x,x:x+(left?-1:1)*Math.round(90*scale),y:from.y-Math.round(221*scale)-(native?1:0)};
 }
-function renderAction(){const a=battle?.animation;if(!a)return;if(window.DinyarRecon?.effect(ctx,a)||window.AregoAmbush?.effect(ctx,a)||window.SenaraGraveyard?.effect(ctx,a)||window.SenaraWagon?.effect(ctx,a)||window.SenaraDaggers?.effect(ctx,a))return;if(a.type==='smoke'&&window.PresentationPolish){PresentationPolish.smoke(ctx,a);return;}const unarmed=a.type==='attack'&&unarmedWeapon(a.actor.id);if(!unarmed&&CombatArt.effect(ctx,a))return;const p=reduce.matches ? .6 : Math.min(1,(performance.now()-a.start)/a.duration),from=battlePosition(a.actor),to=battlePosition(a.target||a.actor),x=to.x,y=to.y-to.height*.55;ctx.save();ctx.globalAlpha=Math.sin(p*Math.PI)*.9;ctx.lineWidth=3;
+function renderAction(){const a=battle?.animation;if(!a)return;
+ if(drawSpellArt(ctx,a,CombatArt.phase(a),battlefieldHeight()-41))return;
+ if(window.DinyarRecon?.effect(ctx,a)||window.AregoAmbush?.effect(ctx,a)||window.SenaraGraveyard?.effect(ctx,a)||window.SenaraWagon?.effect(ctx,a)||window.SenaraDaggers?.effect(ctx,a))return;if(a.type==='smoke'&&window.PresentationPolish){PresentationPolish.smoke(ctx,a);return;}const unarmed=a.type==='attack'&&unarmedWeapon(a.actor.id);if(!unarmed&&CombatArt.effect(ctx,a))return;const p=reduce.matches ? .6 : Math.min(1,(performance.now()-a.start)/a.duration),from=battlePosition(a.actor),to=battlePosition(a.target||a.actor),x=to.x,y=to.y-to.height*.55;ctx.save();ctx.globalAlpha=Math.sin(p*Math.PI)*.9;ctx.lineWidth=3;
  if(['reese','kuribu','ilnius_sylvestra'].includes(a.actor.id)&&['attack','special'].includes(a.type)){const flight=Math.max(0,Math.min(1,(p-.38)/.24)),release=a.actor.id==='reese'?reeseAim(from,to):null,sx=release?.x??(from.x+(a.actor.id==='ilnius_sylvestra'?-22:17)),sy=release?.y??(from.y-from.height*.6),ax=sx+(x-sx)*flight,ay=sy+((a.hit?y:y+24)-sy)*flight,angle=Math.atan2(y-sy,x-sx);if(p>.38&&p<.72){ctx.translate(ax,ay);ctx.rotate(angle);ctx.globalAlpha=1;ctx.fillStyle='#dccba2';ctx.fillRect(-13,-1,20,2);ctx.fillStyle='#a5b4c0';ctx.fillRect(6,-2,4,4);ctx.fillStyle='#745949';ctx.fillRect(-14,-3,4,6);}ctx.restore();return;}
 
  if(p<.48||p>.88){ctx.restore();return;}
@@ -3001,6 +3064,378 @@ function combatFooting(actor, pos, current, paint, focus) {
  }
 }
 
+// The native generator shares these drawing functions verbatim. Keep the
+// source action clock, authored spell cels and the combat RNG independent.
+function spellSchool(a) {
+ const id=a.actor.id;
+ if(a.phaseCast)return 'phase';
+ switch(a.type){
+  case 'special':
+   if(id==='jason')return a.maximized?'dragon':'fire';
+   if(id!=='draymus')return '';
+   if(battle.kind==='senara_daggers')return battle.daggerSpell==='tentacles'?'bind':'dust';
+   return battle.kind==='armory_heist'?'shock':'chill';
+  case 'arcaneBolt':
+   if(id==='barrow_druid')return 'thorn';
+   if(id==='luthon_malix'&&(a.opening||a.actor.intent?.extra))return 'inferno';
+   return (id==='fex'||id==='fastness_mage')&&a.actor.intent?.extra?'storm':'bolt';
+  case 'channel':return 'sun';
+  case 'mend':return 'mend';
+  case 'potion':return 'potion';
+  case 'purge':return 'purge';
+  case 'dismissal':return 'exile';
+  case 'arego_domination':return 'eye';
+  case 'arego_confusion':return 'daze';
+  case 'balisse_flame':return 'radiance';
+  case 'parnoneryx_breath':return 'breath';
+  default:return '';
+ }
+}
+
+// Keep every cel. The core catches fire as the travelling lights arrive.
+function spellBloom(p){
+ const t=Math.min(1,Math.max(0,(p-.30)/.28));
+ return .12+.88*t*t*(3-2*t);
+}
+
+function spellPalette(kind){
+ switch(kind){
+  case 'dragon':case 'fire':case 'breath':case 'inferno':return ['#ce2b16','#ff7625','#fff494'];
+  case 'radiance':case 'purge':case 'sun':case 'dust':return ['#cc6322','#ffcb55','#fffee6'];
+  case 'mend':case 'potion':return ['#117965','#59e6ae','#fff9ae'];
+  case 'thorn':return ['#32562b','#bbe356','#fff9ae'];
+  case 'chill':return ['#2b3797','#57d9ec','#cfffff'];
+  case 'shock':case 'storm':return ['#3346b0','#64c8ff','#e5ffff'];
+  case 'daze':return ['#b72a40','#ff8661','#ffeea9'];
+  default:return ['#622b9f','#ca88ff','#fff2ff'];
+ }
+}
+
+// Light the painting behind the figures, leaving the text layer untouched.
+// One bounded radial pass travels across the field and dies with the spell.
+function spellLight(g,a,p,height){
+ if(!a||reduce.matches||p<=0||p>=1)return;
+ const kind=spellSchool(a);
+ if(!kind||kind==='potion')return;
+ const [deep,bright]=spellPalette(kind);
+ const from=battlePosition(a.actor),to=battlePosition(a.target||a.actor);
+ const f=Math.min(1,Math.max(0,(p-.27)/.35));
+ const t=f*f*(3-2*f),strong=kind==='dragon'||kind==='sun'||kind==='inferno';
+ const u=from.x*(1-t)+to.x*t,v=(from.y-from.height*.55)*(1-t)+(to.y-to.height*.46)*t;
+ const radius=(strong?127:96)+Math.round(12*Math.sin(f*Math.PI));
+ const energy=Math.min(p/.23,1,(1-p)/.32)*(a.hit?1:1-t);
+ if(energy<.01)return;
+ g.save();g.globalCompositeOperation='lighter';
+ const glow=g.createRadialGradient(u,v,2,u,v,radius);
+ glow.addColorStop(0,bright);glow.addColorStop(.48,deep+'9c');glow.addColorStop(1,deep+'00');
+ g.fillStyle=glow;g.globalAlpha=energy*(strong?.71:.46);
+ const left=Math.max(3,u-radius),top=Math.max(height===282?46:0,v-radius);
+ g.fillRect(left,top,Math.min(637,u+radius)-left,Math.min(height,v+radius)-top);
+ g.restore();
+}
+
+function spellCrown(dot,x,y,spread,alpha) {
+ // Half of the helm's dragon, from the bridge of its nose to the horn.
+ const mask=[
+  '                    c','         c         cb','        cb         cb',
+  '       cba        cba','   b   cba       cbaa','  cb  ccba     ccbaa',
+  '  cbbcbaab  cccbbbaa',' ccbbaaaabcbbbbbaaa','ccbaabbbaabbbbaaaa',
+  'bbaabccbaaacccbaa   c','baabcbbaaaaaaabbbccc','aabcaaaaaaaabbbbbbba',
+  'cbbaaaaaccbbbbbaaaa','aabbccccbbbaaaaaa','aaaabbbbbaadddaab',
+  'caaabaaaadddcaaab','cbbbaaaaccaaaabb','acbbaaabaaaabbba',
+  'bacbaaaaaabcbaa','bccbaaaaabbbaa','abaabbabbbaaa',
+  'baaacaabbaa','aaacbaaaaa','bbcbaacaa','cccaaaca',
+  'babaaac','aaaaa c','bbbaa','aaac','  c'
+ ];
+ const inks={a:'#3e1123',b:'#a62416',c:'#ff8523',d:'#fffeed'};
+ const unit=1.5+.92*spread;
+ for(let j=0;j<mask.length;j++){
+  const row=mask[j],v=y+(j-14)*unit;
+  for(let i=0;i<row.length;){
+   const start=i,key=row[i++];
+   while(i<row.length&&row[i]===key)i++;
+   if(key===' ')continue;
+   const reach=unit*start,w=(i-start)*unit;
+   if(!start)dot(x-w,v,w*2,unit,inks[key],alpha);
+   else{
+    dot(x+reach,v,w,unit,inks[key],alpha);
+    dot(x-reach-w,v,w,unit,inks[key],alpha);
+   }
+  }
+ }
+}
+
+// Return true only for effects drawn in full here. Other spells still use
+// their original authored core art, in front of the casting and light pass.
+function drawSpellArt(g,a,p,bottom) {
+ const kind=spellSchool(a);
+ if(!kind||p<0||p>=1)return false;
+ const still=reduce.matches;
+ const replaces=['eye','daze','exile','sun','purge','thorn','storm','inferno'].includes(kind);
+ if(still){
+  if(kind!=='phase'&&!replaces)return false;
+  p=.62;
+ }
+ const from=battlePosition(a.actor),to=battlePosition(a.target||a.actor);
+ const party=units.includes(a.actor),self=a.actor===a.target;
+ const fire=['dragon','fire','breath','inferno'].includes(kind),royal=kind==='dragon';
+ const holy=['radiance','purge','sun','dust'].includes(kind);
+ const [deep,bright,core]=spellPalette(kind);
+ const sat=v=>Math.max(0,Math.min(1,v)), tau=Math.PI*2;
+ const top=bottom>300?Math.max(65,...battle.enemies.map(e=>{const v=battlePosition(e);return v.y-v.height;})):60;
+ const bound=(v,min,max)=>Math.max(min,Math.min(max,v));
+ const dx=to.x<from.x?-1:1;
+ const side=dx*(to.x===from.x&&from.x>500?-1:1);
+ const x=to.x,y=to.y-to.height*.55;
+ const build=sat(p/.29),fade=sat((1-p)/.22);
+ const charge=still?0:build*sat((.59-p)/.21);
+ const arrive=sat((p-.34)/.28),contact=sat((p-.62)/.38);
+ const flare=still?.67:sat((p-.45)/.17)*fade;
+ const origin=actionPose(a.actor);
+ const extend=sat((p-.22)/.08);
+ const hand=a.actor.id==='draymus'?(-.19*(1-extend)+side*.48*extend):
+  a.actor.id==='jason'?side*(.33+.16*extend):side*.21;
+ const ox=bound(from.x+origin.dx+from.height*hand,9,631);
+ const oy=from.y+origin.dy-from.height*(party?.74+.09*extend:.51);
+ const dot=(left,t,w,h,ink,opacity=1)=>{
+  if(opacity<.025)return;
+  const l=Math.max(3,Math.round(left)),r=Math.min(637,Math.round(left+w));
+  const b=Math.min(bottom,Math.round(t+h)),u=Math.max(top,Math.round(t));
+  if(r<=l||b<=u)return;
+  g.globalAlpha=sat(opacity);g.fillStyle=ink;g.fillRect(l,u,r-l,b-u);
+ };
+ const stroke=(ax,ay,bx,by,ink,width,alpha)=>{
+  if(alpha<.025||Math.min(ay,by)<top+2||Math.max(ay,by)>bottom-2||Math.min(ax,bx)<3||Math.max(ax,bx)>637)return;
+  g.strokeStyle=ink;g.lineWidth=width;g.globalAlpha=sat(alpha);
+  g.beginPath();g.moveTo(Math.round(ax)+.5,Math.round(ay)+.5);g.lineTo(Math.round(bx)+.5,Math.round(by)+.5);g.stroke();
+ };
+ const star=(xx,yy,r,o)=>{
+  const size=Math.max(1,Math.round(r));
+  dot(xx-size,yy-1,size*2+1,3,bright,o*.56);
+  dot(xx-1,yy-size,3,size*2+1,bright,o*.56);
+  dot(xx-size*.7,yy,size*1.4+1,1,core,o);
+  dot(xx,yy-size,1,size*2+1,core,o);
+  dot(xx-1,yy-1,3,3,'#fffde7',o);
+ };
+ const glow=(xx,yy,r,ink,o)=>{
+  if(still||o<.015)return;
+  r=Math.min(r,yy-top,bottom-yy);
+  if(r<3)return;
+  const l=Math.max(3,xx-r),t=Math.max(top,yy-r),w=Math.min(637,xx+r)-l,h=Math.min(bottom,yy+r)-t;
+  if(w<=0||h<=0)return;
+  const ramp=g.createRadialGradient(xx,yy,0,xx,yy,r);
+  ramp.addColorStop(0,ink);ramp.addColorStop(1,ink+'00');
+  g.globalCompositeOperation='lighter';g.fillStyle=ramp;g.globalAlpha=sat(o);
+  g.fillRect(l,t,w,h);g.globalCompositeOperation='source-over';
+ };
+ // Broken rings, opposed diamonds and stepping lights form a seal.
+ function seal(cx,cy,rx,ry,angle,o,spokes){
+  if(o<.025)return;
+  const count=spokes*4;
+  let prevX,prevY;
+  for(let i=0;i<=count;i++){
+   const theta=i*tau/count+angle,c=Math.cos(theta),s=Math.sin(theta);
+   const xx=cx+rx*c,yy=cy+ry*s;
+   if(i&&i%4!==1)stroke(prevX,prevY,xx,yy,bright,1,o*.78);
+   if(i%4===0&&i<count){
+    const r=1.18;
+    stroke(cx+rx*c*.77,cy+ry*s*.77,cx+rx*c*r,cy+ry*s*r,core,2,o);
+    dot(xx-1,yy-1,3,3,core,o);
+   }
+   prevX=xx;prevY=yy;
+  }
+ }
+ function ward(cx,cy,r,o){
+  const n=fire?5:holy?4:6,spin=(fire?1:-1)*p*1.6;
+  seal(cx,cy,r,r,spin,o,n);
+  for(let i=0;i<n;i++){
+   const a=i*tau/n-spin,b=a+2*tau/n;
+   stroke(cx+r*.81*Math.cos(a),cy+r*.81*Math.sin(a),cx+r*.81*Math.cos(b),cy+r*.81*Math.sin(b),bright,1,o*.86);
+  }
+ }
+ g.save();
+ try{
+  if(kind==='phase'){
+   const f=still?.72:Math.sin(Math.PI*p),cx=from.x,cy=from.y-from.height*.49;
+   if(!still)glow(cx,cy,61,deep,f*.7);
+   for(const dir of [-1,1]){
+    for(let i=0;i<21;i++){
+     const t=i/20,z=Math.sin(t*Math.PI),width=2+4*z;
+     const arc=(still?1:.34+.66*f)*Math.sin(t*2.8+.15);
+     const px=cx+dir*(14+25*arc),py=cy+dir*(t-.5)*89;
+     dot(px-width*.5,py,width,5,deep,f*.91);
+     dot(px+dir*1.5-1,py,2,5,bright,f);
+     if(i%5===1)star(px+dir*3,py,3,f);
+    }
+    if(!still)for(let i=0;i<8;i++){
+     const trail=(i*.125+p*1.3)%1;
+     dot(cx+dir*(9+25*trail),cy+dir*(i*11-38),3+trail*11,1,core,f*(1-trail));
+    }
+   }
+   return true;
+  }
+  if(kind==='potion'){
+   for(let i=0;i<6;i++){
+    const t=sat((p-.34-i*.044)/.45);
+    if(t>0&&t<1)star(x+Math.sin(i*2.4)*26,y+32-t*59,2+i%3,Math.sin(t*Math.PI));
+   }
+   return false;
+  }
+  if(charge>0){
+   glow(ox,oy,38+build*23,bright,charge*.54);
+   if(party&&a.hit){
+    seal(from.x,from.y-11,23+18*build,7,p*2.8,charge,6);
+    ward(ox,oy,9+14*build,charge);
+   }
+   for(let i=0;i<9;i++){
+    const v=(i*.22+p*2.1)%1,r=3+(1-v)*32,angle=i*2.399+p*3;
+    dot(ox+Math.cos(angle)*r,oy+Math.sin(angle)*r,2,3,i%3?bright:core,charge*v);
+   }
+   star(ox,oy,3+7*build,charge);
+  }
+  // Keep enemy casts readable even when the intent panel is hidden. The
+  // druid sends barbed green shafts, and the ritual caster forks lightning.
+  if(!still&&(kind==='thorn'||kind==='storm'||kind==='shock')){
+   if(p>.28&&p<.87){
+    const fadeAway=sat((.87-p)/.2);
+    const tx=a.hit?x:x+(x>320?-50:50),ty=a.hit?y:y+18;
+    const ux=tx-ox,uy=ty-oy,len=Math.hypot(ux,uy)||1;
+    const along=ux/len,down=uy/len;
+    if(kind==='thorn'||!a.hit){
+     for(let i=-2;i<=2;i++){
+      const t=sat((p-.29-Math.abs(i)*.035)/.33),curl=Math.sin(t*Math.PI)*i*16;
+      const xx=ox+t*ux-down*curl,yy=oy+t*uy+along*curl,alpha=Math.sin(t*Math.PI);
+      const point=(d,w)=>[xx-along*d-down*w,yy-down*d+along*w];
+      if(a.hit){
+       stroke(...point(0,0),...point(30,0),deep,4,alpha);
+       stroke(...point(0,0),...point(26,0),core,1,alpha);
+       for(const s of [-1,1])stroke(...point(4,0),...point(16,s*5),bright,2,alpha);
+      }
+      dot(xx-2,yy-2,4,4,core,alpha);
+     }
+    }else{
+     const lead=sat((p-.28)/.34),pulse=Math.floor(p*13);
+     let prev=[ox,oy];
+     for(let i=1;i<=12;i++){
+      const t=i/12;
+      if(t>lead)break;
+      const off=i===12?0:Math.sin(i*23+pulse)*11;
+      const tip=[ox+t*ux-down*off,oy+t*uy+along*off];
+      stroke(...prev,...tip,deep,6,fadeAway*.62);
+      stroke(...prev,...tip,bright,3,fadeAway);
+      stroke(...prev,...tip,core,1,fadeAway);
+      if(i%3===0)stroke(...tip,tip[0]+off*2,tip[1]+12,bright,1,fadeAway);
+      prev=tip;
+     }
+     star(...prev,6,fadeAway);
+    }
+   }
+  }
+  if(!still&&!self&&kind!=='shock'&&kind!=='storm'&&kind!=='thorn'&&p>.34&&p<.79&&kind!=='breath'&&kind!=='radiance'){
+   // The leading point reaches the receiver at the damage callback.
+   // A glancing miss flies clear and breaks up without lighting the target.
+   const strength=sat((.79-p)/.18),tx=a.hit?x:x+(x>320?-46:46),ty=a.hit?y:y+12;
+   const travel=(v,lane)=>{
+    const curve=Math.sin(v*Math.PI),curl=Math.sin(v*11+lane*2.095);
+    const radius=(fire?16:10)*curve;
+    return [ox+(tx-ox)*v+radius*curl,oy+(ty-oy)*v-curve*25+Math.cos(v*11+lane*2.095)*radius];
+   };
+   const [headX,headY]=travel(arrive,0);
+   glow(headX,headY,34,bright,strength*.45);
+   for(let lane=0;lane<3;lane++){
+    let last;
+    for(let i=0;i<15;i++){
+     const t=(p-.34)/.28-i*.038;
+     if(t<0||t>1)continue;
+     const [u,v]=travel(t,lane),o=(1-i/16)*strength;
+     if(last&&a.hit){
+      stroke(...last,u,v,deep,5,o*.82);
+      stroke(...last,u,v,lane?bright:core,2,o);
+     }else dot(u-1,v-1,3,3,core,o);
+     if(i%3===0)dot(u-2,v-3-(i%4)*2,2,3,bright,o);
+     last=[u,v];
+    }
+   }
+   if(arrive<1)star(headX,headY,6,strength);
+  }
+  if(!a.hit)return replaces;
+  if(flare>0){
+   glow(x,y,royal?116:84,bright,flare*(royal?.48:.32));
+   const r=Math.sin(contact*Math.PI*.5),z=sat((p-.5)/.12);
+   if(kind==='fire'||royal||kind==='breath'||kind==='inferno'){
+    if((royal||kind==='inferno')&&p>=.52){
+     seal(x,to.y-16,45+17*r,10+3*r,-p*2.4,flare,8);
+     for(const sign of [-1,1])for(let i=0;i<4;i++){
+      const h=30+50*Math.sin(p*7+i*.7)**2;
+      const base=x+sign*(12+i*8);
+      dot(base-3,to.y-6-h,8,h,deep,flare*.49);
+      dot(base,to.y-6-h,2,h,bright,flare*.78);
+      dot(base,to.y-6-h*.5,1,h*.46,core,flare);
+     }
+    }
+    for(let i=0;i<(royal?30:17)&&p>=.52;i++){
+     const a=i*2.399,d=(14+i%6*5)*(z+r);
+     const xx=x+Math.cos(a)*d,yy=y+Math.sin(a)*d*.71-r*r*(14+i%4*9);
+     dot(xx-1,yy,3,6-i%4,bright,flare*.84);
+     dot(xx,yy+1,1,2,core,flare);
+    }
+   }else if(kind==='eye'||kind==='daze'){
+    const open=flare*(kind==='eye'?1:.57);
+    for(let i=-16;i<=16;i++){
+     const h=2+open*15*(1-(i/16)**2);
+     dot(x+i*2,y-h,2,h*2,deep,flare*.9);
+     dot(x+i*2,y-h,2,2,core,flare);dot(x+i*2,y+h,2,2,bright,flare);
+    }
+    dot(x-5,y-9*open,11,18*open,bright,flare);dot(x-1,y-6*open,3,12*open,'#260f37',flare);
+    star(x+3,y-3,4,flare);
+    seal(x,y,41,26,p*3,flare,6);
+   }else if(kind==='exile'||kind==='purge'||kind==='sun'){
+    ward(x,y,26+20*arrive+10*r,flare);
+    const height=56*flare;
+    for(let i=-3;i<=3;i++){
+     const d=i?3:7,h=height*(1-Math.abs(i)*.13);
+     dot(x+i*10-d*.5,y-h,d,h*2,i?bright:core,flare*(i?.37:.72));
+    }
+    star(x,y,17,flare);
+   }else if(kind==='mend'||kind==='radiance'){
+    // A pair of feathered fans unfolds around the rising thread of light.
+    for(const sign of [-1,1])for(let i=0;i<6;i++){
+     const span=Math.min(1.21,(sign<0?x-4:636-x)/64);
+     const base=x+sign*span*(13+i),foot=y+13-i*5-r*7;
+     const tip=x+sign*span*(34+5*i+4*z),end=y+16-8*i-(4+3*i)*z-r*11;
+     const midX=base*.29+tip*.71,midY=foot*.58+end*.42+4-i*.85;
+     stroke(base,foot,midX,midY,deep,8,flare*.86);
+     stroke(base,foot-2,midX,midY-3,bright,4,flare*.98);
+     for(let j=0;j<5;j++){
+      const f=j/5,l=(j+1)/5,w=8-j*1.5;
+      const xx=midX+(tip-midX)*f,yy=midY+(end-midY)*f;
+      const xx2=midX+(tip-midX)*l,yy2=midY+(end-midY)*l;
+      stroke(xx,yy,xx2,yy2,bright,w,flare*.97);
+      stroke(xx,yy-w*.34,xx2,yy2-w*.34,core,1,flare);
+     }
+     if(i%2===1)star(tip,end-5*r,3,flare);
+    }
+   }else if(kind!=='dust'&&kind!=='bind'){
+    const n=kind==='thorn'?7:9;
+    for(let i=0;i<n;i++){
+     const angle=i*tau/n+1.25,d=(19+i%3*3)*(1+r*.71);
+     const u=Math.cos(angle),v=Math.sin(angle),l=8+z*(i%3*6+7);
+     const xx=x+u*d,yy=y+v*d;
+     stroke(xx,yy,xx+u*l,yy+v*l,deep,5,flare);
+     stroke(xx+u*4,yy+v*4,xx+u*l,yy+v*l,bright,2,flare);
+     dot(xx+u*l,yy+v*l,2,2,core,flare);
+     if(i%2)star(xx+u*(l+6),yy+v*(l+6),3,flare);
+    }
+   }
+  }
+  if(royal&&p>.14&&p<.52){
+   const rise=sat((p-.14)/.18),a=rise*sat((.52-p)/.1);
+   spellCrown(dot,x,Math.max(top+36,y-11-9*rise),rise,a);
+  }
+  return replaces;
+ }finally{g.restore();}
+}
+
 // The contact flash peaks as the existing damage callback fires at 62%.
 // Integer facets fan away from contact without consuming the encounter RNG.
 function impactPixels(action, phase, from, to, paint) {
@@ -3429,6 +3864,7 @@ function renderBattle(t){
   }
  }
  const field=battlefieldHeight();drawCombatBackdrop(t);
+ if(action)spellLight(ctx,action,CombatArt.phase(action),field);
  ctx.save();
  const current = activeUnit(),control=battle.control;
  const command=control?.mode==='commands'?$('actions').children[control.index]?.dataset.action:null;
@@ -4066,11 +4502,13 @@ function flash(target,value,color='#f0d5a0'){
  fx.push({x:position.x,y,text:String(value),color,life:.9});target.flash=.18;
 }
 function hitTarget(attacker,target,value,action){
- // Color the existing contact beat. Scripted damage, magic and bow shots
- // keep their familiar impact, as do lance charges and unarmed strikes.
  const id=attacker.id;
  let cue='hit';
- if((action==='attack'||action==='special')&&!unarmedWeapon(id)&&!window.SouthRoad?.lance(id,battle.kind)){
+ if(id==='jason'&&action==='maximize')cue='inferno-hit';
+ else if(id==='jason'&&action==='special')cue='flare-hit';
+ else if(id==='draymus'&&action==='special')cue=battle.kind==='armory_heist'?'spark-hit':'frost-hit';
+ else if(id==='reese'&&typeof STATS!=='undefined'&&STATS[id]?.frostDice)cue='frost-hit';
+ else if((action==='attack'||action==='special')&&!unarmedWeapon(id)&&!window.SouthRoad?.lance(id,battle.kind)){
   if(id==='freya')cue='sweep-hit';
   else if(id==='jamal'||id==='guapo'||id==='draymus'&&action==='attack')cue='point-hit';
   else if(id==='jason'&&action==='attack')cue='hammer-hit';
@@ -4441,7 +4879,7 @@ async function performActionImpl(action){
   },caption);
   log(caption.result);
  }
- else if(action==='phase'){await animateAction(actor,actor,'guard',true,null,{start:NAMES[actor.id]+' · Phase'});actor.ethereal=true;quest.mosswaterSpent=(quest.mosswaterSpent||0)+1;log('J’Mal phases until his next turn. ['+Inventory.giftCharges(quest,actor.id)+'/5].');}
+ else if(action==='phase'){await animateAction(actor,actor,'guard',true,null,{start:NAMES[actor.id]+' · Phase',phaseCast:true});actor.ethereal=true;quest.mosswaterSpent=(quest.mosswaterSpent||0)+1;log('J’Mal phases until his next turn. ['+Inventory.giftCharges(quest,actor.id)+'/5].');}
  else if(action==='smoke'){await animateAction(actor,target,'smoke',true,null,{start:NAMES[actor.id]+' · Smoke bomb'});quest.smokeUsed=true;battle.smoke=2;log('J’Mal throws a smoke bomb. Enemies take −4 to hit this round'+(smokeDuration()>1?' and next':'')+'. [0/1 remaining]');}
  else{
   const maximized=action==='maximize';
@@ -4459,7 +4897,7 @@ async function performActionImpl(action){
    if(skill&&actor.id==='jamal'&&target.hitRound===battle.round)value+=await damage([1,6,0],'J’Mal · Sneak attack bonus');
   }
   const result=combatOutcome(actor,target,skill,value,roll,bonus);
-  const caption={start:result.split('\n',1)[0]+'\n'+target.name,result};
+  const caption={start:result.split('\n',1)[0]+'\n'+target.name,result,maximized,critical:roll===20};
   await animateAction(actor,target,maximized?'special':action,hit,hit?()=>hitTarget(actor,target,value,action):null,caption);
   if(hit){
    target.hitRound=battle.round;
@@ -4593,7 +5031,7 @@ async function enemyStrike(enemy,token){
   const report=()=>{if(!hit)flash(target,'MISS','#bfc1d1');log(line);};
   await animateAction(enemy,target,intent.effect||'attack',hit,()=>{
    impact?.();if(atImpact)report();
-  },{start:enemy.name+' · '+intent.move+'\n'+NAMES[target.id],result:line});
+  },{start:enemy.name+' · '+intent.move+'\n'+NAMES[target.id],result:line,critical:roll===20});
   if(!atImpact)report();
  };
  const penalty=(battle.smoke?4:0)+(enemy.shaken?2:0),bonus=STATS[enemy.id].atk-penalty,ac=combatAC(target.id)+(target.guard?4:0),total=await rollDice(enemy.name+' · '+intent.move+' → '+NAMES[target.id],20,1,bonus,'AC '+ac),roll=total-bonus;
@@ -4611,7 +5049,17 @@ async function enemyStrike(enemy,token){
   const line=[enemy.name+' · '+intent.move,NAMES[target.id]+': −'+value+' HP',protection.join(' · ')].filter(Boolean).join('\n');
   await strike(true,line,()=>{
    hp[target.id]=Math.max(0,hp[target.id]-value);
-   GameAudio.effect('hit');
+   const style=typeof physicalStyle==='function'?physicalStyle(battle.animation):'';
+   let cue='hit';
+   if(intent.effect==='parnoneryx_breath')cue='inferno-hit';
+   else if(intent.effect==='balisse_flame')cue='banish';
+   else if(intent.effect==='arcaneBolt')cue='spark-hit';
+   else if(target.guard)cue='brace';
+   else if(style==='claw'||style==='fang')cue='maul-hit';
+   else if(style==='crush')cue='hammer-hit';
+   else if(style==='thrust'||style==='knife'||style==='lance')cue='point-hit';
+   else if(style==='cut'||style==='crescent')cue='sweep-hit';
+   GameAudio.effect(cue);
    flash(target,'−'+value,'#ee9a88');
   });
  }else{

@@ -105,7 +105,7 @@ window.AregoAmbush=(()=>{
     await animateAction(fex,ally('jason'),'arego_chain',true,()=>{
      hp.jason=0;
      hp.draymus=0;
-     GameAudio.effect('hit');
+     GameAudio.effect('spark-hit');
     },lightning);
     log(lightning.result);
     const strike={title:'Strike',start:'Bearded Devil · Strike\nReese'};

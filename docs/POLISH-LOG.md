@@ -644,3 +644,13 @@ The first v82 candidate at `0bd4f1d` was withheld. A separate SDL simulation sho
 * One uninterrupted Edge route passed through all 66 chapters and 70 initiative screens in 8,168 keyboard presses. The title offered Continue in Chapter 66 and the saved party held the completion flag. The run used reduced motion and an accelerated browser clock. A separate offline test continued from a PC v105 export.
 * The [v107 ARM run](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/49075411837) passed ten chapter ranges and the focused checks under QEMU. Its 1,209 captures include the initiative dice, the hill objective and the original ending. Use the [device checklist](PLAYTEST-v107.md#what-to-play-next) for the next cycle. Physical hardware remains untested.
 * The combined `campaign-polish` history includes the commits from all 31 development branches. The public site still serves the original `main` branch. Stop here for player feedback.
+
+## 15 December 2026 • v108 in development on main
+
+### Casting, combat music and sound
+
+The v107 desktop and Miyoo tags resolve to the same source. All 396 commits from the last campaign branch are on `main`. The earlier branch names below are historical.
+
+* A spell now builds at the caster's hand, crosses the battle and blooms at the original impact. Maximize calls up a horned crest. Mending opens a pair of feathered fans. Phase, mental attacks, lightning, thorn volleys and the fatal spell have their own silhouettes. The two renderers share the drawing code. Existing frame strips, damage timing and the 120 ms reduced-motion action remain available.
+* Nine major battles have their own score. Church interiors now lead into the sanctuary music. The 64 sound effects include separate cast, contact and movement sounds. Contact still belongs to one callback at 62% of the action.
+* Checked staged casts in Edge and the native Windows SDL host. Reduced the crest's overlap with the burst, bounded the light and checked that drawing leaves the dice and inventory alone. At full music and effects settings the simulated campaign mix stayed within 16-bit range in four callback alignments. Physical speaker response still needs a listening pass on the device.

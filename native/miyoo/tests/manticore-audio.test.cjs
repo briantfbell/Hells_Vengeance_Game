@@ -32,7 +32,7 @@ test('returning to the lookout checkpoint does not repeat the growl',async()=>{
 });
 
 for(const [quick,reduced] of [[false,false],[true,false],[true,true]]){
-  test('the Fort reveal plays once and only the volley changes release, quick '+quick+', reduced '+reduced,async()=>{
+  test('the Fort reveal plays once and the volley and diving claws sound different, quick '+quick+', reduced '+reduced,async()=>{
     const app=createSession({primary,quickDice:String(quick),preferences:JSON.stringify({version:1,music:50,effects:100,reduced})});
     app.evaluate(`let fortSeed=48271; Math.random=()=>{fortSeed=fortSeed*16807%2147483647;return (fortSeed-1)/2147483646;};
       resume();
@@ -55,7 +55,7 @@ for(const [quick,reduced] of [[false,false],[true,false],[true,true]]){
       assert.ok(s.age>=.62*s.duration&&s.age<=.62*s.duration+34);
     }
     const releases=strikes.filter(s=>!impacts.includes(s));
-    assert.deepEqual(releases.map(s=>s.kind),reduced?[]:['spines','swing','spines','swing','spines']);
+    assert.deepEqual(releases.map(s=>s.kind),reduced?[]:['spines','rush','spines','rush','spines']);
     for(const s of releases){
       assert.equal(s.age,0);
       assert.equal(s.move,s.kind==='spines'?'Tail-spine volley':'Diving claws');

@@ -89,6 +89,7 @@ const functions = [
   "fieldMarkerPosition", "fieldDetour",
   "walkingFormation",
   "pierDeckX",
+  "spellSchool", "spellBloom", "spellPalette", "spellLight", "spellCrown", "drawSpellArt",
   "impactPixels",
   "fieldAidVisible",
   "potionRefusal",
@@ -109,6 +110,7 @@ const functions = [
   "storyRoll",
   "animateAction",
   "actionPose",
+  "physicalStyle",
   "reeseAim",
   "pezzackFrame",
   "cimriPose",
@@ -758,6 +760,7 @@ const journeyArt=vm.runInContext("JOURNEY_ART",sandbox);for(const [sceneId,src]o
 
 nativeArt.musicCues=["title","selection","briefing","street","tavern","temple","silver-star-battle",...require("./generate-score.cjs").generate(root,path.join(__dirname,"dist/App/HellsVengeance/assets"),out)];
 nativeArt.musicAliases=require("./generate-score.cjs").aliases(root);
+nativeArt.battleThemes=require("./generate-score.cjs").battleThemes(root);
 const fieldLayouts=require("../../art-test/field-light.js").FieldLight.layouts;
 assets.fieldLighting=Object.keys(fieldLayouts);
 nativeArt.foregroundWalls=Object.fromEntries(

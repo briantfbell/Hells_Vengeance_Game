@@ -15,6 +15,7 @@
   'combat-1':[45,45,52,48,47,47,50,43],
   'combat-2':[43,50,46,53,45,52,47,50],
   'combat-3':[40,47,43,50,42,49,45,52],
+  'combat-judgment':[38,34,36,33,38,39,34,33],
   ambient:[
    45,48,52,47,45,43,40,43, 41,48,53,52,50,47,45,40,
    38,45,50,53,43,50,47,43, 45,52,48,47,43,40,43,47
@@ -37,20 +38,28 @@
  const routes={
   // The watch pairs already used the same notes and samples.
   gate_watch:'gramel_gate',
+  // El Guapo's toast starts at his reception and returns aboard the boat.
+  guapo_party_boat:'senara_party',
   church_watch:'longacre_church',
   // Riley accompanies the party to the hospice between the two sermons.
   longacre_square:'rohalendi_hospice',
   city:'longacre_jail longacre_cells longacre_armory scarlet_manor_approach scarlet_manor execution_manor kantaria_streets kantaria_market kantaria_patrol_lane kantaria_guild kantaria_manor kantaria_council senara_fex_villa egorian_bridge egorian_square egorian_manor egorian_court egorian_forge egorian_inquiry egorian_hotel_barato egorian_tailor_street egorian_efisio_apartment egorian_efisio_street egorian_sting_hall egorian_judicial_records egorian_loan_strongroom egorian_nicolo_lane egorian_migos_hideaway egorian_bellflower_barn egorian_sethic_mansion pezzack_egorian tathlum_orders egorian_westcrown_orders',
   lantern:'egorian_lantern_lane egorian_guard_lane egorian_lower_lane egorian_fountain',
-  covenant:'egorian_discharge_square church_ruins burning_jail heist_aftermath egorian_excruciation arego_inferno_gate arego_malebolge_ledge egorian_pale_graveyard barrow_covenant',
-  western_star:'western_star_pezzack western_star_corentyn ballerina_deck egorian_bellflower_barge hinji_shipyard senara_waterfront senara_patrolled_quay senara_locked_quay corentyn_quay longacre_north_docks smear_docks kantaria_docks kantaria_supply_wharf',
+  covenant:'church_night egorian_discharge_square church_ruins burning_jail heist_aftermath egorian_excruciation arego_inferno_gate arego_malebolge_ledge egorian_pale_graveyard barrow_covenant',
+  western_star:'rachikan_ruins western_star_pezzack western_star_corentyn ballerina_deck egorian_bellflower_barge hinji_shipyard senara_waterfront senara_patrolled_quay senara_locked_quay corentyn_quay longacre_north_docks smear_docks kantaria_docks kantaria_supply_wharf',
   remesiana:'remesiana_return remesiana_rival_market westcrown_quay',
-  woodland:'whisperwood_trail whisperwood_road whisperwood_night_camp whisperwood_unicorn_glade arego_forest_approach barrow_grove ilnius_forest south_road_camp',
-  cavern:'bathroom fungus_shelter supply_caves kantaria_mines lamashtu_grotto senara_sewers egorian_sethic_cellar nidal_giant_lair darkrain_skull_passage',
-  pass:'menador_pass darkrain_pass darkrain_skull_slope frost_giant_yard molthune_remorhaz_slope dinyar_ridge',
-  sanctuary:'church_sanctuary fastness_chapel egorian_temple ilnius_shrine ilnius_inner_temple'
+  woodland:'fort_scout fort_assault fort_search fort_patrol whisperwood_trail whisperwood_road whisperwood_night_camp whisperwood_unicorn_glade arego_forest_approach barrow_grove ilnius_forest south_road_camp',
+  cavern:'arego_prison_cells senara_daggers_hideout bathroom fungus_shelter supply_caves kantaria_mines lamashtu_grotto senara_sewers egorian_sethic_cellar nidal_giant_lair darkrain_skull_passage',
+  pass:'dinyar_lower_works dinyar_bridge_ward menador_pass darkrain_pass darkrain_skull_slope frost_giant_yard molthune_remorhaz_slope dinyar_ridge',
+  sanctuary:'church_entry church_hall church_sanctuary fastness_chapel egorian_temple ilnius_shrine ilnius_inner_temple'
  };
  const aliases=Object.fromEntries(Object.entries(routes).flatMap(([cue,places])=>places.split(' ').map(place=>[place,cue])));
+ // Select by encounter, never by room. For instance, leave the chapel
+ // skirmish on its normal rotation until Allamar takes the field.
+ const battleThemes=Object.fromEntries([
+  'church_allamar','court_lencia','disruption_angel','fastness_summit',
+  'senara_graveyard_angel','arego_fex_rematch','barrow_malix','dinyar_parnoneryx','ilnius_archons'
+ ].map(kind=>[kind,'combat-judgment']));
  const instruments={
   // attack and decay shapes, second through fifth harmonics. Short notes use a
   // steep fall, held voices keep their weight until the final release.
@@ -58,7 +67,7 @@
   // Short bright wire attack for the court. A gentler odd-harmonic pipe
   // answers the toast above the ship's wash on small speakers.
   spinet:[.005,4.3,.53,.36,.21,.14], pipe:[.05,1.1,.035,.36,0,.15],
-  horn:[.033,1.83,.91,.7,.43,.25],
+  horn:[.033,1.83,.91,.7,.43,.25], viol:[.095,.92,.57,.22,.19,.085],
   drum:[.002,6,.22,0], body:[.002,5,.32,.18], pad:[.19,.3,.13,.025],
   grain:[.002,6], wood:[.0008,6], surf:[.48,1.3], gust:[1.1,.8], air:[.035,2.1]
  };
@@ -134,12 +143,60 @@
   name=aliases[name]||name;
   const fighting=name.startsWith('combat-'), boat=name==='guapo_party_boat';
   const city=name==='city',covenant=name==='covenant';
-  const step=fighting?.32:boat?.46:city?.68:covenant?.94:.78;
+  const judgment=name==='combat-judgment';
+  const step=judgment?.3:fighting?.32:boat?.46:city?.68:covenant?.94:.78;
   const motif=name==='title'?[45,52,57,55,52,50,48,52]:themes[name]||themes.ambient;
-  const beats=fighting?32:motif.length;
+  const beats=judgment?64:fighting?32:motif.length;
   const notes=[];
   function play(type,midi,beat,length,gain,slide=0){
    notes.push({type,midi,when:beat*step,duration:length*step,gain,slide});
+  }
+  if(judgment){
+   // The summons. A marching 3+3+2 under a call that stretches over the
+   // bar lines. On the return, leave the pulse to a single low string
+   // and let the pipe take the call against the flattened second.
+   motif.forEach((root,bar)=>{
+    const b=bar*8, stripped=bar===4||bar===5;
+    const fifth=root+7,third=root+[3,4,4,4,3,4,4,4][bar];
+    play('pad',fifth+12,b-.12,8.35,stripped?.082:.063);
+    if(!stripped)for(const t of [1.53,4.54,7.01])play('viol',fifth,b+t,.88,.047);
+    play('pad',third+12,b+.04,7.6,.051);
+    for(const [t,p,g] of [[0,root,.145],[1.52,fifth,.066],[3,root+12,.113],[4.98,third+12,.065],[6,fifth,.104]]){
+     play('pluck',p,b+t,1.91,g);
+     if(!stripped&&g>.1){
+      play('drum',t?48:44,b+t,1.6,t?.137:.176,-11);
+      play('grain',0,b+t+.017,.41,t?.068:.097);
+     }
+    }
+    if(!stripped){
+     play('horn',root+12,b+.025,2.5,.065);
+     play('spinet',fifth+12,b+3.03,1.43,.055);
+     play('spinet',root+24,b+6.04,1.42,.049);
+    }
+   });
+   for(const [b,p,d] of [
+    [0,62,2.92],[3,64,.91],[4,65,1.69],[6,69,4.6],
+    [11,67,1.1],[12,65,1.75],[14,62,3.64],
+    [18,60,.81],[19,64,2.36],[22,67,2.2],[24,64,2.64],[27,61,3.68],
+    [48,65,2.75],[51,62,1.62],[53,58,2.42],[56,57,2.54],[59,61,3.26]
+   ]){
+    play('horn',p,b,d,.069);
+    play('reed',p,b+.26,d+.34,.037);
+   }
+   for(const [b,p,d] of [[9,53,2.4],[12,50,2.2],[16,55,3.16],[20,52,1.97],[24,57,4.24],[56,52,2.96],[60,57,3.65]])
+    play('reed',p,b+.1,d,.103);
+   for(const [b,p,d] of [
+    [30,69,1.34],[31.46,72,.58],[32,74,3.46],[35.48,72,.5],[36,69,1.69],[38,65,2.11],
+    [40,67,2.95],[43,70,1.2],[44.5,67,1.42],[46,63,1.74],[48,62,4.52],[54,60,2.1],[56,61,5.17]
+   ])play('pipe',p,b,d,.081);
+   for(const b of [0,32,40,48])play('bronze',b===40?63:62,b+.054,6.32,.066);
+   for(const [b,p,d] of [[30,57,2.1],[32,53,4.6],[37,57,3.3],[40,58,4.01],[44,55,2.4],[47,58,1.17]])
+    play('viol',p,b+.09,d,.062);
+   for(const b of [46,47.48,54,55,55.51,60,61.5,62.03,62.5,63.04,63.56]){
+    play('drum',56,b,.81,.096,-9);
+    play('air',0,b,.51,.097);
+   }
+   return {step,periodSamples:Math.round(beats*step*rate),notes};
   }
   if(name==='church_watch'||name==='gate_watch'){
    // Both places keep the same eight bass notes as before. A slower
@@ -396,7 +453,18 @@
   if(city){
    for(const [p,i,d] of [[59,1.5,1.4],[62,3,2.6],[60,6,1.7],[59,8,1.1],[54,9,2.7],
                          [55,12,2.7],[59,15,1.5],[57,16.5,1.4],[55,18,2.3],[54,21,1.8],[51,23,.9]])
-    play('reed',p,i,d,.083);
+    play('reed',p,i,d,.077);
+   // The court clock chimes an answer, then two short steps approach.
+   for(const [p,t] of [[71,4.91],[72,6.14],[67,15.59],[66,17.36],[64,18.04]]){
+    play('bronze',p,t,3.17,.042);
+    play('bell',p+12,t+.37,1.86,.018);
+   }
+   for(const [p,t,d] of [[55,11.84,2.9],[54,14.97,1.52],[52,16.63,2.28],[47,20.87,2.66]])
+    play('viol',p,t,d,.048);
+   for(const t of [8.48,9.32,20.1,20.93]){
+    play('wood',48,t,.18,.026);
+    play('air',0,t-.048,.22,.023);
+   }
   }
   if(covenant){
    for(const [p,i,d] of [[53,.8,2.4],[52,3,1.2],[51,4.4,2.6],[46,7,1.3],
@@ -467,14 +535,45 @@
    for(const [pitch,i] of [[64,.6],[67,2.2],[64,3.3],[60,4.7],[59,6],[55,7]])play('reed',pitch,i,1.4,.073);
    for(const [p,i,d] of [[60,9,2.1],[62,11,1.3],[59,12.4,1.5],[57,14,2.3],[53,17,2.3],
                          [52,19,1.5],[50,21,2.5],[52,24,3.1],[55,27.5,1.9],[52,30,1.3]])
-    play('reed',p,i,d,.088);
+    play('reed',p,i,d,.084);
+   // A little air around the rests, and a quiet bowed answer in the
+   // second half. Keep the opening clear for footsteps and dialogue.
+   for(const t of [6.03,18.12,28.7])play('gust',0,t,5.9,.049);
+   for(const [p,t,d] of [[65,16.14,1.78],[64,17.96,1.19],[62,19.42,2.9],[60,22.47,1.13],
+                         [59,24.77,2.2],[57,27.58,1.79],[56,29.47,2.1]]){
+    play('viol',p,t,d,.045);
+    play('pad',p-.035,t+.24,d+.51,.022);
+   }
+   for(const [p,t] of [[76,10.46],[74,11.14],[71,13.76],[67,23.47],[64,25.51]])play('bell',p,t,2.07,.029);
   }
   if(name==='woodland'){
    for(const start of [2.6,9.5,10.2])for(let i=0;i<3;i++)play('bell',97+i,start+i*.1,.09,.013,-1);
    for(let i=0;i<beats;i+=4)play('surf',0,i,4.5,.032);
+   // Leaves stir across the clearing. One high call from beyond the trees.
+   play('gust',0,3.48,5.51,.076);
+   for(const t of [3.61,3.78,4.02,4.51,4.64,4.88,5.07])play('air',0,t,.28,.028);
+   for(const [p,t,d] of [[89,6.32,.18],[93,6.56,.15],[95,6.82,.27]])play('reed',p,t,d,.022,-4);
+   for(const [p,t,d] of [[64,.2,2.87],[62,3.44,1.35],[59,4.96,2.24],[60,8.48,1.32],[64,10,2.91],[59,13.23,2.44]])
+    play('pipe',p,t,d,.052);
   }
-  if(name==='pass')for(const start of [0,5,11])play('gust',0,start,5.6,.108);
-  if(name==='sanctuary')for(let i=0;i<beats;i+=4)play('bell',motif[i]+24,i+.4,5,.084);
+  if(name==='pass'){
+   for(const start of [0,5,11])play('gust',0,start,5.6,.108);
+   // A lookout's call and its distant, slightly flat echo.
+   for(const [p,t,d] of [[59,1.76,1.7],[62,3.6,.65],[64,4.41,2.1],[62,9.44,1.68],[59,11.29,2.09]]){
+    play('horn',p,t,d,.046);
+    play('reed',p-.08,t+1.61,d+.39,.028);
+   }
+  }
+  if(name==='sanctuary'){
+   for(let i=0;i<beats;i+=4)play('bell',motif[i]+24,i+.4,5,.084);
+   // Two choir stalls answer one another under the existing chimes.
+   for(const [p,t,d] of [[62,.12,3.4],[60,3.97,1.66],[57,5.87,2.24],[55,8.1,2.94],[60,11.02,1.25],[57,12.51,3.36]]){
+    play('viol',p,t,d,.045);
+    play('pad',p+7,t+.39,d,.037);
+   }
+   play('bronze',50,.27,6.54,.052);
+   play('bronze',48,8.05,5.91,.043);
+  }
   return {step,periodSamples:Math.round(beats*step*rate),notes};
  }
  function effectPlan(kind){
@@ -482,25 +581,25 @@
   function play(type,midi,when,duration,gain,slide=0){notes.push({type,midi,when,duration,gain,slide});}
   switch(kind){
    case 'dice':
-    [84,77,88,79].forEach((pitch,i)=>play('wood',pitch,[0,.054,.126,.216][i],.06,.188-i*.019));
+    [84,77,88,79].forEach((pitch,i)=>play('wood',pitch,[0,.054,.126,.216][i],.06,.151-i*.015));
     break;
    case 'dice-short':
     // Land both taps before reduced motion reveals the result at 80 ms.
-    play('wood',84,0,.035,.162);
-    play('wood',77,.035,.037,.124);
+    play('wood',84,0,.035,.135);
+    play('wood',77,.035,.037,.105);
     break;
    case 'dice-pool':
     // Lower knocks for damage and healing, with a last bounce before Quick dice settles.
-    play('wood',75,0,.062,.136);
-    play('wood',67,.041,.074,.121);
-    play('wood',62,.169,.072,.112);
+    play('wood',75,0,.062,.117);
+    play('wood',67,.041,.074,.099);
+    play('wood',62,.169,.072,.089);
     play('body',57,.003,.125,.092,-5);
     play('body',62,.041,.128,.063,-4);
     play('pluck',71,.171,.089,.057,-5);
     break;
    case 'dice-result':
-    play('body',57,0,.118,.205,-13);
-    play('bell',74,.019,.18,.083);
+    play('body',57,0,.118,.176,-13);
+    play('bell',74,.019,.18,.071);
     break;
    case 'hit':
     play('grain',0,0,.09,.24);
@@ -739,6 +838,22 @@
     play('reed',73,.119,.148,.028,-8);
     play('bell',89,.071,.154,.047,-3);
     break;
+   case 'flourish':
+    // Two distinct swishes, neither with the edge of a hit.
+    for(const [t,p,g] of [[.012,82,.109],[.131,89,.165]]){
+     play('air',0,t,.154,g);
+     play('bell',p,t+.023,.129,g*.26,-7);
+     play('grain',0,t+.071,.051,g*.32);
+    }
+    break;
+   case 'rush':
+    // Plant the front foot before putting weight behind a charge or maul.
+    play('wood',51,.011,.081,.074);
+    play('body',56,.018,.13,.094,-7);
+    play('air',0,.111,.228,.188);
+    play('reed',60,.136,.176,.049,-8);
+    play('gust',0,.061,.257,.227);
+    break;
    case 'miss-tail':
     play('air',0,0,.177,.153);
     play('reed',86,0,.137,.042,-8);
@@ -771,8 +886,103 @@
     play('wood',84,.068,.03,.046);
     break;
    case 'heal':
-    [72,76,79,84].forEach((pitch,i)=>play('bell',pitch,i*.069,.38,.127));
-    play('pad',60,0,.54,.078);
+    // Infernal Mending. A dark third opens into the same fifth as the potion.
+    [60,63,67,72].forEach((pitch,i)=>play('bell',pitch,i*.079,.203,.114));
+    play('reed',48,0,.402,.092);
+    play('reed',55,.072,.357,.064);
+    play('air',0,.234,.202,.108);
+    break;
+   case 'potion':
+    // Stopper, glass lip and three gulps, each pitched a little higher.
+    play('wood',70,0,.065,.103);
+    play('body',70,.014,.107,.119,11);
+    play('bell',93,.039,.19,.076,-.2);
+    for(const [p,t] of [[59,.098],[67,.189],[71,.27]]){
+     play('surf',0,t,.124,.178);
+     play('body',p,t,.096,.139,18);
+     play('bell',p+12,t+.017,.102,.055,9);
+    }
+    break;
+   case 'grace':
+    play('bell',79,0,.27,.121);
+    play('bell',84,.019,.253,.087);
+    play('pipe',67,.009,.251,.07);
+    play('air',0,.002,.16,.152);
+    break;
+   case 'hallow':
+    // A single rising breath for channels, purges and angelic flame.
+    play('air',0,.005,.343,.185);
+    for(const [p,t] of [[62,0],[69,.067],[74,.125],[81,.21]]){
+     play('pipe',p,t,.357-t,.061);
+     play('bell',p+12,t,.15,.052);
+    }
+    break;
+   case 'banish':
+    // A bronze strike. Rising overtones fade into the empty space.
+    play('bronze',62,0,.313,.128);
+    play('bell',69,.002,.288,.105);
+    play('air',0,.011,.293,.219);
+    play('grain',0,0,.08,.128);
+    play('bell',88,.033,.276,.058,11);
+    play('bell',79,.047,.235,.059,15);
+    break;
+   case 'glitter':
+    // Irregular little clusters spread outward from the first fifth.
+    play('air',0,0,.3,.136);
+    for(const [i,t] of [0,.01,.023,.035,.058,.07,.091,.1,.131,.161,.17,.213,.228].entries()){
+     const p=[86,93,98,105,90,100,95][i%7];
+     play('bell',p,t,.098,.083-i*.002,1.2);
+     play('grain',0,t,.037,.059);
+    }
+    break;
+   case 'bind':
+    // Three thick coils close in succession, ending in the rattle of iron.
+    play('gust',0,0,.32,.48);
+    for(const [p,t] of [[53,0],[50,.069],[47,.137]]){
+     play('body',p,t,.179,.154,-9);
+     play('wood',p+3,t,.101,.125);
+     play('reed',p+12,t,.15,.057,2);
+    }
+    play('grain',0,.18,.083,.142);
+    play('bell',87,.19,.125,.089,-3);
+    play('wood',80,.209,.081,.084);
+    break;
+   case 'dominate':
+   case 'confuse':{
+    // Fex pins a wavering minor second in place. The accuser pulls it apart.
+    const split=kind==='confuse';
+    play('air',0,.012,.231,.139);
+    play('reed',split?67:57,0,.246,.098,split?9:-5);
+    play('reed',split?68:58,.027,.217,.082,split?-8:-6);
+    for(const [i,t] of [0,.067,.124,.169,.202].entries()){
+     play('bell',split?[88,74,89,75,90][i]:83-i*2,t,.059,.081,split?i%2?-5:5:-3);
+    }
+    break;
+   }
+   case 'brace':
+    // Two catches close over a muted ring. Also used on guarded contact.
+    play('wood',67,0,.084,.116);
+    play('body',57,.002,.163,.135,-6);
+    play('grain',0,.047,.09,.177);
+    play('body',65,.045,.116,.131,-11);
+    play('bell',83,.046,.139,.075);
+    play('bell',90.2,.051,.12,.054);
+    break;
+   case 'maul-hit':
+    play('body',63,0,.175,.205,-18);
+    play('drum',46,.02,.18,.181,-9);
+    for(const t of [0,.028,.051]){
+     play('grain',0,t,.101,.174);
+     play('wood',55,t+.005,.085,.101);
+     play('air',0,t,.153,.149);
+    }
+    break;
+   case 'smoke':
+    play('wood',72,0,.05,.102);
+    play('body',59,0,.15,.196,-21);
+    play('grain',0,0,.128,.172);
+    play('air',0,.007,.24,.211);
+    play('surf',0,.01,.262,.218);
     break;
    case 'heave':
     // Loose stone rolls over two low impacts as the elementals rise.
@@ -802,9 +1012,73 @@
     }
     break;
    case 'fire':
-    play('air',0,0,.45,.31);
-    play('body',51,.023,.34,.19,-16);
+    play('air',0,0,.45,.255);
+    play('body',51,.023,.34,.167,-16);
     for(let i=0;i<5;i++)play('grain',0,.08+i*.051,.047,.092-i*.009);
+    // Heat rises at the palm, then jets outward on the 35% release.
+    play('reed',57,.058,.296,.066,9);
+    play('air',0,.263,.196,.289);
+    play('body',73,.274,.168,.138,-13);
+    play('grain',0,.273,.107,.151);
+    break;
+   case 'kindle':
+    // A shorter, rougher inhalation for the dragon's 600 ms attack.
+    play('gust',0,0,.36,.46);
+    play('surf',0,0,.33,.24);
+    play('horn',42,0,.287,.059,7);
+    play('reed',54,.031,.197,.072,9);
+    play('air',0,.174,.178,.248);
+    play('body',58,.205,.152,.119,-13);
+    break;
+   case 'flare-hit':
+   case 'inferno-hit':{
+    // A bright crack over the front of a lower rolling flame. Maximized
+    // fire and the dragon's breath leave a second, slower pressure wave.
+    const full=kind==='inferno-hit';
+    play('grain',0,0,.12,.194);
+    play('body',66,0,.17,.194,-24);
+    play('drum',51,.018,.201,.187,-13);
+    play('air',0,0,.222,.261);
+    play('surf',0,.005,.239,.239);
+    for(const t of [.021,.038,.072,.103,.115,.158,.176])
+     play('grain',0,t,.049,.092);
+    if(full){
+     play('body',71,.079,.219,.153,-27);
+     play('drum',43,.087,.248,.187,-10);
+     play('horn',53,.103,.222,.063,-10);
+     play('air',0,.097,.235,.259);
+     play('grain',0,.113,.144,.184);
+     play('grain',0,.226,.087,.094);
+    }
+    break;
+   }
+   case 'chill':
+    // Breath condenses into two glassy strands at the fingertips.
+    play('air',0,.002,.429,.194);
+    play('reed',67,0,.367,.081,-4);
+    play('reed',79,.068,.295,.045,-3);
+    for(const [p,t] of [[91,.026],[86,.072],[79,.161],[86,.211],[98,.273]]){
+     play('bell',p,t,.169,.069,-1);
+    }
+    play('air',0,.276,.184,.196);
+    play('pipe',75,.278,.175,.071,-12);
+    break;
+   case 'frost-hit':
+    play('body',66,0,.142,.153,-14);
+    play('wood',87,0,.06,.142);
+    play('air',0,.013,.217,.163);
+    for(const [p,t] of [[91,0],[98,.007],[85,.025],[102,.048],[95,.061],[88,.116]]){
+     play('bell',p,t,.139,.074,-.3);
+     play('grain',0,t,.063,.108);
+    }
+    break;
+   case 'spark-hit':
+    play('body',73,.001,.151,.142,-24);
+    play('drum',54,.014,.174,.165,-21);
+    for(const [i,t] of [0,.014,.023,.068,.076,.12,.14].entries()){
+     play('grain',0,t,.064,.155-i*.009);
+     play('spinet',89+i,t,.063,.059-i*.004,-30);
+    }
     break;
 
    case 'basin':
@@ -932,7 +1206,7 @@
     break;
    case 'page':
     // Brush a muted string. Keep the rising two-note chime for a decision.
-    play('air',0,.004,.069,.049);
+    play('air',0,.004,.069,.042);
     play('wood',67,.005,.024,.011);
     play('body',55,0,.093,.045,-3);
     play('spinet',67,.002,.096,.038,-1.5);
@@ -940,14 +1214,14 @@
     break;
    case 'confirm':
     play('bell',67,0,.127,.105);
-    play('bell',74,.045,.14,.089);
+    play('bell',74,.045,.14,.096);
     break;
    default:play('pluck',60,0,.163,.12);
   }
   return notes;
  }
  if(typeof module!=='undefined'&&module.exports){
-  module.exports={opening,rate,themes,aliases,score,effectPlan,synth};
+  module.exports={opening,rate,themes,aliases,battleThemes,score,effectPlan,synth};
   return;
  }
  window.MUSIC_TRACKS=Object.fromEntries(opening.map(cue=>[cue,'art-test/music/'+cue+'.ogg']));
@@ -1100,7 +1374,7 @@
   const next=currentCue();
   if(next==='combat'&&battle!==lastBattle){variant=(variant+1)%3;lastBattle=battle;}
   if(next!==mode){mode=next;failedCue='';}
-  let selected=mode==='combat'?'combat-'+(variant+1):mode;
+  let selected=mode==='combat'?battleThemes[battle.kind]||'combat-'+(variant+1):mode;
   // Between the loan and the Pale, both trips to the salon continue the city phrase.
   if(next==='egorian_feud_salon'&&typeof quest!=='undefined'&&quest?.sethicFinanceComplete&&!quest.paleBallComplete)selected='city';
   if(next==='vyre_wish_room'&&window.VyreWish?.wishStarted?.())selected='sanctuary';

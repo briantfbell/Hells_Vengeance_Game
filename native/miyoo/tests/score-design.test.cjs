@@ -2,7 +2,7 @@
 const { test }=require('node:test'), assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'), os=require('node:os');
 const { generate }=require('../generate-score.cjs');
-const { opening, aliases, themes, rate, score, synth }=require('../../../art-test/game-audio.js');
+const { opening, aliases, battleThemes, themes, rate, score, synth }=require('../../../art-test/game-audio.js');
 const { createSession }=require('../test-node.cjs');
 const root=path.resolve(__dirname,'../../..');
 
@@ -42,7 +42,9 @@ test('a clean native build creates its score and manifest with exact, bounded br
   // The mixer briefly holds the incoming and outgoing WAVs during a switch.
   // No synthesized transition should require even one full opening temple track.
   pcmBytes.sort((a,b)=>b-a);
-  assert.ok(bytes<10*1024*1024,'keep total synthesized WAVs below 10 MiB');
+  const bossBytes=fs.statSync(path.join(dest,'combat-judgment.wav')).size;
+  assert.ok(bytes-bossBytes<10*1024*1024,'keep the base score below 10 MiB');
+  assert.ok(bossBytes<900*1024,'allow less than 900 KiB on disk for the climactic battles');
   assert.ok(pcmBytes[0]<1100*1024,'keep a single generated score below 1100 KiB');
   assert.ok(pcmBytes[0]+pcmBytes[1]<2*1024*1024,'keep two simultaneous generated scores below 2 MiB');
 });
@@ -62,7 +64,7 @@ test('city, covenant, quiet exploration and the banquet answer have distinct arr
 });
 
 test('steady oscillators match direct sine evaluation for complete pitched notes',()=>{
-  for(const type of ['spinet','pipe','horn','pad','bell','reed','pluck']){
+  for(const type of ['spinet','pipe','horn','viol','pad','bell','reed','pluck']){
     const notes=[{type,midi:64,when:0,duration:4,gain:.25}];
     const reference=synth(notes),steady=synth(notes,reference.length);
     let maxError=0;
@@ -204,4 +206,24 @@ test('the Angel Knight helm connects the sermon, empty cell and execution',()=>{
   const {installAssets}=JSON.parse(fs.readFileSync(path.join(__dirname,'../build/provenance.json'),'utf8'));
   assert.ok(installAssets.includes('longacre_square.wav'));
   assert.ok(!installAssets.includes('rohalendi_hospice.wav'));
+});
+
+test('the Judgment call answers Longacre in nine battles and ordinary marches keep their place',()=>{
+  const app=createSession();
+  app.evaluate("mode='game';briefingOpen=false;battle=null");
+  const selected=kind=>app.evaluate('battle={kind:'+JSON.stringify(kind)+'};nativeMusicCue()');
+  assert.equal(selected('church_sanctuary'),'combat-2');
+  const bosses=['church_allamar','court_lencia','disruption_angel','fastness_summit',
+    'senara_graveyard_angel','arego_fex_rematch','barrow_malix','dinyar_parnoneryx','ilnius_archons'];
+  assert.deepEqual(Object.keys(battleThemes),bosses);
+  for(const kind of bosses){
+    assert.equal(selected(kind),'combat-judgment');
+    assert.equal(app.evaluate('nativeMusicCue()'),battleThemes[kind]);
+  }
+  assert.equal(selected('ilnius_paladin'),'combat-3');
+  const plan=score('combat-judgment'), town=score('longacre_square');
+  const call=town.notes.filter(n=>n.type==='pipe').slice(0,4).map(n=>n.midi-5);
+  assert.deepEqual(plan.notes.filter(n=>n.type==='horn'&&n.midi>=62).slice(0,4).map(n=>n.midi),call);
+  assert.equal(plan.periodSamples,Math.round(rate*19.2));
+  assert.ok(plan.notes.some(n=>n.type==='pipe'&&n.when>9.6));
 });

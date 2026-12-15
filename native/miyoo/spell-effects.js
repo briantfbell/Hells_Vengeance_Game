@@ -133,7 +133,7 @@ window.NativeSpellEffects = (() => {
     inBox(g,actionBox,()=>{
       const energy=Math.sin(q*Math.PI);
       if(!reduce.matches)light(g,x,y,52,.17*energy);
-      Native.blit('effects',Math.round(x-64),Math.round(y-64),frame*128,0,128,128,reduce.matches?166:255);
+      Native.blit('effects',Math.round(x-64),Math.round(y-64),frame*128,0,128,128,reduce.matches?166:Math.round(255*spellBloom(p)));
       if(!reduce.matches)for(let i=0;i<2;i++)flames(g,x-15+i*30,y+31,i+3,p*4,energy,.68,false);
     });
     return true;

@@ -1036,7 +1036,7 @@ test('Fex’s scripted ambush exposes both casters, downs Jason and Draymus, and
  assert.equal(w.hp.jason,0);
  assert.equal(w.hp.draymus,0);
  assert.equal(w.hp.reese,18);
- assert.deepEqual(sounds,[['arego_chain','hit'],['attack','hit']],'one group contact and one wound');
+ assert.deepEqual(sounds,[['arego_chain','spark-hit'],['attack','hit']],'one group contact and one wound');
  await script.act('special',{id:'reese'});
  assert.equal(w.quest.aregoReeseCrossed,undefined);
  await script.act('special',{id:'reese'});
@@ -2168,7 +2168,7 @@ test('the fourteenth stone preserves Jason’s death until Gorthoklekk raises hi
  await step('covenantBattle');
  assert(w.BarrowCovenant.isCovenantBattle(w.battle.kind));
  await w.BarrowCovenant.openingStrike(w.battle);
- assert.deepEqual(sounds,['hit']);
+ assert.deepEqual(sounds,['spark-hit']);
  assert.equal(w.hp.jason,0);
  assert.equal(rolls[0][1],20);
  assert.equal(w.battle.covenantJasonKilled,true);

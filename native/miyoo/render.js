@@ -222,7 +222,8 @@ function drawAction(enemyLabels) {
             : -1;
     let handledSpell=false,handledArrow=false;
     const unarmed=a.type==='attack'&&!!unarmedWeapon(a.actor.id);
-    if(handledArrow=NativeCombatUI.arrow(nativeCanvas(0),a,p,from,to)){}
+    if(handledSpell=drawSpellArt(nativeCanvas(0),a,p,281)){}
+    else if(handledArrow=NativeCombatUI.arrow(nativeCanvas(0),a,p,from,to)){}
     else if(a.type==='arcaneBolt'&&NATIVE_ART.arcaneBolt){const m=NATIVE_ART.arcaneBolt;if(a.hit&&p>=.28){const frame=reduce.matches?3:Math.min(7,Math.floor(((p-.28)/.72)*8)),pad=(m.cell-m.size)/2;Native.blit(m.atlas,Math.round(clamp(to.x-m.size/2,4,636-m.size)-pad),Math.round(to.y-to.height*.6-m.size/2-pad),frame*m.cell,0,m.cell,m.cell,reduce.matches?166:255);}}
     else if(nativeStoryCombatEffect(nativeCanvas(0),a)||FortArc.effect(nativeCanvas(0),a)||ArmoryArc.effect(nativeCanvas(0),a)||ChurchArc.effect(nativeCanvas(0),a)){}
     else if(handledSpell=NativeSpellEffects.action(nativeCanvas(0),a)){}
@@ -236,7 +237,7 @@ function drawAction(enemyLabels) {
         effectRow * 128,
         128,
         128,
-        reduce.matches ? 166 : 255,
+        reduce.matches ? 166 : a.type==="potion" ? 255 : Math.round(255*spellBloom(p)),
       );
     } else if (a.type === "guard") {
       const gx = from.x,
@@ -747,6 +748,7 @@ function drawEnemyLabel(e,row,selected){
 }
 function drawBattle() {
   Native.background("combat", 0, battleTint(battle.kind));
+  if(battle.animation)spellLight(nativeCanvas(0),battle.animation,combatPresentationPhase(),282);
   for (let i = 0; !reduce.matches&&i < 10; i++)
     box(
       (i * 97 + 33) % 640,
@@ -1405,7 +1407,7 @@ function nativeMusicCue(){
     if(scoredBattle!==battle){
       scoredBattle=battle;
       scoredVariant=(scoredVariant+1)%3;
-      scoredCue="combat-"+(scoredVariant+1);
+      scoredCue=NATIVE_ART.battleThemes?.[battle.kind]||"combat-"+(scoredVariant+1);
     }
     return scoredCue;
   }

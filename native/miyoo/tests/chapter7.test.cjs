@@ -13,7 +13,8 @@ test('ruined sanctuary precedes conversion and the hospice shares the Longacre t
  const a=start();a.evaluate(`quest.chapter7=true;quest.mantisTraining=true;scene='church_asmodeus';Port.render()`);assert.ok(a.drawing().some(d=>d.op==='background'&&d.args[0]==='church-broken'));a.evaluate('quest.churchConverted=true;Port.render()');assert.ok(a.drawing().some(d=>d.op==='background'&&d.args[0]==='church_asmodeus'));
  const expected={gate_watch:'gate_watch',church_watch:'church_watch',escape_jail:'escape_jail',
   gramel_gate:'gate_watch',longacre_church:'church_watch',execution_square:'execution_square',
-  longacre_square:'longacre_square',rohalendi_hospice:'longacre_square',church_entry:'ambient'};
+  longacre_square:'longacre_square',rohalendi_hospice:'longacre_square',
+  church_entry:'sanctuary',church_hall:'sanctuary',church_sanctuary:'sanctuary'};
  for(const [location,cue] of Object.entries(expected)){
   a.evaluate('scene='+JSON.stringify(location));
   assert.equal(a.evaluate('nativeMusicCue()'),cue,location);

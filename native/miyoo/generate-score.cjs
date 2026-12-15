@@ -5,6 +5,7 @@ function bank(root) {
   return require(path.join(root, "art-test/game-audio.js"));
 }
 exports.aliases = root => bank(root).aliases;
+exports.battleThemes = root => bank(root).battleThemes;
 exports.generate = function (root, dest, out) {
   const { opening, themes, score } = bank(root);
   const names = Object.keys(themes), plans = {};

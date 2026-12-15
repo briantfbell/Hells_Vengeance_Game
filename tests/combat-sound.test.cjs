@@ -11,11 +11,13 @@ function stage(reduced = false) {
   let clock = 0;
   const page = vm.createContext({
     epoch:1, battle:{}, fx:[], CANCEL:Symbol('cancel'), reduce:{matches:reduced},
+    window:{}, inventory:{equipped:{}}, unarmedWeapon:()=>null,
     performance:{now:()=>clock},
     delay:async ms=>{waits.push(ms);clock += ms;},
     GameAudio:{effect:kind=>events.push([kind,clock])}
   });
-  vm.runInContext(animate,page);
+  const start=engine.indexOf('function physicalStyle(');
+  vm.runInContext(animate+engine.slice(start,engine.indexOf('\n}',start)+2),page);
   const play = (id,type,hit) => page.animateAction({id},{},type,hit,
     hit ? ()=>page.GameAudio.effect('hit') : null);
   return {page,events,waits,play};
@@ -25,9 +27,10 @@ test('attack sounds clear the contact frame on both hits and misses',async()=>{
   for (const [id,type,duration,windup] of [
     ['freya','attack',600,'swing'], ['freya','special',780,'swing'],
     ['reese','attack',760,'bow'], ['reese','special',760,'bow'],
+    ['jamal','attack',600,'flourish'], ['guapo','special',780,'flourish'], ['jason','attack',600,'rush'],
     ['kuribu','attack',600,'bow-short'], ['ilnius_sylvestra','attack',600,'bow-short'],
     ['armory_bo','attack',600,'crossbow'], ['luthon_malix','arcaneBolt',600,'bolt'],
-    ['fex','arego_chain',600,'chain'], ['jason','special',780,'fire'], ['draymus','special',780,'spell']
+    ['fex','arego_chain',600,'chain'], ['jason','special',780,'fire'], ['draymus','special',780,'chill']
   ]) {
     const sound = synth(effectPlan(windup));
     assert.ok(sound.length/rate*1000 <= .62*duration,windup+' clears impact');
@@ -73,7 +76,7 @@ test('party contacts keep the hit frame, with distinct sounds for cuts, quick st
       ['freya','attack','sweep-hit'], ['freya','special','sweep-hit'],
       ['jamal','special','point-hit'], ['guapo','attack','point-hit'],
       ['draymus','attack','point-hit'], ['jason','attack','hammer-hit'],
-      ['draymus','special','hit'], ['jason','special','hit'], ['jason','maximize','hit'],
+      ['draymus','special','frost-hit'], ['jason','special','flare-hit'], ['jason','maximize','inferno-hit'],
       ['reese','special','hit'], ['freya','attack','hit','lance'], ['guapo','attack','hit','unarmed']
     ]){
       const {page,events,waits}=stage(reduced);
@@ -125,4 +128,49 @@ test('a support strike without a dice roll retires only results from the previou
  assert.equal(page.fx.length,2);
  assert.equal(page.fx[0],recent);
  assert.equal(page.fx[1],fresh);
+});
+
+test('restoration, story magic and smoke land once, on contact, with no queued voices after cancellation',async()=>{
+  for(const [type,cast,arrival,duration,script] of [
+    ['potion','potion','grace',720], ['mend','heal','grace',720], ['channel','hallow','grace',600],
+    ['dismissal','spell','banish',780], ['purge','spell','banish',780],
+    ['special','spell','glitter',780,'dust'], ['special','spell','bind',780,'tentacles'],
+    ['arego_domination',null,'dominate',600], ['arego_confusion',null,'confuse',600],
+    ['smoke','miss','smoke',600]
+  ]){
+    for(const reduced of [false,true]){
+      const {events,page}=stage(reduced);
+      if(script)Object.assign(page.battle,{kind:'senara_daggers',daggerSpell:script});
+      const perform=hit=>page.animateAction({id:'draymus'},{},type,hit);
+      const before=cast&&!reduced?[[cast,0]]:[];
+      if(cast)assert.ok(synth(effectPlan(cast)).length/rate*1000<duration*.62,cast);
+      await perform(true);
+      assert.deepEqual(events,[...before,[arrival,(reduced?120:duration)*.62]],type);
+      events.length=0;
+      const canceled=perform(true);
+      page.epoch++;
+      await assert.rejects(canceled,error=>error===page.CANCEL);
+      assert.deepEqual(events.map(e=>e[0]),before.map(e=>e[0]));
+    }
+    const {events,page}=stage();
+    await page.animateAction({id:'draymus'},{},type,false);
+    assert.equal(events.at(-1)[0],'miss-tail');
+    assert.ok(!events.some(e=>e[0]===arrival));
+  }
+});
+
+test('fire, ice and lightning never leave a damage sound on misses or interrupted casts',async()=>{
+  for(const [id,kind,cue] of [['jason','temple','fire'],['draymus','temple','chill'],['draymus','armory_heist','shock']]){
+    for(const reduced of [false,true]){
+      const {page,events,play}=stage(reduced);
+      page.battle.kind=kind;
+      await play(id,'special',false);
+      assert.deepEqual(events.map(e=>e[0]),reduced?['miss-tail']:[cue,'miss-tail']);
+      events.length=0;
+      const cast=play(id,'special',true);
+      page.epoch++;
+      await assert.rejects(cast,error=>error===page.CANCEL);
+      assert.deepEqual(events.map(e=>e[0]),reduced?[]:[cue]);
+    }
+  }
 });

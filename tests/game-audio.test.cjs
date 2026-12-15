@@ -113,7 +113,7 @@ test('city streets share a clock and the covenant returns after the battle',()=>
   const ritual=sources.at(-1).buffer;
   c.battle={kind:'barrow_malix'};
   advance(1);
-  checkCue('combat-2');
+  checkCue('combat-judgment');
   c.battle=null;
   advance(1);
   assert.equal(sources.at(-1).buffer,ritual);
@@ -273,8 +273,11 @@ test('battle music rotates by encounter and runs through each loop without resta
   const {c,sources,unlock,advance}=browser();
   c.scene='court_upper';
   unlock();
-  for(const cue of ['combat-2','combat-3','combat-1']){
-    c.battle={kind:'court_lencia'};
+  for(const [kind,cue] of [
+    ['court_lower','combat-2'],['court_rhona','combat-3'],['church_sanctuary','combat-1'],
+    ['court_lencia','combat-judgment'],['armory_heist','combat-3']
+  ]){
+    c.battle={kind};
     advance(.1);
     const voice=sources.at(-1),{notes,periodSamples}=score(cue);
     assert.equal(voice.loop,true);
@@ -351,7 +354,7 @@ test('field music resumes past the fade after battle and forgets a different des
     advance(.12);
     frame=(frame+duration+4096)%periodSamples;
     assert.equal(Math.round(sources.at(-1).offset*rate),frame);
-    assert.equal(sources.at(-1).buffer,field,'reuse the field buffer across rotating encounters');
+    assert.equal(sources.at(-1).buffer,field,'reuse the field buffer across encounters');
   }
   c.battle={kind:'ilnius_paladin'};
   advance(.4);
