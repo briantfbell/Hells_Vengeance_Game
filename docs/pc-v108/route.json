@@ -1,0 +1,947 @@
+{
+  "source": "481b3634f1a34899f29f21d21392edab80ab38fd",
+  "mode": "Edge, standard motion, 32x browser clock",
+  "keys": {
+    "Enter": 2415,
+    "ArrowUp": 1443,
+    "ArrowLeft": 895,
+    "e": 636,
+    "ArrowRight": 968,
+    "1": 800,
+    "ArrowDown": 745,
+    "2": 312,
+    "3": 2
+  },
+  "chapters": [
+    {
+      "ms": 1264,
+      "chapter": 1,
+      "scene": "street",
+      "goal": "Loading the chapter…",
+      "lead": "freya"
+    },
+    {
+      "ms": 8287,
+      "chapter": 2,
+      "scene": "western_star",
+      "goal": "Make the stop at Pezzack",
+      "lead": "freya"
+    },
+    {
+      "ms": 33649,
+      "chapter": 3,
+      "scene": "ash_house",
+      "goal": "Chapter Two complete · The sermon awaits.",
+      "lead": "freya"
+    },
+    {
+      "ms": 50152,
+      "chapter": 4,
+      "scene": "scarlet_manor",
+      "goal": "Continue to the Last Stand.",
+      "lead": "freya"
+    },
+    {
+      "ms": 61757,
+      "chapter": 5,
+      "scene": "longacre_north_docks",
+      "goal": "Arrange Ingoe’s weekly reports.",
+      "lead": "freya"
+    },
+    {
+      "ms": 64145,
+      "chapter": 6,
+      "scene": "ash_house",
+      "goal": "Continue: Political Movement.",
+      "lead": "freya"
+    },
+    {
+      "ms": 77584,
+      "chapter": 7,
+      "scene": "church_night",
+      "goal": "Hear the deputy’s report.",
+      "lead": "freya"
+    },
+    {
+      "ms": 94551,
+      "chapter": 8,
+      "scene": "church_asmodeus",
+      "goal": "Continue: Rumors and the Armory.",
+      "lead": "freya"
+    },
+    {
+      "ms": 105213,
+      "chapter": 9,
+      "scene": "heist_aftermath",
+      "goal": "Investigate the supply-cache lead at Fort Estazano.",
+      "lead": "freya"
+    },
+    {
+      "ms": 116171,
+      "chapter": 10,
+      "scene": "court_approach",
+      "goal": "Regroup below the canopy.",
+      "lead": "freya"
+    },
+    {
+      "ms": 131270,
+      "chapter": 11,
+      "scene": "uskwood_inn",
+      "goal": "Meet Loredana at the Uskwood Inn.",
+      "lead": "freya"
+    },
+    {
+      "ms": 144960,
+      "chapter": 12,
+      "scene": "disruption_briefing",
+      "goal": "Plan the dock and tower operations.",
+      "lead": "freya"
+    },
+    {
+      "ms": 161376,
+      "chapter": 13,
+      "scene": "covert_briefing",
+      "goal": "Plan the covert operations.",
+      "lead": "freya"
+    },
+    {
+      "ms": 174324,
+      "chapter": 14,
+      "scene": "supply_caves",
+      "goal": "Plan the remaining targets.",
+      "lead": "freya"
+    },
+    {
+      "ms": 194173,
+      "chapter": 15,
+      "scene": "fastness_gate",
+      "goal": "Muster the reanimated soldiers",
+      "lead": "freya"
+    },
+    {
+      "ms": 225064,
+      "chapter": 16,
+      "scene": "kantaria_council",
+      "goal": "Speak with Loredana",
+      "lead": "freya"
+    },
+    {
+      "ms": 226780,
+      "chapter": 17,
+      "scene": "south_road",
+      "goal": "Break the infantry line",
+      "lead": "freya"
+    },
+    {
+      "ms": 234596,
+      "chapter": 18,
+      "scene": "egorian_bridge",
+      "goal": "Cross into Egorian",
+      "lead": "freya"
+    },
+    {
+      "ms": 243220,
+      "chapter": 19,
+      "scene": "egorian_lantern_lane",
+      "goal": "Speak to Svetlana",
+      "lead": "freya"
+    },
+    {
+      "ms": 248851,
+      "chapter": 20,
+      "scene": "egorian_court",
+      "goal": "Meet Zara at the court",
+      "lead": "freya"
+    },
+    {
+      "ms": 252687,
+      "chapter": 21,
+      "scene": "egorian_lower_lane",
+      "goal": "Search the dark lane",
+      "lead": "freya"
+    },
+    {
+      "ms": 255234,
+      "chapter": 22,
+      "scene": "egorian_excruciation",
+      "goal": "Hear the charges",
+      "lead": "freya"
+    },
+    {
+      "ms": 258696,
+      "chapter": 23,
+      "scene": "egorian_inquiry",
+      "goal": "Hear the judges’ ruling",
+      "lead": "freya"
+    },
+    {
+      "ms": 263664,
+      "chapter": 24,
+      "scene": "senara_party",
+      "goal": "Welcome the garrison guests",
+      "lead": "freya"
+    },
+    {
+      "ms": 268343,
+      "chapter": 25,
+      "scene": "senara_sewers",
+      "goal": "Approach the waiting figure",
+      "lead": "freya"
+    },
+    {
+      "ms": 269925,
+      "chapter": 26,
+      "scene": "senara_hellknight_citadel",
+      "goal": "Pay respects at the watch desk",
+      "lead": "freya"
+    },
+    {
+      "ms": 277050,
+      "chapter": 27,
+      "scene": "whisperwood_night_camp",
+      "goal": "Set the watch by the fire",
+      "lead": "freya"
+    },
+    {
+      "ms": 282827,
+      "chapter": 28,
+      "scene": "whisperwood_unicorn_glade",
+      "goal": "Advance on the Blessing of Unicorns · Horns [0/4]",
+      "lead": "freya"
+    },
+    {
+      "ms": 286608,
+      "chapter": 29,
+      "scene": "senara_prison_road",
+      "goal": "Answer the prison escort",
+      "lead": "freya"
+    },
+    {
+      "ms": 291754,
+      "chapter": 30,
+      "scene": "senara_daggers_return",
+      "goal": "Ask what the Black Daggers have found",
+      "lead": "freya"
+    },
+    {
+      "ms": 296161,
+      "chapter": 31,
+      "scene": "arego_forest_approach",
+      "goal": "Hear the loose devils",
+      "lead": "freya"
+    },
+    {
+      "ms": 304014,
+      "chapter": 32,
+      "scene": "arego_prison_cells",
+      "goal": "Clear the devils from the cellblock",
+      "lead": "freya"
+    },
+    {
+      "ms": 308327,
+      "chapter": 33,
+      "scene": "arego_inferno_gate",
+      "goal": "Face the unseen attackers",
+      "lead": "freya"
+    },
+    {
+      "ms": 309802,
+      "chapter": 34,
+      "scene": "arego_malebolge_ledge",
+      "goal": "Accept Visperthul’s aid",
+      "lead": "freya"
+    },
+    {
+      "ms": 315658,
+      "chapter": 35,
+      "scene": "arego_inferno_gate",
+      "goal": "Meet Corrine and the Queen’s envoy",
+      "lead": "freya"
+    },
+    {
+      "ms": 316928,
+      "chapter": 36,
+      "scene": "egorian_hotel_barato",
+      "goal": "Hear what happened to Jason",
+      "lead": "freya"
+    },
+    {
+      "ms": 319035,
+      "chapter": 37,
+      "scene": "egorian_fountain",
+      "goal": "Meet the stranger by the fountain",
+      "lead": "freya"
+    },
+    {
+      "ms": 327224,
+      "chapter": 38,
+      "scene": "remesiana_return",
+      "goal": "Go to the rival market",
+      "lead": "freya"
+    },
+    {
+      "ms": 334514,
+      "chapter": 39,
+      "scene": "hinji_shipyard",
+      "goal": "Speak to Nathin Barksdale",
+      "lead": "freya"
+    },
+    {
+      "ms": 339095,
+      "chapter": 40,
+      "scene": "westcrown_quay",
+      "goal": "Meet Brado Pachia",
+      "lead": "freya"
+    },
+    {
+      "ms": 345792,
+      "chapter": 41,
+      "scene": "egorian_efisio_apartment",
+      "goal": "Attempt to arrest Efisio Pera",
+      "lead": "freya"
+    },
+    {
+      "ms": 349344,
+      "chapter": 42,
+      "scene": "egorian_sting_hall",
+      "goal": "Hear Corrine’s plan",
+      "lead": "freya"
+    },
+    {
+      "ms": 350778,
+      "chapter": 43,
+      "scene": "egorian_feud_salon",
+      "goal": "Hear both offers [0/2]",
+      "lead": "freya"
+    },
+    {
+      "ms": 355526,
+      "chapter": 44,
+      "scene": "sethic_devil_hog_farm",
+      "goal": "Survey the pens",
+      "lead": "freya"
+    },
+    {
+      "ms": 358260,
+      "chapter": 45,
+      "scene": "egorian_judicial_records",
+      "goal": "Collect the records [0/2]",
+      "lead": "freya"
+    },
+    {
+      "ms": 366475,
+      "chapter": 46,
+      "scene": "egorian_nicolo_lane",
+      "goal": "Speak to Nicolo Alazario",
+      "lead": "freya"
+    },
+    {
+      "ms": 369269,
+      "chapter": 47,
+      "scene": "egorian_pale_graveyard",
+      "goal": "Join the invited guests",
+      "lead": "freya"
+    },
+    {
+      "ms": 372707,
+      "chapter": 48,
+      "scene": "belde_square",
+      "goal": "Survey the Reclamation watch",
+      "lead": "freya"
+    },
+    {
+      "ms": 377386,
+      "chapter": 49,
+      "scene": "hinji_tavern",
+      "goal": "Join El Guapo at the bar",
+      "lead": "freya"
+    },
+    {
+      "ms": 378875,
+      "chapter": 50,
+      "scene": "corentyn_quay",
+      "goal": "Sign on as guards aboard the Ballerina",
+      "lead": "freya"
+    },
+    {
+      "ms": 382642,
+      "chapter": 51,
+      "scene": "rachikan_ruins",
+      "goal": "Scout the pirate storehouse",
+      "lead": "freya"
+    },
+    {
+      "ms": 386020,
+      "chapter": 52,
+      "scene": "pezzack_manse",
+      "goal": "Look toward the manse",
+      "lead": "freya"
+    },
+    {
+      "ms": 389451,
+      "chapter": 53,
+      "scene": "egorian_bellflower_barge",
+      "goal": "Check the fighting ring",
+      "lead": "freya"
+    },
+    {
+      "ms": 391338,
+      "chapter": 54,
+      "scene": "egorian_bellflower_barn",
+      "goal": "Scout the barn and its exits",
+      "lead": "freya"
+    },
+    {
+      "ms": 392843,
+      "chapter": 55,
+      "scene": "egorian_sethic_mansion",
+      "goal": "Secure the mansion guards",
+      "lead": "freya"
+    },
+    {
+      "ms": 400115,
+      "chapter": 56,
+      "scene": "vyre_wish_room",
+      "goal": "Ask Manticce for a Wish",
+      "lead": "freya"
+    },
+    {
+      "ms": 403613,
+      "chapter": 57,
+      "scene": "barrow_road",
+      "goal": "Mark standing stone 1 [0/14]",
+      "lead": "freya"
+    },
+    {
+      "ms": 414761,
+      "chapter": 58,
+      "scene": "barrow_covenant",
+      "goal": "Hear Archmage Malix",
+      "lead": "freya"
+    },
+    {
+      "ms": 419323,
+      "chapter": 59,
+      "scene": "barrow_covenant",
+      "goal": "Travel to Menador",
+      "lead": "freya"
+    },
+    {
+      "ms": 422188,
+      "chapter": 60,
+      "scene": "tathlum_orders",
+      "goal": "Receive the Tathlum assignment",
+      "lead": "freya"
+    },
+    {
+      "ms": 429070,
+      "chapter": 61,
+      "scene": "darkrain_pass",
+      "goal": "Parley with the Wight Mother",
+      "lead": "freya"
+    },
+    {
+      "ms": 434783,
+      "chapter": 62,
+      "scene": "frost_giant_yard",
+      "goal": "Scout the settlement’s defenses",
+      "lead": "freya"
+    },
+    {
+      "ms": 437788,
+      "chapter": 63,
+      "scene": "molthune_remorhaz_slope",
+      "goal": "Scout the box as Reese",
+      "lead": "freya"
+    },
+    {
+      "ms": 442900,
+      "chapter": 64,
+      "scene": "nidal_arrival_court",
+      "goal": "Ask Violetta to find a physician",
+      "lead": "freya"
+    },
+    {
+      "ms": 449939,
+      "chapter": 65,
+      "scene": "ilnius_forest",
+      "goal": "Rendezvous with Bruce",
+      "lead": "freya"
+    },
+    {
+      "ms": 456393,
+      "chapter": 66,
+      "scene": "barleybridge_approach",
+      "goal": "Scout the river crossing",
+      "lead": "freya"
+    }
+  ],
+  "battles": [
+    {
+      "ms": 6255,
+      "chapter": 1,
+      "scene": "temple",
+      "fight": "temple"
+    },
+    {
+      "ms": 12733,
+      "chapter": 2,
+      "scene": "western_star_pezzack",
+      "fight": "western_star_pezzack_ambush"
+    },
+    {
+      "ms": 17773,
+      "chapter": 2,
+      "scene": "western_star",
+      "fight": "western_star_boarding"
+    },
+    {
+      "ms": 42336,
+      "chapter": 3,
+      "scene": "longacre_jail",
+      "fight": "deputies"
+    },
+    {
+      "ms": 50435,
+      "chapter": 4,
+      "scene": "last_stand",
+      "fight": "bolgart"
+    },
+    {
+      "ms": 59911,
+      "chapter": 4,
+      "scene": "longacre_jail",
+      "fight": "wereboar"
+    },
+    {
+      "ms": 65168,
+      "chapter": 6,
+      "scene": "gate_watch",
+      "fight": "ovinnik"
+    },
+    {
+      "ms": 75602,
+      "chapter": 6,
+      "scene": "execution_square",
+      "fight": "execution"
+    },
+    {
+      "ms": 79715,
+      "chapter": 7,
+      "scene": "church_entry",
+      "fight": "church_entry"
+    },
+    {
+      "ms": 82382,
+      "chapter": 7,
+      "scene": "church_hall",
+      "fight": "church_hall"
+    },
+    {
+      "ms": 86385,
+      "chapter": 7,
+      "scene": "church_sanctuary",
+      "fight": "church_sanctuary"
+    },
+    {
+      "ms": 88909,
+      "chapter": 7,
+      "scene": "church_sanctuary",
+      "fight": "church_allamar"
+    },
+    {
+      "ms": 98263,
+      "chapter": 8,
+      "scene": "longacre_armory",
+      "fight": "armory_heist"
+    },
+    {
+      "ms": 101829,
+      "chapter": 8,
+      "scene": "burning_jail",
+      "fight": "armory_porch"
+    },
+    {
+      "ms": 109942,
+      "chapter": 9,
+      "scene": "fort_assault",
+      "fight": "fort_manticore"
+    },
+    {
+      "ms": 117635,
+      "chapter": 10,
+      "scene": "court_lower",
+      "fight": "court_lower"
+    },
+    {
+      "ms": 119891,
+      "chapter": 10,
+      "scene": "court_lower",
+      "fight": "court_rhona"
+    },
+    {
+      "ms": 123838,
+      "chapter": 10,
+      "scene": "court_upper",
+      "fight": "court_lencia"
+    },
+    {
+      "ms": 134330,
+      "chapter": 11,
+      "scene": "kantaria_streets",
+      "fight": "kantaria_patrol"
+    },
+    {
+      "ms": 136630,
+      "chapter": 11,
+      "scene": "hardship_yard",
+      "fight": "kantaria_yard"
+    },
+    {
+      "ms": 139353,
+      "chapter": 11,
+      "scene": "hardship_hall",
+      "fight": "kantaria_hall"
+    },
+    {
+      "ms": 147353,
+      "chapter": 12,
+      "scene": "kantaria_docks",
+      "fight": "disruption_docks"
+    },
+    {
+      "ms": 152260,
+      "chapter": 12,
+      "scene": "kantaria_north_tower",
+      "fight": "disruption_north"
+    },
+    {
+      "ms": 155114,
+      "chapter": 12,
+      "scene": "kantaria_west_tower",
+      "fight": "disruption_angel"
+    },
+    {
+      "ms": 164310,
+      "chapter": 13,
+      "scene": "kantaria_patrol_lane",
+      "fight": "covert_patrol"
+    },
+    {
+      "ms": 171078,
+      "chapter": 13,
+      "scene": "uskwood_last_night",
+      "fight": "covert_escape"
+    },
+    {
+      "ms": 176704,
+      "chapter": 14,
+      "scene": "kantaria_mines",
+      "fight": "supply_mines"
+    },
+    {
+      "ms": 180913,
+      "chapter": 14,
+      "scene": "lamashtu_grotto",
+      "fight": "supply_cult"
+    },
+    {
+      "ms": 190112,
+      "chapter": 14,
+      "scene": "kantaria_perimeter",
+      "fight": "supply_fort"
+    },
+    {
+      "ms": 194728,
+      "chapter": 15,
+      "scene": "fastness_gate",
+      "fight": "fastness_gate"
+    },
+    {
+      "ms": 197778,
+      "chapter": 15,
+      "scene": "fastness_hall",
+      "fight": "fastness_hall"
+    },
+    {
+      "ms": 200666,
+      "chapter": 15,
+      "scene": "fastness_chapel",
+      "fight": "fastness_chapel"
+    },
+    {
+      "ms": 203977,
+      "chapter": 15,
+      "scene": "fastness_study",
+      "fight": "fastness_study"
+    },
+    {
+      "ms": 207889,
+      "chapter": 15,
+      "scene": "fastness_landing",
+      "fight": "fastness_landing"
+    },
+    {
+      "ms": 210753,
+      "chapter": 15,
+      "scene": "fastness_gallery",
+      "fight": "fastness_gallery"
+    },
+    {
+      "ms": 213794,
+      "chapter": 15,
+      "scene": "fastness_summit",
+      "fight": "fastness_summit"
+    },
+    {
+      "ms": 217279,
+      "chapter": 15,
+      "scene": "fastness_summit",
+      "fight": "fastness_summit"
+    },
+    {
+      "ms": 220764,
+      "chapter": 15,
+      "scene": "fastness_summit",
+      "fight": "fastness_summit"
+    },
+    {
+      "ms": 227126,
+      "chapter": 17,
+      "scene": "south_road",
+      "fight": "south_road_infantry"
+    },
+    {
+      "ms": 228513,
+      "chapter": 17,
+      "scene": "south_road",
+      "fight": "south_road_knights"
+    },
+    {
+      "ms": 256564,
+      "chapter": 22,
+      "scene": "egorian_excruciation",
+      "fight": "egorian_bodyguards"
+    },
+    {
+      "ms": 278371,
+      "chapter": 27,
+      "scene": "whisperwood_night_camp",
+      "fight": "whisperwood_webs"
+    },
+    {
+      "ms": 280304,
+      "chapter": 27,
+      "scene": "whisperwood_night_camp",
+      "fight": "whisperwood_giant"
+    },
+    {
+      "ms": 281647,
+      "chapter": 27,
+      "scene": "whisperwood_night_camp",
+      "fight": "whisperwood_bear"
+    },
+    {
+      "ms": 283330,
+      "chapter": 28,
+      "scene": "whisperwood_unicorn_glade",
+      "fight": "whisperwood_unicorn_assault"
+    },
+    {
+      "ms": 287315,
+      "chapter": 29,
+      "scene": "senara_prison_road",
+      "fight": "senara_wagon_escort"
+    },
+    {
+      "ms": 293020,
+      "chapter": 30,
+      "scene": "senara_graveyard",
+      "fight": "senara_graveyard_angel"
+    },
+    {
+      "ms": 297551,
+      "chapter": 31,
+      "scene": "arego_outer_yard",
+      "fight": "arego_viona_line"
+    },
+    {
+      "ms": 300791,
+      "chapter": 31,
+      "scene": "arego_outer_yard",
+      "fight": "arego_prison_door"
+    },
+    {
+      "ms": 304502,
+      "chapter": 32,
+      "scene": "arego_prison_cells",
+      "fight": "arego_cell_devils"
+    },
+    {
+      "ms": 310963,
+      "chapter": 34,
+      "scene": "arego_inferno_gate",
+      "fight": "arego_fex_rematch"
+    },
+    {
+      "ms": 346760,
+      "chapter": 41,
+      "scene": "egorian_efisio_apartment",
+      "fight": "efisio_guards"
+    },
+    {
+      "ms": 348144,
+      "chapter": 41,
+      "scene": "egorian_efisio_street",
+      "fight": "efisio_duel"
+    },
+    {
+      "ms": 356123,
+      "chapter": 44,
+      "scene": "sethic_devil_hog_farm",
+      "fight": "sethic_hogs"
+    },
+    {
+      "ms": 367138,
+      "chapter": 46,
+      "scene": "egorian_nicolo_lane",
+      "fight": "nicolo_gray_men"
+    },
+    {
+      "ms": 371602,
+      "chapter": 47,
+      "scene": "egorian_pale_graveyard",
+      "fight": "pale_vokadus_duel"
+    },
+    {
+      "ms": 373255,
+      "chapter": 48,
+      "scene": "belde_square",
+      "fight": "belde_watch"
+    },
+    {
+      "ms": 383219,
+      "chapter": 51,
+      "scene": "rachikan_ruins",
+      "fight": "rachikan_raid"
+    },
+    {
+      "ms": 389925,
+      "chapter": 53,
+      "scene": "egorian_bellflower_barge",
+      "fight": "bellflower_boarding"
+    },
+    {
+      "ms": 393194,
+      "chapter": 55,
+      "scene": "egorian_sethic_mansion",
+      "fight": "sethic_mansion_guards"
+    },
+    {
+      "ms": 398409,
+      "chapter": 55,
+      "scene": "egorian_sethic_mansion",
+      "fight": "sethic_mansion_duel"
+    },
+    {
+      "ms": 405407,
+      "chapter": 57,
+      "scene": "barrow_road",
+      "fight": "barrow_scouts"
+    },
+    {
+      "ms": 410708,
+      "chapter": 57,
+      "scene": "barrow_grove",
+      "fight": "barrow_guardians"
+    },
+    {
+      "ms": 415468,
+      "chapter": 58,
+      "scene": "barrow_covenant",
+      "fight": "barrow_malix"
+    },
+    {
+      "ms": 427498,
+      "chapter": 60,
+      "scene": "nidal_giant_lair",
+      "fight": "tathlum_giant_duel"
+    },
+    {
+      "ms": 427901,
+      "chapter": 60,
+      "scene": "nidal_giant_lair",
+      "fight": "tathlum_giant_duel"
+    },
+    {
+      "ms": 428508,
+      "chapter": 60,
+      "scene": "nidal_giant_lair",
+      "fight": "tathlum_giant_duel"
+    },
+    {
+      "ms": 430630,
+      "chapter": 61,
+      "scene": "darkrain_skull_slope",
+      "fight": "darkrain_bear_hunt"
+    },
+    {
+      "ms": 445377,
+      "chapter": 64,
+      "scene": "dinyar_lower_works",
+      "fight": "dinyar_watch"
+    },
+    {
+      "ms": 447813,
+      "chapter": 64,
+      "scene": "dinyar_bridge_ward",
+      "fight": "dinyar_parnoneryx"
+    },
+    {
+      "ms": 451723,
+      "chapter": 65,
+      "scene": "ilnius_shrine",
+      "fight": "ilnius_archons"
+    },
+    {
+      "ms": 454472,
+      "chapter": 65,
+      "scene": "ilnius_inner_temple",
+      "fight": "ilnius_paladin"
+    }
+  ],
+  "finish": {
+    "ms": 459780,
+    "s": {
+      "goal": "guapoBanquet",
+      "encounters": 72
+    },
+    "r": {
+      "chapter": 66,
+      "scene": "guapo_party_boat",
+      "at": [
+        328,
+        232
+      ],
+      "hp": {
+        "freya": 44,
+        "jamal": 27,
+        "jason": 37,
+        "draymus": 30,
+        "guapo": 34,
+        "reese": 30
+      },
+      "potions": 2,
+      "lead": "freya",
+      "focus": "Continue · Ch. 66",
+      "goal": "To be continued… End of the recorded campaign.",
+      "stage": "menu",
+      "finished": true,
+      "files": 1,
+      "earned": true,
+      "title": "menu",
+      "card": null
+    },
+    "steps": 8216
+  }
+}

@@ -2,7 +2,7 @@
 
 **Current workflow** — Develop, test, commit and push milestones directly on `main`. Use tags and GitHub Releases for versioning. The branch names and publication instructions in the dated entries below describe the earlier workflow.
 
-[Start with v107](PLAYTEST-v107.md) for both downloads, before-and-after comparisons and the next playtest priorities.
+[Start with v108](PLAYTEST-v108.md) for both downloads, installation steps and before-and-after comparisons.
 
 ## 12 December 2026 • v77
 
@@ -668,3 +668,11 @@ All 449 desktop and 730 native Node tests passed together. Packaging now targets
 The first combined campaign census caught 95 samples where a sprite crossed a label or a label was too close to the next enemy. Limit enemy recoil under the name row and allow extra room on the outside of the three-unicorn formation. The census now reads the same mirrored bitmap columns as SDL. All 74 encounter starts, 3,638 samples and 10,267 label associations passed on the rerun.
 
 An independent review also found a quiet 36 ms pickup missing at the end of the Judgment loop. The mixer now wraps it across the downbeat, matching the reference sample for sample. The final local suites passed 449 desktop and 731 native tests. [Compare eleven attacks](attacks-v108/README.md).
+
+### Published and verified
+
+[PC v108](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/desktop-v108/Hells-Vengeance-PC-v108.zip) and [Miyoo v108](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/miyoo-v108/Hells-Vengeance-Miyoo-UI-v108.zip) are separate GitHub prereleases from [the tested main commit](https://github.com/briantfbell/Hells_Vengeance_Game/commit/481b3634f1a34899f29f21d21392edab80ab38fd). Each anonymous download matched its SHA-256, source and tested archive. The previous 42 tags, 42 releases and 76 assets are intact.
+
+The standard-motion Edge run used 8,216 keys and recovered from two defeats at Fastness Summit. It reached the party boat and saved completion. The full Windows SDL simulation recorded 3,808 passes. [ARM qualification](https://github.com/briantfbell/Hells_Vengeance_Game/actions/runs/49671335991) passed the ten chapter ranges, input, save, sound and presentation checks. Each of 31 isolated Miyoo upgrades preserved 20 protected files.
+
+The independent review cleared the corrected renderings, score and combat. No known material issue remains within the tested environments. Physical controls, SD writes, display, speaker and headphone output are still unverified. [Installation, comparisons and evidence](PLAYTEST-v108.md).

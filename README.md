@@ -2,15 +2,17 @@
 
 A high-detail pixel-art RPG based on our Pathfinder campaign. The playable story begins with the Night of Ashes in Kintargo and continues through St. Ilnius and the Barleybridge scout report. El Guapo’s animated party-boat epilogue closes the currently recorded story.
 
+[What changed in v108](docs/PLAYTEST-v108.md) · [See five spells](docs/spells-v108/README.md) · [Watch eleven attacks](docs/attacks-v108/README.md) · [Listen to the score](docs/sound-v108/README.md)
+
 ## Play on Miyoo Mini Plus
 
-From [Releases](https://github.com/briantfbell/Hells_Vengeance_Game/releases), choose the newest Miyoo prerelease and its **Hells-Vengeance-Miyoo-UI** ZIP. Back up the entire **App/HellsVengeance/saves** folder first. With the handheld off, merge the supplied **App** folder into the root of the Onion SD card. Keep your existing saves, startup selector and theme. Eject safely, turn the handheld on and open **Apps → Hell's Vengeance**.
+[Download the Miyoo v108 ZIP](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/miyoo-v108/Hells-Vengeance-Miyoo-UI-v108.zip). See the [ARM and upgrade checks](native/miyoo/audits/ui-v108.md). Back up the entire **App/HellsVengeance/saves** folder first. With the handheld off, merge the supplied **App** folder into the root of the Onion SD card. Keep your existing saves, startup selector and theme. Eject safely, turn the handheld on and open **Apps → Hell's Vengeance**.
 
 The [native game](native/miyoo/README.md) runs at 640 × 480 on ARM. All 66 chapters have been exercised in ARM emulation. The [build audits](native/miyoo/audits) distinguish those runs from Windows SDL previews and physical hardware checks.
 
 ## Play on PC
 
-1. [Download PC v107](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/desktop-v107/Hells-Vengeance-PC-v107.zip) and extract the full ZIP into a new folder. See the [release checks](docs/pc-v107/README.md). If you already play, **export your save from the original folder and browser first**. See the [upgrade guide](PLAY-ON-PC.txt).
+1. [Download PC v108](https://github.com/briantfbell/Hells_Vengeance_Game/releases/download/desktop-v108/Hells-Vengeance-PC-v108.zip) and extract the full ZIP into a new folder. See the [release checks](docs/pc-v108/README.md). If you already play, **export your save from the original folder and browser first**. See the [upgrade guide](PLAY-ON-PC.txt).
 2. Open **index.html** in Edge or Chrome. Keep **art-test/** beside it. Play in one tab and use the same browser profile for Continue.
 3. Add **?handheld=1** to the browser address for a 4:3 preview with Miyoo hints. The plain address keeps the replay toolbar and adapts prompts for a gamepad, keyboard or pointer. Both use the same 640 × 480 frame.
 
